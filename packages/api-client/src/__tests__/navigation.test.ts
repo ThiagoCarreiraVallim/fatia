@@ -64,6 +64,7 @@ describe('navegação', () => {
       '/progress',
       '/goals',
       '/progress/records',
+      '/progress/assessments',
       '/progress/achievements',
       '/nutrition/goals',
       '/nutrition/nutrient-targets',

@@ -31,6 +31,7 @@ export type PanelSection =
   | 'overview'
   | 'review'
   | 'report'
+  | 'assessments'
   | 'members'
   | 'team'
   | 'reception'
@@ -68,6 +69,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   overview: { section: 'overview', label: 'Visão geral', path: '' },
   review: { section: 'review', label: 'Para revisar', path: '/review' },
   report: { section: 'report', label: 'Relatório', path: '/report' },
+  // Avaliação física (#383, Pn-17): dono e profissional (`member.assessments`).
+  assessments: { section: 'assessments', label: 'Avaliações', path: '/assessments' },
   members: { section: 'members', label: 'Membros', path: '/members' },
   team: { section: 'team', label: 'Equipe e permissões', path: '/team' },
   // O QR da entrada e as visitas (#390, Pn-20): `checkin.manage`.
@@ -159,6 +162,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.overview,
       SECTIONS.review,
       SECTIONS.members,
+      SECTIONS.assessments,
       SECTIONS.invites,
       SECTIONS.activation,
       // Enviar para alunos (#405, `member.plans`): dono e profissional.

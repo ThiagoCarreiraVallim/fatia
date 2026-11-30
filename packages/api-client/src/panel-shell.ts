@@ -122,6 +122,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
       ['invites', 'Convites'],
       ['activation', 'Ativação pendente'],
       ['origins', 'Origem dos convites'],
+      ['assessments', 'Avaliações'],
       ['seats', 'Assentos e faturas'],
     ],
   },
