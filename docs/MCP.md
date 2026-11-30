@@ -112,7 +112,7 @@ ausente nem chega ao teste — não compila, porque `McpToolDef` o exige.
 ### Inferência hospedada
 
 Toda tool declara também `hostedInference: boolean` — se a execução dispara inferência **paga
-pela Fatia** (visão, LLM, embedding). Hoje as **162 tools** declaram `false`, e é a resposta que
+pela Fatia** (visão, LLM, embedding). Hoje as **165 tools** declaram `false`, e é a resposta que
 se quer manter.
 
 O motivo é de custo, não de protocolo. Quem chama o `/mcp` é o modelo do usuário, na assinatura
@@ -193,12 +193,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 162 tools): **153,6 k caracteres**
-hoje, dos quais **8.921 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
+`description`, `annotations` e o JSON Schema do input das 165 tools): **156,8 k caracteres**
+hoje, dos quais **9.112 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (129,3 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (131,9 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -251,172 +251,175 @@ Listagens com potencial de crescer usam cursor-based:
 
 ## Catálogo de tools (resumo)
 
-| Categoria                  | Tool                           | Operação |
-| -------------------------- | ------------------------------ | -------- |
-| **Perfil**                 | `get_me`                       | R        |
-|                            | `update_me`                    | U        |
-|                            | `update_timezone`              | U        |
-| **Conta (LGPD)**           | `export_my_data`               | C        |
-|                            | `delete_my_account`            | D        |
-| **Metas (macros)**         | `get_nutrition_goals`          | R        |
-|                            | `set_nutrition_goals`          | C/U      |
-|                            | `suggest_nutrition_goals`      | R        |
-| **Metas pessoais**         | `create_goal`                  | C        |
-|                            | `get_goal`                     | R        |
-|                            | `list_goals`                   | R        |
-|                            | `update_goal`                  | U        |
-|                            | `complete_goal`                | U        |
-|                            | `delete_goal`                  | D        |
-| **Metas de nutrientes**    | `set_nutrient_target`          | C/U      |
-|                            | `list_nutrient_targets`        | R        |
-|                            | `delete_nutrient_target`       | D        |
-|                            | `get_nutrient_summary`         | R        |
-| **Alimentos (catálogo)**   | `search_food`                  | R        |
-|                            | `get_food`                     | R        |
-|                            | `list_my_foods`                | R        |
-|                            | `set_food_favorite`            | U        |
-|                            | `create_food_portion`          | C        |
-|                            | `delete_food_portion`          | D        |
-|                            | `list_custom_foods`            | R        |
-|                            | `create_custom_food`           | C        |
-|                            | `update_custom_food`           | U        |
-|                            | `delete_custom_food`           | D        |
-|                            | `list_food_groups`             | R        |
-| **Refeições**              | `log_meal`                     | C        |
-|                            | `get_meal`                     | R        |
-|                            | `list_meals`                   | R        |
-|                            | `update_meal`                  | U        |
-|                            | `delete_meal`                  | D        |
-|                            | `delete_meal_photo`            | D        |
-|                            | `copy_meal`                    | C        |
-|                            | `copy_day`                     | C        |
-| **Refeições salvas**       | `list_meal_templates`          | R        |
-|                            | `save_meal_template`           | C        |
-|                            | `log_meal_template`            | C        |
-|                            | `delete_meal_template`         | D        |
-| **Plano alimentar**        | `get_nutrition_plan`           | R        |
-|                            | `accept_nutrition_plan`        | U        |
-|                            | `log_plan_meal`                | C        |
-|                            | `swap_plan_item`               | C        |
-|                            | `undo_plan_swap`               | U        |
-| **Itens de refeição**      | `add_meal_item`                | C        |
-|                            | `update_meal_item`             | U        |
-|                            | `delete_meal_item`             | D        |
-| **Resumo nutricional**     | `get_nutrition_summary`        | R        |
-|                            | `get_nutrition_history`        | R        |
-| **Exercícios (catálogo)**  | `search_exercise`              | R        |
-|                            | `list_exercises_by_muscle`     | R        |
-|                            | `get_exercise_details`         | R        |
-|                            | `explain_form`                 | R        |
-|                            | `create_custom_exercise`       | C        |
-|                            | `clone_exercise`               | C        |
-|                            | `update_custom_exercise`       | U        |
-|                            | `delete_custom_exercise`       | D        |
-|                            | `set_exercise_favorite`        | U        |
-| **Planos de treino**       | `create_workout_plan`          | C        |
-|                            | `log_circuit_result`           | C        |
-|                            | `get_workout_plan`             | R        |
-|                            | `list_workout_plans`           | R        |
-|                            | `update_workout_plan`          | U        |
-|                            | `delete_workout_plan`          | D        |
-|                            | `add_exercise_to_plan`         | C        |
-|                            | `update_plan_exercise`         | U        |
-|                            | `remove_exercise_from_plan`    | D        |
-|                            | `reorder_plan_exercises`       | U        |
-| **Sessões de treino**      | `start_workout_session`        | C        |
-|                            | `get_workout_session`          | R        |
-|                            | `get_active_workout_session`   | R        |
-|                            | `get_weekly_muscle_summary`    | R        |
-|                            | `list_workout_sessions`        | R        |
-|                            | `save_session_as_plan`         | C        |
-|                            | `update_workout_session`       | U        |
-|                            | `finish_workout_session`       | U        |
-|                            | `delete_workout_session`       | D        |
-| **Séries**                 | `log_set`                      | C        |
-|                            | `update_set`                   | U        |
-|                            | `delete_set`                   | D        |
-|                            | `get_last_set_for_exercise`    | R        |
-|                            | `get_personal_record`          | R        |
-|                            | `list_personal_records`        | R        |
-|                            | `get_load_prescription`        | R        |
-| **Periodização**           | `create_training_block`        | C        |
-|                            | `get_training_block`           | R        |
-|                            | `delete_training_block`        | D        |
-| **Agenda de treinos**      | `list_planned_sessions`        | R        |
-|                            | `reschedule_planned_session`   | U        |
-| **Peso corporal**          | `log_weight`                   | C        |
-|                            | `update_weight_log`            | U        |
-|                            | `delete_weight_log`            | D        |
-|                            | `list_weight_logs`             | R        |
-| **Passos**                 | `log_steps`                    | C        |
-|                            | `update_step_log`              | U        |
-|                            | `delete_step_log`              | D        |
-|                            | `list_step_logs`               | R        |
-|                            | `get_steps_for_date`           | R        |
-|                            | `get_steps_history`            | R        |
-| **Hidratação**             | `log_water`                    | C        |
-|                            | `update_water_log`             | U        |
-|                            | `delete_water_log`             | D        |
-|                            | `list_water_logs`              | R        |
-|                            | `get_water_for_date`           | R        |
-|                            | `get_water_history`            | R        |
-|                            | `get_water_progress`           | R        |
-| **Progresso**              | `get_weight_progress`          | R        |
-|                            | `get_strength_progress`        | R        |
-|                            | `get_volume_progress`          | R        |
-|                            | `get_cardio_progress`          | R        |
-|                            | `get_steps_progress`           | R        |
-| **Dashboard**              | `get_today_summary`            | R        |
-|                            | `get_week_summary`             | R        |
-| **Engajamento**            | `get_streak`                   | R        |
-|                            | `get_consistency`              | R        |
-|                            | `list_achievements`            | R        |
-|                            | `refresh_achievements`         | W        |
-| **Grupos (B2B)**           | `list_my_groups`               | R        |
-|                            | `join_group`                   | C        |
-|                            | `get_group_invite`             | R        |
-|                            | `accept_group_invite`          | C        |
-|                            | `set_group_sharing`            | C/U      |
-|                            | `leave_group`                  | D        |
-| **Conteúdo da comunidade** | `list_group_plans`             | R        |
-|                            | `adopt_group_plan`             | C        |
-|                            | `list_group_tips`              | R        |
-|                            | `list_group_benefits`          | R        |
-|                            | `list_group_exercise_guides`   | R        |
-| **Plano recebido**         | `list_plan_offers`             | R        |
-|                            | `accept_plan_offer`            | U        |
-|                            | `decline_plan_offer`           | U        |
-| **Desafios da comunidade** | `list_group_challenges`        | R        |
-|                            | `get_challenge_leaderboard`    | R        |
-|                            | `get_my_challenge_progress`    | R        |
-|                            | `join_group_challenge`         | C        |
-| **Mural da comunidade**    | `list_group_posts`             | R        |
-|                            | `create_group_post`            | C        |
-|                            | `comment_on_group_post`        | C        |
-|                            | `get_group_poll`               | R        |
-|                            | `vote_group_poll`              | U        |
-| **Bloqueio**               | `list_blocked_users`           | R        |
-|                            | `block_user`                   | C        |
-|                            | `unblock_user`                 | D        |
-| **Compartilhamento**       | `list_data_sharing`            | R        |
-|                            | `grant_data_sharing`           | C/U      |
-|                            | `revoke_data_sharing`          | U        |
-|                            | `list_data_access_log`         | R        |
-| **Painel do profissional** | `list_my_students`             | R        |
-|                            | `get_student_progress`         | R        |
-| **Memória do assistente**  | `list_memories`                | R        |
-|                            | `save_memory`                  | C        |
-|                            | `forget_memory`                | D        |
-| **Avisos (sino)**          | `list_inbox`                   | R        |
-|                            | `mark_inbox_read`              | U        |
-| **Lembretes e avisos**     | `list_reminders`               | R        |
-|                            | `create_reminder`              | C        |
-|                            | `update_reminder`              | U        |
-|                            | `delete_reminder`              | D        |
-|                            | `get_notification_settings`    | R        |
-|                            | `update_notification_settings` | U        |
+| Categoria                   | Tool                           | Operação |
+| --------------------------- | ------------------------------ | -------- |
+| **Perfil**                  | `get_me`                       | R        |
+|                             | `update_me`                    | U        |
+|                             | `update_timezone`              | U        |
+| **Conta (LGPD)**            | `export_my_data`               | C        |
+|                             | `delete_my_account`            | D        |
+| **Metas (macros)**          | `get_nutrition_goals`          | R        |
+|                             | `set_nutrition_goals`          | C/U      |
+|                             | `suggest_nutrition_goals`      | R        |
+| **Metas pessoais**          | `create_goal`                  | C        |
+|                             | `get_goal`                     | R        |
+|                             | `list_goals`                   | R        |
+|                             | `update_goal`                  | U        |
+|                             | `complete_goal`                | U        |
+|                             | `delete_goal`                  | D        |
+| **Metas de nutrientes**     | `set_nutrient_target`          | C/U      |
+|                             | `list_nutrient_targets`        | R        |
+|                             | `delete_nutrient_target`       | D        |
+|                             | `get_nutrient_summary`         | R        |
+| **Alimentos (catálogo)**    | `search_food`                  | R        |
+|                             | `get_food`                     | R        |
+|                             | `list_my_foods`                | R        |
+|                             | `set_food_favorite`            | U        |
+|                             | `create_food_portion`          | C        |
+|                             | `delete_food_portion`          | D        |
+|                             | `list_custom_foods`            | R        |
+|                             | `create_custom_food`           | C        |
+|                             | `update_custom_food`           | U        |
+|                             | `delete_custom_food`           | D        |
+|                             | `list_food_groups`             | R        |
+| **Refeições**               | `log_meal`                     | C        |
+|                             | `get_meal`                     | R        |
+|                             | `list_meals`                   | R        |
+|                             | `update_meal`                  | U        |
+|                             | `delete_meal`                  | D        |
+|                             | `delete_meal_photo`            | D        |
+|                             | `copy_meal`                    | C        |
+|                             | `copy_day`                     | C        |
+| **Refeições salvas**        | `list_meal_templates`          | R        |
+|                             | `save_meal_template`           | C        |
+|                             | `log_meal_template`            | C        |
+|                             | `delete_meal_template`         | D        |
+| **Plano alimentar**         | `get_nutrition_plan`           | R        |
+|                             | `accept_nutrition_plan`        | U        |
+|                             | `log_plan_meal`                | C        |
+|                             | `swap_plan_item`               | C        |
+|                             | `undo_plan_swap`               | U        |
+| **Itens de refeição**       | `add_meal_item`                | C        |
+|                             | `update_meal_item`             | U        |
+|                             | `delete_meal_item`             | D        |
+| **Resumo nutricional**      | `get_nutrition_summary`        | R        |
+|                             | `get_nutrition_history`        | R        |
+| **Exercícios (catálogo)**   | `search_exercise`              | R        |
+|                             | `list_exercises_by_muscle`     | R        |
+|                             | `get_exercise_details`         | R        |
+|                             | `explain_form`                 | R        |
+|                             | `create_custom_exercise`       | C        |
+|                             | `clone_exercise`               | C        |
+|                             | `update_custom_exercise`       | U        |
+|                             | `delete_custom_exercise`       | D        |
+|                             | `set_exercise_favorite`        | U        |
+| **Planos de treino**        | `create_workout_plan`          | C        |
+|                             | `log_circuit_result`           | C        |
+|                             | `get_workout_plan`             | R        |
+|                             | `list_workout_plans`           | R        |
+|                             | `update_workout_plan`          | U        |
+|                             | `delete_workout_plan`          | D        |
+|                             | `add_exercise_to_plan`         | C        |
+|                             | `update_plan_exercise`         | U        |
+|                             | `remove_exercise_from_plan`    | D        |
+|                             | `reorder_plan_exercises`       | U        |
+| **Sessões de treino**       | `start_workout_session`        | C        |
+|                             | `get_workout_session`          | R        |
+|                             | `get_active_workout_session`   | R        |
+|                             | `get_weekly_muscle_summary`    | R        |
+|                             | `list_workout_sessions`        | R        |
+|                             | `save_session_as_plan`         | C        |
+|                             | `update_workout_session`       | U        |
+|                             | `finish_workout_session`       | U        |
+|                             | `delete_workout_session`       | D        |
+| **Séries**                  | `log_set`                      | C        |
+|                             | `update_set`                   | U        |
+|                             | `delete_set`                   | D        |
+|                             | `get_last_set_for_exercise`    | R        |
+|                             | `get_personal_record`          | R        |
+|                             | `list_personal_records`        | R        |
+|                             | `get_load_prescription`        | R        |
+| **Periodização**            | `create_training_block`        | C        |
+|                             | `get_training_block`           | R        |
+|                             | `delete_training_block`        | D        |
+| **Agenda de treinos**       | `list_planned_sessions`        | R        |
+|                             | `reschedule_planned_session`   | U        |
+| **Peso corporal**           | `log_weight`                   | C        |
+|                             | `update_weight_log`            | U        |
+|                             | `delete_weight_log`            | D        |
+|                             | `list_weight_logs`             | R        |
+| **Passos**                  | `log_steps`                    | C        |
+|                             | `update_step_log`              | U        |
+|                             | `delete_step_log`              | D        |
+|                             | `list_step_logs`               | R        |
+|                             | `get_steps_for_date`           | R        |
+|                             | `get_steps_history`            | R        |
+| **Hidratação**              | `log_water`                    | C        |
+|                             | `update_water_log`             | U        |
+|                             | `delete_water_log`             | D        |
+|                             | `list_water_logs`              | R        |
+|                             | `get_water_for_date`           | R        |
+|                             | `get_water_history`            | R        |
+|                             | `get_water_progress`           | R        |
+| **Progresso**               | `get_weight_progress`          | R        |
+|                             | `get_strength_progress`        | R        |
+|                             | `get_volume_progress`          | R        |
+|                             | `get_cardio_progress`          | R        |
+|                             | `get_steps_progress`           | R        |
+| **Dashboard**               | `get_today_summary`            | R        |
+|                             | `get_week_summary`             | R        |
+| **Engajamento**             | `get_streak`                   | R        |
+|                             | `get_consistency`              | R        |
+|                             | `list_achievements`            | R        |
+|                             | `refresh_achievements`         | W        |
+| **Grupos (B2B)**            | `list_my_groups`               | R        |
+|                             | `join_group`                   | C        |
+|                             | `get_group_invite`             | R        |
+|                             | `accept_group_invite`          | C        |
+|                             | `set_group_sharing`            | C/U      |
+|                             | `leave_group`                  | D        |
+| **Conteúdo da comunidade**  | `list_group_plans`             | R        |
+|                             | `adopt_group_plan`             | C        |
+|                             | `list_group_tips`              | R        |
+|                             | `list_group_benefits`          | R        |
+|                             | `list_group_exercise_guides`   | R        |
+| **Plano recebido**          | `list_plan_offers`             | R        |
+|                             | `accept_plan_offer`            | U        |
+|                             | `decline_plan_offer`           | U        |
+| **Questionários da equipe** | `list_pending_questionnaires`  | R        |
+|                             | `get_questionnaire`            | R        |
+|                             | `answer_questionnaire`         | U        |
+| **Desafios da comunidade**  | `list_group_challenges`        | R        |
+|                             | `get_challenge_leaderboard`    | R        |
+|                             | `get_my_challenge_progress`    | R        |
+|                             | `join_group_challenge`         | C        |
+| **Mural da comunidade**     | `list_group_posts`             | R        |
+|                             | `create_group_post`            | C        |
+|                             | `comment_on_group_post`        | C        |
+|                             | `get_group_poll`               | R        |
+|                             | `vote_group_poll`              | U        |
+| **Bloqueio**                | `list_blocked_users`           | R        |
+|                             | `block_user`                   | C        |
+|                             | `unblock_user`                 | D        |
+| **Compartilhamento**        | `list_data_sharing`            | R        |
+|                             | `grant_data_sharing`           | C/U      |
+|                             | `revoke_data_sharing`          | U        |
+|                             | `list_data_access_log`         | R        |
+| **Painel do profissional**  | `list_my_students`             | R        |
+|                             | `get_student_progress`         | R        |
+| **Memória do assistente**   | `list_memories`                | R        |
+|                             | `save_memory`                  | C        |
+|                             | `forget_memory`                | D        |
+| **Avisos (sino)**           | `list_inbox`                   | R        |
+|                             | `mark_inbox_read`              | U        |
+| **Lembretes e avisos**      | `list_reminders`               | R        |
+|                             | `create_reminder`              | C        |
+|                             | `update_reminder`              | U        |
+|                             | `delete_reminder`              | D        |
+|                             | `get_notification_settings`    | R        |
+|                             | `update_notification_settings` | U        |
 
-Total: **162 tools**. Cada uma documentada abaixo.
+Total: **165 tools**. Cada uma documentada abaixo.
 
 > Este catálogo é verificado automaticamente contra o código por
 > `apps/api/src/mcp/__tests__/tool-catalog.spec.ts`: adicionar, renomear ou remover uma tool sem
@@ -3390,6 +3393,107 @@ e o consentimento não mudam. A equipe é avisada.
 ```
 
 **Output:** a oferta, como em `list_plan_offers`.
+
+## Questionários da equipe
+
+Os questionários que a equipe pediu ao usuário (#391): anamnese, PAR-Q, check-in mensal ou o
+que a equipe montou. Montar e enviar são da equipe e ficam em REST (administração da
+comunidade, fora do MCP). A resposta é dado de saúde: **só quem pediu lê** (ou, se o
+questionário abrir, quem da equipe acompanha a pessoa com vínculo ativo), cada leitura entra em
+`list_data_access_log`, e nada entra em relatório de grupo. O pedido só aparece enquanto quem
+pediu tem vínculo ativo com o usuário; `responseId` de outra pessoa, ou de pedido sem vínculo,
+responde `NOT_FOUND`. O questionário ligado a um plano aparece no fim do treino, no app; pelo
+MCP, as respostas rápidas do fim do treino seguem em `finish_workout_session`.
+
+### `list_pending_questionnaires`
+
+**Input:** `{}`
+
+**Output:**
+
+```typescript
+{
+  pending: Array<{
+    responseId: string;
+    questionnaireId: string;
+    title: string;
+    intro: string | null;
+    groupId: string;
+    groupName: string;
+    fromName: string | null; // quem pediu
+    sentAt: string;
+    dueAt: string | null;
+    overdue: boolean; // passou do prazo; ainda dá para responder (fica "atrasado")
+    status: 'PENDING' | 'DRAFT';
+    questionCount: number;
+    answeredCount: number;
+  }>;
+}
+```
+
+### `get_questionnaire`
+
+**Input:**
+
+```typescript
+{
+  responseId: string;
+}
+```
+
+**Output:**
+
+```typescript
+{
+  responseId: string;
+  questionnaireId: string;
+  title: string;
+  intro: string | null;
+  groupId: string;
+  groupName: string;
+  fromName: string | null;
+  sentAt: string;
+  dueAt: string | null;
+  overdue: boolean;
+  status: 'PENDING' | 'DRAFT' | 'SUBMITTED' | 'SKIPPED';
+  late: boolean;
+  submittedAt: string | null;
+  visibleToAuthorOnly: boolean;
+  recurrence: 'NONE' | 'WEEKLY' | 'MONTHLY';
+  nextAt: string | null; // o próximo envio da recorrência
+  questions: Array<{
+    id: string;
+    type: 'TEXT' | 'CHOICE' | 'SCALE' | 'NUMBER' | 'YES_NO';
+    text: string;
+    required: boolean;
+    options: string[]; // CHOICE
+    minLabel: string | null; // SCALE, de 1 a 5
+    maxLabel: string | null;
+    unit: string | null; // NUMBER
+    alertOnYes: boolean;
+  }>;
+  answers: Record<string, string | number | boolean>; // por id da pergunta
+}
+```
+
+### `answer_questionnaire`
+
+Salva o rascunho (substitui o anterior inteiro) ou envia. Enviar exige as obrigatórias; as
+opcionais podem ficar de fora. Depois do prazo ainda envia, marcado como atrasado. Enviado não
+muda mais (`CONFLICT`). Tipo errado na resposta (texto na escala, opção que não existe) é
+`BAD_REQUEST`. Sem categoria do modo da IA: mandar dado de saúde para a equipe sempre pede o OK.
+
+**Input:**
+
+```typescript
+{
+  responseId: string;
+  answers: Record<string, string | number | boolean>;
+  submit?: boolean; // true envia; false (padrão) só salva o rascunho
+}
+```
+
+**Output:** o questionário, como em `get_questionnaire`.
 
 ## Desafios da comunidade (Fase 8a, ADR 027)
 

@@ -25,9 +25,9 @@
 
 - [x] schema + migration 20261130100000_questionnaires
 - [x] API equipe/aluno/jobs/MCP tools/export/saída/review/for-you/Hoje (spec integração verde 27/27; rules 13/13)
-- [ ] permission-matrix: PERMISSIONS.md linha `questionnaire.manage` + tabelas
-- [ ] MCP: tool-catalog, superficie, tool-result-samples, docs MCP.md, MCP_TOOL_SURFACE.md
-- [ ] user-isolation.spec.ts
+- [x] permission-matrix + PERMISSIONS.md
+- [x] MCP guards + docs
+- [x] user-isolation.spec.ts (prova vermelha: mutação em assertResponseReader derruba "só quem pediu lê")
 - [ ] api-client
 - [ ] web aluno (/questionnaires/[id], pós-treino na sessão)
 - [ ] web painel (/org/[id]/questionnaires, Pn-18 kind QUESTIONNAIRE, ficha)
