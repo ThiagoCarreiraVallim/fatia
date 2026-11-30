@@ -4,8 +4,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { MemberFile, MemberWorkoutPlan, MyGroup, PlanTemplate } from '@fatia/api-client';
 import { grupo, renderWithClient } from '../../../__tests__/helpers';
 
-const ctx = vi.hoisted(() => ({ group: null as MyGroup | null }));
-vi.mock('next/navigation', () => ({ useParams: () => ({ membershipId: 'm-ana' }) }));
+const ctx = vi.hoisted(() => ({ group: null as MyGroup | null, search: '' }));
+vi.mock('next/navigation', () => ({
+  useParams: () => ({ membershipId: 'm-ana' }),
+  useSearchParams: () => new URLSearchParams(ctx.search),
+}));
 vi.mock('next/link', () => ({
   default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
@@ -31,10 +34,11 @@ vi.mock('@fatia/api-client', async () => {
     },
     contentApi: { ...actual.contentApi, plans: vi.fn() },
     professionalApi: { ...actual.professionalApi, readStudent: vi.fn() },
+    questionnairesPanelApi: { ...actual.questionnairesPanelApi, member: vi.fn() },
   };
 });
 
-import { contentApi, memberFileApi } from '@fatia/api-client';
+import { contentApi, memberFileApi, questionnairesPanelApi } from '@fatia/api-client';
 import OrgMemberPage from '../page';
 
 const plano = (over: Partial<MemberWorkoutPlan> = {}): MemberWorkoutPlan => ({
@@ -228,6 +232,45 @@ describe('painel › ficha da pessoa (Pn-05)', () => {
         endToday: false,
       }),
     );
+  });
+
+  it('questionários (#391): "Abrir na ficha" cai em Planos com a resposta aberta e a anterior ao lado', async () => {
+    ctx.search = 'resposta=r2';
+    const pergunta = {
+      id: 'p1',
+      type: 'YES_NO' as const,
+      text: 'Sentiu dor?',
+      required: false,
+      options: [],
+      minLabel: null,
+      maxLabel: null,
+      unit: null,
+      alertOnYes: true,
+    };
+    const resposta = (id: string, dor: boolean, dia: string) => ({
+      responseId: id,
+      questionnaireId: 'q1',
+      title: 'Check-in mensal',
+      status: 'SUBMITTED' as const,
+      late: false,
+      alert: dor,
+      sentAt: `${dia}T12:00:00.000Z`,
+      dueAt: null,
+      submittedAt: `${dia}T13:00:00.000Z`,
+      questions: [pergunta],
+      answers: { p1: dor },
+    });
+    vi.mocked(questionnairesPanelApi.member).mockResolvedValue({
+      items: [resposta('r2', true, '2026-11-07'), resposta('r1', false, '2026-10-07')],
+    });
+    abrir();
+    const secao = await screen.findByRole('region', { name: 'Questionários' });
+    expect(questionnairesPanelApi.member).toHaveBeenCalledWith('g1', 'm-ana');
+    expect(await within(secao).findByText('Atenção')).toBeInTheDocument();
+    // A de novembro abre sozinha, com a de outubro para comparar.
+    expect(within(secao).getByText('Sim')).toBeInTheDocument();
+    expect(within(secao).getByText('antes: Não')).toBeInTheDocument();
+    ctx.search = '';
   });
 
   it('alimentação: a cópia dela abre no editor (#407, Pn-24c)', async () => {
