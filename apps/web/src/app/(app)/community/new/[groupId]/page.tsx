@@ -16,6 +16,8 @@ import {
   IMAGE_MIMES,
   orgApi,
   panelHref,
+  withBrandSaved,
+  type CommunitySetup,
   type MyGroup,
 } from '@fatia/api-client';
 import { CreateSteps } from '@/components/community/create-steps';
@@ -74,6 +76,8 @@ function BrandStep({ g }: { g: MyGroup }) {
   const save = useMutation({
     mutationFn: () => orgApi.update(g.id, { brandColor: choice.color }),
     onSuccess: () => {
+      // O painel decide pela Marca com o guia em cache: grava antes de voltar.
+      qc.setQueryData<CommunitySetup>(orgKeys.setup(g.id), (s) => s && withBrandSaved(s));
       void qc.invalidateQueries({ queryKey: ['community'] });
       router.replace(panelHref(g.id));
     },

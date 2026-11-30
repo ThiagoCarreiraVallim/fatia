@@ -2,6 +2,7 @@ import { GroupKind, GroupType, SetupStep } from '@fatia/db';
 import {
   communitySlug,
   computeSetup,
+  isCommunityActive,
   setupItemKeys,
   stepsFromSettings,
   type SetupFacts,
@@ -19,6 +20,7 @@ describe('checklist de primeiros passos (#372)', () => {
     challenge: false,
     plan: false,
     equipment: false,
+    access: false,
   };
 
   it('academia tem 9 itens; personal e social não têm Equipamentos', () => {
@@ -35,8 +37,8 @@ describe('checklist de primeiros passos (#372)', () => {
     ]);
     expect(setupItemKeys(GroupType.SPONSORED, GroupKind.COACH)).not.toContain('EQUIPMENT');
     expect(setupItemKeys(GroupType.SOCIAL, null)).toHaveLength(8);
-    // Patrocinada antiga, sem tipo: era tratada como academia.
-    expect(setupItemKeys(GroupType.SPONSORED, null)).toContain('EQUIPMENT');
+    // Patrocinada sem subtipo (voltou da social): sem "Equipamentos" até escolher.
+    expect(setupItemKeys(GroupType.SPONSORED, null)).not.toContain('EQUIPMENT');
   });
 
   it('recém-criada: só "Criar" feito, a marca pendente e o guia aparece', () => {
@@ -74,6 +76,21 @@ describe('checklist de primeiros passos (#372)', () => {
     expect(pronta.visible).toBe(false);
     expect(computeSetup(tudo, [SetupStep.ACCESS], null, new Date()).visible).toBe(true);
     expect(computeSetup(nova, [], new Date(), null).visible).toBe(false);
+  });
+
+  it('"Entrada e quem posta" se marca pelo dado, sem "Desfazer"', () => {
+    const s = computeSetup({ ...nova, access: true }, [], null, null);
+    expect(s.items.find((i) => i.key === 'ACCESS')).toEqual({
+      key: 'ACCESS',
+      done: true,
+      auto: true,
+    });
+  });
+
+  it('ativa com o checklist completo ou com o guia fechado pelo dono', () => {
+    expect(isCommunityActive({ complete: false }, null)).toBe(false);
+    expect(isCommunityActive({ complete: true }, null)).toBe(true);
+    expect(isCommunityActive({ complete: false }, new Date())).toBe(true);
   });
 
   it('marca de passo que não vale para o tipo não conta', () => {

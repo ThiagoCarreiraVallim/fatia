@@ -10,6 +10,7 @@ import {
   ApiError,
   groupsApi,
   initialsOf,
+  canDeclineInvite,
   isTeamInvite,
   onboardingPending,
   panelHref,
@@ -214,7 +215,8 @@ export function InviteAccept({ token, preview }: { token: string; preview: Invit
 /**
  * Convite da equipe (#372, prancha Onb-E1): quem convidou, o papel e o que ele
  * deixa fazer, aceitos de forma explícita. "Recusar" avisa quem convidou e o
- * dono (a API manda o aviso); o convite recusado não volta a valer.
+ * dono (a API manda o aviso); o convite recusado não volta a valer. Só o
+ * convite por e-mail se recusa: o link da equipe não é de ninguém.
  */
 function TeamInviteAccept({
   token,
@@ -319,13 +321,15 @@ function TeamInviteAccept({
       >
         {pending ? 'Entrando…' : 'Aceitar e entrar'}
       </Button>
-      <Button
-        variant="text"
-        disabled={pending || decline.isPending}
-        onClick={() => decline.mutate()}
-      >
-        Recusar
-      </Button>
+      {canDeclineInvite(preview) && (
+        <Button
+          variant="text"
+          disabled={pending || decline.isPending}
+          onClick={() => decline.mutate()}
+        >
+          Recusar
+        </Button>
+      )}
     </div>
   );
 }

@@ -87,6 +87,8 @@ export interface CreateGroupInput {
 
 export interface UpdateGroupInput {
   name?: string;
+  /** Academia ou personal/nutri (#372): só na patrocinada e só o dono. Virar social apaga. */
+  kind?: GroupKind;
   description?: string | null;
   joinPolicy?: JoinPolicy;
   visibility?: GroupVisibility;

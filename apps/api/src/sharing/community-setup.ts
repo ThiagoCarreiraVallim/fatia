@@ -1,4 +1,11 @@
-import { GroupKind, GroupType, SetupStep } from '@fatia/db';
+import {
+  GroupKind,
+  GroupType,
+  GroupVisibility,
+  JoinPolicy,
+  PostPolicy,
+  SetupStep,
+} from '@fatia/db';
 
 /**
  * O checklist de primeiros passos do dono (#372, Onb-C3 e Onb-Criador-Web).
@@ -42,14 +49,19 @@ export interface SetupFacts {
   brand: boolean;
   /** Alguma categoria obrigatória marcada. */
   requiredScopes: boolean;
-  /** Convite de equipe enviado, ou alguém da equipe além do dono. */
+  /**
+   * Convite de equipe que ainda vale ou já foi usado, ou alguém da equipe além
+   * do dono. Recusado, revogado ou vencido sem uso não conta.
+   */
   team: boolean;
-  /** Convite de membro (link, QR, e-mail ou código), ou um membro ativo. */
+  /** Convite de membro (link, QR, e-mail ou código) que vale ou foi usado, ou um membro ativo. */
   members: boolean;
   challenge: boolean;
   /** Plano publicado ou dica publicada. */
   plan: boolean;
   equipment: boolean;
+  /** Entrada, visibilidade ou quem posta diferentes do que a comunidade nasce. */
+  access: boolean;
 }
 
 export interface SetupItemState {
@@ -71,9 +83,14 @@ export interface SetupState {
   brandPending: boolean;
 }
 
-/** Academia: patrocinada que não é personal. As patrocinadas antigas, sem tipo, contam como academia. */
+/**
+ * Academia: patrocinada com o subtipo academia. Sem subtipo (a social que
+ * voltou a patrocinada e ainda não escolheu), não ganha "Equipamentos" por
+ * padrão: o painel pede o tipo de novo. As patrocinadas de antes da #372 já
+ * saíram da migration como academia.
+ */
 export function isGym(type: GroupType, kind: GroupKind | null): boolean {
-  return type === GroupType.SPONSORED && kind !== GroupKind.COACH;
+  return type === GroupType.SPONSORED && kind === GroupKind.GYM;
 }
 
 export function setupItemKeys(type: GroupType, kind: GroupKind | null): SetupItemKey[] {
@@ -99,7 +116,7 @@ function autoDone(key: SetupItemKey, f: SetupFacts): boolean {
     case 'EQUIPMENT':
       return f.equipment;
     case 'ACCESS':
-      return false;
+      return f.access;
   }
 }
 
@@ -127,6 +144,26 @@ export function computeSetup(
     brandPending: !brand.done,
   };
 }
+
+/**
+ * A comunidade conta como "ativa" (#412, Pn-21d: a demo vira link e o menu
+ * mostra "Primeiros passos") com o checklist completo ou com o guia fechado
+ * pelo dono: fechar é "já sei usar". Assim não existe comunidade presa na
+ * demonstração porque um passo nunca se marcou.
+ */
+export function isCommunityActive(
+  setup: Pick<SetupState, 'complete'>,
+  hiddenAt: Date | null,
+): boolean {
+  return setup.complete || hiddenAt !== null;
+}
+
+/** O acesso com que a comunidade nasce: mudar qualquer um é a ação do passo. */
+export const ACCESS_DEFAULTS = {
+  joinPolicy: JoinPolicy.APPROVAL,
+  visibility: GroupVisibility.PRIVATE,
+  postPolicy: PostPolicy.ALL_MEMBERS,
+} as const;
 
 /**
  * Salvar a configuração conta como a ação do passo (#372): o dono decidiu, mesmo

@@ -121,6 +121,12 @@ export class UpdateGroupDto {
   @IsOptional() @IsEnum(GroupType) type?: GroupType;
 
   /**
+   * Academia ou personal/nutri (#372). Só na patrocinada e só pelo dono; virar
+   * social apaga. Na volta a patrocinada, o painel pede de novo.
+   */
+  @IsOptional() @IsEnum(GroupKind) kind?: GroupKind;
+
+  /**
    * Cor de destaque (#413). `null` volta à padrão. A regra do contraste é o
    * service que aplica, com a sugestão de tom na mensagem.
    */

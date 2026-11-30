@@ -80,4 +80,17 @@ describe('/org/[groupId]/review/what-you-see (Onb-E2)', () => {
     renderWithClient(<WhatYouSeePage />);
     expect(await screen.findByText(/Quando um aluno entrar/)).toBeInTheDocument();
   });
+
+  it('a lista falhou: o erro com "Tentar de novo", não o "sem alunos"', async () => {
+    ctx.group = grupo({ role: 'PROFESSIONAL' });
+    vi.mocked(usersApi.me).mockResolvedValue({ id: 'u9', name: 'Helena' } as never);
+    vi.mocked(orgApi.members)
+      .mockRejectedValueOnce(new Error('fora do ar'))
+      .mockResolvedValueOnce([membro({ name: 'Carla Souza', scopesGrantedToMe: ['WORKOUT'] })]);
+    renderWithClient(<WhatYouSeePage />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('Não deu para carregar os alunos.');
+    expect(screen.queryByText(/Quando um aluno entrar/)).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+    expect(await screen.findByRole('button', { name: /Carla Souza/ })).toBeInTheDocument();
+  });
 });

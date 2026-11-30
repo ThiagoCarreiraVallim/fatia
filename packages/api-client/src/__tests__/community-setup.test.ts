@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   brandChoice,
   canCreateCommunity,
+  canDeclineInvite,
   challengePublishedText,
   challengeTemplateInput,
   CHALLENGE_TEMPLATES,
@@ -26,6 +27,7 @@ import {
   sharedCategories,
   teamInviteDeclinedText,
   teamInviteHeadline,
+  withBrandSaved,
   type CommunitySetup,
 } from '../community-setup';
 import { groupsApi } from '../community';
@@ -114,6 +116,10 @@ describe('onboarding de quem cria a comunidade (#372)', () => {
     );
     expect(setupItemSub('CREATE', { slug: 'g', kind: null, type: 'SOCIAL' })).toBe(
       'Influencer ou grupo · fat.ia.br/g',
+    );
+    // Patrocinada sem subtipo (voltou da social): não vira "Academia" por padrão.
+    expect(setupItemSub('CREATE', { slug: 'g', kind: null, type: 'SPONSORED' })).toBe(
+      'Patrocinada · fat.ia.br/g',
     );
     expect(
       setupItemSub('CATEGORIES', {
@@ -267,5 +273,38 @@ describe('onboarding de quem cria a comunidade (#372)', () => {
       body: 'O aluno vê "Helena abriu sua ficha · 09:12"',
     });
     expect(whatYouSeeNotes(null)[0]!.body).toBe('O aluno vê "Você abriu sua ficha · 09:12"');
+  });
+});
+
+describe('revisão do onboarding (#372)', () => {
+  it('"Recusar" só no convite nominal: o link da equipe não se recusa', () => {
+    expect(canDeclineInvite({ emailBound: true })).toBe(true);
+    expect(canDeclineInvite({ emailBound: false })).toBe(false);
+  });
+
+  it('salvar a Marca marca o passo no guia em cache e libera o painel', () => {
+    const guia: CommunitySetup = {
+      kind: 'COACH',
+      items: [
+        { key: 'CREATE', done: true, auto: true },
+        { key: 'BRAND', done: false, auto: false },
+      ],
+      done: 1,
+      total: 2,
+      complete: false,
+      visible: true,
+      brandPending: true,
+      webUrl: 'http://x/org/g1',
+    };
+    expect(withBrandSaved(guia)).toEqual({
+      ...guia,
+      items: [
+        { key: 'CREATE', done: true, auto: true },
+        { key: 'BRAND', done: true, auto: true },
+      ],
+      done: 2,
+      complete: true,
+      brandPending: false,
+    });
   });
 });

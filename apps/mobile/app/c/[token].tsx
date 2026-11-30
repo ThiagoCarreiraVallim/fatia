@@ -8,6 +8,7 @@ import {
   ApiError,
   groupsApi,
   initialsOf,
+  canDeclineInvite,
   isTeamInvite,
   onboardingPending,
   TEAM_INVITE_ROLE,
@@ -299,14 +300,16 @@ function TeamInvite({
           >
             Aceitar e entrar
           </Button>
-          <Button
-            variant="text"
-            disabled={pending}
-            loading={decline.isPending}
-            onPress={() => decline.mutate()}
-          >
-            Recusar
-          </Button>
+          {canDeclineInvite(preview) && (
+            <Button
+              variant="text"
+              disabled={pending}
+              loading={decline.isPending}
+              onPress={() => decline.mutate()}
+            >
+              Recusar
+            </Button>
+          )}
         </View>
       }
     >

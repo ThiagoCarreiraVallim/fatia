@@ -244,6 +244,23 @@ describe('painel › convites (Pn-06)', () => {
     expect(cartaz).toHaveAttribute('target', '_blank');
   });
 
+  it('link da equipe não tem "Cartaz A4": o cartaz é da recepção e recusa convite de equipe', async () => {
+    const tok = 'e'.repeat(43);
+    vi.mocked(orgApi.createInvite).mockResolvedValue({
+      invite: base({ id: 'i9', label: 'Recepção', origin: 'QR', role: 'PROFESSIONAL' }),
+      url: `http://localhost:3030/c/${tok}`,
+      emailSent: false,
+    });
+    abrir();
+    await screen.findByText('Recepção');
+    await userEvent.click(screen.getByRole('button', { name: 'Novo link' }));
+    const p = painel();
+    await userEvent.click(within(p).getByRole('button', { name: 'Profissional' }));
+    await userEvent.click(within(p).getByRole('button', { name: 'Criar link' }));
+    expect(await within(p).findByTestId('invite-url')).toHaveTextContent(tok);
+    expect(within(p).queryByRole('link', { name: /Cartaz A4/ })).toBeNull();
+  });
+
   it('e-mail: lote com prévia, sem "sem prazo", com acompanhamento e assento', async () => {
     vi.mocked(orgApi.createInviteBatch).mockResolvedValue({
       created: [{ email: 'bia@x.com', inviteId: 'i9', emailSent: true }],

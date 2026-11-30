@@ -190,7 +190,8 @@ describe('convite', () => {
 
     it('recusar avisa o dono e mostra o estado recusado', async () => {
       vi.mocked(groupsApi.declineInvite).mockResolvedValue({ declined: true } as never);
-      renderAccept(EQUIPE);
+      // Só o convite nominal (por e-mail) se recusa: é o caso real.
+      renderAccept({ ...EQUIPE, emailBound: true });
       await userEvent.click(await screen.findByRole('button', { name: 'Recusar' }));
       expect(groupsApi.declineInvite).toHaveBeenCalledWith(TOKEN);
       expect(await screen.findByRole('heading', { name: 'Convite recusado' })).toBeInTheDocument();
@@ -200,6 +201,12 @@ describe('convite', () => {
         ),
       ).toBeInTheDocument();
       expect(groupsApi.acceptInvite).not.toHaveBeenCalled();
+    });
+
+    it('convite de equipe por link (sem e-mail) não oferece "Recusar": a API não deixa', async () => {
+      renderAccept({ ...EQUIPE, emailBound: false });
+      expect(await screen.findByRole('button', { name: 'Aceitar e entrar' })).toBeInTheDocument();
+      expect(screen.queryByRole('button', { name: 'Recusar' })).toBeNull();
     });
 
     it('outro papel da equipe vai ao painel', async () => {

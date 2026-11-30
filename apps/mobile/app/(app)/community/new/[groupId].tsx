@@ -13,12 +13,14 @@ import {
   initialsOf,
   orgApi,
   panelHref,
+  withBrandSaved,
+  type CommunitySetup,
   type MyGroup,
 } from '@fatia/api-client';
 import { ImageField } from '@/components/content/image-field';
 import { Screen } from '@/components/layout/screen';
 import { apiMessage, orgKeys } from '@/components/org/org-panel';
-import { CreateSteps } from '@/components/org/setup-guide';
+import { CreateSteps, setupKey } from '@/components/org/setup-guide';
 import { Button, EmptyState, Icon, LoadingState, cn } from '@/components/ui';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
@@ -84,6 +86,8 @@ function BrandStep({ g }: { g: MyGroup }) {
   const save = useMutation({
     mutationFn: () => orgApi.update(g.id, { brandColor: choice.color }),
     onSuccess: () => {
+      // O painel decide pela Marca com o guia em cache: grava antes de voltar.
+      qc.setQueryData<CommunitySetup>(setupKey(g.id), (s) => s && withBrandSaved(s));
       refresh();
       router.replace(panelHref(g.id) as never);
     },

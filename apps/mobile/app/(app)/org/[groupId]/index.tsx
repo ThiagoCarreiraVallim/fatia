@@ -51,7 +51,8 @@ function Numero({
 function Inicio({ g }: { g: MyGroup }) {
   const router = useRouter();
   const setup = useSetup(g);
-  const brandPending = Boolean(setup.data?.visible && setup.data.brandPending);
+  // Só com o guia já buscado: o do cache pode ser de antes de salvar a marca.
+  const brandPending = Boolean(setup.data?.visible && setup.data.brandPending && !setup.isFetching);
   useEffect(() => {
     if (brandPending) router.replace(`/community/new/${g.id}`);
   }, [brandPending, g.id, router]);

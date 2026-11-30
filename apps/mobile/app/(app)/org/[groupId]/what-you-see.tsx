@@ -12,7 +12,7 @@ import {
 } from '@fatia/api-client';
 import { Screen } from '@/components/layout/screen';
 import { orgKeys } from '@/components/org/org-panel';
-import { Button, Icon, LoadingState, cn } from '@/components/ui';
+import { Button, ErrorState, Icon, LoadingState, cn } from '@/components/ui';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/theme/colors';
 
@@ -51,6 +51,12 @@ export default function WhatYouSeeScreen() {
         </Text>
         {members.isPending ? (
           <LoadingState label="Carregando…" />
+        ) : members.isError ? (
+          // A lista falhou: não é "sem alunos ainda".
+          <ErrorState
+            error={new Error('Não deu para carregar os alunos.')}
+            onRetry={() => void members.refetch()}
+          />
         ) : alunos.length === 0 ? (
           <Text className="rounded-card bg-card p-5 text-sm text-muted-foreground">
             Quando um aluno entrar, ele escolhe o que compartilhar com a equipe. Você vê aqui só o

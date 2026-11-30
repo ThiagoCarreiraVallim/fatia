@@ -133,6 +133,19 @@ export function communitySlug(name: string): string {
   return b.length < 3 ? `${b}-comunidade` : b;
 }
 
+/**
+ * O guia em cache depois de salvar a Marca: o passo feito e o painel liberado.
+ * Gravado antes de voltar ao painel, para ele não ler o guia velho
+ * (`brandPending`) e mandar de novo para a Marca antes do refetch.
+ */
+export function withBrandSaved(setup: CommunitySetup): CommunitySetup {
+  const items = setup.items.map((i) =>
+    i.key === 'BRAND' ? { key: i.key, done: true, auto: true } : i,
+  );
+  const done = items.filter((i) => i.done).length;
+  return { ...setup, items, done, complete: done === setup.total, brandPending: false };
+}
+
 /** "Criar" só com o tipo escolhido e um nome de 2 letras ou mais. */
 export function canCreateCommunity(kind: CommunityKindOption | null, name: string): boolean {
   return kind !== null && name.trim().length >= 2;
@@ -203,10 +216,12 @@ export function setupItemSub(
   },
 ): string {
   if (key === 'CREATE') {
+    // Patrocinada sem subtipo (voltou da social) não vira "Academia" por padrão.
     const tipo = COMMUNITY_KIND_OPTIONS.find(
-      (o) => o.type === g.type && (g.type === 'SOCIAL' || o.kind === (g.kind ?? 'GYM')),
+      (o) => o.type === g.type && (g.type === 'SOCIAL' || o.kind === g.kind),
     );
-    return `${tipo?.title ?? 'Comunidade'} · ${COMMUNITY_SHORT_HOST}/${g.slug}`;
+    const titulo = tipo?.title ?? (g.type === 'SPONSORED' ? 'Patrocinada' : 'Comunidade');
+    return `${titulo} · ${COMMUNITY_SHORT_HOST}/${g.slug}`;
   }
   if (key === 'CATEGORIES' && g.requiredSharingScopes?.length) {
     return g.requiredSharingScopes.map((s) => SHARE_SCOPE_LABEL[s]).join(', ');
@@ -522,6 +537,14 @@ export const TEAM_INVITE_ROLE: Partial<
 
 export function isTeamInvite(role: GroupRole): boolean {
   return role !== 'MEMBER' && role !== 'OWNER';
+}
+
+/**
+ * "Recusar" só no convite nominal (por e-mail): o link de vários usos não é de
+ * ninguém, e a API responde 404 a quem tenta recusá-lo.
+ */
+export function canDeclineInvite(preview: { emailBound: boolean }): boolean {
+  return preview.emailBound;
 }
 
 /** "Bruno te convidou para a equipe". */

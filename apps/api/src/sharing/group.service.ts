@@ -93,6 +93,8 @@ export interface UpdateGroupInput {
   timezone?: string;
   /** Quem publica no mural (Fase 8b). */
   postPolicy?: PostPolicy;
+  /** Academia ou personal/nutri (#372). Só na patrocinada. */
+  kind?: GroupKind;
   /** Que conteúdo novo vira post automático no mural (#394). */
   autoPosts?: AutoPostKind[];
   /**
@@ -568,7 +570,8 @@ export class GroupService {
    */
   async update(actorId: string, groupId: string, input: UpdateGroupInput): Promise<Group> {
     const eu = await this.assertAction(actorId, groupId, 'group.update');
-    const { requiredSharingScopes, autoPosts, brandColor, hiddenSections, type, ...resto } = input;
+    const { requiredSharingScopes, autoPosts, brandColor, hiddenSections, type, kind, ...resto } =
+      input;
     // O que todo membro precisa compartilhar decide o que a equipe recebe: é
     // do dono, que define a equipe (#404, ADR 043).
     if (requiredSharingScopes !== undefined && !can(eu.role, 'group.sharing')) {
@@ -577,6 +580,7 @@ export class GroupService {
     assertRequirableScopes(requiredSharingScopes);
     const cor = brandColor === undefined ? undefined : brandColorToStore(brandColor);
     if (type !== undefined) await this.assertTypeChange(eu, groupId, type);
+    const subtipo = await this.kindAfterUpdate(eu, groupId, type, kind);
     const trilha: Prisma.PrismaPromise<unknown>[] = [];
     if (input.proSeeOnlyAssigned !== undefined) {
       const atual = await this.prisma.group.findUniqueOrThrow({
@@ -611,6 +615,7 @@ export class GroupService {
           ...(cor !== undefined ? { brandColor: cor } : {}),
           ...(hiddenSections ? { hiddenSections: normalizeSections(hiddenSections) } : {}),
           ...(type !== undefined ? { type } : {}),
+          ...(subtipo !== undefined ? { kind: subtipo } : {}),
         },
       }),
       ...trilha,
@@ -618,6 +623,34 @@ export class GroupService {
     // Salvar marca, categorias ou acesso conta como o passo do checklist (#372).
     await markSetupSteps(this.prisma, groupId, stepsFromSettings({ ...input, brandColor: cor }));
     return grupo;
+  }
+
+  /**
+   * O subtipo (academia × personal, #372) só existe na patrocinada: virar
+   * social o apaga, e voltar a patrocinada sem escolher deixa sem subtipo (o
+   * painel pede de novo, e sem ele não há "Equipamentos"). Mudar o subtipo é
+   * do dono, como o tipo. `undefined` = não mexe.
+   */
+  private async kindAfterUpdate(
+    eu: GroupMembership & { group: { isDemo: boolean } },
+    groupId: string,
+    type: GroupType | undefined,
+    kind: GroupKind | undefined,
+  ): Promise<GroupKind | null | undefined> {
+    if (kind === undefined) return type === GroupType.SOCIAL ? null : undefined;
+    assertGroupAction(eu, 'billing.manage', 'Só o dono muda o tipo da comunidade');
+    const tipo =
+      type ??
+      (
+        await this.prisma.group.findUniqueOrThrow({
+          where: { id: groupId },
+          select: { type: true },
+        })
+      ).type;
+    if (tipo !== GroupType.SPONSORED) {
+      throw new BadRequestException('Academia ou personal só na comunidade patrocinada');
+    }
+    return kind;
   }
 
   /**

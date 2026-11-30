@@ -202,8 +202,9 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   // Os passos 1 e 2 bloqueiam (#372): sem a marca salva, o painel abre a Marca.
+  // Só com o guia já buscado: o do cache pode ser de antes de salvar a marca.
   const setup = useSetup(g);
-  const brandPending = Boolean(setup.data?.visible && setup.data.brandPending);
+  const brandPending = Boolean(setup.data?.visible && setup.data.brandPending && !setup.isFetching);
   useEffect(() => {
     if (brandPending) router.replace(`/community/new/${g.id}`);
   }, [brandPending, g.id, router]);

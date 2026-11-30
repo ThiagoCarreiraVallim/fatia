@@ -15,6 +15,7 @@ import { orgKeys } from '@/components/community/query-keys';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { buttonVariants } from '@/components/ui/button';
+import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -44,6 +45,12 @@ export default function WhatYouSeePage() {
 
       {members.isPending ? (
         <Skeleton className="h-40 rounded-card bg-card" />
+      ) : members.isError ? (
+        // A lista falhou: não é "sem alunos ainda".
+        <ErrorState
+          message="Não deu para carregar os alunos."
+          onRetry={() => void members.refetch()}
+        />
       ) : alunos.length === 0 ? (
         <p className="rounded-card bg-card p-5 text-sm text-muted-foreground">
           Quando um aluno entrar, ele escolhe o que compartilhar com a equipe. Você vê aqui só o que

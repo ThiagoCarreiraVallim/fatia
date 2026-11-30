@@ -1,8 +1,8 @@
-import { headers } from 'next/headers';
 import { isTeamInvite } from '@fatia/api-client';
 import { brandStyle } from '@/components/community/brand-cover';
 import { InviteQr } from '@/components/org/invite-qr';
 import { fetchInvitePreview } from '@/lib/invite-preview';
+import { webOrigin } from '@/lib/web-origin';
 import { PrintButton } from './print-button';
 
 type Props = { params: Promise<{ token: string }> };
@@ -26,10 +26,8 @@ export default async function PosterPage({ params }: Props) {
       </main>
     );
   }
-  const h = await headers();
-  const host = h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost';
-  const proto = h.get('x-forwarded-proto') ?? (host.startsWith('localhost') ? 'http' : 'https');
-  const url = `${proto}://${host}/c/${token}`;
+  // A origem configurada, nunca o Host da requisição (`webOrigin`).
+  const url = `${webOrigin()}/c/${token}`;
 
   return (
     <main className="mx-auto flex max-w-[210mm] flex-col items-center gap-6 px-5 py-8 print:p-0">

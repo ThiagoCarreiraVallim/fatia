@@ -964,7 +964,22 @@ export class InviteService implements OnModuleInit, OnModuleDestroy {
         where: { id: convite.groupId },
         select: { name: true, ownerId: true },
       });
-      const avisar = [...new Set([convite.createdById, grupo.ownerId])].filter(
+      // Quem convidou só fica sabendo se ainda é da equipe: quem saiu ou foi
+      // tirado não recebe notícia da comunidade.
+      const autorNaEquipe =
+        convite.createdById &&
+        (await this.prisma.groupMembership.findFirst({
+          where: {
+            groupId: convite.groupId,
+            userId: convite.createdById,
+            status: MembershipStatus.ACTIVE,
+            role: { not: GroupRole.MEMBER },
+          },
+          select: { id: true },
+        }))
+          ? convite.createdById
+          : null;
+      const avisar = [...new Set([autorNaEquipe, grupo.ownerId])].filter(
         (id): id is string => Boolean(id) && id !== userId,
       );
       if (avisar.length > 0) {

@@ -3,8 +3,10 @@ import { ConfigService } from '@nestjs/config';
 import { GroupRole, MembershipStatus, SetupStep, type Prisma } from '@fatia/db';
 import { PrismaService } from '../common/prisma.service';
 import {
+  ACCESS_DEFAULTS,
   communitySlug,
   computeSetup,
+  isCommunityActive,
   MANUAL_SETUP_STEPS,
   type SetupFacts,
   type SetupState,
@@ -15,7 +17,10 @@ const NOT_FOUND = 'Group not found';
 
 /** "Primeiros passos" (#412, Pn-21d), agora pelo checklist (#372). */
 export interface FirstSteps {
-  /** Checklist completo: a demo vira link e o item do menu vira "Primeiros passos". */
+  /**
+   * Checklist completo ou guia fechado pelo dono ("já sei usar"): a demo vira
+   * link e o item do menu vira "Primeiros passos".
+   */
   active: boolean;
   activeMembers: number;
   done: number;
@@ -112,8 +117,9 @@ export class CommunitySetupService {
   /**
    * "Primeiros passos" (Pn-21d): a comunidade de verdade da dona. A demo e a
    * comunidade de outra pessoa respondem como inexistentes. A comunidade está
-   * ativa quando o checklist está completo (o critério provisório da #412,
-   * 5 membros ativos, saiu).
+   * ativa quando o checklist está completo ou o dono fechou o guia
+   * (`isCommunityActive`). O critério provisório da #412, 5 membros ativos,
+   * saiu; as que já o cumpriam saíram da migration com os passos feitos.
    */
   async firstSteps(ownerId: string, groupId: string): Promise<FirstSteps> {
     const mine = await this.prisma.groupMembership.findFirst({
@@ -127,13 +133,18 @@ export class CommunitySetupService {
       select: { id: true },
     });
     if (!mine) throw new NotFoundException(NOT_FOUND);
-    const [setup, activeMembers] = await Promise.all([
-      this.state(groupId),
+    const [{ view: setup, hiddenAt }, activeMembers] = await Promise.all([
+      this.load(groupId),
       this.prisma.groupMembership.count({
         where: { groupId, role: GroupRole.MEMBER, status: MembershipStatus.ACTIVE },
       }),
     ]);
-    return { active: setup.complete, activeMembers, done: setup.done, total: setup.total };
+    return {
+      active: isCommunityActive(setup, hiddenAt),
+      activeMembers,
+      done: setup.done,
+      total: setup.total,
+    };
   }
 
   /**
@@ -167,6 +178,10 @@ export class CommunitySetupService {
   }
 
   private async state(groupId: string): Promise<SetupView> {
+    return (await this.load(groupId)).view;
+  }
+
+  private async load(groupId: string): Promise<{ view: SetupView; hiddenAt: Date | null }> {
     const g = await this.prisma.group.findUniqueOrThrow({
       where: { id: groupId },
       select: {
@@ -178,11 +193,28 @@ export class CommunitySetupService {
         requiredSharingScopes: true,
         equipment: true,
         customEquipment: true,
+        joinPolicy: true,
+        visibility: true,
+        postPolicy: true,
         setupSteps: true,
         setupHiddenAt: true,
         setupRepeatedAt: true,
       },
     });
+    // Convite que conta como a ação feita: ainda vale, ou alguém já entrou por
+    // ele. Recusado, revogado ou vencido sem uso não é "equipe convidada".
+    const now = new Date();
+    const conviteFeito: Prisma.GroupInviteWhereInput = {
+      OR: [
+        { uses: { gt: 0 } },
+        { acceptedAt: { not: null } },
+        {
+          revokedAt: null,
+          declinedAt: null,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: now } }],
+        },
+      ],
+    };
     const equipe: Prisma.GroupMembershipWhereInput = {
       groupId,
       role: { notIn: [GroupRole.OWNER, GroupRole.MEMBER] },
@@ -190,12 +222,12 @@ export class CommunitySetupService {
     };
     const [teamInvite, teamMember, memberInvite, member, challenge, plan, tip] = await Promise.all([
       this.prisma.groupInvite.findFirst({
-        where: { groupId, role: { not: GroupRole.MEMBER } },
+        where: { groupId, role: { not: GroupRole.MEMBER }, ...conviteFeito },
         select: { id: true },
       }),
       this.prisma.groupMembership.findFirst({ where: equipe, select: { id: true } }),
       this.prisma.groupInvite.findFirst({
-        where: { groupId, role: GroupRole.MEMBER },
+        where: { groupId, role: GroupRole.MEMBER, ...conviteFeito },
         select: { id: true },
       }),
       this.prisma.groupMembership.findFirst({
@@ -222,10 +254,17 @@ export class CommunitySetupService {
       challenge: Boolean(challenge),
       plan: Boolean(plan || tip),
       equipment: g.equipment.length > 0 || g.customEquipment.length > 0,
+      access:
+        g.joinPolicy !== ACCESS_DEFAULTS.joinPolicy ||
+        g.visibility !== ACCESS_DEFAULTS.visibility ||
+        g.postPolicy !== ACCESS_DEFAULTS.postPolicy,
     };
     return {
-      ...computeSetup(facts, g.setupSteps, g.setupHiddenAt, g.setupRepeatedAt),
-      webUrl: `${this.webOrigin}/org/${groupId}`,
+      view: {
+        ...computeSetup(facts, g.setupSteps, g.setupHiddenAt, g.setupRepeatedAt),
+        webUrl: `${this.webOrigin}/org/${groupId}`,
+      },
+      hiddenAt: g.setupHiddenAt,
     };
   }
 }

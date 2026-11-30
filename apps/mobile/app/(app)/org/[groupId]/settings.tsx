@@ -7,6 +7,7 @@ import {
   groupCan,
   ApiError,
   contentApi,
+  groupProfileChanges,
   joinPolicyLabel,
   orgApi,
   panelHref,
@@ -74,13 +75,14 @@ function GroupSettings({ g }: { g: MyGroup }) {
     (m) => m.status === 'ACTIVE' && m.role !== 'OWNER',
   );
 
+  // Só o que mudou, como na web: renomear não conta como "Entrada e quem posta".
+  const mudancas = groupProfileChanges(g, {
+    name: nome,
+    description: descricao,
+    joinPolicy: politica,
+  });
   const salvar = useMutation({
-    mutationFn: () =>
-      orgApi.update(g.id, {
-        name: nome.trim(),
-        description: descricao.trim() || null,
-        joinPolicy: politica,
-      }),
+    mutationFn: () => orgApi.update(g.id, mudancas),
     onSuccess: () => {
       toast.show({ message: 'Comunidade atualizada.' });
       void qc.invalidateQueries({ queryKey: ['community'] });
@@ -123,10 +125,7 @@ function GroupSettings({ g }: { g: MyGroup }) {
       toast.show({ message: apiMessage(err, 'Não deu para trocar o avatar agora.') }),
   });
 
-  const mudou =
-    nome.trim() !== g.name ||
-    (descricao.trim() || null) !== g.description ||
-    politica !== g.joinPolicy;
+  const mudou = Object.keys(mudancas).length > 0;
   const alvo = candidatos.find((m) => m.membershipId === novoDono);
 
   return (

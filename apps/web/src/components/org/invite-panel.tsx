@@ -144,7 +144,7 @@ export function InvitePanel({
   );
   const [acompanha, setAcompanha] = useState<string | null>(null);
   const [assento, setAssento] = useState(false);
-  const [criado, setCriado] = useState<{ url: string; name: string } | null>(null);
+  const [criado, setCriado] = useState<{ url: string; name: string; team: boolean } | null>(null);
 
   const [lote, setLote] = useState('');
   const [resultado, setResultado] = useState<BatchInviteResult | null>(null);
@@ -200,7 +200,7 @@ export function InvitePanel({
       });
     },
     onSuccess: (r) => {
-      setCriado({ url: r.url, name: nome.trim() || 'Link' });
+      setCriado({ url: r.url, name: nome.trim() || 'Link', team: papel !== 'MEMBER' });
       refrescar();
     },
     onError: (err) => toast(erroDaApi(err, 'Não deu para criar o link agora.')),
@@ -338,7 +338,8 @@ export function InvitePanel({
               >
                 <Download size={14} aria-hidden /> Baixar QR
               </Button>
-              {invitePosterPath(criado.url) && (
+              {/* O cartaz é da recepção: convite de equipe não vira cartaz (a página recusa). */}
+              {!criado.team && invitePosterPath(criado.url) && (
                 <Button size="sm" variant="outline" className="gap-1" asChild>
                   <a href={invitePosterPath(criado.url)!} target="_blank" rel="noopener noreferrer">
                     <Printer size={14} aria-hidden /> Cartaz A4

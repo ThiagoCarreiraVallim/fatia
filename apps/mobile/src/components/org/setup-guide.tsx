@@ -40,7 +40,7 @@ export function CreateSteps({ step }: { step: 1 | 2 }) {
   );
 }
 
-const setupKey = (groupId: string) => [...orgKeys.all(groupId), 'setup'] as const;
+export const setupKey = (groupId: string) => [...orgKeys.all(groupId), 'setup'] as const;
 
 /** O guia de primeiros passos; só a dona da comunidade de verdade pergunta. */
 export function useSetup(g: Pick<MyGroup, 'id' | 'role' | 'isDemo'>) {

@@ -276,7 +276,8 @@ futura:
   e do `ProgramService` e o `assertOwner` do `OfferService` (o `assertCan` do `InviteService`
   chama `assertAllowedInDemo` direto). A conferência no service importa porque a rota pode pedir
   uma ação liberada e o service cobrar outra: `PATCH /groups/:id` é `group.update`, mas trocar o
-  `type` cobra `billing.manage`, então na demo o tipo não muda; o lote de membros é
+  `type` ou o `kind` (academia × personal, #372) cobra `billing.manage`, então na demo o tipo não
+  muda; o lote de membros é
   `member.assign`, mas dar assento cobra `billing.manage`. A tabela acima segue valendo para a
   comunidade de verdade; a demo só tira.
   `GET/POST/DELETE /groups/demo` e `POST /groups/demo/session` são `@SelfOnly`: a demo é achada

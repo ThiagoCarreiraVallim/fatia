@@ -1,8 +1,14 @@
 import { render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+// O Host da requisição é de quem pede: o QR não pode apontar para ele.
 vi.mock('next/headers', () => ({
-  headers: async () => new Headers({ host: 'fatia.app', 'x-forwarded-proto': 'https' }),
+  headers: async () =>
+    new Headers({
+      host: 'outro.example',
+      'x-forwarded-host': 'golpe.example',
+      'x-forwarded-proto': 'http',
+    }),
 }));
 
 import PosterPage from '../page';
@@ -17,7 +23,11 @@ async function renderPage(token = TOKEN) {
 
 /** O cartaz A4 do QR de convite (#372, Onb-C4). */
 describe('/cartaz/[token]', () => {
-  afterEach(() => vi.clearAllMocks());
+  beforeEach(() => vi.stubEnv('LOGTO_BASE_URL', 'https://fatia.app/'));
+  afterEach(() => {
+    vi.clearAllMocks();
+    vi.unstubAllEnvs();
+  });
 
   it('o nome da comunidade, o QR do link e o botão de imprimir; sem o nome do QR', async () => {
     fetchMock.mockResolvedValue(

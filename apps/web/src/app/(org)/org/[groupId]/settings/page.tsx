@@ -9,6 +9,7 @@ import { ChevronRight, Copy } from 'lucide-react';
 import { checkBrandColor, type IconName } from '@fatia/design';
 import {
   ApiError,
+  COMMUNITY_KIND_OPTIONS,
   COMMUNITY_SECTIONS,
   contentApi,
   GROUP_TYPE_OPTIONS,
@@ -32,6 +33,7 @@ import {
   toggleSection,
   VISIBILITY_OPTIONS,
   type CommunitySection,
+  type GroupKind,
   type GroupRole,
   type GroupType,
   type JoinPolicy,
@@ -87,6 +89,12 @@ function brandToSave(value: string): { color: string | null; adjusted: boolean }
 
 const card = 'flex flex-col gap-3 rounded-card bg-card p-5 sm:p-[22px]';
 
+/** Academia ou personal/nutri: o subtipo que a patrocinada pede (#372). */
+const SPONSORED_KIND_OPTIONS = COMMUNITY_KIND_OPTIONS.filter(
+  (o): o is (typeof COMMUNITY_KIND_OPTIONS)[number] & { kind: GroupKind } =>
+    o.type === 'SPONSORED' && o.kind !== null,
+).map((o) => ({ value: o.kind, label: o.title }));
+
 /**
  * Configurações da comunidade (#413, prancha Pn-15). Um "Salvar" no topo para
  * perfil, marca, acesso e o que o membro precisa compartilhar; as seções
@@ -104,6 +112,9 @@ export default function OrgSettingsPage() {
   const [fuso, setFuso] = useState(g.timezone);
   const [cor, setCor] = useState(g.brandColor ?? '');
   const [tipo, setTipo] = useState<GroupType>(g.type);
+  // Virar social apaga o subtipo: na volta a patrocinada, pede de novo (#372).
+  const [subtipo, setSubtipo] = useState<GroupKind | ''>('');
+  const pedeSubtipo = podeTipo && g.type === 'SOCIAL' && tipo === 'SPONSORED';
   const [visibilidade, setVisibilidade] = useState<Visibility>(g.visibility);
   const [politica, setPolitica] = useState<JoinPolicy>(g.joinPolicy);
   const [exigidos, setExigidos] = useState<ShareScope[]>(g.requiredSharingScopes);
@@ -117,13 +128,14 @@ export default function OrgSettingsPage() {
     mudancas.brandColor = marca.color;
   }
   if (podeTipo && tipo !== g.type) mudancas.type = tipo;
+  if (pedeSubtipo && subtipo) mudancas.kind = subtipo;
   if (visibilidade !== g.visibility) mudancas.visibility = visibilidade;
   if (politica !== g.joinPolicy) mudancas.joinPolicy = politica;
   if (podeExigir && !sameList(exigidos, g.requiredSharingScopes)) {
     mudancas.requiredSharingScopes = exigidos;
   }
   const mudou = Object.keys(mudancas).length > 0;
-  const valido = nome.trim().length >= 2 && marca !== 'invalid';
+  const valido = nome.trim().length >= 2 && marca !== 'invalid' && (!pedeSubtipo || !!subtipo);
 
   const salvar = useMutation({
     mutationFn: () => orgApi.update(g.id, mudancas),
@@ -223,6 +235,22 @@ export default function OrgSettingsPage() {
               <p className="text-[13px] text-muted-foreground">Só o dono muda o tipo.</p>
             )}
           </div>
+          {pedeSubtipo && (
+            <div className="space-y-1.5">
+              <span className="text-[13px] font-semibold text-muted-foreground">
+                Academia ou personal
+              </span>
+              <Segmented
+                label="Academia ou personal"
+                value={subtipo}
+                onChange={setSubtipo}
+                options={SPONSORED_KIND_OPTIONS}
+              />
+              <p className="text-[13px] text-muted-foreground">
+                A academia ganha o passo Equipamentos nos primeiros passos.
+              </p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <span className="text-[13px] font-semibold text-muted-foreground">Visibilidade</span>
             <Segmented
