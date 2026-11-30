@@ -49,6 +49,16 @@ def test_a_persona_aponta_os_guias_de_exercicio_da_academia():
     assert f"list_group_exercise_guides com groupId {GRUPO}" in sistema
 
 
+def test_a_persona_responde_horarios_pela_agenda_da_comunidade():
+    # #397: "que horas é o aulão?" sai da agenda publicada, no fuso da comunidade, e "Vou"
+    # não é reserva: o agente não promete vaga.
+    sistema = bloco_da_persona(PERSONA)
+
+    assert f"list_group_agenda com groupId {GRUPO}" in sistema
+    assert "fuso da comunidade" in sistema
+    assert "não reserva vaga" in sistema
+
+
 def test_sem_persona_o_prompt_e_o_de_sempre():
     sistema = sistema_do_turno(None)
 
