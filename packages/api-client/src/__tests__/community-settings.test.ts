@@ -6,6 +6,7 @@ import {
   MEAL_PHOTOS_LOCKED,
   REQUIRED_SCOPE_ITEMS,
   VISIBILITY_OPTIONS,
+  groupProfileChanges,
   isSectionHidden,
   sectionSubtitle,
   sectionToast,
@@ -163,5 +164,35 @@ describe('configurações da comunidade no cliente (#413, Pn-15)', () => {
       body: { fileId: 'f1' },
     });
     expect(pedido(2).body).toEqual({ fileId: null });
+  });
+});
+
+describe('salvar o perfil manda só o que mudou (#372)', () => {
+  const atual = { name: 'Academia Demo', description: null, joinPolicy: 'APPROVAL' as const };
+
+  it('renomear não manda a entrada: não conta como "Entrada e quem posta"', () => {
+    expect(
+      groupProfileChanges(atual, {
+        name: ' Academia Nova ',
+        description: '',
+        joinPolicy: 'APPROVAL',
+      }),
+    ).toEqual({ name: 'Academia Nova' });
+  });
+
+  it('a descrição vazia vira null; a entrada só quando muda', () => {
+    expect(
+      groupProfileChanges(
+        { ...atual, description: 'Treino' },
+        { name: 'Academia Demo', description: '  ', joinPolicy: 'OPEN' },
+      ),
+    ).toEqual({ description: null, joinPolicy: 'OPEN' });
+    expect(
+      groupProfileChanges(atual, {
+        name: 'Academia Demo',
+        description: '',
+        joinPolicy: 'APPROVAL',
+      }),
+    ).toEqual({});
   });
 });

@@ -21,6 +21,7 @@ import {
 import {
   AutoPostKind,
   CommunitySection,
+  GroupKind,
   GroupRole,
   InviteOrigin,
   GroupType,
@@ -55,6 +56,11 @@ export const GRANTABLE_ROLE_VALUES = [
 export class CreateGroupDto {
   @IsEnum(GroupType)
   type!: GroupType;
+
+  /** Academia ou personal/nutri (#372, Onb-C1). Só na patrocinada; o service confere. */
+  @IsOptional()
+  @IsEnum(GroupKind)
+  kind?: GroupKind;
 
   @IsString()
   @MinLength(2)
@@ -113,6 +119,12 @@ export class UpdateGroupDto {
 
   /** Patrocinada ou social (#413): só o dono, e sem assentos valendo para virar social. */
   @IsOptional() @IsEnum(GroupType) type?: GroupType;
+
+  /**
+   * Academia ou personal/nutri (#372). Só na patrocinada e só pelo dono; virar
+   * social apaga. Na volta a patrocinada, o painel pede de novo.
+   */
+  @IsOptional() @IsEnum(GroupKind) kind?: GroupKind;
 
   /**
    * Cor de destaque (#413). `null` volta à padrão. A regra do contraste é o

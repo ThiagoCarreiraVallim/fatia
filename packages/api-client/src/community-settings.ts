@@ -1,4 +1,5 @@
 import type { GroupRole, GroupType, JoinPolicy } from './community';
+import type { UpdateGroupInput } from './community-admin';
 import type { ShareScope } from './sharing';
 import type { TemplateKind, TipCategory } from './community-content';
 
@@ -94,6 +95,24 @@ export function visibleCommunityPlans<T extends { kind: TemplateKind }>(
 }
 
 // ---------------------------------------------------------------- Acesso
+
+/**
+ * O que salvar do perfil (nome, descrição, entrada): só o que mudou, como o
+ * "Salvar" da web. Mandar a entrada sem mudar marcaria "Entrada e quem posta"
+ * no guia (#372) só por ter renomeado a comunidade.
+ */
+export function groupProfileChanges(
+  current: { name: string; description: string | null; joinPolicy: JoinPolicy },
+  draft: { name: string; description: string; joinPolicy: JoinPolicy },
+): Pick<UpdateGroupInput, 'name' | 'description' | 'joinPolicy'> {
+  const out: Pick<UpdateGroupInput, 'name' | 'description' | 'joinPolicy'> = {};
+  const name = draft.name.trim();
+  const description = draft.description.trim() || null;
+  if (name !== current.name) out.name = name;
+  if (description !== current.description) out.description = description;
+  if (draft.joinPolicy !== current.joinPolicy) out.joinPolicy = draft.joinPolicy;
+  return out;
+}
 
 export const GROUP_TYPE_OPTIONS: readonly { value: GroupType; label: string }[] = [
   { value: 'SPONSORED', label: 'Patrocinada (paga o PRO)' },

@@ -153,6 +153,20 @@ describe('painel › configurações (#413, Pn-15)', () => {
     expect(ctx.replace).not.toHaveBeenCalled();
   });
 
+  it('de social para patrocinada pede academia ou personal de novo, e manda junto', async () => {
+    abrir({ type: 'SOCIAL' });
+    expect(screen.queryByRole('radiogroup', { name: 'Academia ou personal' })).toBeNull();
+    await userEvent.click(screen.getByRole('radio', { name: 'Patrocinada (paga o PRO)' }));
+    const subtipo = screen.getByRole('radiogroup', { name: 'Academia ou personal' });
+    // Sem escolher, não salva: sem subtipo a comunidade fica sem "Equipamentos".
+    expect(screen.getByRole('button', { name: 'Salvar' })).toBeDisabled();
+    await userEvent.click(within(subtipo).getByRole('radio', { name: 'Personal ou nutri' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    await waitFor(() =>
+      expect(orgApi.update).toHaveBeenCalledWith('g1', { type: 'SPONSORED', kind: 'COACH' }),
+    );
+  });
+
   it('tipo para Social com assentos: a recusa da API aparece', async () => {
     abrir();
     vi.mocked(orgApi.update).mockRejectedValue(

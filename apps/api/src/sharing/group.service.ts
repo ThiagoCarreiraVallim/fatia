@@ -18,6 +18,7 @@ import {
   type AutoPostKind,
   type CommunitySection,
   type GroupAiMode,
+  type GroupKind,
   type GroupMembership,
   type Prisma,
   type GroupVisibility,
@@ -35,6 +36,8 @@ import { PrismaService } from '../common/prisma.service';
 import { MediaService } from '../storage/media.service';
 import { GROUP_DELETION_HOOKS, type GroupDeletionHook } from './group-deletion.hook';
 import { assertRequirableScopes, normalizarEscopos } from './consent-scopes';
+import { communitySlug, stepsFromSettings } from './community-setup';
+import { markSetupSteps } from './community-setup.service';
 import { findGroupByEntryCode, groupProOffer } from './entry-code';
 import {
   actionsOf,
@@ -64,6 +67,8 @@ const STATUS_VIVOS = [MembershipStatus.INVITED, MembershipStatus.ACTIVE] as cons
 
 export interface CreateGroupInput {
   type: GroupType;
+  /** Academia ou personal/nutri (#372). Só na patrocinada. */
+  kind?: GroupKind;
   name: string;
   /** Opcional: sem slug, deriva do nome com sufixo aleatório. */
   slug?: string;
@@ -88,6 +93,8 @@ export interface UpdateGroupInput {
   timezone?: string;
   /** Quem publica no mural (Fase 8b). */
   postPolicy?: PostPolicy;
+  /** Academia ou personal/nutri (#372). Só na patrocinada. */
+  kind?: GroupKind;
   /** Que conteúdo novo vira post automático no mural (#394). */
   autoPosts?: AutoPostKind[];
   /**
@@ -414,12 +421,17 @@ export class GroupService {
    */
   async create(ownerId: string, input: CreateGroupInput): Promise<Group> {
     assertRequirableScopes(input.requiredSharingScopes);
-    const slug = input.slug ?? this.derivarSlug(input.name);
+    // "Influencer ou grupo" é a social: academia × personal só existe na patrocinada.
+    if (input.kind && input.type !== GroupType.SPONSORED) {
+      throw new BadRequestException('Academia ou personal só na comunidade patrocinada');
+    }
+    const slug = input.slug ?? this.deriveSlug(input.name);
 
     try {
       return await this.prisma.group.create({
         data: {
           type: input.type,
+          kind: input.kind ?? null,
           name: input.name,
           slug,
           ownerId,
@@ -558,7 +570,8 @@ export class GroupService {
    */
   async update(actorId: string, groupId: string, input: UpdateGroupInput): Promise<Group> {
     const eu = await this.assertAction(actorId, groupId, 'group.update');
-    const { requiredSharingScopes, autoPosts, brandColor, hiddenSections, type, ...resto } = input;
+    const { requiredSharingScopes, autoPosts, brandColor, hiddenSections, type, kind, ...resto } =
+      input;
     // O que todo membro precisa compartilhar decide o que a equipe recebe: é
     // do dono, que define a equipe (#404, ADR 043).
     if (requiredSharingScopes !== undefined && !can(eu.role, 'group.sharing')) {
@@ -567,6 +580,7 @@ export class GroupService {
     assertRequirableScopes(requiredSharingScopes);
     const cor = brandColor === undefined ? undefined : brandColorToStore(brandColor);
     if (type !== undefined) await this.assertTypeChange(eu, groupId, type);
+    const subtipo = await this.kindAfterUpdate(eu, groupId, type, kind);
     const trilha: Prisma.PrismaPromise<unknown>[] = [];
     if (input.proSeeOnlyAssigned !== undefined) {
       const atual = await this.prisma.group.findUniqueOrThrow({
@@ -601,11 +615,42 @@ export class GroupService {
           ...(cor !== undefined ? { brandColor: cor } : {}),
           ...(hiddenSections ? { hiddenSections: normalizeSections(hiddenSections) } : {}),
           ...(type !== undefined ? { type } : {}),
+          ...(subtipo !== undefined ? { kind: subtipo } : {}),
         },
       }),
       ...trilha,
     ])) as [Group, ...unknown[]];
+    // Salvar marca, categorias ou acesso conta como o passo do checklist (#372).
+    await markSetupSteps(this.prisma, groupId, stepsFromSettings({ ...input, brandColor: cor }));
     return grupo;
+  }
+
+  /**
+   * O subtipo (academia × personal, #372) só existe na patrocinada: virar
+   * social o apaga, e voltar a patrocinada sem escolher deixa sem subtipo (o
+   * painel pede de novo, e sem ele não há "Equipamentos"). Mudar o subtipo é
+   * do dono, como o tipo. `undefined` = não mexe.
+   */
+  private async kindAfterUpdate(
+    eu: GroupMembership & { group: { isDemo: boolean } },
+    groupId: string,
+    type: GroupType | undefined,
+    kind: GroupKind | undefined,
+  ): Promise<GroupKind | null | undefined> {
+    if (kind === undefined) return type === GroupType.SOCIAL ? null : undefined;
+    assertGroupAction(eu, 'billing.manage', 'Só o dono muda o tipo da comunidade');
+    const tipo =
+      type ??
+      (
+        await this.prisma.group.findUniqueOrThrow({
+          where: { id: groupId },
+          select: { type: true },
+        })
+      ).type;
+    if (tipo !== GroupType.SPONSORED) {
+      throw new BadRequestException('Academia ou personal só na comunidade patrocinada');
+    }
+    return kind;
   }
 
   /**
@@ -800,15 +845,7 @@ export class GroupService {
    * O sufixo não é enfeite: sem ele "academia central" colide entre cidades
    * diferentes e o segundo dono recebe um erro que não sabe resolver.
    */
-  private derivarSlug(name: string): string {
-    const base = name
-      .normalize('NFD')
-      .replace(/[\u0300-\u036f]/g, '')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-+|-+$/g, '')
-      .slice(0, 40);
-
-    return `${base || 'grupo'}-${randomBytes(4).toString('hex')}`;
+  private deriveSlug(name: string): string {
+    return `${communitySlug(name)}-${randomBytes(4).toString('hex')}`;
   }
 }
