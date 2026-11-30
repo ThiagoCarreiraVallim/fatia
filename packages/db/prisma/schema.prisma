@@ -1271,6 +1271,14 @@ model WorkoutSession {
   /// cada exercício continuam em `SessionSet`, para estatística e "previous".
   circuit Json?
 
+  /// "Registrar a aula" (#397, Cm-24e): a ocorrência da agenda de onde o treino
+  /// veio (`c.<classId>.<YYYY-MM-DD>` ou `e.<eventId>`). Único por pessoa: a
+  /// mesma aula não vira dois treinos. Sem FK: a aula pode sair da agenda e o
+  /// treino fica, como qualquer treino da pessoa.
+  agendaRef  String?
+  /// Treino de aula em grupo (#397): sem séries, com o nome e a duração da aula.
+  groupClass Boolean @default(false)
+
   user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan              WorkoutPlan?       @relation("SessionPlan", fields: [planId], references: [id])
   sets              SessionSet[]
@@ -1284,6 +1292,7 @@ model WorkoutSession {
   // aberta por pessoa (#350). O Prisma não o descreve: está na migration
   // 20261026120000_one_open_workout_session.
 
+  @@unique([userId, agendaRef])
   @@index([userId, startedAt])
 }
 
@@ -2063,6 +2072,9 @@ model Group {
   setupHiddenAt          DateTime?
   /// "Repetir o guia": mostra o checklist mesmo completo, até o dono fechar.
   setupRepeatedAt        DateTime?
+  /// Agenda da comunidade (#397): aulas fixas e eventos.
+  agendaClasses          GroupClass[]
+  agendaEvents           GroupEvent[]
 
   @@index([ownerId])
   @@index([type])
@@ -2246,6 +2258,13 @@ model GroupMembership {
   /// Último acesso ao painel (#404, "último acesso" da Equipe): carimbado pelos
   /// contadores do menu, no máximo a cada 5 minutos.
   panelSeenAt       DateTime?
+  /// "Mostrar minha foto para quem vai" (#397, Cm-24b): nasce desligado. A foto
+  /// só aparece quando a ocorrência tem 5 ou mais interessados.
+  agendaShowPhoto   Boolean          @default(false)
+  /// "Lembrar 1 h antes" de cada "Vou" (#397). Ajustável em Sobre.
+  agendaRemind1h    Boolean          @default(true)
+  /// O primeiro "Vou" abriu a folha "Você vai!" (Cm-24b): nas próximas, não abre.
+  agendaSheetSeenAt DateTime?
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 
@@ -2273,6 +2292,8 @@ model GroupMembership {
   postsHidden         GroupPostHide[]
   pollVotes           GroupPollVote[]
   announcements       GroupAnnouncement[]
+  /// "Vou" na agenda (#397).
+  agendaInterests     AgendaInterest[]
 
   // Um papel por pessoa por grupo. É o que torna estruturalmente impossível
   // o acúmulo de papéis que a #156 pede para evitar: não existe linha em que
@@ -3159,6 +3180,8 @@ model MediaFile {
   mealPhotoOf    Meal?                    @relation("MealPhoto")
   /// A foto de prova de um check-in de desafio (ADR 044 e 047, #395).
   checkinPhotoOf ChallengeCheckin?        @relation("CheckinPhoto")
+  /// Capa de um evento da agenda (#397).
+  agendaEventOf  GroupEvent?              @relation("AgendaEventCover")
 
   /// Foto do chat (ADR 046): a mensagem da pessoa que a levou, e a ordem nela.
   /// `SetNull` e não `Cascade`: apagar a conversa apaga as mensagens no banco,
@@ -3808,6 +3831,9 @@ enum AutoPostKind {
   TIP
   EXERCISE
   CHALLENGE
+  /// "Publicar no mural também" de uma aula ou evento (#397): o cartão com "Vou".
+  /// Sai só quando a equipe marca, nunca pela chave de `Group.autoPosts`.
+  AGENDA
 }
 
 /// "Ocultar este post": some só para quem ocultou (prancha Cm-07).
@@ -3953,6 +3979,138 @@ model UserBlock {
 
   @@unique([blockerId, blockedId])
   @@index([blockedId])
+}
+
+// ============================================================
+// Agenda da comunidade (#397, ADR 042)
+// ============================================================
+
+/// Situação de uma aula fixa ou de um evento. Rascunho é só da equipe;
+/// cancelado continua na agenda, riscado, com o motivo.
+enum AgendaStatus {
+  DRAFT
+  PUBLISHED
+  CANCELED
+}
+
+/// Aula fixa semanal (#397, Pn-39e "toda semana"). Informativa (ADR 042): sem
+/// vaga, reserva, lista de espera nem presença. Horário no fuso da comunidade
+/// (`Group.timezone`): `startMinute` é o minuto do dia lá, e as datas são
+/// `YYYY-MM-DD` locais. Cada dia da semana em `weekdays` gera uma ocorrência;
+/// a ocorrência alterada ou cancelada é uma `GroupAgendaException`.
+model GroupClass {
+  id             String       @id @default(uuid())
+  groupId        String
+  title          String
+  /// O filtro "por modalidade" da Cm-23 ("Funcional", "Yoga").
+  modality       String
+  /// Dias da semana ISO (1 = segunda … 7 = domingo), em ordem e sem repetir.
+  weekdays       Int[]
+  /// Minuto do dia, no fuso da comunidade (0 a 1439).
+  startMinute    Int
+  durationMin    Int
+  hostName       String?
+  room           String?
+  description    String?
+  /// "Reservar no app da academia" (Pn-39e): abre fora do Fatia, sem retorno.
+  bookingUrl     String?
+  /// Primeiro dia (local) em que a aula acontece.
+  activeFrom     String
+  /// Último dia (local); nulo = sem fim.
+  activeUntil    String?
+  status         AgendaStatus @default(DRAFT)
+  /// Motivo de "cancelar todas" (a aula saiu da grade).
+  canceledReason String?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  group      Group                  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  exceptions GroupAgendaException[]
+  interests  AgendaInterest[]
+
+  @@index([groupId, status])
+}
+
+/// Evento único (#397, Pn-39e "uma vez"): aulão, corrida, workshop. Presencial
+/// (com `location`) ou online (com `onlineUrl`).
+model GroupEvent {
+  id             String       @id @default(uuid())
+  groupId        String
+  title          String
+  /// O tipo na Cm-24 ("Aulão", "Corrida") e o filtro por modalidade.
+  modality       String?
+  startsAt       DateTime
+  durationMin    Int
+  /// Onde (Cm-24): o mapa só aparece quando há local.
+  location       String?
+  online         Boolean      @default(false)
+  /// O link de acesso do evento online. Só para membro ativo, como o resto.
+  onlineUrl      String?
+  hostName       String?
+  description    String?
+  /// Capa do evento (`MediaFile` `agenda_cover`).
+  coverFileId    String?      @unique
+  bookingUrl     String?
+  status         AgendaStatus @default(DRAFT)
+  canceledReason String?
+  /// "Nova data" do evento cancelado (Cm-24d), só informativa.
+  rescheduledTo  DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  group     Group            @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  coverFile MediaFile?       @relation("AgendaEventCover", fields: [coverFileId], references: [id], onDelete: SetNull)
+  interests AgendaInterest[]
+
+  @@index([groupId, startsAt])
+}
+
+/// Uma ocorrência de aula fixa cancelada ou alterada ("editar esta", Pn-39c).
+/// Cancelada aparece riscada com o motivo; alterada sobrepõe só os campos que
+/// não são nulos.
+model GroupAgendaException {
+  id          String   @id @default(uuid())
+  classId     String
+  /// O dia (local) da ocorrência.
+  date        String
+  canceled    Boolean  @default(false)
+  reason      String?
+  startMinute Int?
+  durationMin Int?
+  hostName    String?
+  room        String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  groupClass GroupClass @relation(fields: [classId], references: [id], onDelete: Cascade)
+
+  @@unique([classId, date])
+}
+
+/// "Vou" (#397): interesse da pessoa numa ocorrência, nunca reserva (ADR 042).
+/// Um por pessoa e ocorrência (`occurrenceKey`: `c.<classId>.<YYYY-MM-DD>` ou
+/// `e.<eventId>`). Morre com a associação e com a conta.
+model AgendaInterest {
+  id             String    @id @default(uuid())
+  membershipId   String
+  classId        String?
+  eventId        String?
+  /// O dia (local) da ocorrência.
+  occurrenceDate String
+  occurrenceKey  String
+  /// O lembrete de 1 h já saiu: reservado por `updateMany` condicionado, para
+  /// duas instâncias da API não mandarem o mesmo lembrete.
+  remindedAt     DateTime?
+  createdAt      DateTime  @default(now())
+
+  membership GroupMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  groupClass GroupClass?     @relation(fields: [classId], references: [id], onDelete: Cascade)
+  event      GroupEvent?     @relation(fields: [eventId], references: [id], onDelete: Cascade)
+
+  @@unique([membershipId, occurrenceKey])
+  @@index([classId, occurrenceDate])
+  @@index([eventId])
+  @@index([occurrenceDate, remindedAt])
 }
 
 // ============================================================
