@@ -207,14 +207,15 @@ export function whenLabel(startsAt: Date, timezone: string, now: Date): string {
   return `${data} às ${hora}`;
 }
 
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u001f\u007f]/g;
+// eslint-disable-next-line no-control-regex
+const CONTROL_BUT_NEWLINE = /[\u0000-\u0009\u000b-\u001f\u007f]/g;
+
 /** Limpa texto de uma linha: sem controle C0, espaços comprimidos, nulo se vazio. */
 export function cleanLine(raw: string | null | undefined, max: number): string | null {
   if (raw == null) return null;
-  // eslint-disable-next-line no-control-regex
-  const v = raw
-    .replace(/[\u0000-\u001f\u007f]/g, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
+  const v = raw.replace(CONTROL, ' ').replace(/\s+/g, ' ').trim();
   if (!v) return null;
   return v.slice(0, max);
 }
@@ -222,11 +223,7 @@ export function cleanLine(raw: string | null | undefined, max: number): string |
 /** Texto de várias linhas: normaliza `\r\n`, tira controle (menos a quebra), nulo se vazio. */
 export function cleanText(raw: string | null | undefined, max: number): string | null {
   if (raw == null) return null;
-  // eslint-disable-next-line no-control-regex
-  const v = raw
-    .replace(/\r\n?/g, '\n')
-    .replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '')
-    .trim();
+  const v = raw.replace(/\r\n?/g, '\n').replace(CONTROL_BUT_NEWLINE, '').trim();
   if (!v) return null;
   return v.slice(0, max);
 }

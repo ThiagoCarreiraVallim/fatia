@@ -489,6 +489,20 @@ export class AccountService {
           displayName: true,
           // Recebe o e-mail mensal do relatório da comunidade (#400, equipe).
           reportEmail: true,
+          // As preferências do "Vou" e os "Vou" da pessoa na agenda (#397). Quantos
+          // outros marcaram é dado de terceiro e não sai.
+          agendaShowPhoto: true,
+          agendaRemind1h: true,
+          agendaSheetSeenAt: true,
+          agendaInterests: {
+            select: {
+              occurrenceDate: true,
+              createdAt: true,
+              groupClass: { select: { title: true, modality: true } },
+              event: { select: { title: true, modality: true } },
+            },
+            orderBy: { createdAt: 'asc' },
+          },
           // A especialidade, quando é da equipe, e quem a acompanha (#404).
           specialty: true,
           accompaniedBy: { select: { user: { select: { name: true } } } },
@@ -970,6 +984,7 @@ export class AccountService {
         communityMemberships: communityMemberships.length,
         challengeEntries: communityMemberships.reduce((n, m) => n + m.challengeEntries.length, 0),
         posts: communityMemberships.reduce((n, m) => n + m.posts.length, 0),
+        agendaInterests: communityMemberships.reduce((n, m) => n + m.agendaInterests.length, 0),
         postComments: communityMemberships.reduce((n, m) => n + m.postComments.length, 0),
         invitesCreated: invitesCreated.length,
         invitesReceived: invitesReceived.length,

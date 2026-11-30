@@ -5,7 +5,7 @@ import {
   type McpToolContext,
   type McpToolDef,
 } from '../../../common/decorators/tool.decorator';
-import { AgendaService } from '../agenda.service';
+import { CommunityAgendaService } from '../agenda.service';
 
 /**
  * A agenda da comunidade (#397), só leitura: o agente da comunidade (ADR 031)
@@ -14,7 +14,7 @@ import { AgendaService } from '../agenda.service';
 @Injectable()
 @McpTool()
 export class ListGroupAgendaTool implements McpToolDef {
-  constructor(private readonly agenda: AgendaService) {}
+  constructor(private readonly agenda: CommunityAgendaService) {}
   readonly name = 'list_group_agenda';
   readonly title = 'Agenda de uma comunidade';
   readonly annotations = { readOnlyHint: true, destructiveHint: false, confirmableHint: false };

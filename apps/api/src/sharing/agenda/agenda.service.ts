@@ -73,8 +73,8 @@ function preferencesOf(m: AgendaMember): AgendaPreferencesView {
  * aqui, nunca no cliente: abaixo de 5 a resposta não traz número nem foto.
  */
 @Injectable()
-export class AgendaService {
-  private readonly logger = new Logger(AgendaService.name);
+export class CommunityAgendaService {
+  private readonly logger = new Logger(CommunityAgendaService.name);
   /** O relógio da agenda. Os testes fixam a hora. */
   clock: () => Date = () => new Date();
 

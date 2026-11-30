@@ -7,7 +7,7 @@ import {
 import { PrismaService } from '../../../common/prisma.service';
 import type { Notice, NotificationService } from '../../../notifications/notification.service';
 import type { MediaService } from '../../../storage/media.service';
-import { AgendaService } from '../agenda.service';
+import { CommunityAgendaService } from '../agenda.service';
 import { AgendaAdminService } from '../agenda-admin.service';
 import { AgendaReminderJob } from '../agenda-reminder.job';
 
@@ -36,7 +36,7 @@ describe('agenda da comunidade (integração)', () => {
   // Quarta, 2 de dezembro de 2026, 12:00 em São Paulo (15:00 UTC).
   let agora = new Date('2026-12-02T15:00:00Z');
   const clock = () => agora;
-  const agenda = new AgendaService(prisma, media);
+  const agenda = new CommunityAgendaService(prisma, media);
   const admin = new AgendaAdminService(prisma, notifications, media);
   const job = new AgendaReminderJob(prisma, notifications);
   agenda.clock = clock;
@@ -533,6 +533,18 @@ describe('agenda da comunidade (integração)', () => {
     );
     await admin.deleteClass(dono, groupId, copia.id);
     expect(await prisma.groupClass.count({ where: { id: copia.id } })).toBe(0);
+  });
+
+  it('apagar a conta apaga os "Vou" da pessoa; o dos outros fica', async () => {
+    const { dono, groupId, add } = await comunidade();
+    const ana = await add('Ana');
+    const bia = await add('Bia');
+    const aula = await admin.createClass(dono, groupId, { ...funcional, publish: true });
+    const key = `c.${aula.id}.2026-12-02`;
+    await agenda.setInterest(ana, groupId, key);
+    await agenda.setInterest(bia, groupId, key);
+    await prisma.user.delete({ where: { id: ana } });
+    expect(await prisma.agendaInterest.count({ where: { occurrenceKey: key } })).toBe(1);
   });
 
   it('a aula de outra comunidade não se edita pela URL desta', async () => {

@@ -5,13 +5,13 @@ import {
   type McpToolContext,
   type McpToolDef,
 } from '../../../common/decorators/tool.decorator';
-import { AgendaService } from '../agenda.service';
+import { CommunityAgendaService } from '../agenda.service';
 
 /** Desmarcar "Vou" (#397). */
 @Injectable()
 @McpTool()
 export class ClearAgendaInterestTool implements McpToolDef {
-  constructor(private readonly agenda: AgendaService) {}
+  constructor(private readonly agenda: CommunityAgendaService) {}
   readonly name = 'clear_agenda_interest';
   readonly title = 'Desmarcar "Vou" na agenda';
   readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: true };

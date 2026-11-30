@@ -29,7 +29,7 @@ import {
   EventBodyDto,
   OccurrencePatchDto,
 } from './agenda.dto';
-import { AgendaService } from './agenda.service';
+import { CommunityAgendaService } from './agenda.service';
 
 /**
  * A agenda da comunidade (#397, ADR 042). A ocorrência vai na URL pela chave
@@ -51,7 +51,7 @@ import { AgendaService } from './agenda.service';
 @UseGuards(GroupRoleGuard)
 export class AgendaController {
   constructor(
-    private readonly agenda: AgendaService,
+    private readonly agenda: CommunityAgendaService,
     private readonly admin: AgendaAdminService,
   ) {}
 
@@ -294,7 +294,7 @@ export class AgendaController {
 /** O cartão do Hoje (Al-H1b): as aulas de hoje com "Vou", de todas as comunidades da pessoa. */
 @Controller('agenda')
 export class AgendaTodayController {
-  constructor(private readonly agenda: AgendaService) {}
+  constructor(private readonly agenda: CommunityAgendaService) {}
 
   @Get('today')
   @SelfOnly()

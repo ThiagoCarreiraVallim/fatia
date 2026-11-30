@@ -5,7 +5,7 @@ import { StorageModule } from '../../storage/storage.module';
 import { AgendaAdminService } from './agenda-admin.service';
 import { AgendaReminderJob } from './agenda-reminder.job';
 import { AgendaController, AgendaTodayController } from './agenda.controller';
-import { AgendaService } from './agenda.service';
+import { CommunityAgendaService } from './agenda.service';
 import { ClearAgendaInterestTool } from './mcp/clear-agenda-interest.tool';
 import { ListGroupAgendaTool } from './mcp/list-group-agenda.tool';
 import { RegisterAgendaSessionTool } from './mcp/register-agenda-session.tool';
@@ -21,7 +21,7 @@ import { SetAgendaInterestTool } from './mcp/set-agenda-interest.tool';
   imports: [CommonModule, NotificationsModule, StorageModule],
   controllers: [AgendaController, AgendaTodayController],
   providers: [
-    AgendaService,
+    CommunityAgendaService,
     AgendaAdminService,
     AgendaReminderJob,
     ListGroupAgendaTool,
@@ -29,6 +29,6 @@ import { SetAgendaInterestTool } from './mcp/set-agenda-interest.tool';
     ClearAgendaInterestTool,
     RegisterAgendaSessionTool,
   ],
-  exports: [AgendaService, AgendaAdminService],
+  exports: [CommunityAgendaService, AgendaAdminService],
 })
 export class AgendaModule {}

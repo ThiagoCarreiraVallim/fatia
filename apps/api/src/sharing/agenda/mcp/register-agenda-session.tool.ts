@@ -5,13 +5,13 @@ import {
   type McpToolContext,
   type McpToolDef,
 } from '../../../common/decorators/tool.decorator';
-import { AgendaService } from '../agenda.service';
+import { CommunityAgendaService } from '../agenda.service';
 
 /** "Registrar a aula" (#397, Cm-24e): a aula vira treino do usuário, sem séries. */
 @Injectable()
 @McpTool()
 export class RegisterAgendaSessionTool implements McpToolDef {
-  constructor(private readonly agenda: AgendaService) {}
+  constructor(private readonly agenda: CommunityAgendaService) {}
   readonly name = 'register_agenda_session';
   readonly title = 'Registrar a aula como treino';
   readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: true };

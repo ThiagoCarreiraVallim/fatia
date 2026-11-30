@@ -5,13 +5,13 @@ import {
   type McpToolContext,
   type McpToolDef,
 } from '../../../common/decorators/tool.decorator';
-import { AgendaService } from '../agenda.service';
+import { CommunityAgendaService } from '../agenda.service';
 
 /** Marcar "Vou" numa aula ou evento da agenda (#397). Interesse, nunca reserva. */
 @Injectable()
 @McpTool()
 export class SetAgendaInterestTool implements McpToolDef {
-  constructor(private readonly agenda: AgendaService) {}
+  constructor(private readonly agenda: CommunityAgendaService) {}
   readonly name = 'set_agenda_interest';
   readonly title = 'Marcar "Vou" na agenda';
   readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: true };
