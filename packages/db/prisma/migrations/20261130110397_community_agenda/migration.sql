@@ -36,6 +36,7 @@ CREATE TABLE "GroupClass" (
     "activeUntil" TEXT,
     "status" "AgendaStatus" NOT NULL DEFAULT 'DRAFT',
     "canceledReason" TEXT,
+    "canceledFrom" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 
@@ -146,10 +147,9 @@ ALTER TABLE "AgendaInterest" ADD CONSTRAINT "AgendaInterest_classId_fkey" FOREIG
 ALTER TABLE "AgendaInterest" ADD CONSTRAINT "AgendaInterest_eventId_fkey" FOREIGN KEY ("eventId") REFERENCES "GroupEvent"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 
--- A ALTER TYPE ... ADD VALUE acima não pode ser usada na mesma transação; as
--- linhas abaixo não usam o valor novo.
-
--- Formatos e faixas: o service confere antes, o banco fecha a porta.
+-- Formatos e faixas: o service confere antes, o banco fecha a porta. O valor
+-- novo de "AutoPostKind" não é usado nesta migration (o Postgres não deixa usar
+-- na mesma transação em que foi criado).
 ALTER TABLE "GroupClass" ADD CONSTRAINT "GroupClass_weekdays_check"
   CHECK (cardinality("weekdays") BETWEEN 1 AND 7 AND "weekdays" <@ ARRAY[1,2,3,4,5,6,7]);
 ALTER TABLE "GroupClass" ADD CONSTRAINT "GroupClass_startMinute_check"
@@ -158,7 +158,8 @@ ALTER TABLE "GroupClass" ADD CONSTRAINT "GroupClass_durationMin_check"
   CHECK ("durationMin" BETWEEN 5 AND 720);
 ALTER TABLE "GroupClass" ADD CONSTRAINT "GroupClass_dates_check"
   CHECK ("activeFrom" ~ '^\d{4}-\d{2}-\d{2}$'
-    AND ("activeUntil" IS NULL OR ("activeUntil" ~ '^\d{4}-\d{2}-\d{2}$' AND "activeUntil" >= "activeFrom")));
+    AND ("activeUntil" IS NULL OR ("activeUntil" ~ '^\d{4}-\d{2}-\d{2}$' AND "activeUntil" >= "activeFrom"))
+    AND ("canceledFrom" IS NULL OR "canceledFrom" ~ '^\d{4}-\d{2}-\d{2}$'));
 ALTER TABLE "GroupEvent" ADD CONSTRAINT "GroupEvent_durationMin_check"
   CHECK ("durationMin" BETWEEN 5 AND 1440);
 ALTER TABLE "GroupAgendaException" ADD CONSTRAINT "GroupAgendaException_date_check"

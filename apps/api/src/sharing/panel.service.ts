@@ -124,6 +124,8 @@ export const PANEL_SCREENS: readonly (SearchScreen & { action: GroupAction })[] 
     group: 'Comunidade',
     action: 'announcement.publish',
   },
+  // Aulas fixas e eventos (#397, Pn-39).
+  { key: 'agenda', label: 'Agenda', group: 'Comunidade', action: 'agenda.manage' },
   { key: 'challenges', label: 'Desafios', group: 'Comunidade', action: 'challenge.manage' },
   // As páginas que o aluno vê ao entrar (#410, Pn-23).
   { key: 'welcome', label: 'Boas-vindas', group: 'Comunidade', action: 'content.publish' },

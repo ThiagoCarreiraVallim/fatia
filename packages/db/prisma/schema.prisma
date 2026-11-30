@@ -4021,6 +4021,9 @@ model GroupClass {
   status         AgendaStatus @default(DRAFT)
   /// Motivo de "cancelar todas" (a aula saiu da grade).
   canceledReason String?
+  /// "Cancelar todas" a partir deste dia (local): antes dele, a aula aconteceu.
+  /// Depois, aparece riscada por duas semanas e sai da agenda.
+  canceledFrom   String?
   createdAt      DateTime     @default(now())
   updatedAt      DateTime     @updatedAt
 

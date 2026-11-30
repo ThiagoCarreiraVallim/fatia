@@ -180,6 +180,25 @@ export const GROUP_PERMISSIONS = {
     GroupRole.PROFESSIONAL,
     GroupRole.RECEPTION,
   ],
+  /**
+   * Ver a agenda da comunidade, marcar "Vou" e registrar a aula (#397, ADR 042).
+   * Rascunho é da equipe, e o service filtra.
+   */
+  'agenda.read': [
+    GroupRole.OWNER,
+    GroupRole.ADMIN,
+    GroupRole.PROFESSIONAL,
+    GroupRole.CREATOR,
+    GroupRole.RECEPTION,
+    GroupRole.MEMBER,
+  ],
+  /**
+   * Montar a agenda (#397, Pn-39*): criar, editar, duplicar e cancelar aulas e
+   * eventos. A recepção entra (recomendação da issue): é quem atende o balcão e
+   * avisa que a aula de hoje caiu. O criador não: ele publica conteúdo, não a
+   * grade da academia. Ninguém vê quem marcou "Vou", só a contagem com 5 ou mais.
+   */
+  'agenda.manage': [GroupRole.OWNER, GroupRole.ADMIN, GroupRole.PROFESSIONAL, GroupRole.RECEPTION],
   /** Banir é mais forte que remover membro: fica com quem remove. */
   'member.ban': [GroupRole.OWNER, GroupRole.ADMIN],
   /**
@@ -432,6 +451,7 @@ export const PERMISSION_SUMMARY: readonly {
     rule: 'actions',
     actions: ['content.moderate', 'member.ban'],
   },
+  { key: 'agenda', label: 'Montar a agenda', rule: 'actions', actions: ['agenda.manage'] },
   {
     key: 'challenges',
     label: 'Criar desafios e revisar check-ins',
