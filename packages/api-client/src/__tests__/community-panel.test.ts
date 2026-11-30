@@ -60,6 +60,7 @@ describe('quem abre o painel e com que seções', () => {
       'content',
       'programs',
       'exercises',
+      'agenda',
       'challenges',
       'moderation',
       'announcements',
@@ -83,6 +84,7 @@ describe('quem abre o painel e com que seções', () => {
       'content',
       'programs',
       'exercises',
+      'agenda',
       'challenges',
       'welcome',
       'announcements',
@@ -105,6 +107,7 @@ describe('quem abre o painel e com que seções', () => {
       'overview',
       'members',
       'announcements',
+      'agenda',
       'updates',
     ]);
     expect(panelSections('PROFESSIONAL').map((s) => s.section)).not.toContain('team');

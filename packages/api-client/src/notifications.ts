@@ -108,7 +108,7 @@ export const NOTIFICATION_KIND_INFO: Record<
   },
   SCHEDULE: {
     label: 'Agenda da comunidade',
-    hint: 'Eventos novos e mudança de horário',
+    hint: 'Aula cancelada e mudança de horário',
     icon: 'cal',
     tone: 'brand',
   },

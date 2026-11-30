@@ -40,6 +40,7 @@ export type PanelSection =
   | 'content'
   | 'programs'
   | 'exercises'
+  | 'agenda'
   | 'challenges'
   | 'moderation'
   | 'announcements'
@@ -73,6 +74,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   content: { section: 'content', label: 'Planos e dicas', path: '/content' },
   programs: { section: 'programs', label: 'Programas', path: '/programs' },
   exercises: { section: 'exercises', label: 'Exercícios', path: '/exercises' },
+  // Aulas fixas e eventos (#397, Pn-39): `agenda.manage`.
+  agenda: { section: 'agenda', label: 'Agenda', path: '/agenda' },
   challenges: { section: 'challenges', label: 'Desafios', path: '/challenges' },
   moderation: { section: 'moderation', label: 'Moderação', path: '/moderation' },
   announcements: {
@@ -117,6 +120,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.activation,
       SECTIONS.content,
       SECTIONS.exercises,
+      SECTIONS.agenda,
       SECTIONS.challenges,
       // Boas-vindas (#410): quem publica conteúdo (`content.publish`).
       SECTIONS.welcome,
@@ -129,7 +133,14 @@ export function panelSections(role: GroupRole): PanelLink[] {
     ];
   }
   if (role === 'RECEPTION') {
-    return [SECTIONS.overview, SECTIONS.members, SECTIONS.announcements, SECTIONS.updates];
+    // A agenda (#397): a recepção avisa no balcão que a aula de hoje caiu.
+    return [
+      SECTIONS.overview,
+      SECTIONS.members,
+      SECTIONS.announcements,
+      SECTIONS.agenda,
+      SECTIONS.updates,
+    ];
   }
   if (role === 'PROFESSIONAL') {
     return [
@@ -144,6 +155,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       // Os planos com começo e fim, por aluno (#403, `member.file`).
       SECTIONS.programs,
       SECTIONS.exercises,
+      SECTIONS.agenda,
       SECTIONS.challenges,
       SECTIONS.welcome,
       // Comunicar é do dono e do profissional (`announcement.publish`, #394).

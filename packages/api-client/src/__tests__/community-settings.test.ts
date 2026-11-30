@@ -67,12 +67,14 @@ describe('configurações da comunidade no cliente (#413, Pn-15)', () => {
   it('as abas do membro seguem as seções; sem lista, as quatro de sempre', () => {
     const abas = (h?: Parameters<typeof communityTabs>[1]) =>
       communityTabs('g1', h).map((t) => t.tab);
-    expect(abas()).toEqual(['feed', 'for-you', 'challenges', 'content']);
-    expect(abas(['CHALLENGES'])).toEqual(['feed', 'for-you', 'content']);
-    expect(abas(['FEED'])).toEqual(['for-you', 'challenges', 'content']);
+    expect(abas()).toEqual(['feed', 'agenda', 'for-you', 'challenges', 'content']);
+    expect(abas(['CHALLENGES'])).toEqual(['feed', 'agenda', 'for-you', 'content']);
+    expect(abas(['FEED'])).toEqual(['agenda', 'for-you', 'challenges', 'content']);
+    expect(abas(['AGENDA'])).toEqual(['feed', 'for-you', 'challenges', 'content']);
     // Esconder nutrição filtra dentro de Conteúdo, mas a aba fica (treino e exercícios).
     expect(abas(['NUTRITION_TIPS', 'NUTRITION_PLANS'])).toEqual([
       'feed',
+      'agenda',
       'for-you',
       'challenges',
       'content',

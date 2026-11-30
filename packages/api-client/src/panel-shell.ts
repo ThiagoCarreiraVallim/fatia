@@ -140,6 +140,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
     items: [
       ['moderation', 'Mural e avisos'],
       ['announcements', 'Comunicados e enquetes'],
+      ['agenda', 'Agenda'],
       ['challenges', 'Desafios'],
       ['welcome', 'Boas-vindas'],
       ['benefits', 'Benefícios'],
