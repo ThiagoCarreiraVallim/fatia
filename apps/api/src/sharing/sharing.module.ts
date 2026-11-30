@@ -3,6 +3,12 @@ import { ReviewService } from './review.service';
 import { ReportController } from './report.controller';
 import { ReportService } from './report.service';
 import { ReportEmailService } from './report-email.service';
+import { AssessmentsModule } from '../assessments/assessments.module';
+import {
+  GroupAssessmentRequestsController,
+  StudentAssessmentsController,
+} from './assessment-team.controller';
+import { AssessmentTeamService } from './assessment-team.service';
 import { Module } from '@nestjs/common';
 import { CheckinController } from './checkin.controller';
 import { CheckinService } from './checkin.service';
@@ -166,9 +172,12 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     DemoSessionModule,
     // A agenda (#397): módulo próprio, e as tools dela entram onde o SharingModule entra.
     AgendaModule,
+    AssessmentsModule,
   ],
   controllers: [
     SetupController,
+    GroupAssessmentRequestsController,
+    StudentAssessmentsController,
     DemoController,
     SharingController,
     ConsentController,
@@ -203,6 +212,7 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     GroupHabitService,
     CheckinService,
     ListGymVisitsTool,
+    AssessmentTeamService,
     ProfessionalAccessService,
     ProfessionalLinkService,
     StudentViewService,

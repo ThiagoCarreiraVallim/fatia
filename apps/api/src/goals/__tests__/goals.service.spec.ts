@@ -36,8 +36,9 @@ describe('GoalsService', () => {
     };
   }
 
-  function build(goals: Goal[]) {
+  function build(goals: Goal[], latestAssessment: object | null = null) {
     const prisma = {
+      bodyAssessment: { findFirst: jest.fn().mockResolvedValue(latestAssessment) },
       goal: {
         findMany: jest.fn().mockResolvedValue(goals),
         findUnique: jest.fn(({ where }: { where: { id: string } }) =>
@@ -62,6 +63,35 @@ describe('GoalsService', () => {
 
   const ontem = new Date('2026-11-15T23:59:59.000-03:00');
   const ano = new Date('2026-12-31T23:59:59.000-03:00');
+
+  describe('meta de % de gordura (#383)', () => {
+    it('lê o % da avaliação física mais recente, confirmada', async () => {
+      const { service, prisma } = build(
+        [meta({ kind: GoalKind.body_fat, unit: '%', startValue: 25, targetValue: 20 })],
+        { skinfoldFatPercent: null, bioFatPercent: 22 },
+      );
+
+      const [g] = await service.list({}, userId, TZ);
+
+      expect(g.currentValue).toBe(22);
+      expect(g.progressPercent).toBe(60);
+      expect(prisma.bodyAssessment.findFirst).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ userId, confirmedAt: { not: null } }),
+        }),
+      );
+    });
+
+    it('sem avaliação com %, continua valendo o valor reportado', async () => {
+      const { service } = build([
+        meta({ kind: GoalKind.body_fat, unit: '%', lastReportedValue: 24 }),
+      ]);
+
+      const [g] = await service.list({}, userId, TZ);
+
+      expect(g.currentValue).toBe(24);
+    });
+  });
 
   describe('meta vencida', () => {
     it('ativa com o prazo passado é lida como vencida', async () => {

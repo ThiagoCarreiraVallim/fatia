@@ -42,6 +42,8 @@ type MockPrisma = {
   questionnaireResponse: { findMany: jest.Mock };
   professionalLink: { findMany: jest.Mock };
   gymVisit: { findMany: jest.Mock };
+  assessmentRequest: { findMany: jest.Mock };
+  bodyAssessment: { findMany: jest.Mock };
 };
 
 /**
@@ -86,6 +88,8 @@ const makePrisma = (): MockPrisma => ({
   questionnaireResponse: { findMany: jest.fn().mockResolvedValue([]) },
   professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
   gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
+  assessmentRequest: { findMany: jest.fn().mockResolvedValue([]) },
+  bodyAssessment: { findMany: jest.fn().mockResolvedValue([]) },
 });
 
 const makeStepLogs = (): MockStepLogs => ({ getStepsForDate: jest.fn() });
@@ -550,6 +554,50 @@ describe('DashboardService', () => {
               title: 'Push',
               subtitle: 'enviado por Helena · flexível',
               href: '/workout/offers/o2',
+            },
+          ],
+        });
+      });
+
+      it('avaliação pedida (#383) vem primeiro no "Para fazer"; a registrada junto pede o aceite', async () => {
+        prisma.assessmentRequest.findMany.mockResolvedValue([
+          { id: 'r1', dueOn: '2026-11-15', requestedBy: { name: 'Helena Personal' } },
+        ]);
+        prisma.bodyAssessment.findMany.mockResolvedValue([
+          { id: 'a1', takenOn: '2026-11-11', author: { name: 'Helena Personal' } },
+        ]);
+
+        const result = await service.today(ctx);
+
+        // Só o pedido em aberto de comunidade em que a pessoa ainda está.
+        expect(prisma.assessmentRequest.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({
+            where: {
+              userId: 'user-A',
+              status: 'PENDING',
+              group: { memberships: { some: { userId: 'user-A', status: 'ACTIVE' } } },
+            },
+          }),
+        );
+        expect(prisma.bodyAssessment.findMany).toHaveBeenCalledWith(
+          expect.objectContaining({ where: { userId: 'user-A', confirmedAt: null } }),
+        );
+        expect(result.todo).toEqual({
+          count: 2,
+          items: [
+            {
+              kind: 'assessment',
+              id: 'r1',
+              title: 'Avaliação física de novembro',
+              subtitle: 'pedida pela Helena · até 15 nov',
+              href: '/progress/assessments/requests/r1',
+            },
+            {
+              kind: 'assessment',
+              id: 'a1',
+              title: 'Confirmar avaliação',
+              subtitle: 'registrada por Helena · 11 nov',
+              href: '/progress/assessments/a1',
             },
           ],
         });

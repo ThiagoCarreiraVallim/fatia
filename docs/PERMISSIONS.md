@@ -103,6 +103,7 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `questionnaire.manage` | sim   | não   | sim          | não     | não       | não    |
 | `member.note`          | sim   | não   | sim          | não     | não       | não    |
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
+| `member.assessments`   | sim   | não   | sim          | não     | não       | não    |
 | `benefit.read`         | sim   | sim   | sim          | sim     | sim       | sim    |
 | `benefit.manage`       | sim   | não   | não          | não     | não       | não    |
 | `habit.send`           | sim   | não   | sim          | sim     | não       | não    |
@@ -195,6 +196,20 @@ futura:
   a tela diz só que não há detalhe. O "Visto" é de cada um. Mudar o limite do em risco é
   `group.update` **mais** `panel.review` ou `insights.read` (#404): na prática, o dono. O `ADMIN`
   edita a comunidade, mas não mexe num número que não vê.
+- **Avaliação física (#383): `member.assessments` é do dono e do profissional.** O papel abre
+  o pedido (para quem, o que medir, métrica própria, prazo, repetição, quem faz), a tabela de
+  pedidos e o cancelamento (de quem pediu ou do dono). Pedir exige, além do papel,
+  `ProfessionalLink` ativo entre quem pede e a pessoa, como mandar plano, e cada pessoa precisa
+  ser membro ativo da comunidade da URL, dentro do "profissionais veem só quem acompanham"; um id
+  que falhe barra o pedido inteiro, como inexistente. O pedido e o prazo a equipe sempre vê
+  (pedida, feita em, atrasada), sem medida nenhuma. O **resultado** é dado de Corpo (`BODY` cobre
+  peso, medidas, dobras, bioimpedância e testes, sem escopo novo): só pela porta de leitura, com
+  Corpo liberado para quem olha, e cada leitura, comparação, link de PDF e baixa do PDF entra na
+  trilha da pessoa, inclusive a negada. "Registrar junto" também passa pela porta (sem Corpo, só
+  o pedido) e a avaliação nasce **a confirmar**: só entra no histórico, no peso e na comparação
+  quando a pessoa aceita no app, nunca em silêncio. Revogar Corpo tira os valores da equipe,
+  não o fato de o pedido ter sido feito. Nada disso entra no MCP, e nenhuma tela do painel
+  compara corpo entre pessoas.
 - **`invite.create` abre para `PROFESSIONAL`, mas só como `MEMBER`.** O `InviteService` usa
   `rolesGrantableBy`: o `OWNER` convida para qualquer papel, o `ADMIN` só para `MEMBER` e
   `RECEPTION`, o `PROFESSIONAL` só `MEMBER`. Ninguém é convidado como `OWNER` — dono se transfere
@@ -391,6 +406,7 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `questionnaire.manage` | não                  |
 | `member.note`          | não                  |
 | `panel.review`         | não                  |
+| `member.assessments`   | não                  |
 | `benefit.read`         | não                  |
 | `benefit.manage`       | não                  |
 | `habit.send`           | não                  |
