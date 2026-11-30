@@ -1,0 +1,39 @@
+---
+/**
+ * Seção de perguntas da taste skill (`faq`): a divisão da página, com o título e uma linha à
+ * esquerda e as respostas todas abertas à direita (a skill não usa acordeão). As mesmas perguntas
+ * vão para o `FAQPage` da página pelo layout.
+ */
+interface Props {
+  id?: string;
+  title?: string;
+  line: string;
+  link?: { href: string; label: string };
+  items: { question: string; answer: string }[];
+}
+
+const { id = 'perguntas', title = 'Perguntas', line, link, items } = Astro.props;
+---
+
+<section class="section section--faq" id={id} aria-labelledby={`${id}-h`}>
+  <div class="wrap">
+    <div class="grid grid--top">
+      <div class="span-5 stack-4">
+        <h2 id={`${id}-h`}>{title}</h2>
+        <p class="t-lead muted">{line}</p>
+        {link && <a class="link" href={link.href}>{link.label}</a>}
+        <slot />
+      </div>
+      <div class="faq span-6 start-7">
+        {
+          items.map((q) => (
+            <div class="faq__item">
+              <h3>{q.question}</h3>
+              <p>{q.answer}</p>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+  </div>
+</section>

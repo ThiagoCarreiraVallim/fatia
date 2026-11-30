@@ -1,0 +1,528 @@
+/*
+  As telas do Fatia desenhadas em HTML para o site (#415): a "UI real do produto" que a taste skill
+  pede em vez de print ou dashboard genérico. As cores são as do app (`packages/design/src/tokens.ts`),
+  nos dois temas, seguindo o sistema como o app; os nomes, alimentos e números são os do produto
+  (tabela TACO, catálogo de exercícios, a demonstração da #412).
+
+  É CSS de página dentro de um visual, o único lugar onde a skill deixa a página escrever CSS
+  próprio. Cada tela é um `div.ui.fu` com `role="img"` e `aria-label`: para o leitor de tela é uma
+  figura, e para o checker da skill é uma janela desenhada.
+*/
+
+.fu {
+  --fu-bg: #131313;
+  --fu-card: #1f1f1f;
+  --fu-s2: #2a2a2a;
+  --fu-s3: #343434;
+  --fu-line: #383838;
+  --fu-tx: #e5e2e1;
+  --fu-tx2: #baccaf;
+  --fu-tx3: #9aa593;
+  --fu-lime: #2ce500;
+  --fu-lime-tx: #2ce500;
+  --fu-ink: #0b1a05;
+  --fu-prot: #6ea3ff;
+  --fu-carb: #2ce500;
+  --fu-fat: #ffb4ab;
+  --fu-water: #60a5fa;
+  --fu-warn: #fbbf24;
+  --fu-r: 16px;
+  /* os tokens do kit (`ui/base.css`) que a moldura .ui lê */
+  --fx-bg: var(--fu-bg);
+  --fx-ink: var(--fu-tx);
+  --fx-muted: var(--fu-tx2);
+  --fx-accent: var(--fu-lime);
+  --fx-accent-ink: var(--fu-ink);
+  font: 400 13px/1.35 var(--font-text);
+  color: var(--fu-tx);
+  text-align: left;
+}
+@media (prefers-color-scheme: light) {
+  .fu {
+    --fu-bg: #f4f5f2;
+    --fu-card: #ffffff;
+    --fu-s2: #eceee9;
+    --fu-s3: #e1e4dd;
+    --fu-line: #e1e4dd;
+    --fu-tx: #141613;
+    --fu-tx2: #4f544b;
+    --fu-tx3: #646a60;
+    --fu-lime-tx: #1a7f00;
+    --fu-prot: #2563eb;
+    --fu-carb: #1a7f00;
+    --fu-fat: #b93a2e;
+    --fu-water: #1a66c2;
+    --fu-warn: #8a5a00;
+  }
+}
+.fu,
+.fu * {
+  box-sizing: border-box;
+  font-variant-numeric: normal;
+}
+.fu b,
+.fu strong {
+  font-weight: 500;
+}
+
+/* a superfície de uma tela: o fundo do app, borda fina e o raio dos cartões do app */
+.fu-screen {
+  background: var(--fu-bg);
+  border: 1px solid var(--fu-line);
+  border-radius: 20px;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 24px 56px -24px rgb(0 0 0 / 0.45);
+}
+.fu-card {
+  background: var(--fu-card);
+  border-radius: var(--fu-r);
+  padding: 14px;
+}
+.fu-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.fu-sp {
+  flex: 1;
+  min-width: 0;
+}
+.fu-muted {
+  color: var(--fu-tx2);
+}
+.fu-faint {
+  color: var(--fu-tx3);
+  font-size: 12px;
+}
+.fu-h {
+  font: 500 16px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.fu-h--lg {
+  font-size: 22px;
+  letter-spacing: -0.02em;
+}
+.fu-num {
+  font: 500 28px/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.fu-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--fu-s2);
+  color: var(--fu-tx2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.fu-chip--lime {
+  background: color-mix(in oklab, var(--fu-lime) 18%, transparent);
+  color: var(--fu-lime-tx);
+}
+.fu-chip--warn {
+  background: color-mix(in oklab, var(--fu-warn) 18%, transparent);
+  color: var(--fu-warn);
+}
+/* os botões das telas seguem o desenho dos da página (raio e preenchimento do kit), para a página
+   ter um só desenho de botão (a skill conta os das telas também) */
+.fu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-btn, 8px);
+  background: color-mix(in oklab, var(--fu-tx) 8%, var(--fu-bg));
+  color: var(--fu-tx);
+  font-weight: 500;
+  white-space: nowrap;
+}
+.fu-btn--lime {
+  background: var(--fu-lime);
+  color: var(--fu-ink);
+}
+.fu-btn--ghost {
+  color: var(--fu-tx2);
+}
+.fu-av {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--fu-s3);
+  color: var(--fu-tx2);
+  font-size: 11px;
+  font-weight: 500;
+  flex: none;
+}
+.fu-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+}
+.fu-list {
+  display: grid;
+}
+.fu-list > * {
+  padding: 10px 0;
+  border-top: 1px solid var(--fu-line);
+}
+.fu-list > :first-child {
+  border-top: 0;
+}
+
+/* barra de macro: rótulo, trilho e número */
+.fu-bar {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.fu-bar i {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--fu-s2);
+  overflow: hidden;
+}
+.fu-bar i::before {
+  content: '';
+  display: block;
+  height: 100%;
+  width: var(--v, 50%);
+  background: var(--c, var(--fu-lime));
+  border-radius: inherit;
+}
+
+/* o celular: a tela do app numa proporção de telefone, cortada pela moldura que a segura */
+.fu-phone {
+  width: 100%;
+  max-width: 340px;
+  padding: 16px 14px 20px;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.fu-phone__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.fu-tabs {
+  display: flex;
+  gap: 6px;
+}
+.fu-tabs span {
+  height: 28px;
+  display: inline-flex;
+  align-items: center;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--fu-s2);
+  color: var(--fu-tx2);
+  font-size: 12px;
+}
+.fu-tabs .is-on {
+  background: var(--fu-tx);
+  color: var(--fu-bg);
+}
+
+/* o anel do dia */
+.fu-ring {
+  --p: 46%;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  flex: none;
+  background: conic-gradient(var(--fu-lime) var(--p), var(--fu-s2) 0);
+  display: grid;
+  place-items: center;
+}
+.fu-ring::before {
+  content: '';
+  grid-area: 1 / 1;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--fu-card);
+}
+.fu-ring > span {
+  grid-area: 1 / 1;
+  position: relative;
+  text-align: center;
+  font: 500 15px/1.05 var(--font-display);
+}
+.fu-ring > span small {
+  display: block;
+  font: 400 11px/1.2 var(--font-text);
+  color: var(--fu-tx2);
+}
+
+/* item de refeição */
+.fu-item {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2px 10px;
+}
+.fu-item small {
+  grid-column: 1;
+  color: var(--fu-tx2);
+  font-size: 12px;
+}
+.fu-item > span:last-of-type {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: center;
+  font-weight: 500;
+}
+
+/* o chat da IA e o cartão de registro (Al-M16) */
+.fu-msg {
+  max-width: 86%;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: var(--fu-s2);
+}
+.fu-msg--me {
+  justify-self: end;
+  background: var(--fu-tx);
+  color: var(--fu-bg);
+  border-bottom-right-radius: 6px;
+}
+.fu-rec {
+  border: 1px solid color-mix(in oklab, var(--fu-lime) 55%, transparent);
+  border-radius: 18px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  background: var(--fu-card);
+}
+.fu-kv {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0 12px;
+}
+.fu-kv > * {
+  padding: 8px 0;
+  border-top: 1px solid var(--fu-line);
+}
+.fu-kv > :nth-child(-n + 2) {
+  border-top: 0;
+}
+.fu-kv > :nth-child(odd) {
+  color: var(--fu-tx2);
+}
+.fu-kv > :nth-child(even) {
+  text-align: right;
+}
+
+/* série de treino (Al-T sessão): série, anterior, kg, reps, feito */
+.fu-sets {
+  display: grid;
+  grid-template-columns: 34px 1fr 52px 44px 28px;
+  gap: 6px 8px;
+  align-items: center;
+  font-size: 12px;
+}
+.fu-sets > .th {
+  color: var(--fu-tx3);
+  font-size: 11px;
+}
+.fu-sets .cell {
+  height: 30px;
+  display: grid;
+  place-items: center;
+  border-radius: 8px;
+  background: var(--fu-s2);
+  font-size: 13px;
+  font-weight: 500;
+}
+.fu-sets .ok {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  display: grid;
+  place-items: center;
+  background: var(--fu-s3);
+  color: var(--fu-tx3);
+  font-size: 13px;
+}
+.fu-sets .ok.is-on {
+  background: var(--fu-lime);
+  color: var(--fu-ink);
+}
+
+/* interruptor */
+.fu-switch {
+  width: 34px;
+  height: 20px;
+  border-radius: 999px;
+  background: var(--fu-s3);
+  position: relative;
+  flex: none;
+}
+.fu-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--fu-tx3);
+}
+.fu-switch.is-on {
+  background: var(--fu-lime);
+}
+.fu-switch.is-on::after {
+  left: 16px;
+  background: var(--fu-ink);
+}
+
+/* a janela do painel (Pn): barra, lateral e área */
+.fu-win {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  height: 100%;
+}
+.fu-win__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--fu-line);
+  background: var(--fu-bg);
+}
+.fu-win__body {
+  display: grid;
+  grid-template-columns: 168px 1fr;
+  min-height: 0;
+}
+.fu-side {
+  padding: 12px 10px;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  border-right: 1px solid var(--fu-line);
+}
+.fu-side span {
+  display: flex;
+  align-items: center;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 10px;
+  color: var(--fu-tx2);
+  white-space: nowrap;
+}
+.fu-side .is-on {
+  background: var(--fu-s2);
+  color: var(--fu-tx);
+}
+.fu-side .lbl {
+  height: 24px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--fu-tx3);
+}
+.fu-main {
+  padding: 14px 16px;
+  min-width: 0;
+  display: grid;
+  gap: 12px;
+  align-content: start;
+}
+.fu-table {
+  display: grid;
+  grid-template-columns: max-content max-content minmax(0, 1fr) max-content;
+  border: 1px solid var(--fu-line);
+  border-radius: 14px;
+  overflow: hidden;
+}
+.fu-table > * {
+  padding: 9px 12px;
+  border-top: 1px solid var(--fu-line);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  white-space: nowrap;
+}
+.fu-table > .th {
+  border-top: 0;
+  background: var(--fu-card);
+  color: var(--fu-tx3);
+  font-size: 12px;
+}
+@media (max-width: 1023px) {
+  .fu-win__body {
+    grid-template-columns: 1fr;
+  }
+  .fu-side {
+    display: none;
+  }
+}
+
+/* o ranking do desafio: aderência à própria meta, nunca corpo (ADR 027) */
+.fu-rank {
+  display: grid;
+  grid-template-columns: 20px 28px 1fr auto;
+  align-items: center;
+  gap: 10px;
+}
+.fu-rank .pct {
+  font-weight: 500;
+}
+.fu-rank.is-me {
+  background: color-mix(in oklab, var(--fu-lime) 10%, transparent);
+  border-radius: 12px;
+  padding: 8px;
+  margin: 0 -8px;
+}
+
+/* a enquete do mural */
+.fu-poll {
+  display: grid;
+  gap: 6px;
+}
+.fu-poll div {
+  position: relative;
+  height: 30px;
+  border-radius: 10px;
+  background: var(--fu-s2);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  overflow: hidden;
+}
+.fu-poll div::before {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--v);
+  background: color-mix(in oklab, var(--fu-lime) 22%, transparent);
+}
+.fu-poll span {
+  position: relative;
+}
+
+/* a foto do prato no cartão: uma fotografia de verdade, os itens que a IA leu embaixo */
+.fu-photo {
+  position: relative;
+  border-radius: 14px;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  background: var(--fu-s2);
+}
+.fu-photo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}

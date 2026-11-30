@@ -32,3 +32,5 @@
 ## Estado
 
 - Kit copiado, deps (schibsted, vitest) instaladas. Próximo: libs + testes.
+
+- Memória (3b): vitest/jest com --maxWorkers=2; build, tsc, suíte inteira e Chrome da skill dentro de flock /tmp/fatia-heavy.lock, um de cada vez.

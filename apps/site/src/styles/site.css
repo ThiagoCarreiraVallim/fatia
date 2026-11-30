@@ -1,0 +1,226 @@
+/*
+  CSS de página do site (#415). A taste skill só deixa a página escrever CSS dentro de um visual
+  (a janela do app, o painel de um cartão, o `--p-h` de um grupo) e no que o kit não tem; o resto vem
+  de `public/assets/` sem mudança.
+*/
+
+/* o logo: o ícone do app e o nome na Sora, como no app (verde no escuro, o verde escuro no claro) */
+.nav__logo {
+  gap: 8px;
+}
+.nav__logo img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.logo__name {
+  font:
+    700 22px/1 'Sora',
+    var(--font-display);
+  letter-spacing: -0.03em;
+  color: #2ce500;
+}
+@media (prefers-color-scheme: light) {
+  .logo__name {
+    color: #1a7f00;
+  }
+}
+.ground-inverse .logo__name {
+  color: #1a7f00;
+}
+@media (prefers-color-scheme: light) {
+  .ground-inverse .logo__name {
+    color: #2ce500;
+  }
+}
+.footer__mark .logo__name {
+  font-size: 1em;
+}
+.footer__mark img {
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 0.2em;
+}
+
+/* o painel dos cartões do menu Equipes */
+.menu-card .panel {
+  --p-h: 200px;
+}
+
+/* ------------------------------------------------------------ a janela do app (app-frame)
+   A receita `app-frame` da skill (sections-library.md), como ela escreve: a lista do dia à esquerda
+   e o item aberto à direita numa janela só, que a seção corta embaixo. */
+.app.ui {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  margin-top: var(--s-7);
+  background: var(--u-bg);
+  border: 1px solid var(--u-border);
+  border-radius: var(--u-r);
+  box-shadow: var(--u-shadow);
+}
+.app > .app__pane {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.app > .app__pane + .app__pane {
+  border-left: 1px solid var(--u-line);
+}
+.app > .app__pane > .fu-screen {
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+/* o corte embaixo é uma máscara, como o `.stage--fade-b` do kit, para a linha cortada sumir no fade */
+.app > .app__pane {
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
+  mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .app.ui {
+    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+  }
+}
+@media (max-width: 1023px) {
+  .app.ui {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .app > .app__pane--list {
+    max-height: 252px;
+  }
+  .app > .app__pane--list {
+    -webkit-mask: none;
+    mask: none;
+  }
+  .app > .app__pane + .app__pane {
+    border-left: 0;
+    border-top: 1px solid var(--u-line);
+  }
+}
+@media (max-width: 639px) {
+  .app.ui {
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .app > .app__pane--list {
+    display: none;
+  }
+  .app > .app__pane + .app__pane {
+    border-top: 0;
+  }
+}
+.app.ui > .app__pane > .fu-screen {
+  min-height: 100%;
+}
+
+/* a lista do dia, no painel da esquerda da janela */
+.day-list {
+  padding: 18px;
+  display: grid;
+  gap: 4px;
+  align-content: start;
+}
+.day-list .fu-row {
+  padding: 12px 10px;
+  border-radius: 12px;
+}
+.day-list .is-on {
+  background: var(--fu-s2);
+}
+
+/* ------------------------------------------------------------ telas dentro dos painéis */
+.stage > .shot {
+  width: var(--w, 360px);
+}
+.panel .fu-screen {
+  box-shadow:
+    0 1px 2px rgb(0 0 0 / 0.12),
+    0 18px 40px -18px rgb(0 0 0 / 0.4);
+}
+
+/* o herói em divisão: o celular de pé no painel iluminado, cortado embaixo */
+.hero__media.hero__media--app {
+  background: var(--ground-bg);
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  padding-top: var(--s-8);
+}
+.hero__media--app > .fu-phone {
+  align-self: start;
+  height: max-content;
+  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
+  mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
+}
+.hero__media--app .fu-phone {
+  width: min(360px, 82%);
+}
+.hero__media--app .ly-float {
+  z-index: 2;
+}
+
+/* páginas antigas (guia, conectar, PRO, apagar conta) dentro da casca nova */
+.legacy {
+  padding-top: var(--nav);
+}
+
+/* a Schibsted Grotesk tem vírgula tabular: com os algarismos tabulares do kit, "19,90" sai "19 , 90" */
+.price .t-stat {
+  font-variant-numeric: normal;
+}
+
+/* uma tela que desce até o corte da moldura ocupa a altura toda, sem chão vazio embaixo */
+.stage > .to-edge.shot > .fu-screen {
+  height: 100%;
+}
+/* a moldura de uma divisão leva o chão iluminado, como os painéis */
+.frame--split.frame--lit {
+  --ratio: 80%;
+}
+
+/* a altura dos painéis de cada grupo de cartões */
+#registrar .panel {
+  --p-h: 336px;
+}
+#equipes .panel {
+  --p-h: 320px;
+}
+@media (max-width: 639px) {
+  #registrar .panel,
+  #equipes .panel {
+    --p-h: 260px;
+  }
+}
+
+/* as divisões de #dados e #sua-ia ocupam a tela da seção (a skill pede a seção cheia) */
+@media (min-width: 1024px) {
+  #dados .frame--split,
+  #sua-ia .frame--split {
+    --ratio: 108%;
+  }
+}
+/* os planos da Home: a tela do Meu plano e os dois cartões na mesma altura */
+.plans {
+  align-items: stretch;
+}
+.plans > .frame {
+  --ratio: 0px;
+  min-height: 520px;
+}
+@media (max-width: 1023px) {
+  .plans > .frame {
+    min-height: 420px;
+  }
+}
+@media (max-width: 639px) {
+  #sua-ia .frame--split {
+    --ratio: 130%;
+  }
+  /* no celular a foto do prato desce até o corte; a lista de itens fica para o desktop */
+  #registrar .fu-photo ~ .fu-list {
+    display: none;
+  }
+}

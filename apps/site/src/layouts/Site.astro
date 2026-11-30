@@ -1,0 +1,145 @@
+---
+import schibstedUrl from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
+import soraUrl from '@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url';
+import '../styles/site.css';
+import '../styles/fatia-ui.css';
+import Header from '../components/site/Header.astro';
+import type { NavWord } from '../components/site/types';
+import Footer from '../components/site/Footer.astro';
+import { site } from '../lib/site';
+
+/**
+ * Casca das páginas do site (#415), montada sobre o kit da taste skill.
+ *
+ * - O kit mora em `public/assets/` e é carregado como arquivos, sem mudança (o gate da skill
+ *   confere byte a byte): `system.css`, os cartões, o movimento, os heróis e os momentos, mais os
+ *   scripts `system.js`, `motion.js` e `layout.js` no fim do `<body>`.
+ * - A paleta é a da marca, passada pela `start.mjs brand` da skill nos dois temas (o escuro é o
+ *   padrão, o claro segue o sistema, como no app). O verde do botão fica no escuro; no claro a skill
+ *   escurece a ação para a tinta, porque o verde não tem contraste com o fundo claro.
+ * - Fontes do próprio site (Schibsted Grotesk, a que a skill sorteou, e a Sora só no nome do
+ *   logo), sem CDN: o Google veria o IP de cada visitante, e a Política de Privacidade diz que
+ *   não há rastreamento.
+ * - Cada página passa título, descrição, caminho e a ação principal; a 404 passa `noindex`.
+ */
+interface Props {
+  title: string;
+  description: string;
+  /** Caminho canônico da página, com a barra do fim (`/academias/`). */
+  path: string;
+  current?: NavWord | null;
+  primary: { label: string; href: string };
+  close: { type: 'type' | 'word'; title: string; line: string };
+  /** Imagem de compartilhamento 1200×630 em `public/share/`. */
+  share?: string;
+  noindex?: boolean;
+  /** Perguntas da página para o `FAQPage` do Google. */
+  faq?: { question: string; answer: string }[];
+}
+
+const { title, description, path, current = null, primary, close, share = '/share/home.jpg', noindex = false, faq } =
+  Astro.props;
+const canonical = new URL(path, Astro.site).href;
+const shareUrl = new URL(share, Astro.site).href;
+
+const organization = {
+  '@context': 'https://schema.org',
+  '@type': 'Organization',
+  name: 'Fatia',
+  url: new URL('/', Astro.site).href,
+  logo: new URL('/icons/icon-512.png', Astro.site).href,
+  sameAs: [site.repoUrl],
+  ...(site.companyName ? { legalName: site.companyName } : {}),
+};
+const faqPage = faq?.length
+  ? {
+      '@context': 'https://schema.org',
+      '@type': 'FAQPage',
+      mainEntity: faq.map((q) => ({
+        '@type': 'Question',
+        name: q.question,
+        acceptedAnswer: { '@type': 'Answer', text: q.answer },
+      })),
+    }
+  : null;
+
+// As duas paletas como a `start.mjs brand` imprimiu (escuro: fundo #131313; claro: #f4f5f2).
+const palette = `
+:root {
+  --p-bg: #131313; --p-surface: #1f1f1f; --p-ink: #e5e2e1; --p-muted: #baccaf;
+  --p-accent: #2ce500; --p-accent-ink: #131313; --p-action: #2ce500; --p-action-ink: #131313;
+  --p-inv-bg: #e5e2e1; --p-inv-surface: #d4d1d0; --p-inv-ink: #131313; --p-inv-muted: #5a5958;
+  --p-inv-accent: #131313; --p-inv-accent-ink: #e5e2e1; --p-inv-action: #131313; --p-inv-action-ink: #e5e2e1;
+  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-text: "Schibsted Grotesk", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  --display-weight: 400;
+  --display-tracking: -0.035em;
+  --display-tracking-xl: -0.042em;
+  --ly-scale: 0.98;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    --p-bg: #f4f5f2; --p-surface: #ffffff; --p-ink: #141613; --p-muted: #4f544b;
+    --p-accent: #2ce500; --p-accent-ink: #111111; --p-action: #141613; --p-action-ink: #f4f5f2;
+    --p-inv-bg: #141613; --p-inv-surface: #20231f; --p-inv-ink: #f4f5f2; --p-inv-muted: #969794;
+    --p-inv-accent: #2ce500; --p-inv-accent-ink: #111111; --p-inv-action: #2ce500; --p-inv-action-ink: #111111;
+  }
+}
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-display: swap; font-weight: 400 900; src: url(${schibstedUrl}) format("woff2"); }
+@font-face { font-family: "Sora"; font-style: normal; font-display: swap; font-weight: 100 800; src: url(${soraUrl}) format("woff2"); }
+`;
+---
+
+<!doctype html>
+<html lang="pt-BR" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    {noindex ? <meta name="robots" content="noindex" /> : <link rel="canonical" href={canonical} />}
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Fatia" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={shareUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icons/icon-192.png" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.png" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131313" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f2" />
+    <meta name="site-kind" content="software" />
+    <meta name="page-type" content="software" />
+    <link rel="preload" href={schibstedUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/assets/system.css" />
+    <link rel="stylesheet" href="/assets/ui/cards.css" />
+    <link rel="stylesheet" href="/assets/motion/motion.css" />
+    <link rel="stylesheet" href="/assets/layout/layout.css" />
+    <link rel="stylesheet" href="/assets/ui/base.css" />
+    <style is:inline set:html={palette} />
+    <script is:inline>
+      document.documentElement.classList.add('m-enter');
+      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
+      document.documentElement.classList.add('mo-js');
+      setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500);
+    </script>
+    <script type="application/ld+json" is:inline set:html={JSON.stringify(organization)} />
+    {faqPage && <script type="application/ld+json" is:inline set:html={JSON.stringify(faqPage)} />}
+    <slot name="head" />
+  </head>
+  <body>
+    <Header current={current} primary={primary} />
+    <main id="top">
+      <slot />
+    </main>
+    <Footer close={close.type} title={close.title} line={close.line} primary={primary} />
+    <script type="module" src="/assets/system.js" is:inline></script>
+    <script type="module" src="/assets/motion/motion.js" is:inline></script>
+    <script type="module" src="/assets/layout/layout.js" is:inline></script>
+  </body>
+</html>

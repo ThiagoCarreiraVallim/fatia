@@ -1,3 +1,5 @@
+import { planPrices } from './pricing';
+
 /**
  * URLs do produto, resolvidas em build time.
  *
@@ -41,4 +43,39 @@ export const site = {
     monthlyCents: Number(import.meta.env.PUBLIC_PRO_MONTHLY_CENTS ?? 1990),
     yearlyCents: Number(import.meta.env.PUBLIC_PRO_YEARLY_CENTS ?? 17900),
   },
+  /** Assento de PRO da comunidade (`BILLING_SEAT_MONTHLY_CENTS`) e dias do teste (`BILLING_PRO_TRIAL_DAYS`). */
+  seatMonthlyCents: Number(import.meta.env.PUBLIC_SEAT_MONTHLY_CENTS ?? 1490),
+  trialDays: Number(import.meta.env.PUBLIC_PRO_TRIAL_DAYS ?? 7),
+  /** Onb-01b: criar conta (o padrão da tela) e entrar. */
+  signupUrl: `https://app.${DOMAIN}/login`,
+  loginUrl: `https://app.${DOMAIN}/login?modo=entrar`,
+  /** Onb-C1 (#372): criar a comunidade passa pelo login e volta para a criação. */
+  createCommunityUrl: `https://app.${DOMAIN}/login?next=%2Fcommunity%2Fnew`,
+  /** Novidades do app (#387). */
+  newsUrl: `https://app.${DOMAIN}/you/news`,
+  /**
+   * Para onde o formulário de demonstração de /academias manda o pedido (#415). A API libera CORS
+   * só nesta rota e só para a origem do site.
+   */
+  demoRequestUrl: `https://api.${DOMAIN}/api/public/demo-requests`,
+  /**
+   * O que ainda não existe fica vazio e some da página (a taste skill não publica telefone, e-mail,
+   * loja ou empresa que o produto não deu). Preencha no build antes do lançamento.
+   */
+  appStoreUrl: import.meta.env.PUBLIC_APP_STORE_URL ?? '',
+  playStoreUrl: import.meta.env.PUBLIC_PLAY_STORE_URL ?? '',
+  supportEmail: import.meta.env.PUBLIC_SUPPORT_EMAIL ?? '',
+  /** Link `wa.me` do suporte (ADR 048: a conversa é no WhatsApp, fora do app). */
+  supportWhatsappUrl: import.meta.env.PUBLIC_SUPPORT_WHATSAPP_URL ?? '',
+  /** Razão social e CNPJ no rodapé: o site vende o PRO na web, e a lei pede os dois. */
+  companyName: import.meta.env.PUBLIC_COMPANY_NAME ?? '',
+  companyCnpj: import.meta.env.PUBLIC_COMPANY_CNPJ ?? '',
 } as const;
+
+/** Os preços prontos para escrever, iguais em todas as páginas. */
+export const prices = planPrices({
+  proMonthlyCents: site.proPrices.monthlyCents,
+  proYearlyCents: site.proPrices.yearlyCents,
+  seatMonthlyCents: site.seatMonthlyCents,
+  trialDays: site.trialDays,
+});

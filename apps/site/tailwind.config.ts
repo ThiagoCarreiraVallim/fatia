@@ -7,7 +7,15 @@ import type { Config } from 'tailwindcss';
  */
 const config: Config = {
   darkMode: 'media',
-  content: ['./src/**/*.{astro,html,js,ts,md}'],
+  // Só as páginas antigas usam Tailwind (#415): as novas são do kit da taste skill. O preflight fica
+  // desligado para não desfazer o kit no cabeçalho e no rodapé que essas páginas também têm.
+  content: [
+    './src/pages/docs/**/*.astro',
+    './src/pages/{claude-connect,pro,apagar-conta}.astro',
+    './src/components/{DocsPage,DsIcon}.astro',
+    './src/lib/docs-content.ts',
+  ],
+  corePlugins: { preflight: false },
   theme: {
     extend: {
       fontFamily: {

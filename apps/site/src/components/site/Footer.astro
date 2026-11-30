@@ -1,0 +1,134 @@
+---
+import Arrow from './Arrow.astro';
+import Logo from './Logo.astro';
+import { site } from '../../lib/site';
+
+/**
+ * Fechamento e rodapé do site (#415), numa tela só, como a taste skill pede (`footer.closing`,
+ * `footer-dark`). Reutilizado pela #416.
+ *
+ * - Linha 1: o fechamento da página, que repete a ação principal com as mesmas palavras do
+ *   cabeçalho e do herói. `close="type"` põe o botão grande na largura toda; `close="word"` põe o
+ *   título e o botão numa linha e o nome do Fatia grande embaixo.
+ * - Linha 2: os links, sempre os mesmos, e a linha legal: ano, razão social e CNPJ quando o build os
+ *   recebe (`PUBLIC_COMPANY_*`), e a linha de créditos das fotografias.
+ *
+ *   <Footer close="type" title="Comece a registrar hoje" line="Grátis, sem cartão."
+ *     primary={{ label: 'Criar conta grátis', href: site.signupUrl }} />
+ *
+ * O que ainda não existe (e-mail, WhatsApp, lojas, empresa) fica fora em vez de aparecer vazio.
+ */
+interface Props {
+  close: 'type' | 'word';
+  title: string;
+  line: string;
+  primary: { label: string; href: string };
+}
+
+const { close, title, line, primary } = Astro.props;
+const year = new Date().getFullYear();
+
+const product: { href: string; label: string }[] = [
+  { href: '/', label: 'App' },
+  { href: '/pro/', label: 'Fatia PRO' },
+  { href: '/claude-connect/', label: 'Conectar sua IA' },
+  { href: site.newsUrl, label: 'Novidades' },
+  { href: '/docs/', label: 'Guia' },
+];
+if (site.appStoreUrl) product.push({ href: site.appStoreUrl, label: 'App Store' });
+if (site.playStoreUrl) product.push({ href: site.playStoreUrl, label: 'Google Play' });
+
+const help: { href: string; label: string }[] = [
+  { href: '/ajuda/', label: 'Central de ajuda' },
+  { href: `${site.repoUrl}/issues`, label: 'Abrir uma issue' },
+];
+if (site.supportEmail) help.push({ href: `mailto:${site.supportEmail}`, label: 'E-mail' });
+if (site.supportWhatsappUrl) help.push({ href: site.supportWhatsappUrl, label: 'WhatsApp' });
+
+const COLUMNS = [
+  { title: 'Produto', links: product },
+  {
+    title: 'Equipes',
+    links: [
+      { href: '/academias/', label: 'Academias' },
+      { href: '/personais/', label: 'Personais e nutris' },
+      { href: '/criadores/', label: 'Criadores' },
+      { href: '/planos/', label: 'Planos' },
+    ],
+  },
+  { title: 'Ajuda', links: help },
+  {
+    title: 'Legal',
+    links: [
+      { href: site.termsUrl, label: 'Termos' },
+      { href: site.privacyUrl, label: 'Privacidade' },
+      { href: '/apagar-conta/', label: 'Apagar conta' },
+      { href: site.repoUrl, label: 'Código aberto' },
+    ],
+  },
+];
+---
+
+<footer class="footer closing footer--dark ground-inverse" id="contato" aria-labelledby="close-h">
+  <div class="wrap">
+    {
+      close === 'type' ? (
+        <div class="closing__cta close--type">
+          <div class="section-head">
+            <h2 id="close-h">{title}</h2>
+            <p>{line}</p>
+          </div>
+          <a class="btn btn--primary btn--xl btn--wide" href={primary.href}>
+            {primary.label}
+            <Arrow />
+          </a>
+        </div>
+      ) : (
+        <div class="closing__cta close--word">
+          <div class="section-head--split">
+            <div>
+              <h2 id="close-h">{title}</h2>
+              <p class="t-lead">{line}</p>
+            </div>
+            <a class="btn btn--primary" href={primary.href}>
+              {primary.label}
+              <Arrow />
+            </a>
+          </div>
+          <p class="close__word" aria-hidden="true">Fatia</p>
+        </div>
+      )
+    }
+    <div class="closing__links">
+      <div class="grid">
+        <div class="span-4 stack-4">
+          <Logo class="nav__logo footer__mark" />
+          <p class="t-small muted">Nutrição e treino com a tabela TACO, para quem treina e para quem acompanha.</p>
+        </div>
+        {
+          COLUMNS.map((c) => (
+            <div class="span-2 footer__col">
+              <h3>{c.title}</h3>
+              <ul>
+                {c.links.map((l) => (
+                  <li>
+                    <a href={l.href}>{l.label}</a>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))
+        }
+      </div>
+      <div class="footer__legal">
+        <span
+          >© {year} Fatia{site.companyName ? ` · ${site.companyName}` : ''}{
+            site.companyCnpj ? ` · CNPJ ${site.companyCnpj}` : ''
+          }</span
+        >
+        <div class="socials"></div>
+        <a class="credits" href="/creditos/">Fotografia via Wikimedia Commons</a>
+      </div>
+    </div>
+  </div>
+</footer>
