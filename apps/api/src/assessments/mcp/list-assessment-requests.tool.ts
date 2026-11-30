@@ -23,4 +23,17 @@ export class ListAssessmentRequestsTool implements McpToolDef {
   execute(_input: Record<string, never>, { userId }: McpToolContext) {
     return this.assessments.myRequests(userId);
   }
+
+  artifact(result: unknown) {
+    const list = result as Awaited<ReturnType<AssessmentService['myRequests']>>;
+    if (list.length === 0) return null;
+    return {
+      kind: 'list',
+      label: 'Avaliações pedidas',
+      items: list.map((r) => ({
+        title: r.title,
+        detail: `${r.requestedByName ?? r.groupName} · até ${r.dueOn}${r.status === 'OVERDUE' ? ' · atrasada' : ''}`,
+      })),
+    };
+  }
 }

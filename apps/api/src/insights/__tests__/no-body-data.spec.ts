@@ -47,6 +47,10 @@ const PROIBIDOS = [
   'stepLog',
   'avgHeartRate',
   'kcalBurned',
+  // Avaliação física (#383): medidas, dobras e bioimpedância. Nunca em agregado.
+  'bodyAssessment',
+  'skinfoldFatPercent',
+  'bioFatPercent',
 ];
 
 const PADRAO = new RegExp(`\\b(${PROIBIDOS.join('|')})\\b`, 'i');

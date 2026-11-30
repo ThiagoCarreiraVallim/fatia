@@ -348,6 +348,12 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `update_weight_log`            | U        |
 |                            | `delete_weight_log`            | D        |
 |                            | `list_weight_logs`             | R        |
+| **Avaliação física**       | `log_assessment`               | C        |
+|                            | `list_assessments`             | R        |
+|                            | `get_assessment`               | R        |
+|                            | `compare_assessments`          | R        |
+|                            | `list_assessment_requests`     | R        |
+|                            | `submit_assessment_request`    | C        |
 | **Passos**                 | `log_steps`                    | C        |
 |                            | `update_step_log`              | U        |
 |                            | `delete_step_log`              | D        |
@@ -2329,6 +2335,65 @@ original na primeira remarcação. Sessão de outra pessoa: `NOT_FOUND`.
   nextCursor?: string;
 }
 ```
+
+---
+
+## Avaliação física
+
+Avaliação física da própria pessoa (#383): peso, altura, circunferências, dobras (Pollock 7),
+bioimpedância e testes, com histórico e comparação entre datas. É dado de Corpo: a equipe só vê
+com Corpo compartilhado, e nunca se compara corpo entre pessoas. Pedir avaliação e registrar em
+nome de alguém ficam fora do MCP (administração da equipe). O PDF da comparação sai só pelo app e
+pela web (link de 10 minutos), não por tool.
+
+As medidas, todas opcionais (ao menos uma): `weightKg`, `heightCm`; `chestCm`, `waistCm`,
+`abdomenCm`, `hipCm`, `armCm`, `thighCm`, `calfCm`; `skinfoldChestMm`, `skinfoldMidaxillaryMm`,
+`skinfoldTricepsMm`, `skinfoldSubscapularMm`, `skinfoldAbdominalMm`, `skinfoldSuprailiacMm`,
+`skinfoldThighMm`; `bioFatPercent`, `bioLeanMassKg`, `bioWaterPercent`, `bioVisceralFat`,
+`bioBmrKcal`; `jumpCm`, `pushups`, `plankSeconds`, `restingHeartRate`, `bloodPressureSys`,
+`bloodPressureDia`. Com as 7 dobras, o sexo e a data de nascimento do perfil, a API calcula
+`skinfoldFatPercent` (Jackson-Pollock e Siri).
+
+### `log_assessment`
+
+**Input:** `{ takenOn?: string /* YYYY-MM-DD, padrão hoje */; ...medidas; notes?: string }`
+
+**Output:** a avaliação (`id`, `takenOn`, `values`, `bodyFatPercent`, `sections`, `custom`). O
+peso também vira um registro de peso.
+
+### `list_assessments`
+
+**Input:** `{}`
+
+**Output:** `{ assessments: Assessment[], toConfirm: Assessment[] }`. `toConfirm` traz as que a
+equipe registrou junto e esperam o aceite da pessoa no app: ficam fora do histórico, da
+comparação e do peso até lá.
+
+### `get_assessment`
+
+**Input:** `{ assessmentId: string }`
+
+### `compare_assessments`
+
+**Input:** `{ assessmentA: string; assessmentB: string }`
+
+**Output:** `{ a: { id, takenOn }, b: { id, takenOn }, rows: [{ key, label, unit, a, b, diff }] }`.
+A mais antiga é sempre a A; `diff` é B − A. Métrica própria com o mesmo nome e unidade vira uma
+linha só.
+
+### `list_assessment_requests`
+
+**Input:** `{}`
+
+**Output:** os pedidos abertos das comunidades da pessoa: `title`, `requestedByName`, `sections`,
+`customMetrics`, `dueOn`, `repeatEveryDays`, `performer`, `status` (`PENDING` ou `OVERDUE`).
+
+### `submit_assessment_request`
+
+**Input:** `{ requestId: string; takenOn?: string; ...medidas; custom?: [{ metricId, value }]; notes?: string }`
+
+Conclui o pedido. Pedido já respondido é 409; pedido de outra pessoa, ou de comunidade de que ela
+saiu, é 404.
 
 ---
 

@@ -24,4 +24,16 @@ export class ListAssessmentsTool implements McpToolDef {
   execute(_input: Record<string, never>, { userId }: McpToolContext) {
     return this.assessments.list(userId);
   }
+
+  /** O peso de cada avaliação, na ordem do tempo. Sem peso em nenhuma, não há linha. */
+  artifact(result: unknown) {
+    const { assessments } = result as Awaited<ReturnType<AssessmentService['list']>>;
+    const events = assessments
+      .filter((a) => a.values.weightKg !== null)
+      .map((a) => ({ date: a.takenOn, value: a.values.weightKg }))
+      .reverse();
+    return events.length
+      ? { kind: 'timeline', label: 'Peso nas avaliações', unit: 'kg', events }
+      : null;
+  }
 }

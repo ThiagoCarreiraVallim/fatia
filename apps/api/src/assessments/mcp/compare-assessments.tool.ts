@@ -28,4 +28,18 @@ export class CompareAssessmentsTool implements McpToolDef {
   execute(input: { assessmentA: string; assessmentB: string }, { userId }: McpToolContext) {
     return this.assessments.compare(userId, input.assessmentA, input.assessmentB);
   }
+
+  /** "71,8 → 70,2 kg": as duas datas de cada medida, da mais antiga para a mais nova. */
+  artifact(result: unknown) {
+    const c = result as Awaited<ReturnType<AssessmentService['compare']>>;
+    return {
+      kind: 'comparison',
+      label: `${c.a.takenOn} → ${c.b.takenOn}`,
+      items: c.rows.map((r) => ({
+        label: r.label,
+        value: `${r.a ?? '—'} → ${r.b ?? '—'}`,
+        unit: r.unit,
+      })),
+    };
+  }
 }

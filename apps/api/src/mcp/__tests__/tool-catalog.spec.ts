@@ -792,8 +792,9 @@ describe.each(SUPERFICIES)('catálogo servido na superfície %s', (superficie) =
   it('declara o hint coerente com o prefixo do nome', () => {
     // `suggest_` só calcula e `find_` só procura: devolve uma proposta e não grava nada.
     // `export_` saiu na #481: exportar cria um link que abre sem login com todos os dados, e
-    // isso não é leitura para o chat (ver `NUNCA_PELA_IA`).
-    const READ = /^(get|list|search|explain|suggest|find)_/;
+    // isso não é leitura para o chat (ver `NUNCA_PELA_IA`). `compare_` (#383) só põe duas
+    // avaliações da própria pessoa lado a lado.
+    const READ = /^(get|list|search|explain|suggest|find|compare)_/;
     const DESTRUCTIVE = /^delete_/;
     // Desfaz o vínculo e perde séries/reps configuradas naquele exercício.
     //

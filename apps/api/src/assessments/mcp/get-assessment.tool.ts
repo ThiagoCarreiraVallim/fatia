@@ -5,6 +5,7 @@ import {
   type McpToolContext,
   type McpToolDef,
 } from '../../common/decorators/tool.decorator';
+import { ASSESSMENT_FIELDS } from '../assessment-math';
 import { AssessmentService } from '../assessment.service';
 
 /** Avaliação física da própria pessoa (#383). */
@@ -25,5 +26,23 @@ export class GetAssessmentTool implements McpToolDef {
   } as const;
   execute(input: { assessmentId: string }, { userId }: McpToolContext) {
     return this.assessments.get(userId, input.assessmentId);
+  }
+
+  /** Uma linha por medida preenchida, com a unidade. */
+  artifact(result: unknown) {
+    const a = result as Awaited<ReturnType<AssessmentService['get']>>;
+    const rows = [
+      ...ASSESSMENT_FIELDS.filter((f) => a.values[f.key] !== null).map((f) => [
+        f.label,
+        `${a.values[f.key]} ${f.unit}`,
+      ]),
+      ...a.custom.map((c) => [c.name, `${c.value} ${c.unit}`]),
+    ];
+    return {
+      kind: 'report',
+      label: `Avaliação de ${a.takenOn}`,
+      columns: ['Medida', 'Valor'],
+      rows,
+    };
   }
 }
