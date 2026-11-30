@@ -441,6 +441,36 @@ export function parseOfflineDrafts(raw: string | null): Record<string, OfflineQu
   }
 }
 
+// ---------------------------------------------------------------- pós-treino
+
+/** "Perguntas da Helena" (Al-T5b). */
+export function postWorkoutTitle(q: Pick<PostWorkoutQuestionnaire, 'askedBy'>): string {
+  const quem = firstName(q.askedBy);
+  return quem ? `Perguntas da ${quem}` : 'Perguntas da equipe';
+}
+
+/** "Só a Helena vê as respostas · depois de cada treino do Inferior v2". */
+export function postWorkoutAudience(
+  q: Pick<PostWorkoutQuestionnaire, 'askedBy' | 'visibleToAuthorOnly' | 'planTitle'>,
+): string {
+  const quem = firstName(q.askedBy) || 'quem pediu';
+  const ve = q.visibleToAuthorOnly
+    ? `Só ${quem} vê as respostas`
+    : `${quem} e a equipe que acompanha você veem as respostas`;
+  return q.planTitle ? `${ve} · depois de cada treino do ${q.planTitle}` : ve;
+}
+
+/** "Respostas enviadas para a Helena" / "Perguntas puladas · a Helena vê só que você pulou". */
+export function postWorkoutDoneMessage(
+  skipped: boolean,
+  q: Pick<PostWorkoutQuestionnaire, 'askedBy'>,
+): string {
+  const quem = firstName(q.askedBy);
+  if (skipped)
+    return quem ? `Perguntas puladas · ${quem} vê só que você pulou` : 'Perguntas puladas';
+  return quem ? `Respostas enviadas para ${quem}` : 'Respostas enviadas';
+}
+
 // ---------------------------------------------------------------- painel
 
 export const QUESTION_TYPE_OPTIONS: { type: QuestionType; label: string; hint: string }[] = [

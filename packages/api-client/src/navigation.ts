@@ -291,6 +291,8 @@ const FOCUS_ROUTES = [
   '/workout/free',
   // Al-T9: o Como fazer tem o voltar e a estrela sobre o vídeo, sem barra.
   '/workout/exercise/:id',
+  // Al-S7 (#391): uma pergunta por vez, com o "Próxima" embaixo, sem a barra.
+  '/questionnaires/:id',
   '/onboarding',
   '/org/:id/content/plans/:templateId',
   // #406 (Pn-09e): editar a cópia de um aluno é editor, com "Salvar" embaixo.
@@ -416,6 +418,8 @@ export const ROUTES: readonly RouteDef[] = [
   },
   { pattern: '/workout/circuit/:id', title: 'Circuito', parent: '/workout' },
   { pattern: '/workout/offers/:id', title: 'Plano recebido', parent: '/workout' },
+  // Al-S7 (#391): o questionário da equipe; fecha no X e volta para o Hoje.
+  { pattern: '/questionnaires/:id', title: 'Questionário', parent: '/', dismiss: true },
   { pattern: '/workout/agenda', title: 'Agenda', parent: '/workout' },
   { pattern: '/workout/templates', title: 'Modelos das comunidades', parent: '/workout/plans' },
   { pattern: '/workout/block', title: 'Bloco de treino', parent: '/workout/plans', dismiss: true },

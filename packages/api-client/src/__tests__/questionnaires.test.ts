@@ -9,6 +9,9 @@ import {
   mergeOfflineDraft,
   moveQuestion,
   nextRecurrenceLine,
+  postWorkoutAudience,
+  postWorkoutDoneMessage,
+  postWorkoutTitle,
   questionCounter,
   questionnaireAudience,
   questionnaireDraftErrors,
@@ -197,6 +200,20 @@ describe('o painel (Pn-29 e Pn-29b)', () => {
     );
     expect(questionnaireStatsLine({ sent: 1, answered: 1, draft: 0, pending: 0, late: 1 })).toBe(
       'Enviado a 1 aluno · 1 respondeu · 1 atrasado',
+    );
+  });
+});
+
+describe('o fim do treino (Al-T5b)', () => {
+  const pos = { askedBy: 'Helena Prado', visibleToAuthorOnly: true, planTitle: 'Inferior v2' };
+  it('título, quem vê e a resposta depois de enviar ou pular', () => {
+    expect(postWorkoutTitle(pos)).toBe('Perguntas da Helena');
+    expect(postWorkoutAudience(pos)).toBe(
+      'Só Helena vê as respostas · depois de cada treino do Inferior v2',
+    );
+    expect(postWorkoutDoneMessage(false, pos)).toBe('Respostas enviadas para Helena');
+    expect(postWorkoutDoneMessage(true, pos)).toBe(
+      'Perguntas puladas · Helena vê só que você pulou',
     );
   });
 });
