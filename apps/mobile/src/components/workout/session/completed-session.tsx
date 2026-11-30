@@ -30,6 +30,7 @@ import { Text } from '@/components/ui/text';
 import { Button, Chip, ErrorState, Input, LoadingState, cn } from '@/components/ui';
 import { MuscleDiagram } from '@/components/workout/muscle-diagram';
 import { CircuitResultBlocks } from '@/components/workout/circuit/circuit-result';
+import { TeamQuestionnaireCard } from '@/components/questionnaires/team-questionnaire-card';
 import { checkinBody, groupColorName } from '@/components/workout/workout-home';
 import { FeelingPicker } from './feeling-picker';
 import { SetChips } from './set-chips';
@@ -305,7 +306,9 @@ function Summary({
         })}
       </View>
 
-      {summary.questions && (!summary.checkin || questionsDone) ? (
+      {summary.teamQuestionnaire ? (
+        <TeamQuestionnaireCard sessionId={session.id} questionnaire={summary.teamQuestionnaire} />
+      ) : summary.questions && (!summary.checkin || questionsDone) ? (
         <TeamQuestions
           sessionId={session.id}
           questions={summary.questions}
