@@ -29,6 +29,7 @@ const KIND: Record<ReviewKindParam, ReviewKind> = {
   goal: ReviewKind.GOAL,
   plan: ReviewKind.PLAN_RESPONSE,
   'plan-ended': ReviewKind.PLAN_ENDED,
+  questionnaire: ReviewKind.QUESTIONNAIRE,
 };
 
 /**
