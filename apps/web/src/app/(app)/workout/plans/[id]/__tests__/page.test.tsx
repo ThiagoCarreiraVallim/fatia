@@ -301,7 +301,9 @@ describe('PlanDetailPage — reordenação', () => {
 
     const alert = await screen.findByRole('alert');
     expect(alert).toHaveTextContent(/não foi possível mover o exercício/i);
-    expect(alert).toHaveTextContent(/plan not found/i);
+    // O texto em inglês da API não chega à tela (#493).
+    expect(alert).not.toHaveTextContent(/plan not found/i);
+    expect(alert).toHaveTextContent(/algo deu errado/i);
     // Crucifixo continua no meio — o botão "para baixo" segue disponível.
     expect(screen.getByRole('button', { name: /mover crucifixo para baixo/i })).toBeEnabled();
   });

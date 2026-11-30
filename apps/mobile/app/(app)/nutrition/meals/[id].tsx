@@ -21,7 +21,7 @@ import {
   ROTULO_REFEICAO,
   formatarHora,
   hojeIso,
-  mensagemDeErro,
+  errorMessage,
 } from '@/components/nutrition/helpers';
 import { colors } from '@/theme/colors';
 
@@ -127,9 +127,7 @@ export default function MealScreen() {
               })
             }
             error={
-              failure
-                ? mensagemDeErro(failure, { alternativa: 'Não deu certo. Tente de novo.' })
-                : null
+              failure ? errorMessage(failure, { fallback: 'Não deu certo. Tente de novo.' }) : null
             }
           />
         ) : null}

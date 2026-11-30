@@ -35,7 +35,7 @@ import {
   DrawerTitle,
 } from '@/components/ui';
 import { DrawerInput } from './drawer-input';
-import { NUMEROS_TABULARES, instanteNoDia, mensagemDeErro, parsePositivo } from './helpers';
+import { NUMEROS_TABULARES, instanteNoDia, errorMessage, parsePositivo } from './helpers';
 import { colors } from '@/theme/colors';
 
 /**
@@ -131,7 +131,7 @@ export function ScannedProductDrawer({
   const guardados = meusAlimentos.data ?? [];
 
   const erro = adicionar.error
-    ? mensagemDeErro(adicionar.error, { alternativa: 'Não foi possível salvar. Tente de novo.' })
+    ? errorMessage(adicionar.error, { fallback: 'Não foi possível salvar. Tente de novo.' })
     : undefined;
 
   return (

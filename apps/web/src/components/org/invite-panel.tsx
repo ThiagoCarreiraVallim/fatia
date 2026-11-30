@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Download, Link2, Printer, Upload, Users } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   accompanyOptions,
   batchResultMessage,
   batchSkipLabel,
@@ -68,8 +68,8 @@ const ROLE_HINT: Record<GrantableRole, string> = {
   RECEPTION: 'Aprova entradas e vê nome e situação. Não vê dados de alunos.',
 };
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 async function copy(text: string, ok: string) {
@@ -203,7 +203,7 @@ export function InvitePanel({
       setCriado({ url: r.url, name: nome.trim() || 'Link', team: papel !== 'MEMBER' });
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para criar o link agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para criar o link agora.')),
   });
 
   const convidarLote = useMutation({
@@ -215,7 +215,7 @@ export function InvitePanel({
       setLote('');
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para enviar os convites agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para enviar os convites agora.')),
   });
 
   const n = lidos.valid.length;

@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   clockTime,
   dayLabel,
   progressApi,
@@ -150,7 +151,7 @@ export function LogWeightDrawer({
     badge: { label: 'manual', tone: 'mute' },
   }));
 
-  const error = formError ?? (save.error as Error | null)?.message ?? null;
+  const error = formError ?? (save.error ? friendlyErrorMessage(save.error) : null);
 
   const content = (
     <>
@@ -195,7 +196,7 @@ export function LogWeightDrawer({
           De manhã, em jejum, é o mais consistente.
         </Text>
 
-        {remove.error ? <FormMessage>{(remove.error as Error).message}</FormMessage> : null}
+        {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
 
         <LogHistory
           entries={entries}

@@ -5,9 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Megaphone, Vote } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   announcementsApi,
   announcementDeliveryLine,
-  ApiError,
   feedApi,
   moderationApi,
   POLL_MAX_OPTIONS,
@@ -30,8 +30,8 @@ import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 const REPEAT_TEXT: Record<AnnouncementRepeat, string> = {
@@ -86,7 +86,7 @@ function NovaEnquete({ groupId, onDone }: { groupId: string; onDone: () => void 
       void qc.invalidateQueries({ queryKey: communityKeys.feed(groupId) });
       onDone();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para publicar a enquete agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para publicar a enquete agora.')),
   });
   const problema = pollProblem(pergunta, opcoes);
   return (
@@ -188,7 +188,7 @@ export default function OrgAnnouncementsPage() {
       toast('Comunicado cancelado. Nada mais sai dele.');
       void qc.invalidateQueries({ queryKey: orgKeys.announcements(g.id) });
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para cancelar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para cancelar agora.')),
   });
 
   return (

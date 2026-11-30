@@ -19,7 +19,7 @@ import {
   DrawerTitle,
 } from '@/components/ui';
 import { DrawerInput } from './drawer-input';
-import { ROTULO_REFEICAO, NUMEROS_TABULARES, instanteNoDia, mensagemDeErro } from './helpers';
+import { ROTULO_REFEICAO, NUMEROS_TABULARES, instanteNoDia, errorMessage } from './helpers';
 import {
   faixaDeConfianca,
   itensDeRefeicao,
@@ -114,11 +114,11 @@ export function RecognitionReviewDrawer({
 
   const prontos = itensParaGravar(itens);
   const erro = gravar.error
-    ? mensagemDeErro(gravar.error, {
+    ? errorMessage(gravar.error, {
         // A API recusa refeição duplicada com 409. "Falha ao salvar" faria a
         // pessoa fotografar de novo e duplicar de verdade na terceira tentativa.
-        conflito: 'Essa refeição já foi registrada. Confira o dia antes de registrar de novo.',
-        alternativa: 'Não foi possível registrar. Tente de novo.',
+        conflict: 'Essa refeição já foi registrada. Confira o dia antes de registrar de novo.',
+        fallback: 'Não foi possível registrar. Tente de novo.',
       })
     : undefined;
 

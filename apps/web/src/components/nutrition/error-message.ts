@@ -1,4 +1,4 @@
-import { ApiError } from '@fatia/api-client';
+import { friendlyErrorMessage, ApiError } from '@fatia/api-client';
 
 /**
  * Texto de erro das telas de nutrição — o mesmo `mensagemDeErro` do app
@@ -18,6 +18,9 @@ export function errorMessage(
   if (error instanceof ApiError && error.isConflict) {
     return options?.conflict ?? MEAL_CONFLICT_MESSAGE;
   }
-  if (error instanceof Error && error.message) return error.message;
-  return options?.fallback ?? 'Não foi possível concluir. Tente de novo.';
+  // Rede, 5xx e texto técnico viram frase para a pessoa (#493).
+  return friendlyErrorMessage(
+    error,
+    options?.fallback ?? 'Não foi possível concluir. Tente de novo.',
+  );
 }

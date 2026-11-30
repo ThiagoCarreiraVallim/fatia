@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   ApiError,
   aiLock,
   canProcessScan,
@@ -175,9 +176,12 @@ export default function ScanScreen() {
                   ) : null}
                   {readLabel.error && !planRequired && !consentRequired ? (
                     <Text accessibilityRole="alert" className="text-sm text-destructive">
-                      {readLabel.error instanceof ApiError && readLabel.error.status !== 500
-                        ? readLabel.error.message
-                        : 'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.'}
+                      {readLabel.error instanceof ApiError && readLabel.error.status === 500
+                        ? 'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.'
+                        : friendlyErrorMessage(
+                            readLabel.error,
+                            'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.',
+                          )}
                     </Text>
                   ) : null}
                   <Text className="text-center text-xs text-muted-foreground">

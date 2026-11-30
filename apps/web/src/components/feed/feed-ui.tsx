@@ -6,7 +6,7 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { Megaphone, MessageCircle, MoreHorizontal, Pin, ShieldAlert, Sparkles } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   COMMENT_BODY_MAX,
   commentProblem,
   commentsLabel,
@@ -47,7 +47,7 @@ import { BlockDialog } from './block-dialog';
 import { PollBlock } from './poll-block';
 
 export function apiMessage(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+  return friendlyErrorMessage(err, padrao);
 }
 
 function Autor({ author, createdAt }: { author: PostAuthor; createdAt: string }) {

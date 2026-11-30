@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { Camera, Lock } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   ApiError,
   aiLock,
   customFoodFormFromLabel,
@@ -104,9 +105,12 @@ export function LabelReader({ barcode = '', locked, onRead }: Props) {
       read.error instanceof ApiError &&
       (read.error.isPlanRequired || read.error.isAiConsentRequired)
     )
-      ? read.error instanceof ApiError && read.error.status !== 500
-        ? read.error.message
-        : 'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.'
+      ? read.error instanceof ApiError && read.error.status === 500
+        ? 'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.'
+        : friendlyErrorMessage(
+            read.error,
+            'Não deu para ler o rótulo. Tente outra foto, com a tabela inteira e sem reflexo.',
+          )
       : null;
 
   return (

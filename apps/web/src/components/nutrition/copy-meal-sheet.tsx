@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   copyDayText,
   dayLabel,
   defaultCopyTarget,
@@ -116,7 +117,7 @@ export function CopyMealSheet({
             defaultTarget={defaultCopyTarget(date, today)}
             today={today}
             pending={copy.isPending}
-            error={copy.error?.message ?? null}
+            error={copy.error ? friendlyErrorMessage(copy.error) : null}
             done={copied}
             onCopy={(toDate) => copy.mutate(toDate)}
             onNavigate={() => onOpenChange(false)}

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays, ChevronRight, Heart, History, Plus, Timer, Zap } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   blockRow,
   dayOfMonth,
   planCardInfo,
@@ -145,7 +146,7 @@ function PlansSection() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar seus planos"
-          detail={plans.error instanceof Error ? plans.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(plans.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void plans.refetch()}
         />

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   ApiError,
   RESUME_NOTE,
   RESUME_TOAST,
@@ -76,7 +77,7 @@ import {
 } from './onboarding-steps';
 
 const errorText = (err: unknown) =>
-  err instanceof ApiError ? err.message : 'Não deu para salvar agora. Tente de novo.';
+  friendlyErrorMessage(err, 'Não deu para salvar agora. Tente de novo.');
 
 /** Foto → JPEG em base64, no máximo 1280 px no lado maior (o teto da API é pequeno). */
 async function photoToBase64(file: File): Promise<string> {

@@ -40,7 +40,7 @@ import {
   cn,
   useToast,
 } from '@/components/ui';
-import { NUMEROS_TABULARES, mensagemDeErro } from '@/components/nutrition/helpers';
+import { NUMEROS_TABULARES, errorMessage } from '@/components/nutrition/helpers';
 import { colors } from '@/theme/colors';
 
 /**
@@ -90,8 +90,8 @@ export default function NutritionPlanScreen() {
     },
     onError: (e) =>
       toast.show({
-        message: mensagemDeErro(e, {
-          alternativa: 'Não deu para desfazer a troca. Tente de novo.',
+        message: errorMessage(e, {
+          fallback: 'Não deu para desfazer a troca. Tente de novo.',
         }),
       }),
   });
@@ -109,7 +109,7 @@ export default function NutritionPlanScreen() {
     },
     onError: (e) =>
       toast.show({
-        message: mensagemDeErro(e, { alternativa: 'Não deu para trocar. Tente de novo.' }),
+        message: errorMessage(e, { fallback: 'Não deu para trocar. Tente de novo.' }),
       }),
   });
 
@@ -122,9 +122,9 @@ export default function NutritionPlanScreen() {
     },
     onError: (e) =>
       toast.show({
-        message: mensagemDeErro(e, {
-          conflito: 'Essa refeição do plano já foi registrada hoje.',
-          alternativa: 'Não deu para registrar. Tente de novo.',
+        message: errorMessage(e, {
+          conflict: 'Essa refeição do plano já foi registrada hoje.',
+          fallback: 'Não deu para registrar. Tente de novo.',
         }),
       }),
   });
@@ -264,8 +264,8 @@ export default function NutritionPlanScreen() {
           loading={accept.isPending}
           error={
             accept.error
-              ? mensagemDeErro(accept.error, {
-                  alternativa: 'Não deu para aceitar o plano. Tente de novo.',
+              ? errorMessage(accept.error, {
+                  fallback: 'Não deu para aceitar o plano. Tente de novo.',
                 })
               : undefined
           }

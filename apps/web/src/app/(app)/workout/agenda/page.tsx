@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   addDays,
   agendaApi,
   agendaDayLabel,
@@ -137,7 +138,7 @@ export default function AgendaPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar a agenda"
-          detail={q.error instanceof Error ? q.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(q.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void q.refetch()}
         />

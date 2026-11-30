@@ -24,6 +24,7 @@ import {
   isEmptyChatArtifact,
   TOOL_GROUP_MIN,
   webSearchLineLabel,
+  friendlyErrorMessage,
   type ToolCallStatus,
 } from '@fatia/api-client';
 import { cn } from '@/lib/utils';
@@ -196,7 +197,9 @@ export const ToolCallPart: ToolCallMessagePartComponent = ({
     titulos[toolName] ?? catalogo?.[toolName]?.title ?? local?.title ?? 'Ação do assistente';
   const gravacao = catalogo?.[toolName]?.kind === 'confirm';
   const ativo = estado === 'rodando' || estado === 'aguardando';
-  const motivo = estado === 'falhou' && typeof result === 'string' ? result.trim() : '';
+  // O detalhe só aparece se for frase para a pessoa; cru técnico some (#493).
+  const motivo =
+    estado === 'falhou' && typeof result === 'string' ? friendlyErrorMessage(result, '') : '';
   const cartao = estado === 'feito' && artefato ? artefato : null;
   const hora =
     gravacao && estado === 'feito' && criadaEm

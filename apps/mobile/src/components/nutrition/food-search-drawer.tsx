@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   addTargetLabel,
   aiLock,
   mealForLabel,
@@ -61,7 +62,7 @@ import { DrawerInput } from './drawer-input';
 import {
   NUMEROS_TABULARES,
   instanteNoDia,
-  mensagemDeErro,
+  errorMessage,
   parseNaoNegativo,
   parsePositivo,
 } from './helpers';
@@ -381,11 +382,11 @@ export function FoodSearchDrawer({
   const gramas = selecionado ? amountGrams(quantidade, medidas) : null;
 
   const erro = adicionar.error
-    ? mensagemDeErro(adicionar.error, {
-        conflito: refeicaoAlvo
+    ? errorMessage(adicionar.error, {
+        conflict: refeicaoAlvo
           ? 'Esse item já foi registrado nessa refeição.'
           : 'Essa refeição já foi registrada.',
-        alternativa: 'Não foi possível salvar. Tente de novo.',
+        fallback: 'Não foi possível salvar. Tente de novo.',
       })
     : undefined;
 
@@ -544,7 +545,9 @@ export function FoodSearchDrawer({
             pending={criarAlimento.isPending}
             error={
               criarAlimento.error
-                ? mensagemDeErro(criarAlimento.error, { conflito: criarAlimento.error.message })
+                ? errorMessage(criarAlimento.error, {
+                    conflict: friendlyErrorMessage(criarAlimento.error),
+                  })
                 : undefined
             }
             onSubmit={(input) => criarAlimento.mutate({ input, register: true })}
@@ -613,7 +616,7 @@ export function FoodSearchDrawer({
             modelos={mealId ? [] : (modelos.data ?? [])}
             onRegistrarModelo={(modelo) => registrarModelo.mutate(modelo)}
             onApagarModelo={confirmarApagarModelo}
-            erroDoModelo={erroDoModelo ? mensagemDeErro(erroDoModelo) : undefined}
+            erroDoModelo={erroDoModelo ? errorMessage(erroDoModelo) : undefined}
             onEscolher={escolher}
             onManual={() => {
               adicionar.reset();

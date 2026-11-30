@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { X } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   contentApi,
   documentProblems,
   MAX_PLAN_TAGS,
@@ -53,7 +53,7 @@ const AGENDA_HINT: Record<Agenda, string> = {
 const EMPTY_DOC: PlanDocumentView = { sessions: [{ name: '', weekday: null, items: [] }] };
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /** Os dias só valem na agenda por datas; nas outras, saem do documento. */

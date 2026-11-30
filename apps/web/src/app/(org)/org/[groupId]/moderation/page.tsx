@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowUp, ShieldCheck } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   AUTO_POST_KINDS,
   AUTO_POST_LABEL,
   feedApi,
@@ -29,8 +29,8 @@ import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Switch } from '@/components/ui/switch';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 const POLITICAS: PostPolicy[] = ['ALL_MEMBERS', 'TEAM_ONLY'];
@@ -75,12 +75,12 @@ export default function OrgModerationPage() {
       void qc.invalidateQueries({ queryKey: orgKeys.group(g.id) });
       void qc.invalidateQueries({ queryKey: communityKeys.feed(g.id) });
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar agora.')),
   });
   const ordem = useMutation({
     mutationFn: (postIds: string[]) => moderationApi.reorderPins(g.id, postIds),
     onSuccess: recarregar,
-    onError: (err) => toast(erroDaApi(err, 'Não deu para mudar a ordem agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para mudar a ordem agora.')),
   });
   const desafixar = useMutation({
     mutationFn: (id: string) => moderationApi.unpin(g.id, id),
@@ -88,13 +88,13 @@ export default function OrgModerationPage() {
       toast('Aviso saiu do topo. Continua no mural.');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para desafixar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para desafixar agora.')),
   });
   const autos = g.autoPosts ?? AUTO_POST_KINDS;
   const automaticos = useMutation({
     mutationFn: (autoPosts: AutoPostKind[]) => orgApi.update(g.id, { autoPosts }),
     onSuccess: () => void qc.invalidateQueries({ queryKey: orgKeys.group(g.id) }),
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar agora.')),
   });
   const subir = (i: number) => {
     const ids = fixados.map((p) => p.id);
@@ -109,7 +109,7 @@ export default function OrgModerationPage() {
       toast(action === 'remove' ? 'Removido do mural.' : 'Denúncia descartada. O post continua.');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para resolver agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para resolver agora.')),
   });
   const restaurar = useMutation({
     mutationFn: (id: string) => moderationApi.restorePost(g.id, id),
@@ -117,7 +117,7 @@ export default function OrgModerationPage() {
       toast('Post de volta ao mural.');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para restaurar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para restaurar agora.')),
   });
   const ban = useMutation({
     mutationFn: (membershipId: string) => moderationApi.ban(g.id, membershipId),
@@ -127,7 +127,7 @@ export default function OrgModerationPage() {
       recarregar();
       void qc.invalidateQueries({ queryKey: orgKeys.members(g.id) });
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para banir agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para banir agora.')),
   });
   const desbanir = useMutation({
     mutationFn: (membershipId: string) => moderationApi.unban(g.id, membershipId),
@@ -135,7 +135,7 @@ export default function OrgModerationPage() {
       toast('Banimento desfeito. A pessoa pode pedir para entrar de novo.');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para desfazer agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para desfazer agora.')),
   });
 
   return (

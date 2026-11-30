@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { Play, Plus, X } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  friendlyErrorMessage,
   CIRCUIT_FORMAT_OPTIONS,
   CIRCUIT_STEPS,
   CIRCUIT_UNIT_DEFAULT,
@@ -316,8 +317,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
       )}
       {failure && !(showErrors && errors.length > 0) && (
         <p role="alert" className="px-1 text-sm text-danger">
-          Não foi possível salvar o circuito.{' '}
-          {failure instanceof Error ? failure.message : 'Tente de novo.'}
+          Não foi possível salvar o circuito. {friendlyErrorMessage(failure, 'Tente de novo.')}
         </p>
       )}
 

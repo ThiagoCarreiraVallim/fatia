@@ -6,6 +6,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
 import { Check, Pencil, Play, Plus } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   ApiError,
   estimatePlanMinutes,
   planCountsLine,
@@ -155,7 +156,7 @@ export default function PlanDetailScreen() {
         return;
       }
       toast.show({
-        message: `Não foi possível mover. ${error instanceof Error ? error.message : 'Tente novamente.'}`,
+        message: `Não foi possível mover. ${friendlyErrorMessage(error, 'Tente novamente.')}`,
       });
     },
   });
@@ -410,7 +411,7 @@ export default function PlanDetailScreen() {
           saving={updateExercise.isPending}
           error={
             updateExercise.isError
-              ? `Não foi possível salvar. ${updateExercise.error instanceof Error ? updateExercise.error.message : ''}`
+              ? `Não foi possível salvar. ${friendlyErrorMessage(updateExercise.error, '')}`
               : null
           }
           onSave={(body) =>

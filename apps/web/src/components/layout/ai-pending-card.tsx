@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  friendlyErrorMessage,
   approvalResume,
   getConversation,
   listConversations,
@@ -170,7 +171,7 @@ export function AiPendingCard({ enabled, bottom }: { enabled: boolean; bottom: n
 
       {save.isError && (
         <p role="alert" className="text-sm text-danger">
-          {save.error instanceof Error ? save.error.message : 'Não deu para gravar.'}
+          {friendlyErrorMessage(save.error, 'Não deu para gravar.')}
         </p>
       )}
 

@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   DELETE_ACCOUNT_CONFIRMATION,
   groupsApi,
   isDeleteConfirmed,
@@ -105,7 +106,7 @@ export default function DeleteAccountScreen() {
           />
         </View>
 
-        <FormMessage>{remove.error?.message}</FormMessage>
+        <FormMessage>{remove.error ? friendlyErrorMessage(remove.error) : null}</FormMessage>
         <Button
           size="xl"
           variant="destructive"

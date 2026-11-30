@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import {
+  friendlyErrorMessage,
   dayLabel,
   progressApi,
   undoMessage,
@@ -142,7 +143,7 @@ export function LogStepsDrawer({ open, onClose, date, embedded = false, switcher
     readOnly: !stepSourceBadge(log.source).manual,
   }));
 
-  const error = formError ?? (save.error as Error | null)?.message ?? null;
+  const error = formError ?? (save.error ? friendlyErrorMessage(save.error) : null);
 
   const content = (
     <>
@@ -183,7 +184,9 @@ export function LogStepsDrawer({ open, onClose, date, embedded = false, switcher
         </p>
 
         {error && <p className="text-sm text-danger">{error}</p>}
-        {remove.error && <p className="text-sm text-danger">{(remove.error as Error).message}</p>}
+        {remove.error && (
+          <p className="text-sm text-danger">{friendlyErrorMessage(remove.error)}</p>
+        )}
         {restore.error && (
           <p className="text-sm text-danger">Não deu para desfazer. Registre de novo.</p>
         )}

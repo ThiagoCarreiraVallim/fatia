@@ -2,7 +2,12 @@ import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
-import { invalidateSessionLists, workoutApi } from '@fatia/api-client';
+import {
+  ApiError,
+  friendlyErrorMessage,
+  invalidateSessionLists,
+  workoutApi,
+} from '@fatia/api-client';
 
 /**
  * `apps/web/src/components/workout/cancel-session-modal.tsx`.
@@ -22,8 +27,7 @@ export function useCancelSession(sessionId: string) {
         await workoutApi.deleteSession(sessionId);
       } catch (err) {
         // Sessão já apagada em outro aparelho: o resultado é o que se queria.
-        const message = err instanceof Error ? err.message : '';
-        if (!/not found/i.test(message)) throw err;
+        if (!(err instanceof ApiError && err.isNotFound)) throw err;
       }
     },
     onSuccess: () => {
@@ -41,6 +45,6 @@ export function useCancelSession(sessionId: string) {
     setCancelOpen,
     cancel: () => cancel.mutate(),
     isPending: cancel.isPending,
-    error: cancel.error instanceof Error ? cancel.error.message : null,
+    error: cancel.error ? friendlyErrorMessage(cancel.error) : null,
   };
 }

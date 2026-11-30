@@ -22,7 +22,7 @@ import {
   ROTULO_REFEICAO,
   TIPOS_DE_REFEICAO,
   hojeIso,
-  mensagemDeErro,
+  errorMessage,
 } from '@/components/nutrition/helpers';
 import { openLegal } from '@/components/profile/legal';
 import { useAcceptAiConsent, useAiConsent } from '@/chat/ai-consent';
@@ -165,8 +165,8 @@ export default function PhotoScreen() {
   // 403 `AI_CONSENT_REQUIRED`: a foto nem saiu; o `onError` reabre o aviso com a mesma foto.
   const falha =
     reconhecer.error && !isAiConsentRequired(reconhecer.error)
-      ? mensagemDeErro(reconhecer.error, {
-          alternativa: 'Não consegui analisar a foto. Registre pela busca de alimento.',
+      ? errorMessage(reconhecer.error, {
+          fallback: 'Não consegui analisar a foto. Registre pela busca de alimento.',
         })
       : null;
 

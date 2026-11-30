@@ -173,4 +173,12 @@ describe('friendlyErrorMessage: outros erros', () => {
       'Não foi possível carregar',
     );
   });
+
+  it('texto solto do chat: frase passa, cru técnico não', () => {
+    expect(friendlyErrorMessage('Refeição não encontrada no dia.', '')).toBe(
+      'Refeição não encontrada no dia.',
+    );
+    expect(friendlyErrorMessage('Error: Meal not found at /api/meals/1', '')).toBe('');
+    expect(friendlyErrorMessage('fetch failed', '')).toBe(NETWORK_ERROR_TEXT.offline);
+  });
 });

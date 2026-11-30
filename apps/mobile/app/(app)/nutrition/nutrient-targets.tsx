@@ -26,7 +26,7 @@ import {
   cn,
   useConfirm,
 } from '@/components/ui';
-import { NUMEROS_TABULARES, hojeIso, mensagemDeErro } from '@/components/nutrition/helpers';
+import { NUMEROS_TABULARES, hojeIso, errorMessage } from '@/components/nutrition/helpers';
 import { colors } from '@/theme/colors';
 
 /**
@@ -154,8 +154,8 @@ export default function NutrientTargetsScreen() {
         ) : null}
         {remove.error ? (
           <Text accessibilityRole="alert" className="text-sm text-destructive">
-            {mensagemDeErro(remove.error, {
-              alternativa: 'Não foi possível remover a meta. Tente de novo.',
+            {errorMessage(remove.error, {
+              fallback: 'Não foi possível remover a meta. Tente de novo.',
             })}
           </Text>
         ) : null}
@@ -310,9 +310,9 @@ export default function NutrientTargetsScreen() {
           </Button>
           {save.error ? (
             <Text accessibilityRole="alert" className="text-sm text-destructive">
-              {mensagemDeErro(save.error, {
-                conflito: 'Essa meta já existe.',
-                alternativa: 'Não foi possível salvar a meta. Tente de novo.',
+              {errorMessage(save.error, {
+                conflict: 'Essa meta já existe.',
+                fallback: 'Não foi possível salvar a meta. Tente de novo.',
               })}
             </Text>
           ) : null}

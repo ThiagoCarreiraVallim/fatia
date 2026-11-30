@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
 import {
+  friendlyErrorMessage,
   invalidateSessionLists,
   ApiError,
   workoutApi,
@@ -86,8 +87,7 @@ export function FinishSessionModal({ open, onOpenChange, session }: Props) {
 
           {finish.error && (
             <p className="text-sm text-danger">
-              Erro ao finalizar treino:{' '}
-              {finish.error instanceof Error ? finish.error.message : 'Tente novamente.'}
+              Erro ao finalizar treino: {friendlyErrorMessage(finish.error, 'Tente novamente.')}
             </p>
           )}
 

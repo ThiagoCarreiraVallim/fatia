@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BookOpen, Check, Dumbbell, Salad } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   adoptResultMessage,
   ApiError,
   authorWithRole,
@@ -70,11 +71,7 @@ export default function CommunityTemplatePage() {
         setAdoptedNow(planId);
         return;
       }
-      toast(
-        err instanceof ApiError && err.status < 500 && err.message
-          ? err.message
-          : 'Não deu para adotar agora.',
-      );
+      toast(friendlyErrorMessage(err, 'Não deu para adotar agora.'));
     },
   });
 

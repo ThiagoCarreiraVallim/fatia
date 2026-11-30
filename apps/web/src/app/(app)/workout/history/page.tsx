@@ -5,6 +5,7 @@ import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Heart, History } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   HISTORY_FILTERS,
   feelingOf,
   historyDay,
@@ -119,7 +120,7 @@ export default function WorkoutHistoryPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar o histórico"
-          detail={history.error instanceof Error ? history.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(history.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void history.refetch()}
         />

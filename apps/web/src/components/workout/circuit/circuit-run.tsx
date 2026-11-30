@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Bell, BellOff, Check, Minus, Pause, Play, X } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   circuitDoneLine,
   circuitHeader,
   circuitIntervalsView,
@@ -54,8 +55,7 @@ export function CircuitRun({
 
   const finishError = run.finish.isError ? (
     <p role="alert" className="px-1 text-center text-sm text-danger">
-      Não foi possível salvar o circuito.{' '}
-      {run.finish.error instanceof Error ? run.finish.error.message : 'Tente de novo.'}
+      Não foi possível salvar o circuito. {friendlyErrorMessage(run.finish.error, 'Tente de novo.')}
     </p>
   ) : null;
 

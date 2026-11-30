@@ -3,6 +3,7 @@
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   canProcessScan,
   lockAfterClose,
   lookupErrorMessage,
@@ -160,7 +161,7 @@ export function BarcodeFlow({
         lookup={result}
         customFoods={customFoods.data ?? []}
         pending={adding || save.isPending}
-        error={save.error?.message ?? addError}
+        error={save.error ? friendlyErrorMessage(save.error) : addError}
         onSubmit={submit}
         onBack={() => close('dismissed')}
       />

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { format, parseISO } from 'date-fns';
-import { ApiError, type Food } from '@fatia/api-client';
+import { ApiError, NETWORK_ERROR_TEXT, type Food } from '@fatia/api-client';
 import {
-  MENSAGEM_DE_CONFLITO,
+  MEAL_CONFLICT_MESSAGE,
   alturaDaBarra,
   caminhoDeBarra,
   deslocarDia,
@@ -10,7 +10,7 @@ import {
   hojeIso,
   inicialDoDia,
   instanteNoDia,
-  mensagemDeErro,
+  errorMessage,
   parseNaoNegativo,
   parsePositivo,
   percentualDaMeta,
@@ -159,23 +159,31 @@ describe('totalKcal e resumoDoItem', () => {
   });
 });
 
-describe('mensagemDeErro', () => {
+describe('errorMessage', () => {
   it('traduz 409 para a mensagem de refeição duplicada', () => {
     const erro = new ApiError('Conflict', 409, {});
-    expect(mensagemDeErro(erro)).toBe(MENSAGEM_DE_CONFLITO);
+    expect(errorMessage(erro)).toBe(MEAL_CONFLICT_MESSAGE);
   });
 
   it('permite uma mensagem de conflito específica do contexto', () => {
     const erro = new ApiError('Conflict', 409, {});
-    expect(mensagemDeErro(erro, { conflito: 'Item repetido' })).toBe('Item repetido');
+    expect(errorMessage(erro, { conflict: 'Item repetido' })).toBe('Item repetido');
   });
 
   it('mantém a mensagem da API nos demais status', () => {
-    expect(mensagemDeErro(new ApiError('Gramas inválidas', 400, {}))).toBe('Gramas inválidas');
+    expect(errorMessage(new ApiError('Gramas inválidas', 400, {}))).toBe('Gramas inválidas');
   });
 
   it('cai na alternativa quando o erro não tem mensagem', () => {
-    expect(mensagemDeErro({}, { alternativa: 'Falhou' })).toBe('Falhou');
+    expect(errorMessage({}, { fallback: 'Falhou' })).toBe('Falhou');
+  });
+
+  it('nunca mostra o erro de rede cru (#493)', () => {
+    const cru = new TypeError(
+      'fetch failed: java.net.ConnectException: Failed to connect to /192.168.18.37:3000',
+    );
+    expect(errorMessage(cru)).toBe(NETWORK_ERROR_TEXT['server-down']);
+    expect(errorMessage(new TypeError('Network request failed'))).toBe(NETWORK_ERROR_TEXT.offline);
   });
 });
 

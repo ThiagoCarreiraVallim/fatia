@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { MessageCircle } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   accompanyOptions,
   grantableRolesFor,
   groupCan,
@@ -49,8 +49,8 @@ export function memberSinceLabel(m: PanelMember): string {
   return m.joinedAt ? `desde ${shortPanelDate(m.joinedAt)}` : '';
 }
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 function Bloco({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -98,7 +98,7 @@ export function MemberPanel({
   const m = membros.data?.find((x) => x.membershipId === membershipId);
 
   const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
-  const falhou = (padrao: string) => (err: unknown) => toast(erroDaApi(err, padrao));
+  const fail = (fallback: string) => (err: unknown) => toast(apiErrorMessage(err, fallback));
 
   const acompanhar = useMutation({
     mutationFn: (id: string | null) => orgApi.setAccompaniedBy(g.id, membershipId, id),
@@ -106,7 +106,7 @@ export function MemberPanel({
       toast('Acompanhamento atualizado.');
       refrescar();
     },
-    onError: falhou('Não deu para trocar quem acompanha agora.'),
+    onError: fail('Não deu para trocar quem acompanha agora.'),
   });
   const assento = useMutation({
     mutationFn: (dar: boolean) =>
@@ -115,7 +115,7 @@ export function MemberPanel({
       toast(dar ? 'Assento PRO dado.' : 'Assento PRO liberado.');
       refrescar();
     },
-    onError: falhou('Não deu para mudar o assento agora.'),
+    onError: fail('Não deu para mudar o assento agora.'),
   });
   const papel = useMutation({
     mutationFn: (role: GrantableRole) => orgApi.setRole(g.id, membershipId, role),
@@ -123,7 +123,7 @@ export function MemberPanel({
       toast(`Agora é ${teamRoleLabel(role).toLowerCase()}.`);
       refrescar();
     },
-    onError: falhou('Não deu para mudar o papel agora.'),
+    onError: fail('Não deu para mudar o papel agora.'),
   });
   const aprovar = useMutation({
     mutationFn: () => orgApi.approve(g.id, membershipId, 'MEMBER'),
@@ -131,7 +131,7 @@ export function MemberPanel({
       toast(`${m?.name ?? 'A pessoa'} entrou na comunidade.`);
       refrescar();
     },
-    onError: falhou('Não deu para aprovar agora.'),
+    onError: fail('Não deu para aprovar agora.'),
   });
   const remover = useMutation({
     mutationFn: () => orgApi.removeMember(g.id, membershipId),
@@ -145,7 +145,7 @@ export function MemberPanel({
       refrescar();
       onClose();
     },
-    onError: falhou('Não deu para remover agora.'),
+    onError: fail('Não deu para remover agora.'),
   });
 
   if (!m) {

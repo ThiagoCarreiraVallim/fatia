@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Bold, ChevronLeft, Eye, Italic, Link2, List, Megaphone, Pin } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   contentApi,
   MAX_TIP_BODY,
   tipEditorCategories,
@@ -31,7 +31,7 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /** Nova dica (`/tips/new`) ou a edição de uma existente (Pn-10, #408). */

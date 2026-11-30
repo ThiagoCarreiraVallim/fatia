@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { Link2, QrCode } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   ORIGINS_PERIODS,
   SMALL_SAMPLE,
   originKindLabel,
@@ -135,11 +135,7 @@ export default function OriginsPage() {
       {q.isPending && <Skeleton className="h-48 rounded-2xl bg-card" />}
       {q.isError && !d && (
         <ErrorState
-          message={
-            q.error instanceof ApiError && q.error.status < 500 && q.error.message
-              ? q.error.message
-              : 'Não deu para carregar as origens agora.'
-          }
+          message={friendlyErrorMessage(q.error, 'Não deu para carregar as origens agora.')}
           onRetry={() => void q.refetch()}
         />
       )}

@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  ApiError,
+  friendlyErrorMessage,
   CUSTOM_EQUIPMENT_MAX_LENGTH,
   customEquipmentName,
   customEquipmentProblem,
@@ -85,12 +85,7 @@ export function GymEquipmentDialog({
       void qc.invalidateQueries({ queryKey: orgKeys.exercises(groupId) });
       onOpenChange(false);
     },
-    onError: (err) =>
-      toast(
-        err instanceof ApiError && err.status < 500 && err.message
-          ? err.message
-          : 'Não deu para salvar agora.',
-      ),
+    onError: (err) => toast(friendlyErrorMessage(err, 'Não deu para salvar agora.')),
   });
 
   function addCustom() {

@@ -2,7 +2,7 @@
 
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
-import { draftFromCircuitPlan, workoutApi } from '@fatia/api-client';
+import { friendlyErrorMessage, draftFromCircuitPlan, workoutApi } from '@fatia/api-client';
 import { Skeleton } from '@/components/ui/skeleton';
 import { ErrorState } from '@/components/elements/error-state';
 import { CircuitEditor } from '@/components/workout/circuit/circuit-editor';
@@ -29,7 +29,7 @@ export default function EditCircuitPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível abrir o circuito"
-          detail={plan.error instanceof Error ? plan.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(plan.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void plan.refetch()}
         />

@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { ChevronRight, Layers, Plus, X } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   DEFAULT_PLAN_LINE,
   isCardioExercise,
   planDraftSummary,
@@ -173,8 +174,7 @@ export default function NewPlanScreen() {
 
           {create.isError ? (
             <Text accessibilityRole="alert" className="text-sm text-danger">
-              Não foi possível criar o plano.{' '}
-              {create.error instanceof Error ? create.error.message : 'Tente de novo.'}
+              Não foi possível criar o plano. {friendlyErrorMessage(create.error, 'Tente de novo.')}
             </Text>
           ) : null}
         </View>

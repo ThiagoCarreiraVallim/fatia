@@ -5,10 +5,10 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Bell, Mail, Pin } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   ANNOUNCEMENT_TITLE_MAX,
   announcementSlots,
   announcementsApi,
-  ApiError,
   lockScreenPreview,
   PIN_DAY_OPTIONS,
   POST_BODY_MAX,
@@ -28,8 +28,8 @@ import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 const toDateInput = (d: Date) =>
@@ -142,7 +142,7 @@ export function AnnouncementEditor({
       void qc.invalidateQueries({ queryKey: communityKeys.feed(group.id) });
       onDone();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para mandar o comunicado agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para mandar o comunicado agora.')),
   });
 
   const problema = !titulo.trim()

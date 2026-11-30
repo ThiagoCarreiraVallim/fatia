@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Minus, Plus } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   challengesApi,
   formatBRL,
   orgApi,
@@ -24,7 +24,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { Textarea } from '@/components/ui/textarea';
 
 export function apiErrorText(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+  return friendlyErrorMessage(err, padrao);
 }
 
 /** Hoje em Brasília, `YYYY-MM-DD` (o provedor conta os dias lá). */

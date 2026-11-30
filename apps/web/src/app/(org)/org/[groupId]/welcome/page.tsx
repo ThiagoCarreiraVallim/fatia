@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BookOpen, Eye, Plus, Smartphone, Trash2, TriangleAlert } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   WELCOME_COPY,
   WELCOME_KIND_OPTIONS,
   WELCOME_LIMITS,
@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils';
 const TEAM_ROLES = new Set(['OWNER', 'PROFESSIONAL', 'CREATOR']);
 
 function apiErrorText(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 type Draft = { pages: WelcomePageInput[]; showOnJoin: boolean };

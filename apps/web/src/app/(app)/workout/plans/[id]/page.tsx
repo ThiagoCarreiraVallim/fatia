@@ -5,6 +5,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
 import { Play, Pencil, Plus, Check } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   ApiError,
   estimatePlanMinutes,
   planCountsLine,
@@ -195,7 +196,7 @@ export default function PlanDetailPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar o plano"
-          detail={plan.error instanceof Error ? plan.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(plan.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void plan.refetch()}
         />
@@ -337,8 +338,7 @@ export default function PlanDetailPage() {
             ) : (
               <>
                 Não foi possível mover o exercício
-                {moveExercise.error instanceof Error ? `: ${moveExercise.error.message}` : '.'} A
-                ordem continua como estava.
+                {`: ${friendlyErrorMessage(moveExercise.error)}`} A ordem continua como estava.
               </>
             )}
           </p>
@@ -447,7 +447,7 @@ export default function PlanDetailPage() {
         removing={removeExercise.isPending}
         error={
           updateExercise.isError
-            ? `Não foi possível salvar. ${updateExercise.error instanceof Error ? updateExercise.error.message : ''}`
+            ? `Não foi possível salvar. ${friendlyErrorMessage(updateExercise.error, '')}`
             : null
         }
         onSave={(body) =>

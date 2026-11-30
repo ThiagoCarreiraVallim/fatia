@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Link2, Mail, QrCode, ScanLine, Send } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   SMALL_SAMPLE,
   inviteOriginLabel,
   inviteStatusLabel,
@@ -30,8 +30,8 @@ import { cn } from '@/lib/utils';
 
 type Aba = 'all' | 'links' | 'emails';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 async function copyText(text: string) {
@@ -116,7 +116,7 @@ export default function OrgInvitesPage() {
       if (r.invite.code) setEntrada({ code: r.invite.code, url: r.url });
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para gerar o código agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para gerar o código agora.')),
   });
   const reenviar = useMutation({
     mutationFn: (i: InviteOverviewRow) => orgApi.resendInvite(g.id, i.id),
@@ -124,7 +124,7 @@ export default function OrgInvitesPage() {
       toast(`Convite reenviado para ${i.email}. O link anterior deixou de valer.`);
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para reenviar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para reenviar agora.')),
   });
   const revogar = useMutation({
     mutationFn: (id: string) => orgApi.revokeInvite(g.id, id),
@@ -132,7 +132,7 @@ export default function OrgInvitesPage() {
       toast('Convite revogado.');
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para revogar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para revogar agora.')),
   });
 
   const todos = visao.data?.invites ?? [];

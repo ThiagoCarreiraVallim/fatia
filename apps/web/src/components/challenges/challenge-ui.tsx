@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import {
-  ApiError,
+  friendlyErrorMessage,
   challengePeriod,
   challengeScoreLabel,
   challengeStatusLabel,
@@ -32,7 +32,7 @@ import { cn } from '@/lib/utils';
 
 /** O recado da API quando é culpa do pedido; senão, o texto padrão. */
 export function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /** Fundo e cor do ícone de cada tipo (cor sempre ao lado de texto). */

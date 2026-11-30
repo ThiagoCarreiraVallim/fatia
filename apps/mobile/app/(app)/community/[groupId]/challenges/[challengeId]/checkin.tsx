@@ -14,6 +14,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   ApiError,
   CHECKIN_CAPTION_MAX,
   challengesApi,
@@ -78,8 +79,7 @@ function sendError(err: unknown): string {
     return 'O envio de fotos não está disponível agora. Tente mais tarde.';
   }
   if (err instanceof ApiError) return apiMessage(err, 'Não deu para fazer o check-in agora.');
-  if (err instanceof Error && err.message) return err.message;
-  return 'Não deu para fazer o check-in agora.';
+  return friendlyErrorMessage(err, 'Não deu para fazer o check-in agora.');
 }
 
 /** O cartão do treino sobre a câmera (Cm-18). */

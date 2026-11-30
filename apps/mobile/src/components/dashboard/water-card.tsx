@@ -2,7 +2,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Droplet, MoreHorizontal } from 'lucide-react-native';
-import { progressApi, type TodaySummary } from '@fatia/api-client';
+import { friendlyErrorMessage, progressApi, type TodaySummary } from '@fatia/api-client';
 import { Button, FormMessage } from '@/components/ui';
 import { NUMEROS_TABULARES, formatVolume, percentualDaMeta } from './helpers';
 import { colors } from '@/theme/colors';
@@ -118,7 +118,9 @@ export function WaterCard({
 
         {/* O PWA engole o erro do atalho; num toque rápido de celular, sem
             resposta a pessoa toca de novo e registra em dobro. */}
-        {adicionar.error ? <FormMessage>{(adicionar.error as Error).message}</FormMessage> : null}
+        {adicionar.error ? (
+          <FormMessage>{friendlyErrorMessage(adicionar.error)}</FormMessage>
+        ) : null}
       </View>
     </View>
   );

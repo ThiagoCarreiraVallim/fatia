@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   customFoodPatch,
   customFoodToForm,
   emptyCustomFoodForm,
@@ -73,7 +74,11 @@ export function CustomFoodDrawer({ open, onOpenChange, food }: Props) {
           editing={!!food}
           submitLabel="Salvar"
           pending={save.isPending}
-          error={save.error?.message ?? remove.error?.message}
+          error={
+            save.error || remove.error
+              ? friendlyErrorMessage(save.error ?? remove.error)
+              : undefined
+          }
           onSubmit={(input) => save.mutate(input)}
           onCancel={() => onOpenChange(false)}
           cancelLabel="Cancelar"

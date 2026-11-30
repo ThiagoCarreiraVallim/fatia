@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { BookOpen, Check, Plus } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   groupExerciseApi,
   initialsOf,
   workoutApi,
@@ -196,8 +196,7 @@ function PlanPicker({
       toast(`${exerciseName} entrou em ${plan.name}.`);
       onClose();
     },
-    onError: (e) =>
-      toast(e instanceof ApiError ? e.message : 'Não deu para pôr no treino. Tente de novo.'),
+    onError: (e) => toast(friendlyErrorMessage(e, 'Não deu para pôr no treino. Tente de novo.')),
   });
 
   return (

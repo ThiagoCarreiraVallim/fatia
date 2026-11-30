@@ -7,6 +7,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { Check, Plus, Share2, Trophy } from 'lucide-react';
 import { toast } from 'sonner';
 import {
+  friendlyErrorMessage,
   invalidateSessionLists,
   ApiError,
   appendNoteShortcut,
@@ -89,7 +90,7 @@ export default function SessionDetailPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar o treino"
-          detail={query.error instanceof Error ? query.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(query.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void query.refetch()}
         />

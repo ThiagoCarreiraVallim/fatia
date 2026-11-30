@@ -4,7 +4,12 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Dumbbell, Users } from 'lucide-react';
-import { initialsOf, templatesSubtitle, workoutTemplatesApi } from '@fatia/api-client';
+import {
+  friendlyErrorMessage,
+  initialsOf,
+  templatesSubtitle,
+  workoutTemplatesApi,
+} from '@fatia/api-client';
 import { ErrorState } from '@/components/elements/error-state';
 import { Chip } from '@/components/ui/chip';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -49,7 +54,7 @@ export default function WorkoutTemplatesPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar os modelos"
-          detail={q.error instanceof Error ? q.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(q.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void q.refetch()}
         />

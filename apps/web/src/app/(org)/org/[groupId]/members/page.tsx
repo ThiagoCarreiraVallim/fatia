@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Columns3, Crown, Search, UserPlus, Users } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   MEMBER_TABS,
   SHARE_SCOPE_LABEL,
   accompanyOptions,
@@ -76,8 +76,8 @@ function writeCols(groupId: string, cols: Coluna[]) {
   }
 }
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 const iniciais = (nome: string) =>
@@ -229,7 +229,7 @@ export default function OrgMembersPage() {
     });
 
   const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
-  const falhou = (padrao: string) => (err: unknown) => toast(erroDaApi(err, padrao));
+  const fail = (fallback: string) => (err: unknown) => toast(apiErrorMessage(err, fallback));
 
   const aprovar = useMutation({
     mutationFn: (m: PanelMember) => orgApi.approve(g.id, m.membershipId, 'MEMBER'),
@@ -237,7 +237,7 @@ export default function OrgMembersPage() {
       toast(`${m.name} entrou na comunidade.`);
       refrescar();
     },
-    onError: falhou('Não deu para aprovar agora.'),
+    onError: fail('Não deu para aprovar agora.'),
   });
   const recusar = useMutation({
     mutationFn: (m: PanelMember) => orgApi.removeMember(g.id, m.membershipId),
@@ -246,7 +246,7 @@ export default function OrgMembersPage() {
       setRecusando(null);
       refrescar();
     },
-    onError: falhou('Não deu para recusar agora.'),
+    onError: fail('Não deu para recusar agora.'),
   });
   const lote = useMutation({
     mutationFn: (v: { action: MemberBulkAction; to?: string | null }) =>
@@ -271,7 +271,7 @@ export default function OrgMembersPage() {
       setSel([]);
       refrescar();
     },
-    onError: falhou('Não deu para aplicar a ação agora.'),
+    onError: fail('Não deu para aplicar a ação agora.'),
   });
 
   const daPagina = pg.items.filter(selecionavel).map((m) => m.membershipId);

@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import {
+  friendlyErrorMessage,
   amountGrams,
   formatQuantity,
   MAX_QUANTITY,
@@ -355,7 +356,7 @@ function NewPortionForm({
             try {
               await onSave(label.trim(), g);
             } catch (err) {
-              setError((err as Error).message);
+              setError(friendlyErrorMessage(err));
               setSaving(false);
             }
           }}

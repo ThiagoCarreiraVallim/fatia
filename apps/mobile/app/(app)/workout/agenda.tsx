@@ -40,7 +40,7 @@ import {
   useToast,
 } from '@/components/ui';
 import { Text } from '@/components/ui/text';
-import { mensagemDeErro } from '@/components/nutrition/helpers';
+import { errorMessage } from '@/components/nutrition/helpers';
 import { useStartSession } from '@/components/workout/use-start-session';
 import { usePlanPreview } from '@/components/workout/plan-preview-sheet';
 import {
@@ -520,7 +520,7 @@ function RescheduleDrawer({
         ) : null}
         {move.error ? (
           <FormMessage>
-            {mensagemDeErro(move.error, { alternativa: 'Não deu para remarcar. Tente de novo.' })}
+            {errorMessage(move.error, { fallback: 'Não deu para remarcar. Tente de novo.' })}
           </FormMessage>
         ) : null}
         <DrawerFooter className="px-0 pb-8 pt-4">

@@ -1,6 +1,7 @@
 import { View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   customFoodPatch,
   customFoodToForm,
   emptyCustomFoodForm,
@@ -18,7 +19,7 @@ import {
   useConfirm,
 } from '@/components/ui';
 import { CustomFoodForm } from './custom-food-form';
-import { mensagemDeErro } from './helpers';
+import { errorMessage } from './helpers';
 
 /**
  * Réplica de `apps/web/src/components/nutrition/custom-food-drawer.tsx`:
@@ -95,7 +96,11 @@ export function CustomFoodDrawer({
             editing={!!food}
             submitLabel="Salvar"
             pending={save.isPending}
-            error={failure ? mensagemDeErro(failure, { conflito: failure.message }) : undefined}
+            error={
+              failure
+                ? errorMessage(failure, { conflict: friendlyErrorMessage(failure) })
+                : undefined
+            }
             onSubmit={(input) => save.mutate(input)}
             onCancel={() => onOpenChange(false)}
             cancelLabel="Cancelar"

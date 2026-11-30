@@ -110,5 +110,7 @@ export function friendlyErrorMessage(
   }
 
   if (error instanceof Error && isReadable(error.message)) return error.message;
+  // Texto solto (o detalhe de uma ferramenta do chat, por exemplo) segue a mesma regra.
+  if (typeof error === 'string' && isReadable(error)) return error.trim();
   return fallback;
 }
