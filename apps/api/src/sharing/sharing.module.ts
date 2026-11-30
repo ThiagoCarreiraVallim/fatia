@@ -100,6 +100,7 @@ import { PlanOfferController } from './plan-offer.controller';
 import { ListPlanOffersTool } from './mcp/list-plan-offers.tool';
 import { AcceptPlanOfferTool } from './mcp/accept-plan-offer.tool';
 import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
+import { AgendaModule } from './agenda/agenda.module';
 
 /**
  * Toda a lógica de grupo e vínculo profissional do produto (ADR 014).
@@ -150,6 +151,8 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     SocialModule,
     BillingModule,
     DemoSessionModule,
+    // A agenda (#397): módulo próprio, e as tools dela entram onde o SharingModule entra.
+    AgendaModule,
   ],
   controllers: [
     SetupController,
@@ -248,6 +251,7 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     DeclinePlanOfferTool,
   ],
   exports: [
+    AgendaModule,
     ProfessionalAccessService,
     ProfessionalLinkService,
     ConsentService,

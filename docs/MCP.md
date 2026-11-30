@@ -112,7 +112,7 @@ ausente nem chega ao teste — não compila, porque `McpToolDef` o exige.
 ### Inferência hospedada
 
 Toda tool declara também `hostedInference: boolean` — se a execução dispara inferência **paga
-pela Fatia** (visão, LLM, embedding). Hoje as **162 tools** declaram `false`, e é a resposta que
+pela Fatia** (visão, LLM, embedding). Hoje as **166 tools** declaram `false`, e é a resposta que
 se quer manter.
 
 O motivo é de custo, não de protocolo. Quem chama o `/mcp` é o modelo do usuário, na assinatura
@@ -193,12 +193,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 162 tools): **153,6 k caracteres**
-hoje, dos quais **8.921 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
+`description`, `annotations` e o JSON Schema do input das 166 tools): **157,9 k caracteres**
+hoje, dos quais **9.408 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (129,3 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (132,9 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -398,6 +398,10 @@ Listagens com potencial de crescer usam cursor-based:
 | **Bloqueio**               | `list_blocked_users`           | R        |
 |                            | `block_user`                   | C        |
 |                            | `unblock_user`                 | D        |
+| **Agenda da comunidade**   | `list_group_agenda`            | R        |
+|                            | `set_agenda_interest`          | C        |
+|                            | `clear_agenda_interest`        | D        |
+|                            | `register_agenda_session`      | C        |
 | **Compartilhamento**       | `list_data_sharing`            | R        |
 |                            | `grant_data_sharing`           | C/U      |
 |                            | `revoke_data_sharing`          | U        |
@@ -416,7 +420,7 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `get_notification_settings`    | R        |
 |                            | `update_notification_settings` | U        |
 
-Total: **162 tools**. Cada uma documentada abaixo.
+Total: **166 tools**. Cada uma documentada abaixo.
 
 > Este catálogo é verificado automaticamente contra o código por
 > `apps/api/src/mcp/__tests__/tool-catalog.spec.ts`: adicionar, renomear ou remover uma tool sem
@@ -3279,6 +3283,82 @@ no painel: não há tool de escrita.
 ```
 
 **Erros:** `NOT_FOUND` se não é membro ativo do grupo.
+
+### `list_group_agenda`
+
+A agenda da comunidade (#397, [ADR 042](./ADR/042-agenda-da-comunidade.md)): aulas fixas e
+eventos publicados num período (padrão: hoje e os 6 dias seguintes; até 62), no fuso da
+comunidade (`date`, `startMinute`, `startsAt`), com duração, professor, sala ou local, se está
+cancelada (com o motivo) e se a pessoa marcou "Vou". Traz os próximos eventos em
+`upcomingEvents`. O agente da comunidade (ADR 031) responde horários com ela. "N vão" segue a
+regra dos 5: abaixo disso, `going.count` vem nulo e sem fotos. Montar a agenda é do painel: não
+há tool para a equipe.
+
+**Input:**
+
+```typescript
+{
+  groupId: string;
+  from?: string; // AAAA-MM-DD
+  to?: string;
+  modality?: string;
+}
+```
+
+**Erros:** `NOT_FOUND` se não é membro ativo do grupo; `BAD_REQUEST` com período invertido ou
+maior que 62 dias.
+
+### `set_agenda_interest`
+
+Marca "Vou" numa ocorrência (`c.<aula>.<AAAA-MM-DD>` ou `e.<evento>`, como `list_group_agenda`
+devolve). É interesse: não reserva vaga nem confirma presença. Repetir não duplica. O lembrete
+de 1 h antes segue a preferência da pessoa na comunidade.
+
+**Input:**
+
+```typescript
+{
+  groupId: string;
+  occurrenceId: string;
+}
+```
+
+**Erros:** `NOT_FOUND` se a ocorrência não é desta comunidade; `CONFLICT` se foi cancelada ou já
+terminou.
+
+### `clear_agenda_interest`
+
+Desmarca o "Vou". Repetir não dá erro; não avisa ninguém e não mexe em treino já registrado.
+
+**Input:**
+
+```typescript
+{
+  groupId: string;
+  occurrenceId: string;
+}
+```
+
+**Erros:** `NOT_FOUND` se a ocorrência não é desta comunidade.
+
+### `register_agenda_session`
+
+"Registrar a aula" (Cm-24e): a ocorrência vira um treino concluído da pessoa, com o nome, a
+duração e o horário da aula, sem séries. Só depois do fim e até 7 dias depois; uma vez por
+ocorrência (repetir devolve o mesmo treino com `alreadyRegistered: true`). Quem não marcou "Vou"
+também registra: é o próprio treino.
+
+**Input:**
+
+```typescript
+{
+  groupId: string;
+  occurrenceId: string;
+}
+```
+
+**Erros:** `NOT_FOUND` se a ocorrência não é desta comunidade; `CONFLICT` se foi cancelada, ainda
+não terminou ou terminou há mais de 7 dias.
 
 ### `list_group_exercise_guides`
 
