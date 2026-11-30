@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { ApiError, apiFetch, configureApiClient, resetApiClient } from '../http';
+import { NETWORK_ERROR_TEXT, NetworkError } from '../errors';
 import type { ApiTransport } from '../transport';
 
 function jsonResponse(body: unknown, init: ResponseInit = {}) {
@@ -122,7 +123,26 @@ describe('apiFetch', () => {
     });
   });
 
-  it('lança "Tempo de resposta excedido" quando estoura o timeout', async () => {
+  it('falha de rede vira NetworkError em português, com o erro cru na cause (#493)', async () => {
+    const cru = new TypeError(
+      'fetch failed: java.net.ConnectException: Failed to connect to /192.168.18.37:3000',
+    );
+    fetchMock.mockRejectedValueOnce(cru);
+    const erro = await apiFetch('/api/workout/sessions/1', { method: 'DELETE' }).catch(
+      (e: unknown) => e,
+    );
+    expect(erro).toBeInstanceOf(NetworkError);
+    expect((erro as NetworkError).kind).toBe('server-down');
+    expect((erro as Error).message).toBe(NETWORK_ERROR_TEXT['server-down']);
+    expect((erro as Error).cause).toBe(cru);
+  });
+
+  it('"Network request failed" do React Native vira sem conexão', async () => {
+    fetchMock.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await expect(apiFetch('/api/foo')).rejects.toThrow(NETWORK_ERROR_TEXT.offline);
+  });
+
+  it('lança o texto de tempo esgotado quando estoura o timeout', async () => {
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>
         new Promise((_resolve, reject) => {
@@ -134,7 +154,7 @@ describe('apiFetch', () => {
     const pending = apiFetch('/api/slow');
     pending.catch(() => undefined);
     await vi.advanceTimersByTimeAsync(15_000);
-    await expect(pending).rejects.toThrow('Tempo de resposta excedido');
+    await expect(pending).rejects.toThrow(NETWORK_ERROR_TEXT.timeout);
   });
 
   it('respeita o timeout que o transporte definir', async () => {
@@ -150,7 +170,7 @@ describe('apiFetch', () => {
     const pending = apiFetch('/api/slow');
     pending.catch(() => undefined);
     await vi.advanceTimersByTimeAsync(3_000);
-    await expect(pending).rejects.toThrow('Tempo de resposta excedido');
+    await expect(pending).rejects.toThrow(NETWORK_ERROR_TEXT.timeout);
   });
 
   it('marca Content-Type json quando há corpo', async () => {
