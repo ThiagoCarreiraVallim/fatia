@@ -211,6 +211,13 @@ export const GROUP_PERMISSIONS = {
    * também exige `ProfessionalLink` ativo; apagar é do autor ou do dono.
    */
   'member.plans': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
+  /**
+   * Questionários (#391, Pn-29): montar, usar modelo, enviar e ver quem
+   * respondeu. Enviar também exige `ProfessionalLink` ativo com cada pessoa, e
+   * a resposta só é lida por quem pediu (`QuestionnaireService`), nunca pelo
+   * papel: o dono não lê o que o profissional pediu.
+   */
+  'questionnaire.manage': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
   /** Anotar na ficha (#402). A pessoa vê a anotação; editar é do autor ou do dono. */
   'member.note': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
   /**
