@@ -21,6 +21,9 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   // Programas (#403) entram com o painel no celular; Ofertas nunca: o app não
   // vende fora da loja.
   'programs',
+  // Questionários (#391): o construtor é do painel na web; no celular, com a #414.
+  // O aluno responde no app.
+  'questionnaires',
   'offers',
   // Enviar para alunos (#405) entra no app com o painel no celular (Pn-M4, #414).
   'send',

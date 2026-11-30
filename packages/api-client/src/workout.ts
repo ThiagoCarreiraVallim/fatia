@@ -1,3 +1,4 @@
+import type { PostWorkoutQuestionnaire } from './questionnaires';
 import { apiFetch } from './http';
 import type { MediaView } from './community-content';
 import type { GymEquipmentState } from './community-exercises';
@@ -457,6 +458,11 @@ export interface WorkoutSessionSummary {
   checkin: (Omit<WorkoutCheckin, 'sessionId'> & { sessionId?: string }) | null;
   /** Nulo: ninguém da equipe lê Treino, a folha de perguntas não aparece. */
   questions: { askedBy: string[]; items: PostWorkoutQuestion[] } | null;
+  /**
+   * O questionário que a equipe ligou ao plano (#391, Al-T5b): toma o lugar das
+   * perguntas fixas. Opcional para respostas antigas em cache.
+   */
+  teamQuestionnaire?: PostWorkoutQuestionnaire | null;
   /** Circuito (#380): rounds, tempo por round, tempo final e a comparação. */
   circuit?: CircuitSummary | null;
   /**
