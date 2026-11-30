@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TOP_BAR_HEIGHT, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
 import { screenBottomPadding } from './bottom-space';
+import { statusBarScrimHeight } from './status-bar-scrim';
 import { colors } from '@/theme/colors';
 import { dockedActionBottom, dockedActionReserve } from '@fatia/api-client';
 
@@ -49,6 +50,8 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const comBarra = useTopBarVisible();
   const paddingTop = insets.top + (comBarra ? TOP_BAR_HEIGHT : 16);
+  // Sem barra de topo (as abas), o rolado não pode passar sob o relógio (#501).
+  const scrim = statusBarScrimHeight({ safeTop: insets.top, hasTopBar: comBarra });
   // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
   const chrome = useBottomChrome();
   const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
@@ -99,6 +102,13 @@ export function Screen({
         >
           {footer}
         </View>
+      ) : null}
+      {scrim > 0 ? (
+        <View
+          pointerEvents="none"
+          style={{ height: scrim }}
+          className="absolute inset-x-0 top-0 z-40 bg-background"
+        />
       ) : null}
       <TopBar title={title} onBack={onBack} actions={actions} />
     </View>

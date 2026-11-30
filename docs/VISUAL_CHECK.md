@@ -12,6 +12,7 @@ Toda tela do redesign só fica pronta depois de comparada com a prancha, em imag
   - Gera o print da tela visível (os elementos fixos ficam no lugar real) e o da página inteira.
 - **App (Expo Go no emulador, já logado como demo):** `flock /tmp/fatia-emu.lock scripts/emu-shot.sh open /nutrition`, depois `... shot <arquivo>`, `... tap "Texto"`, `... dump`, `... scroll`, `... back`.
   - Rode sempre com `flock`: há um emulador só.
+  - A engrenagem redonda no canto de cima à direita é o "Tools button" do próprio Expo Go, não do app (#501). Ela não existe no build da loja. Para o print, desligue em menu do Expo Go → Tools button, e ligue de novo no fim.
 - Para olhar um PNG, use a ferramenta Read.
 
 ## O que comparar, em cada tela
