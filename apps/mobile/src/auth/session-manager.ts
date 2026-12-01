@@ -52,6 +52,11 @@ export function toStoredSession(res: TokenResponse, now: number): StoredSession 
 export class SessionManager {
   private cached: StoredSession | null = null;
   private inFlight: Promise<string | null> | null = null;
+  /**
+   * Muda a cada `clear`. A renovação que saiu antes de sair da conta volta
+   * depois dele e não pode regravar a sessão (#515).
+   */
+  private generation = 0;
   private readonly now: () => number;
   private readonly refresh: typeof refreshTokens;
 
@@ -72,6 +77,7 @@ export class SessionManager {
   }
 
   async clear(): Promise<void> {
+    this.generation += 1;
     this.cached = null;
     this.inFlight = null;
     await this.deps.store.clear();
@@ -123,6 +129,7 @@ export class SessionManager {
   }
 
   private async doRefresh(refreshToken: string): Promise<string | null> {
+    const generation = this.generation;
     try {
       const { tokenEndpoint } = await this.deps.endpoints();
       const res = await this.refresh(tokenEndpoint, {
@@ -130,6 +137,7 @@ export class SessionManager {
         refreshToken,
         resource: this.deps.resource,
       });
+      if (generation !== this.generation) return null;
       const session = toStoredSession(res, this.now());
       // O Logto faz rotação: se a resposta vier sem refresh token novo, o antigo
       // continua valendo e precisa ser preservado — descartá-lo aqui derrubaria
@@ -139,6 +147,7 @@ export class SessionManager {
       this.deps.onTokens?.(session);
       return session.accessToken;
     } catch (err) {
+      if (generation !== this.generation) return null;
       if (err instanceof OidcError && err.requiresReauthentication) {
         await this.endSession();
         return null;

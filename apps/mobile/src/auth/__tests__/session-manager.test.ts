@@ -224,4 +224,30 @@ describe('SessionManager — tokens novos para o IdentitySync (ADR 050)', () => 
     expect(manager.current?.idToken).toBe('id-com-email-novo');
     expect(onTokens).toHaveBeenCalledTimes(1);
   });
+
+  // #515: "Sair da conta" com o token vencido. A tela pede dados, a renovação
+  // sai, a pessoa confirma o sair e o cofre é limpo; quando a renovação volta,
+  // ela não pode regravar a sessão de quem acabou de sair.
+  it('sair durante uma renovação não deixa a resposta dela ressuscitar a sessão', async () => {
+    let answer: (res: TokenResponse) => void = () => undefined;
+    const refresh = vi.fn(
+      () =>
+        new Promise<TokenResponse>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const onTokens = vi.fn();
+    const store = memoryStore(session({ expiresAt: NOW - 1 }));
+    const { manager } = build({ store, refresh, onTokens });
+
+    const pending = manager.getAccessToken();
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalledTimes(1));
+    await manager.clear();
+    answer(tokenResponse());
+
+    await expect(pending).resolves.toBeNull();
+    expect(store.value).toBeNull();
+    expect(manager.current).toBeNull();
+    expect(onTokens).not.toHaveBeenCalled();
+  });
 });

@@ -111,7 +111,10 @@ export default function YouScreen() {
       cancelLabel: 'Ficar',
       destructive: true,
       onConfirm: () => {
-        qc.clear();
+        // Sem `qc.clear()` aqui (#515): limpar o cache com a sessão ainda viva
+        // refazia todas as leituras das abas montadas, e com o token vencido a
+        // renovação que elas disparavam voltava depois do sair. O cache é limpo
+        // quando o status vira `signedOut` (`onSignedOut` do `AuthProvider`).
         void disablePush().finally(() => void signOut());
       },
     });
