@@ -69,6 +69,7 @@ export type MenuKey =
   | 'progress'
   | 'personal-goals'
   | 'records'
+  | 'assessments'
   | 'achievements'
   | 'nutrition-plan'
   | 'daily-goals'
@@ -144,6 +145,8 @@ const MENU: { title: string; items: MenuItemDef[] }[] = [
       link('progress', 'Progresso', 'trend', '/progress'),
       link('personal-goals', 'Metas pessoais', 'target', '/goals'),
       link('records', 'Recordes', 'trophy', '/progress/records'),
+      // Avaliação física (#383, Al-G2).
+      link('assessments', 'Avaliações', 'ruler', '/progress/assessments'),
       link('achievements', 'Conquistas', 'medal', '/progress/achievements'),
     ],
   },
@@ -443,6 +446,25 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/progress/charts', title: 'Gráficos', parent: '/progress' },
   { pattern: '/progress/achievements', title: 'Conquistas', parent: '/progress' },
   { pattern: '/progress/consistency', title: 'Constância', parent: '/progress' },
+  // Avaliação física (#383): a lista, nova, a pedida, comparar e uma avaliação.
+  { pattern: '/progress/assessments', title: 'Avaliações', parent: '/progress' },
+  {
+    pattern: '/progress/assessments/new',
+    title: 'Nova avaliação',
+    parent: '/progress/assessments',
+    dismiss: true,
+  },
+  {
+    pattern: '/progress/assessments/compare',
+    title: 'Comparar',
+    parent: '/progress/assessments',
+  },
+  {
+    pattern: '/progress/assessments/requests/:id',
+    title: 'Avaliação pedida',
+    parent: '/progress/assessments',
+  },
+  { pattern: '/progress/assessments/:id', title: 'Avaliação', parent: '/progress/assessments' },
   { pattern: '/goals', title: 'Metas', parent: '/you' },
   // Sua semana, hábitos e check-in (#390, Al-S1, S2 e S5).
   { pattern: '/week', title: 'Sua semana', parent: '/' },
@@ -541,6 +563,8 @@ export const ROUTES: readonly RouteDef[] = [
     parent: '/org/:id/members/:membershipId',
   },
   { pattern: '/org/:id/team', title: 'Equipe e permissões', parent: '/org/:id' },
+  // Avaliação física (#383, Pn-17): os pedidos; o resultado abre na ficha.
+  { pattern: '/org/:id/assessments', title: 'Avaliações', parent: '/org/:id' },
   { pattern: '/org/:id/invites', title: 'Convites', parent: '/org/:id' },
   { pattern: '/org/:id/activation', title: 'Ativação pendente', parent: '/org/:id' },
   { pattern: '/org/:id/origins', title: 'Origem dos convites', parent: '/org/:id' },

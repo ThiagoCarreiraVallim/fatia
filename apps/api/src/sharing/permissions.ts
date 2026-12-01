@@ -245,6 +245,12 @@ export const GROUP_PERMISSIONS = {
    * saúde passa pela porta de leitura. Comentar exige Treino liberado.
    */
   'panel.review': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
+  /**
+   * Avaliação física (#383): pedir (prazo, repetição, métrica própria, quem
+   * faz), ver os pedidos e cancelar. O resultado é dado de Corpo e segue o
+   * vínculo, nunca o papel; registrar junto também exige Corpo liberado.
+   */
+  'member.assessments': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
   /** Ver os descontos de parceiros da comunidade (#393). */
   'benefit.read': [
     GroupRole.OWNER,

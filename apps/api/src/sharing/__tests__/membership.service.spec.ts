@@ -29,6 +29,7 @@ type MockPrisma = {
   questionnaireResponse: { deleteMany: jest.Mock };
   groupAuditLog: { create: jest.Mock };
   $executeRaw: jest.Mock;
+  assessmentRequest: { updateMany: jest.Mock };
   $transaction: jest.Mock;
 };
 
@@ -66,6 +67,7 @@ const makePrisma = (): MockPrisma => ({
   groupAuditLog: { create: jest.fn().mockReturnValue({}) },
   $executeRaw: jest.fn().mockReturnValue(0),
   // O service passa um ARRAY de operações; `Promise.all` reproduz o batch sem banco.
+  assessmentRequest: { updateMany: jest.fn().mockResolvedValue({ count: 0 }) },
   $transaction: jest.fn((ops: unknown[]) => Promise.all(ops)),
 });
 
@@ -349,8 +351,8 @@ describe('MembershipService', () => {
       // acompanhava, em membros e em convites, (#402) notas e planos pendentes
       // e (#399) comentários da equipe e "Visto", e (#404) os convites de equipe
       // que ela criou, (#391) as respostas de questionário dela ali e (#397)
-      // os "Vou" na agenda.
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(13);
+      // os "Vou" na agenda, e (#383) os pedidos de avaliação em aberto.
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(15);
       expect(prisma.questionnaireResponse.deleteMany).toHaveBeenCalledWith({
         where: { groupId: GROUP, userId: ALUNO },
       });

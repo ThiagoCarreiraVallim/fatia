@@ -15,6 +15,7 @@ import type { NextEvent, ReceivedPlan, TodoItem, TodoSummary } from './today-con
 import { PLAN_ORDER } from '../workout/workout-plan.service';
 import { HabitService } from '../habits/habit.service';
 import { weekSummaryText, type WeekDay } from './helpers/week-summary';
+import { requestTitle, shortDay } from '../assessments/assessment-notices';
 
 /** Janela da variação de peso que o cartão do Hoje mostra ("−2,5 em 30 dias"). */
 const WEIGHT_CHANGE_DAYS = 30;
@@ -83,6 +84,8 @@ export class DashboardService {
       firstWeightInWindow,
       pendingOffers,
       openQuestions,
+      assessmentRequests,
+      assessmentsToConfirm,
     ] = await Promise.all([
       this.prisma.meal.findMany({
         // `lt`, não `lte`: o `end` do `dayBoundsInTz` é a meia-noite do dia SEGUINTE, então
@@ -155,6 +158,24 @@ export class DashboardService {
       this.pendingOffers(ctx.userId),
       // Questionários pedidos pela equipe (#391), com a mesma regra do vínculo.
       openQuestionnaires(this.prisma, ctx.userId, { take: TODO_LIMIT }),
+      // Avaliação física pedida pela equipe (#383), só de comunidade em que a
+      // pessoa ainda está; e a que a equipe registrou junto, esperando o aceite.
+      this.prisma.assessmentRequest.findMany({
+        where: {
+          userId: ctx.userId,
+          status: 'PENDING',
+          group: { memberships: { some: { userId: ctx.userId, status: 'ACTIVE' } } },
+        },
+        select: { id: true, dueOn: true, requestedBy: { select: { name: true } } },
+        orderBy: [{ dueOn: 'asc' }, { createdAt: 'asc' }],
+        take: TODO_LIMIT,
+      }),
+      this.prisma.bodyAssessment.findMany({
+        where: { userId: ctx.userId, confirmedAt: null },
+        select: { id: true, takenOn: true, author: { select: { name: true } } },
+        orderBy: { createdAt: 'desc' },
+        take: TODO_LIMIT,
+      }),
     ]);
 
     const plannedToday =
@@ -231,6 +252,8 @@ export class DashboardService {
     const receivedPlan: ReceivedPlan | null = offers[0] ? receivedPlanOf(offers[0]) : null;
     const todoItems = [
       ...openQuestions.map((q) => questionnaireTodo(q, ctx.timezone)),
+      ...assessmentRequests.map(assessmentRequestTodo),
+      ...assessmentsToConfirm.map(assessmentConfirmTodo),
       ...offers.slice(1).map(planOfferTodo),
     ].slice(0, TODO_LIMIT);
     const todo: TodoSummary = { count: todoItems.length, items: todoItems };
@@ -607,5 +630,35 @@ function planOfferTodo(offer: PendingOfferRow): TodoItem {
     title: v.version > 1 ? `${v.title} v${v.version}` : v.title,
     subtitle: `enviado por ${firstNameOf(offer.author?.name)} · ${when}`,
     href: `/workout/offers/${offer.id}`,
+  };
+}
+
+/** "Avaliação de novembro · pedida pela Helena · até 15 nov" (#383). Abre Al-G3b. */
+function assessmentRequestTodo(r: {
+  id: string;
+  dueOn: string;
+  requestedBy: { name: string } | null;
+}): TodoItem {
+  return {
+    kind: 'assessment',
+    id: r.id,
+    title: requestTitle(r.dueOn),
+    subtitle: `pedida pela ${firstNameOf(r.requestedBy?.name)} · até ${shortDay(r.dueOn)}`,
+    href: `/progress/assessments/requests/${r.id}`,
+  };
+}
+
+/** A avaliação que a equipe registrou junto: só entra no histórico com o aceite. */
+function assessmentConfirmTodo(a: {
+  id: string;
+  takenOn: string;
+  author: { name: string } | null;
+}): TodoItem {
+  return {
+    kind: 'assessment',
+    id: a.id,
+    title: 'Confirmar avaliação',
+    subtitle: `registrada por ${firstNameOf(a.author?.name)} · ${shortDay(a.takenOn)}`,
+    href: `/progress/assessments/${a.id}`,
   };
 }

@@ -88,6 +88,41 @@ export const DEMO_WEIGHTS: ReadonlyArray<[number, number]> = [
   [1, 70.2],
 ];
 
+/**
+ * As avaliações físicas da Ana (#383): a de 4 semanas atrás e a mais recente,
+ * no dia das pesagens de 72,7 e 70,2 kg. A recente é a "avaliação de outubro"
+ * da prancha Pn-21b (70,2 kg, cintura 78 cm); as datas seguem a demo, relativas
+ * a hoje. O peso já está nas pesagens: a avaliação não grava outro.
+ */
+export const DEMO_ASSESSMENTS: ReadonlyArray<{
+  daysAgo: number;
+  weightKg: number;
+  waistCm: number;
+  hipCm: number;
+  bioFatPercent: number;
+  bioLeanMassKg: number;
+  jumpCm: number | null;
+}> = [
+  {
+    daysAgo: 29,
+    weightKg: 72.7,
+    waistCm: 82,
+    hipCm: 101,
+    bioFatPercent: 25,
+    bioLeanMassKg: 54.5,
+    jumpCm: null,
+  },
+  {
+    daysAgo: 1,
+    weightKg: 70.2,
+    waistCm: 78,
+    hipCm: 99,
+    bioFatPercent: 22,
+    bioLeanMassKg: 54.8,
+    jumpCm: 32,
+  },
+];
+
 interface DemoFood {
   name: string;
   grams: number;

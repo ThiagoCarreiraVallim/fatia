@@ -113,6 +113,8 @@ export const PANEL_SCREENS: readonly (SearchScreen & { action: GroupAction })[] 
   { key: 'invites', label: 'Convites', group: 'Pessoas', action: 'invite.create' },
   { key: 'origins', label: 'Origem dos convites', group: 'Pessoas', action: 'insights.read' },
   { key: 'seats', label: 'Assentos e faturas', group: 'Pessoas', action: 'billing.read' },
+  // Avaliação física (#383, Pn-17): pedir, ver o status e registrar junto.
+  { key: 'assessments', label: 'Avaliações', group: 'Pessoas', action: 'member.assessments' },
   { key: 'content', label: 'Planos e dicas', group: 'Conteúdo', action: 'content.publish' },
   // Os planos com começo e fim, por aluno (#403, Pn-30).
   { key: 'programs', label: 'Programas', group: 'Conteúdo', action: 'member.file' },

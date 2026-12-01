@@ -209,6 +209,14 @@ model User {
   feedbackIdeas FeedbackIdea[]
   dataExports   DataExport[]
 
+  /// Avaliação física (#383): é dado de Corpo da pessoa, com quem registrou.
+  bodyAssessments         BodyAssessment[]    @relation("AssessmentSubject")
+  bodyAssessmentsAuthored BodyAssessment[]    @relation("AssessmentAuthor")
+  /// Pedidos de avaliação: os que a pessoa recebeu e os que ela, como equipe, fez.
+  assessmentRequests      AssessmentRequest[] @relation("AssessmentRequestSubject")
+  assessmentRequestsAsked AssessmentRequest[] @relation("AssessmentRequestAuthor")
+  assessmentPdfLinks      AssessmentPdfLink[]
+
   // IAs de fora ligadas pelo MCP (#388): o "Último acesso" de Conectar sua IA.
   mcpConnections McpOAuthConnection[]
 
@@ -1737,9 +1745,198 @@ model WeightLog {
   notes     String?
   createdAt DateTime @default(now())
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user       User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// A avaliação física que gravou este peso (#383), se veio de uma.
+  assessment BodyAssessment?
 
   @@index([userId, loggedAt])
+}
+
+// ============================================================
+// AVALIAÇÃO FÍSICA (#383)
+// ============================================================
+
+/// As seções da avaliação, na ordem da tela. As cinco primeiras são as de Al-G3
+/// (o contador N/5); os testes aparecem quando a equipe pede (Al-G3b) ou no fim
+/// da tela. Todas opcionais.
+enum AssessmentSection {
+  /// "Básico": peso e altura.
+  WEIGHT_HEIGHT
+  CIRCUMFERENCES
+  /// Dobras cutâneas (Pollock 7), que calculam o % de gordura.
+  SKINFOLDS
+  BIOIMPEDANCE
+  /// Pressão e frequência cardíaca em repouso.
+  VITALS
+  /// Salto vertical, flexões em 1 minuto e prancha.
+  TESTS
+}
+
+/// "Quem faz" o pedido (Pn-17): a pessoa sozinha no app ou a equipe junto.
+enum AssessmentPerformer {
+  MEMBER
+  TEAM
+}
+
+/// "Atrasada" não é estado: é `PENDING` com o prazo passado, lido na hora.
+enum AssessmentRequestStatus {
+  PENDING
+  DONE
+  CANCELLED
+}
+
+/// Uma avaliação física (#383). É dado de Corpo de `userId` (`ShareScope.BODY`
+/// cobre peso, medidas, dobras e bioimpedância): a equipe só lê com Corpo
+/// liberado, pela porta de leitura, e nunca se compara entre pessoas. Toda
+/// medida é opcional; a avaliação só precisa de uma.
+model BodyAssessment {
+  id          String    @id @default(uuid())
+  userId      String
+  /// Dia da avaliação, YYYY-MM-DD no fuso da pessoa.
+  takenOn     String
+  /// Quem registrou: a própria pessoa ou alguém da equipe ("por Helena").
+  /// Nulo quando a conta de quem registrou sumiu.
+  authorId    String?
+  /// O pedido que esta avaliação responde, se houver.
+  requestId   String?   @unique
+  /// Registrada pela equipe, espera o aceite da pessoa no app (nunca
+  /// silencioso). Nulo = a confirmar: fora do histórico, da comparação e do peso.
+  confirmedAt DateTime?
+  /// O peso desta avaliação também vira um registro de peso.
+  weightLogId String?   @unique
+
+  weightKg Float?
+  heightCm Float?
+
+  chestCm   Float?
+  waistCm   Float?
+  abdomenCm Float?
+  hipCm     Float?
+  armCm     Float?
+  thighCm   Float?
+  calfCm    Float?
+
+  /// Dobras do Pollock 7, em mm.
+  skinfoldChestMm       Float?
+  skinfoldMidaxillaryMm Float?
+  skinfoldTricepsMm     Float?
+  skinfoldSubscapularMm Float?
+  skinfoldAbdominalMm   Float?
+  skinfoldSuprailiacMm  Float?
+  skinfoldThighMm       Float?
+  /// % de gordura do Pollock 7 (Jackson-Pollock e Siri), calculado ao salvar
+  /// com as 7 dobras, o sexo e a idade no dia. Nulo quando falta algum.
+  skinfoldFatPercent    Float?
+
+  bioFatPercent   Float?
+  bioLeanMassKg   Float?
+  bioWaterPercent Float?
+  bioVisceralFat  Float?
+  bioBmrKcal      Int?
+
+  jumpCm           Float?
+  pushups          Int?
+  plankSeconds     Int?
+  restingHeartRate Int?
+  bloodPressureSys Int?
+  bloodPressureDia Int?
+
+  notes     String?
+  createdAt DateTime @default(now())
+
+  user         User                    @relation("AssessmentSubject", fields: [userId], references: [id], onDelete: Cascade)
+  author       User?                   @relation("AssessmentAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  request      AssessmentRequest?      @relation(fields: [requestId], references: [id], onDelete: SetNull)
+  weightLog    WeightLog?              @relation(fields: [weightLogId], references: [id], onDelete: SetNull)
+  customValues AssessmentCustomValue[]
+
+  @@index([userId, takenOn])
+}
+
+/// O valor de uma métrica própria do pedido ("Circunferência do tórax (cm)").
+/// Nome e unidade copiados do pedido: a avaliação continua legível se o pedido
+/// sumir com a comunidade.
+model AssessmentCustomValue {
+  id           String  @id @default(uuid())
+  assessmentId String
+  metricId     String?
+  name         String
+  unit         String
+  value        Float
+
+  assessment BodyAssessment          @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  metric     AssessmentCustomMetric? @relation(fields: [metricId], references: [id], onDelete: SetNull)
+
+  @@index([assessmentId])
+}
+
+/// Pedido de avaliação da equipe (Pn-17). O pedido e o prazo a equipe sempre
+/// vê; os valores, só com Corpo liberado. Nenhuma medida mora aqui.
+model AssessmentRequest {
+  id              String                  @id @default(uuid())
+  groupId         String
+  /// A pessoa que faz a avaliação.
+  userId          String
+  /// Quem pediu. Nulo quando a conta sumiu.
+  requestedById   String?
+  sections        AssessmentSection[]
+  /// Prazo, YYYY-MM-DD no fuso da pessoa.
+  dueOn           String
+  /// A cada N dias depois de feita; nulo = única.
+  repeatEveryDays Int?
+  performer       AssessmentPerformer     @default(MEMBER)
+  status          AssessmentRequestStatus @default(PENDING)
+  doneAt          DateTime?
+  /// O último "Lembrar" da equipe (Pn-17): no máximo um por dia.
+  remindedAt      DateTime?
+  /// O pedido anterior da repetição: o job cria um só por pedido feito.
+  previousId      String?                 @unique
+  createdAt       DateTime                @default(now())
+
+  group         Group                    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user          User                     @relation("AssessmentRequestSubject", fields: [userId], references: [id], onDelete: Cascade)
+  requestedBy   User?                    @relation("AssessmentRequestAuthor", fields: [requestedById], references: [id], onDelete: SetNull)
+  previous      AssessmentRequest?       @relation("AssessmentRepeat", fields: [previousId], references: [id], onDelete: SetNull)
+  next          AssessmentRequest?       @relation("AssessmentRepeat")
+  customMetrics AssessmentCustomMetric[]
+  assessment    BodyAssessment?
+
+  @@index([userId, status])
+  @@index([groupId, status])
+}
+
+/// Métrica própria pedida pela equipe (Pn-17c): nome e unidade.
+model AssessmentCustomMetric {
+  id        String @id @default(uuid())
+  requestId String
+  name      String
+  unit      String
+  position  Int
+
+  request AssessmentRequest       @relation(fields: [requestId], references: [id], onDelete: Cascade)
+  values  AssessmentCustomValue[]
+
+  @@index([requestId])
+}
+
+/// Link de curta duração do PDF da comparação (#383). O PDF é gerado a cada
+/// baixa e nunca guardado; o banco guarda só o sha256 do token, que vale 10 min.
+/// Com `professionalId`, foi a equipe que gerou: a baixa passa de novo pela
+/// porta de leitura, e revogar o Corpo corta o link na hora.
+model AssessmentPdfLink {
+  id             String   @id @default(uuid())
+  tokenHash      String   @unique
+  userId         String
+  assessmentAId  String
+  assessmentBId  String
+  professionalId String?
+  membershipId   String?
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, expiresAt])
 }
 
 // Hidratação. Múltiplos logs por dia esperados (cada copo é um log).
@@ -2105,6 +2302,8 @@ model Group {
   habitTemplates          HabitTemplate[]
   habitsSent              Habit[]
   gymVisits               GymVisit[]
+  /// Pedidos de avaliação física da equipe (#383).
+  assessmentRequests     AssessmentRequest[]
 
   @@index([ownerId])
   @@index([type])

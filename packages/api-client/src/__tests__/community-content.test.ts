@@ -294,6 +294,7 @@ describe('regras do conteúdo', () => {
       'overview',
       'review',
       'members',
+      'assessments',
       'invites',
       'activation',
       'send',

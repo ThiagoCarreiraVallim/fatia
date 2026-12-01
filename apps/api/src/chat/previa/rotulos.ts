@@ -1,3 +1,4 @@
+import { ASSESSMENT_FIELDS } from '../../assessments/assessment-math';
 import { TIPO_DA_REFEICAO } from '../../nutrition/mcp/list-meals.tool';
 
 /**
@@ -627,6 +628,21 @@ export const CAMPOS: Record<string, Campo> = {
     formato: (valor) =>
       typeof valor === 'number' ? (valor === 1 ? '1 semana' : `${valor} semanas`) : null,
   },
+  // Avaliação física (#383): as medidas com rótulo e unidade do catálogo, e o dia.
+  ...Object.fromEntries(
+    ASSESSMENT_FIELDS.filter((f) => f.key !== 'weightKg' && f.key !== 'heightCm').map((f) => [
+      f.key,
+      { rotulo: f.label, formato: comUnidade(f.unit, f.integer ? 0 : 1) },
+    ]),
+  ),
+  takenOn: { rotulo: 'Dia da avaliação', formato: dia },
+  custom: {
+    rotulo: 'Métricas da equipe',
+    formato: (valor) =>
+      Array.isArray(valor) && valor.length
+        ? `${valor.length} ${valor.length === 1 ? 'valor' : 'valores'}`
+        : null,
+  },
 };
 
 /**
@@ -685,7 +701,9 @@ export type TipoDeRegistro =
   | 'medidaPropria'
   | 'exercicioProprio'
   | 'metaDeNutriente'
-  | 'bloco';
+  | 'bloco'
+  // A avaliação física pedida pela equipe (#383).
+  | 'avaliacaoPedida';
 
 /**
  * Campo cujo sentido muda com a tool. `groupId` é grupo de alimento em
@@ -718,6 +736,8 @@ export const CAMPO_POR_TOOL: Record<string, Record<string, TipoDeRegistro>> = {
   delete_training_block: { blockId: 'bloco' },
   // `nutrientKey` é oculto no resto (o rótulo ao lado diz o nome); aqui é o próprio registro.
   delete_nutrient_target: { nutrientKey: 'metaDeNutriente' },
+  // Avaliação física pedida pela equipe (#383).
+  submit_assessment_request: { requestId: 'avaliacaoPedida' },
 };
 
 /** O `id` cru muda de sentido conforme a tool — ver `tipoDoCampoId`. */
@@ -785,6 +805,7 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistro, string> = {
   exercicioProprio: 'Exercício',
   metaDeNutriente: 'Meta de nutriente',
   bloco: 'Bloco de treino',
+  avaliacaoPedida: 'Avaliação pedida',
 };
 
 /** Campos com forma própria no cartão, montados pelo serviço. */

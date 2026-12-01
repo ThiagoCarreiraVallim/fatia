@@ -8,7 +8,7 @@
 /** De onde vem um item do "Para fazer". Cada issue acrescenta o seu. */
 export type TodoKind = 'assessment' | 'plan_offer' | 'questionnaire';
 
-/** Um pedido da equipe para a pessoa ("Avaliação física de novembro"). */
+/** Um pedido da equipe para a pessoa ("Avaliação de novembro"). */
 export interface TodoItem {
   kind: TodoKind;
   /** Id da coisa pedida no domínio dela (avaliação, oferta, questionário). */

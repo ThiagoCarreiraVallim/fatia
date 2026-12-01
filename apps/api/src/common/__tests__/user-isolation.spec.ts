@@ -1,6 +1,7 @@
 import { HabitService } from '../../habits/habit.service';
 import { CheckinService } from '../../sharing/checkin.service';
 import type { IdentitySyncService } from '../../auth/identity-sync.service';
+import { AssessmentService } from '../../assessments/assessment.service';
 import { ChatRunRegistry } from '../../chat/chat-run.registry';
 import { AutoWriteService } from '../../chat/auto-write/auto-write.service';
 import { PreviaDaAcaoService } from '../../chat/previa/previa-da-acao.service';
@@ -185,6 +186,7 @@ describe('isolamento entre usuários', () => {
   const aceitesDaIa = new AiConsentService(prisma);
   const inbox = new InboxService(prisma);
   const reminders = new ReminderService(prisma);
+  const assessments = new AssessmentService(prisma, silentNotifications, access);
   const nutritionPlans = new NutritionPlanService(
     prisma,
     meals,
@@ -232,6 +234,8 @@ describe('isolamento entre usuários', () => {
     customExerciseId: 0,
     goalId: '',
     weightLogId: '',
+    /** Avaliação física (#383): dado de Corpo do user-A. */
+    assessmentId: '',
     stepLogId: '',
     waterLogId: '',
     planId: '',
@@ -436,6 +440,10 @@ describe('isolamento entre usuários', () => {
     const weightLog = await weights.create({ weightKg: 80 }, owned.userA, TZ);
     owned.weightLogId = weightLog.id;
 
+    owned.assessmentId = (
+      await assessments.create(owned.userA, TZ, { weightKg: 80, waistCm: 82 })
+    ).id;
+
     const stepLog = await steps.create({ date: TODAY, steps: 9000 }, owned.userA, TZ);
     owned.stepLogId = stepLog.id;
 
@@ -558,6 +566,7 @@ describe('isolamento entre usuários', () => {
       ['get_food (custom de outro)', () => foods.get(owned.userB, owned.customFoodId)],
       ['get_goal', () => goals.findById(owned.goalId, owned.userB, TZ)],
       ['get_weight_log', () => weights.findById(owned.weightLogId, owned.userB)],
+      ['get_assessment', () => assessments.get(owned.userB, owned.assessmentId)],
       ['get_step_log', () => steps.findById(owned.stepLogId, owned.userB)],
       ['get_water_log', () => waters.findById(owned.waterLogId, owned.userB)],
       ['get_workout_plan', () => plans.findById(owned.userB, owned.planId)],
@@ -602,6 +611,15 @@ describe('isolamento entre usuários', () => {
 
     it('list_goals volta vazio', async () => {
       await expect(goals.list({}, owned.userB, TZ)).resolves.toEqual([]);
+    });
+
+    it('list_assessments (#383): o dono vê a dele, o vizinho volta vazio', async () => {
+      const dono = await assessments.list(owned.userA);
+      expect(dono.assessments.map((a) => a.id)).toContain(owned.assessmentId);
+      await expect(assessments.list(owned.userB)).resolves.toEqual({
+        assessments: [],
+        toConfirm: [],
+      });
     });
 
     it('list_weight_logs volta vazio', async () => {
@@ -871,6 +889,23 @@ describe('isolamento entre usuários', () => {
       await expect(
         weights.update(owned.weightLogId, { weightKg: 1 }, owned.userB, TZ),
       ).rejects.toThrow(NotFoundException);
+    });
+
+    it('avaliação física (#383): apagar, confirmar e comparar a de outro recusam', async () => {
+      await expect(assessments.remove(owned.userB, owned.assessmentId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(assessments.confirm(owned.userB, TZ, owned.assessmentId)).rejects.toThrow(
+        NotFoundException,
+      );
+      const minha = await assessments.create(owned.userB, TZ, { weightKg: 60 });
+      await expect(assessments.compare(owned.userB, minha.id, owned.assessmentId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(assessments.pdfLink(owned.userB, minha.id, owned.assessmentId)).rejects.toThrow(
+        NotFoundException,
+      );
+      await assessments.remove(owned.userB, minha.id);
     });
 
     it('delete_weight_log recusa', async () => {

@@ -43,6 +43,7 @@ import {
   DEMO_STUDENT_DISPLAY,
   DEMO_STUDENT_NAME,
   DEMO_WEIGHTS,
+  DEMO_ASSESSMENTS,
   demoAgenda,
   demoClock,
   demoDoneDays,
@@ -74,6 +75,8 @@ export interface DemoSummary {
   /** O 4º cartão (Pn-21b, #390): os hábitos de hoje feitos e a constância da semana. */
   habits: { doneToday: number; dueToday: number; weekDone: number; weekGoal: number };
   challenge: { id: string; title: string } | null;
+  /** A avaliação física mais recente da Ana (#383): peso e cintura do cartão. */
+  assessment: { takenOn: string; weightKg: number | null; waistCm: number | null } | null;
 }
 
 export interface DemoState {
@@ -385,6 +388,16 @@ export class DemoService {
           loggedAt: at(clock, addDaysIso(clock.today, -daysAgo), 7),
         })),
       }),
+      // A avaliação física da Ana (#383): a ficha da demo abre "Corpo e avaliações" cheia.
+      this.prisma.bodyAssessment.createMany({
+        data: DEMO_ASSESSMENTS.map(({ daysAgo, ...m }) => ({
+          ...m,
+          userId: anaId,
+          authorId: anaId,
+          takenOn: addDaysIso(clock.today, -daysAgo),
+          confirmedAt: at(clock, addDaysIso(clock.today, -daysAgo), 8),
+        })),
+      }),
       this.prisma.waterLog.createMany({
         data: [
           ...[1, 2, 3, 4, 5, 6].flatMap((daysAgo) => {
@@ -528,53 +541,59 @@ export class DemoService {
   ): Promise<DemoSummary> {
     const today = todayInTz(ana.timezone);
     const { start, end } = dayBoundsInTz(today, ana.timezone);
-    const [membership, offer, weights, goals, items, water, challenge, habits] = await Promise.all([
-      this.prisma.groupMembership.findFirst({
-        where: { groupId: group.id, userId: ana.id },
-        select: { id: true, joinedAt: true },
-      }),
-      this.prisma.planOffer.findFirst({
-        where: { userId: ana.id, groupId: group.id, removedAt: null },
-        orderBy: { createdAt: 'asc' },
-        select: {
-          endedAt: true,
-          versions: {
-            orderBy: { version: 'asc' },
-            select: {
-              id: true,
-              version: true,
-              status: true,
-              title: true,
-              schedule: true,
-              startDate: true,
-              weeks: true,
-              endDate: true,
+    const [membership, offer, weights, goals, items, water, challenge, habits, assessment] =
+      await Promise.all([
+        this.prisma.groupMembership.findFirst({
+          where: { groupId: group.id, userId: ana.id },
+          select: { id: true, joinedAt: true },
+        }),
+        this.prisma.planOffer.findFirst({
+          where: { userId: ana.id, groupId: group.id, removedAt: null },
+          orderBy: { createdAt: 'asc' },
+          select: {
+            endedAt: true,
+            versions: {
+              orderBy: { version: 'asc' },
+              select: {
+                id: true,
+                version: true,
+                status: true,
+                title: true,
+                schedule: true,
+                startDate: true,
+                weeks: true,
+                endDate: true,
+              },
             },
+            plans: { where: { userId: ana.id }, select: { id: true } },
           },
-          plans: { where: { userId: ana.id }, select: { id: true } },
-        },
-      }),
-      this.prisma.weightLog.findMany({
-        where: { userId: ana.id },
-        orderBy: { loggedAt: 'asc' },
-        select: { weightKg: true, loggedAt: true },
-      }),
-      this.prisma.userGoals.findUnique({ where: { userId: ana.id } }),
-      this.prisma.mealItem.aggregate({
-        where: { meal: { userId: ana.id, eatenAt: { gte: start, lt: end } } },
-        _sum: { kcal: true },
-      }),
-      this.prisma.waterLog.aggregate({
-        where: { userId: ana.id, date: today },
-        _sum: { ml: true },
-      }),
-      this.prisma.groupChallenge.findFirst({
-        where: { groupId: group.id },
-        orderBy: { startsAt: 'desc' },
-        select: { id: true, title: true },
-      }),
-      this.habitsOf(ana.id, ana.timezone),
-    ]);
+        }),
+        this.prisma.weightLog.findMany({
+          where: { userId: ana.id },
+          orderBy: { loggedAt: 'asc' },
+          select: { weightKg: true, loggedAt: true },
+        }),
+        this.prisma.userGoals.findUnique({ where: { userId: ana.id } }),
+        this.prisma.mealItem.aggregate({
+          where: { meal: { userId: ana.id, eatenAt: { gte: start, lt: end } } },
+          _sum: { kcal: true },
+        }),
+        this.prisma.waterLog.aggregate({
+          where: { userId: ana.id, date: today },
+          _sum: { ml: true },
+        }),
+        this.prisma.groupChallenge.findFirst({
+          where: { groupId: group.id },
+          orderBy: { startsAt: 'desc' },
+          select: { id: true, title: true },
+        }),
+        this.habitsOf(ana.id, ana.timezone),
+        this.prisma.bodyAssessment.findFirst({
+          where: { userId: ana.id, confirmedAt: { not: null } },
+          orderBy: [{ takenOn: 'desc' }, { createdAt: 'desc' }],
+          select: { takenOn: true, weightKg: true, waistCm: true },
+        }),
+      ]);
     if (!membership) throw new NotFoundException(DEMO_NOT_FOUND);
 
     let plan: DemoSummary['plan'] = null;
@@ -627,6 +646,7 @@ export class DemoService {
       },
       habits,
       challenge,
+      assessment,
     };
   }
 

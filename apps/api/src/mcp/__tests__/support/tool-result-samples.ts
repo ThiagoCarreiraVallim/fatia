@@ -1,5 +1,9 @@
 import type { ListHabitsTool } from '../../../habits/mcp/list-habits.tool';
 import type { ListGymVisitsTool } from '../../../sharing/mcp/list-gym-visits.tool';
+import type { CompareAssessmentsTool } from '../../../assessments/mcp/compare-assessments.tool';
+import type { GetAssessmentTool } from '../../../assessments/mcp/get-assessment.tool';
+import type { ListAssessmentRequestsTool } from '../../../assessments/mcp/list-assessment-requests.tool';
+import type { ListAssessmentsTool } from '../../../assessments/mcp/list-assessments.tool';
 import type { ListMemoriesTool } from '../../../chat/memory/mcp/list-memories.tool';
 import type { GetGoalTool } from '../../../goals/mcp/get-goal.tool';
 import type { ListGoalsTool } from '../../../goals/mcp/list-goals.tool';
@@ -404,6 +408,23 @@ const aulaDaAgenda = (id: string, title: string, date: string, startsAt: string)
   going: { count: null, avatars: [] },
   registeredSessionId: null,
 });
+/** Avaliação física (#383): a de novembro da Ana, com peso, cintura e salto. */
+const avaliacao = {
+  id: 'as1',
+  takenOn: '2026-11-11',
+  confirmed: true,
+  author: 'self' as const,
+  authorName: null,
+  byViewer: true,
+  requestId: 'ar1',
+  requestedByName: 'Helena Personal',
+  values: { weightKg: 70.2, waistCm: 78, jumpCm: 31 },
+  bodyFatPercent: null,
+  sections: ['WEIGHT_HEIGHT' as const, 'CIRCUMFERENCES' as const, 'TESTS' as const],
+  custom: [{ name: 'Circunferência do tórax', unit: 'cm', value: 92 }],
+  notes: null,
+  createdAt: dia('2026-11-11T12:00:00Z'),
+};
 
 export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
   // ------------------------------------------------------------------ metric
@@ -594,6 +615,13 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
   }),
 
   // ------------------------------------------------------------------ timeline
+  list_assessments: sample<ListAssessmentsTool>({
+    assessments: [
+      avaliacao,
+      { ...avaliacao, id: 'as0', takenOn: '2026-09-12', values: { weightKg: 71.8 } },
+    ],
+    toConfirm: [],
+  }),
   get_cardio_progress: sample<GetCardioProgressTool>(
     {
       exercise: { id: 12, name: 'Corrida' },
@@ -728,11 +756,47 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
     },
   ]),
 
+  get_assessment: sample<GetAssessmentTool>(avaliacao, { assessmentId: 'as1' }),
+  list_assessment_requests: sample<ListAssessmentRequestsTool>([
+    {
+      id: 'ar2',
+      title: 'Avaliação de dezembro',
+      groupId: 'gr1',
+      groupName: 'Academia',
+      requestedByName: 'Helena Personal',
+      sections: ['WEIGHT_HEIGHT'],
+      customMetrics: [],
+      dueOn: '2026-12-11',
+      repeatEveryDays: 30,
+      performer: 'MEMBER',
+      status: 'PENDING',
+      doneAt: null,
+      assessmentId: null,
+    },
+  ]),
   // ------------------------------------------------------------------ progress
   get_goal: sample<GetGoalTool>(meta, { goalId: 'g1' }),
   list_goals: sample<ListGoalsTool>([meta]),
 
   // ------------------------------------------------------------------ comparison
+  compare_assessments: sample<CompareAssessmentsTool>(
+    {
+      a: { id: 'as0', takenOn: '2026-09-12' },
+      b: { id: 'as1', takenOn: '2026-11-11' },
+      rows: [
+        {
+          key: 'weightKg',
+          section: 'WEIGHT_HEIGHT',
+          label: 'Peso',
+          unit: 'kg',
+          a: 71.8,
+          b: 70.2,
+          diff: -1.6,
+        },
+      ],
+    },
+    { assessmentA: 'as0', assessmentB: 'as1' },
+  ),
   get_load_prescription: sample<GetLoadPrescriptionTool>(
     {
       status: 'ok',

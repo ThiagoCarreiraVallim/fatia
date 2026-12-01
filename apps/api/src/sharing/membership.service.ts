@@ -911,7 +911,17 @@ export class MembershipService {
   ): Promise<MembershipResult> {
     const agora = new Date();
 
-    const [membership, revogados] = await this.prisma.$transaction([
+    const [, , membership, revogados] = await this.prisma.$transaction([
+      // Os pedidos de avaliação em aberto da pessoa nesta comunidade (#383):
+      // cancelados, e a repetição parada (o feito também não gera outro).
+      this.prisma.assessmentRequest.updateMany({
+        where: { groupId, userId, status: 'PENDING' },
+        data: { status: 'CANCELLED', repeatEveryDays: null },
+      }),
+      this.prisma.assessmentRequest.updateMany({
+        where: { groupId, userId, repeatEveryDays: { not: null } },
+        data: { repeatEveryDays: null },
+      }),
       this.prisma.groupMembership.update({
         where: { id: membershipId },
         // A especialidade não sobrevive à saída (#404): quem volta recomeça.

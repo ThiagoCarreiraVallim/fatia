@@ -9,7 +9,7 @@ import { formatBRL } from './plan';
  * `graceEndsAt`), nunca fixos.
  */
 
-export type ChipTone = 'ok' | 'warn' | 'info' | 'neutral' | 'muted';
+export type ChipTone = 'ok' | 'warn' | 'danger' | 'info' | 'neutral' | 'muted';
 
 export interface Chip {
   label: string;

@@ -4,6 +4,7 @@ import { PrismaService } from '../common/prisma.service';
 import { WeightLogService } from '../progress/weight-log.service';
 import { StepLogService } from '../progress/step-log.service';
 import { dayBoundsInTz } from '../progress/helpers/date-tz';
+import { bodyFatOf } from '../assessments/assessment-math';
 import type { CreateGoalDto, ListGoalsDto, UpdateGoalDto } from './dto/goal.dto';
 
 export interface GoalWithProgress extends Goal {
@@ -160,9 +161,20 @@ export class GoalsService {
         const total = history.reduce((acc, h) => acc + h.steps, 0);
         return Math.round(total / history.length);
       }
-      // % de gordura ainda vem do que a pessoa (ou o Claude) reporta: a fonte automática é a
-      // avaliação física, que chega com a #383 — o ponto de extensão é este `case`.
-      case GoalKind.body_fat:
+      // % de gordura da avaliação física mais recente e confirmada (#383): o das dobras, senão
+      // o da bioimpedância. Sem avaliação com %, vale o que a pessoa (ou o Claude) reportou.
+      case GoalKind.body_fat: {
+        const a = await this.prisma.bodyAssessment.findFirst({
+          where: {
+            userId,
+            confirmedAt: { not: null },
+            OR: [{ skinfoldFatPercent: { not: null } }, { bioFatPercent: { not: null } }],
+          },
+          orderBy: [{ takenOn: 'desc' }, { createdAt: 'desc' }],
+          select: { skinfoldFatPercent: true, bioFatPercent: true },
+        });
+        return a ? bodyFatOf(a) : lastReportedValue;
+      }
       case GoalKind.custom:
         return lastReportedValue;
     }

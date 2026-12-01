@@ -53,6 +53,7 @@ describe('quem abre o painel e com que seções', () => {
       'overview',
       'review',
       'report',
+      'assessments',
       'members',
       'team',
       // Recepção e check-in (#390, Pn-20): depois de Equipe, como no menu.
@@ -85,6 +86,7 @@ describe('quem abre o painel e com que seções', () => {
       'overview',
       'review',
       'members',
+      'assessments',
       'invites',
       'activation',
       'send',

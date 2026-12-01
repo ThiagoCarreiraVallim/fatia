@@ -67,6 +67,8 @@ const makePrisma = () => ({
   reminder: { findMany: jest.fn().mockResolvedValue([]) },
   habit: { findMany: jest.fn().mockResolvedValue([]) },
   gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
+  bodyAssessment: { findMany: jest.fn().mockResolvedValue([]) },
+  assessmentRequest: { findMany: jest.fn().mockResolvedValue([]) },
   aiConsent: { findMany: jest.fn().mockResolvedValue([]) },
   aiWriteModeSetting: { findMany: jest.fn().mockResolvedValue([]) },
   aiAutoWrite: { findMany: jest.fn().mockResolvedValue([]) },
@@ -173,6 +175,10 @@ const CHAVE_NO_EXPORT: Record<string, string> = {
   mcpConnections: 'mcpConnections',
   // Bloqueios (#394): quem a pessoa bloqueou, com o nome que aparecia.
   blocksMade: 'blocks',
+  // Avaliação física (#383): cada medida, quem registrou e as métricas próprias; e os pedidos
+  // da equipe que a pessoa recebeu (prazo, repetição, status), com o nome de quem pediu.
+  bodyAssessments: 'bodyAssessments',
+  assessmentRequests: 'assessmentRequests',
 };
 
 /**
@@ -208,6 +214,15 @@ const FORA_DO_EXPORT: Record<string, string> = {
   reviewSeenAbout:
     'O "Visto" que a equipe marcou sobre a pessoa (#399): estado de trabalho da equipe. A ' +
     'leitura em si já está na trilha (`accessLogs`), e a linha some quando ela sai.',
+  bodyAssessmentsAuthored:
+    'Avaliações que a pessoa registrou junto com um aluno, como equipe (#383): cada uma é dado ' +
+    'de Corpo do aluno e sai no export DELE. Apagar a conta de quem registrou só zera o autor.',
+  assessmentRequestsAsked:
+    'Pedidos de avaliação que a pessoa fez como equipe (#383): cada um é do aluno que recebeu e ' +
+    'sai no export DELE. Apagar a conta de quem pediu só zera quem pediu.',
+  assessmentPdfLinks:
+    'Link de 10 minutos do PDF da comparação (#383): só o hash do token e os ids das duas ' +
+    'avaliações, que já saem em `bodyAssessments`. O vencido sai no próximo link; apaga com a conta.',
   planOffersAuthored:
     'Planos de treino que a pessoa ofereceu como profissional (#379): cada um é dado do ' +
     'aluno que o recebeu e sai no export DELE. Apagar a conta do autor só zera o autor.',

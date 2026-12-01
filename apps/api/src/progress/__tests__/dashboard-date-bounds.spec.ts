@@ -43,6 +43,8 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       planOffer: { findMany: jest.fn().mockResolvedValue([]) },
       professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
       gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
+      assessmentRequest: { findMany: jest.fn().mockResolvedValue([]) },
+      bodyAssessment: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const stepLogs = { getStepsForDate: jest.fn().mockResolvedValue({ steps: 0 }) };
     const weightLogs = { getLatest: jest.fn().mockResolvedValue(null) };

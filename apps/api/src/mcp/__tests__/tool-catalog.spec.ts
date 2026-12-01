@@ -104,7 +104,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '95 tools de escrita',
+    text: '97 tools de escrita',
     // As de escrita que ganharam exemplo na #111 — `delete_my_account` é isenta,
     // e é por isso que o número não é o total de tools de escrita.
     count: () =>
@@ -387,22 +387,22 @@ const payload = tools.reduce(
  * número; o caso abaixo confere as duas pontas, então nem o texto some nem o número derrapa.
  */
 const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => string }> = [
-  { file: 'docs/MCP.md', text: '**167,4 k caracteres**', medido: () => emK(payload.cheio) },
-  { file: 'docs/MCP.md', text: '(141,1 k)', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP.md', text: '**177,1 k caracteres**', medido: () => emK(payload.cheio) },
+  { file: 'docs/MCP.md', text: '(149,8 k)', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP.md',
-    text: '**9.991 são os exemplos**',
+    text: '**10.323 são os exemplos**',
     medido: () => emMilhar(payload.exemplos),
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**167,4 k caracteres**',
+    text: '**177,1 k caracteres**',
     medido: () => emK(payload.cheio),
   },
-  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 141,1 k', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 149,8 k', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**9.991 caracteres**',
+    text: '**10.323 caracteres**',
     medido: () => emMilhar(payload.exemplos),
   },
 ];
@@ -792,8 +792,9 @@ describe.each(SUPERFICIES)('catálogo servido na superfície %s', (superficie) =
   it('declara o hint coerente com o prefixo do nome', () => {
     // `suggest_` só calcula e `find_` só procura: devolve uma proposta e não grava nada.
     // `export_` saiu na #481: exportar cria um link que abre sem login com todos os dados, e
-    // isso não é leitura para o chat (ver `NUNCA_PELA_IA`).
-    const READ = /^(get|list|search|explain|suggest|find)_/;
+    // isso não é leitura para o chat (ver `NUNCA_PELA_IA`). `compare_` (#383) só põe duas
+    // avaliações da própria pessoa lado a lado.
+    const READ = /^(get|list|search|explain|suggest|find|compare)_/;
     const DESTRUCTIVE = /^delete_/;
     // Desfaz o vínculo e perde séries/reps configuradas naquele exercício.
     //

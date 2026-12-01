@@ -112,7 +112,7 @@ ausente nem chega ao teste — não compila, porque `McpToolDef` o exige.
 ### Inferência hospedada
 
 Toda tool declara também `hostedInference: boolean` — se a execução dispara inferência **paga
-pela Fatia** (visão, LLM, embedding). Hoje as **175 tools** declaram `false`, e é a resposta que
+pela Fatia** (visão, LLM, embedding). Hoje as **181 tools** declaram `false`, e é a resposta que
 se quer manter.
 
 O motivo é de custo, não de protocolo. Quem chama o `/mcp` é o modelo do usuário, na assinatura
@@ -193,12 +193,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 175 tools): **167,4 k caracteres**
-hoje, dos quais **9.991 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
+`description`, `annotations` e o JSON Schema do input das 181 tools): **177,1 k caracteres**
+hoje, dos quais **10.323 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (141,1 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (149,8 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -348,6 +348,12 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `update_weight_log`            | U        |
 |                            | `delete_weight_log`            | D        |
 |                            | `list_weight_logs`             | R        |
+| **Avaliação física**       | `log_assessment`               | C        |
+|                            | `list_assessments`             | R        |
+|                            | `get_assessment`               | R        |
+|                            | `compare_assessments`          | R        |
+|                            | `list_assessment_requests`     | R        |
+|                            | `submit_assessment_request`    | C        |
 | **Passos**                 | `log_steps`                    | C        |
 |                            | `update_step_log`              | U        |
 |                            | `delete_step_log`              | D        |
@@ -429,7 +435,7 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `delete_habit`                 | D        |
 | **Visitas à academia**     | `list_gym_visits`              | R        |
 
-Total: **175 tools**. Cada uma documentada abaixo.
+Total: **181 tools**. Cada uma documentada abaixo.
 
 > Este catálogo é verificado automaticamente contra o código por
 > `apps/api/src/mcp/__tests__/tool-catalog.spec.ts`: adicionar, renomear ou remover uma tool sem
@@ -2329,6 +2335,65 @@ original na primeira remarcação. Sessão de outra pessoa: `NOT_FOUND`.
   nextCursor?: string;
 }
 ```
+
+---
+
+## Avaliação física
+
+Avaliação física da própria pessoa (#383): peso, altura, circunferências, dobras (Pollock 7),
+bioimpedância e testes, com histórico e comparação entre datas. É dado de Corpo: a equipe só vê
+com Corpo compartilhado, e nunca se compara corpo entre pessoas. Pedir avaliação e registrar em
+nome de alguém ficam fora do MCP (administração da equipe). O PDF da comparação sai só pelo app e
+pela web (link de 10 minutos), não por tool.
+
+As medidas, todas opcionais (ao menos uma): `weightKg`, `heightCm`; `chestCm`, `waistCm`,
+`abdomenCm`, `hipCm`, `armCm`, `thighCm`, `calfCm`; `skinfoldChestMm`, `skinfoldMidaxillaryMm`,
+`skinfoldTricepsMm`, `skinfoldSubscapularMm`, `skinfoldAbdominalMm`, `skinfoldSuprailiacMm`,
+`skinfoldThighMm`; `bioFatPercent`, `bioLeanMassKg`, `bioWaterPercent`, `bioVisceralFat`,
+`bioBmrKcal`; `jumpCm`, `pushups`, `plankSeconds`, `restingHeartRate`, `bloodPressureSys`,
+`bloodPressureDia`. Com as 7 dobras, o sexo e a data de nascimento do perfil, a API calcula
+`skinfoldFatPercent` (Jackson-Pollock e Siri).
+
+### `log_assessment`
+
+**Input:** `{ takenOn?: string /* YYYY-MM-DD, padrão hoje */; ...medidas; notes?: string }`
+
+**Output:** a avaliação (`id`, `takenOn`, `values`, `bodyFatPercent`, `sections`, `custom`). O
+peso também vira um registro de peso.
+
+### `list_assessments`
+
+**Input:** `{}`
+
+**Output:** `{ assessments: Assessment[], toConfirm: Assessment[] }`. `toConfirm` traz as que a
+equipe registrou junto e esperam o aceite da pessoa no app: ficam fora do histórico, da
+comparação e do peso até lá.
+
+### `get_assessment`
+
+**Input:** `{ assessmentId: string }`
+
+### `compare_assessments`
+
+**Input:** `{ assessmentA: string; assessmentB: string }`
+
+**Output:** `{ a: { id, takenOn }, b: { id, takenOn }, rows: [{ key, label, unit, a, b, diff }] }`.
+A mais antiga é sempre a A; `diff` é B − A. Métrica própria com o mesmo nome e unidade vira uma
+linha só.
+
+### `list_assessment_requests`
+
+**Input:** `{}`
+
+**Output:** os pedidos abertos das comunidades da pessoa: `title`, `requestedByName`, `sections`,
+`customMetrics`, `dueOn`, `repeatEveryDays`, `performer`, `status` (`PENDING` ou `OVERDUE`).
+
+### `submit_assessment_request`
+
+**Input:** `{ requestId: string; takenOn?: string; ...medidas; custom?: [{ metricId, value }]; notes?: string }`
+
+Conclui o pedido. Pedido já respondido é 409; pedido de outra pessoa, ou de comunidade de que ela
+saiu, é 404.
 
 ---
 

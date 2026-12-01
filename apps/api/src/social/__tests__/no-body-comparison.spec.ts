@@ -66,6 +66,9 @@ describe('nenhuma comparação corporal no social', () => {
       /\bmeal\b/i,
       /\bmealItem\b/,
       /\bnutrientTarget\b/,
+      // Avaliação física (#383): nenhum ranking nem desafio lê medida corporal.
+      /\bbodyAssessment\b/,
+      /\bwaistCm\b/,
     ];
 
     for (const arquivo of fontes) {

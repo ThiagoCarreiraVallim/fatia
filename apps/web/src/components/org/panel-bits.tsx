@@ -33,6 +33,7 @@ export function PanelPageHead({
 const DOT: Record<ChipTone, string | null> = {
   ok: 'bg-success',
   warn: 'bg-warning',
+  danger: 'bg-danger',
   info: 'bg-info',
   neutral: null,
   muted: null,
@@ -56,6 +57,7 @@ export function StatusChip({ label, tone }: { label: string; tone: ChipTone }) {
 const VALUE_TONE: Partial<Record<ChipTone, string>> = {
   ok: 'text-success',
   warn: 'text-warning',
+  danger: 'text-danger',
 };
 
 export function PanelStat({
