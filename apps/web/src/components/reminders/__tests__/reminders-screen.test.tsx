@@ -98,6 +98,7 @@ const ALL = {
   BIRTHDAY: false,
   REMINDERS: true,
   BILLING: true,
+  WEEK_SUMMARY: true,
 };
 
 const SETTINGS: NotificationSettings = {
