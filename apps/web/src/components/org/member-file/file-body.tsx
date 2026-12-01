@@ -351,7 +351,7 @@ function SharedBody({
               {`só da ${firstName} · nunca comparado com outras pessoas`}
             </span>
           </div>
-          <MeasureChart points={weightPoints} unit="kg" className="mt-2" viewWidth={900} />
+          <MeasureChart points={weightPoints} unit="kg" className="mt-2" viewWidth={600} />
         </section>
         <div className="flex flex-col gap-4">
           <section className="rounded-2xl border border-subtle bg-card p-4">
