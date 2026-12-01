@@ -677,6 +677,13 @@ export function hasTopBar(pathname: string): boolean {
   if (match(EXERCISE_DETAIL_ROUTE, segments(pathname))) return false;
   // O questionário (Al-S7, #391) tem o próprio topo: fechar, título e quem pediu.
   if (match(QUESTIONNAIRE_ROUTE, segments(pathname))) return false;
+  // A sessão presencial (#414, Pn-32) e o pedido de aceite têm o próprio topo.
+  if (
+    ['/org/:id/members/:m/in-person', '/org/:id/members/:m/in-person/:s', '/in-person/:id'].some(
+      (p) => match(p, segments(pathname)),
+    )
+  )
+    return false;
   return !(TAB_ROOTS as readonly string[]).includes(path);
 }
 

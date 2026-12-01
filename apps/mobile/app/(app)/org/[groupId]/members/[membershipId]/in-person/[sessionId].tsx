@@ -146,125 +146,127 @@ export default function InPersonSessionScreen() {
 
   return (
     <Screen>
-      <View className="flex-row items-center gap-3">
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fechar"
-          onPress={sair}
-          className="h-11 w-11 items-center justify-center rounded-2xl bg-card active:opacity-80"
-        >
-          <X size={20} color={colors.foreground} />
-        </Pressable>
-        <View className="flex-1">
-          <Text className="text-lg font-semibold text-foreground" numberOfLines={1}>
-            {`Sessão presencial · ${s.studentName}`}
-          </Text>
-          <Text className="text-sm text-muted-foreground" numberOfLines={1}>
-            {inPersonSubtitle(s)}
-          </Text>
-        </View>
-      </View>
-
-      {fim ? (
-        <Fim fim={fim} aluna={aluna} exercises={s.exercises} onClose={() => router.back()} />
-      ) : encerrada ? (
-        <View className="gap-3 rounded-3xl bg-card p-5">
-          <Text className="text-lg font-semibold text-foreground">
-            {s.status === 'DECLINED' ? `${aluna} recusou` : 'Sessão encerrada'}
-          </Text>
-          <Text className="text-sm text-muted-foreground">
-            O rascunho foi descartado e nada entrou no histórico.
-          </Text>
-          <Button variant="secondary" onPress={() => router.back()}>
-            Voltar à ficha
-          </Button>
-        </View>
-      ) : (
-        <>
-          {s.status === 'PENDING' ? (
-            <Aguardando
-              aluna={aluna}
-              studentName={s.studentName}
-              professional={s.professionalName}
-              onRemind={() => reenviar.mutate()}
-              reminding={reenviar.isPending}
-            />
-          ) : null}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerClassName="gap-2"
+      <View className="gap-4 px-5 pb-6">
+        <View className="flex-row items-center gap-3">
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fechar"
+            onPress={sair}
+            className="h-11 w-11 items-center justify-center rounded-2xl bg-card active:opacity-80"
           >
-            {(
-              [
-                ['run', 'Em andamento'],
-                ['timer', 'Timer'],
-                ['present', 'Apresentação'],
-                ['end', 'Fim'],
-              ] as const
-            ).map(([k, label]) => (
-              <Chip key={k} label={label} selected={mode === k} onPress={() => setMode(k)} />
-            ))}
-          </ScrollView>
-          {mode === 'run' ? (
-            <EmAndamento
-              key={`${s.exercises[atual]?.exerciseId ?? 0}-${s.sets.length}-${s.sets.at(-1)?.key ?? ''}`}
-              s={s}
-              index={atual}
-              onIndex={setIndex}
-              onSet={(v) => serie.mutate(v)}
-              onUndo={(k) => desfazer.mutate(k)}
-              saving={serie.isPending}
-              onRest={() => {
-                setTimerMode('rest');
-                setMode('timer');
-              }}
-              onPresent={() => setMode('present')}
-              onEnd={() => setMode('end')}
-            />
-          ) : null}
-          {mode === 'timer' ? (
-            <TimerDeAula
-              key={timerMode}
-              mode={timerMode}
-              onMode={setTimerMode}
-              restSeconds={s.exercises[atual]?.restSeconds ?? 90}
-              caption={setCaption(s, atual)}
-              onBack={() => setMode('run')}
-            />
-          ) : null}
-          {mode === 'present' ? (
-            <Apresentacao s={s} index={atual} onExit={() => setMode('run')} />
-          ) : null}
-          {mode === 'end' ? (
-            <View className="gap-3">
-              <Resumo s={s} />
-              <Text className="text-sm font-semibold text-foreground">Nota para a {aluna}</Text>
-              <Input
-                value={nota}
-                onChangeText={setNota}
-                multiline
-                maxLength={500}
-                placeholder="Ótima descida no leg. Semana que vem sobe para 145 kg."
-                accessibilityLabel={`Nota para a ${aluna}`}
-                className="min-h-[96px] py-3"
+            <X size={20} color={colors.foreground} />
+          </Pressable>
+          <View className="flex-1">
+            <Text className="text-lg font-semibold text-foreground" numberOfLines={1}>
+              {`Sessão presencial · ${s.studentName}`}
+            </Text>
+            <Text className="text-sm text-muted-foreground" numberOfLines={1}>
+              {inPersonSubtitle(s)}
+            </Text>
+          </View>
+        </View>
+
+        {fim ? (
+          <Fim fim={fim} aluna={aluna} exercises={s.exercises} onClose={() => router.back()} />
+        ) : encerrada ? (
+          <View className="gap-3 rounded-3xl bg-card p-5">
+            <Text className="text-lg font-semibold text-foreground">
+              {s.status === 'DECLINED' ? `${aluna} recusou` : 'Sessão encerrada'}
+            </Text>
+            <Text className="text-sm text-muted-foreground">
+              O rascunho foi descartado e nada entrou no histórico.
+            </Text>
+            <Button variant="secondary" onPress={() => router.back()}>
+              Voltar à ficha
+            </Button>
+          </View>
+        ) : (
+          <>
+            {s.status === 'PENDING' ? (
+              <Aguardando
+                aluna={aluna}
+                studentName={s.studentName}
+                professional={s.professionalName}
+                onRemind={() => reenviar.mutate()}
+                reminding={reenviar.isPending}
               />
-              <Text className="text-xs text-muted-foreground">
-                {`A nota fica visível para a ${aluna}, no treino dela.`}
-              </Text>
-              <Button
-                size="xl"
-                disabled={s.status !== 'ACCEPTED' || s.sets.length === 0 || salvar.isPending}
-                onPress={() => salvar.mutate()}
-              >
-                {s.status === 'ACCEPTED'
-                  ? `Salvar e enviar à ${aluna}`
-                  : `Aguardando o aceite da ${aluna}`}
-              </Button>
-            </View>
-          ) : null}
-        </>
-      )}
+            ) : null}
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerClassName="gap-2"
+            >
+              {(
+                [
+                  ['run', 'Em andamento'],
+                  ['timer', 'Timer'],
+                  ['present', 'Apresentação'],
+                  ['end', 'Fim'],
+                ] as const
+              ).map(([k, label]) => (
+                <Chip key={k} label={label} selected={mode === k} onPress={() => setMode(k)} />
+              ))}
+            </ScrollView>
+            {mode === 'run' ? (
+              <EmAndamento
+                key={`${s.exercises[atual]?.exerciseId ?? 0}-${s.sets.length}-${s.sets.at(-1)?.key ?? ''}`}
+                s={s}
+                index={atual}
+                onIndex={setIndex}
+                onSet={(v) => serie.mutate(v)}
+                onUndo={(k) => desfazer.mutate(k)}
+                saving={serie.isPending}
+                onRest={() => {
+                  setTimerMode('rest');
+                  setMode('timer');
+                }}
+                onPresent={() => setMode('present')}
+                onEnd={() => setMode('end')}
+              />
+            ) : null}
+            {mode === 'timer' ? (
+              <TimerDeAula
+                key={timerMode}
+                mode={timerMode}
+                onMode={setTimerMode}
+                restSeconds={s.exercises[atual]?.restSeconds ?? 90}
+                caption={setCaption(s, atual)}
+                onBack={() => setMode('run')}
+              />
+            ) : null}
+            {mode === 'present' ? (
+              <Apresentacao s={s} index={atual} onExit={() => setMode('run')} />
+            ) : null}
+            {mode === 'end' ? (
+              <View className="gap-3">
+                <Resumo s={s} />
+                <Text className="text-sm font-semibold text-foreground">Nota para a {aluna}</Text>
+                <Input
+                  value={nota}
+                  onChangeText={setNota}
+                  multiline
+                  maxLength={500}
+                  placeholder="Ótima descida no leg. Semana que vem sobe para 145 kg."
+                  accessibilityLabel={`Nota para a ${aluna}`}
+                  className="min-h-[96px] py-3"
+                />
+                <Text className="text-xs text-muted-foreground">
+                  {`A nota fica visível para a ${aluna}, no treino dela.`}
+                </Text>
+                <Button
+                  size="xl"
+                  disabled={s.status !== 'ACCEPTED' || s.sets.length === 0 || salvar.isPending}
+                  onPress={() => salvar.mutate()}
+                >
+                  {s.status === 'ACCEPTED'
+                    ? `Salvar e enviar à ${aluna}`
+                    : `Aguardando o aceite da ${aluna}`}
+                </Button>
+              </View>
+            ) : null}
+          </>
+        )}
+      </View>
     </Screen>
   );
 }

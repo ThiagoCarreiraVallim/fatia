@@ -325,6 +325,11 @@ function Detail({
           </>
         )}
 
+        {summary.recordedByName ? (
+          <Text className="text-xs text-primary-text">
+            {`Sessão presencial · registrada por ${summary.recordedByName}, com o seu aceite`}
+          </Text>
+        ) : null}
         <SessionFeedbackCard feedback={summary.feedback} />
 
         <Pressable

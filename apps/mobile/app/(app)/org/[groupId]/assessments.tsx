@@ -85,7 +85,7 @@ function Pedir({ g, onDone }: { g: MyGroup; onDone: () => void }) {
 
   if (membros.isPending) return <LoadingState label="Carregando membros…" />;
   return (
-    <View className="gap-3 rounded-3xl border border-border bg-card p-4">
+    <View className="gap-3 rounded-3xl border border-border-strong p-4">
       <Text className="text-base font-semibold text-foreground">Pedir avaliação</Text>
       <Text className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Para
