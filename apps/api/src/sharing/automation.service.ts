@@ -205,6 +205,12 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   /**
    * Mudar nome, gatilho, ação e parâmetros. Valida tudo de novo, como na
    * criação; o contador e as execuções ficam (o que já rodou, rodou).
+   *
+   * A regra roda em nome de quem a criou (`createdById`), e continua assim
+   * quando o dono edita a de outra pessoa: por isso os alvos (questionário,
+   * assento) são conferidos contra esse autor, não contra quem edita. Trocar o
+   * gatilho ou os parâmetros dele renova o `activeSince`: o que aconteceu antes
+   * da troca não dispara (com "dar assento", cobraria).
    */
   async update(
     viewerId: string,
@@ -213,7 +219,8 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
     input: Partial<AutomationInput>,
   ): Promise<AutomationView> {
     const m = await this.requireManager(viewerId, groupId);
-    const atual = await this.find(groupId, id);
+    const atual = await this.findEditable(viewerId, m, groupId, id);
+    const autor = await this.runner(viewerId, m, groupId, atual);
     const merged: AutomationInput = {
       name: input.name === undefined ? atual.name : input.name,
       trigger: input.trigger ?? atual.trigger,
@@ -222,18 +229,21 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
       actionParams: input.actionParams ?? (input.action ? undefined : atual.actionParams),
       confirmSeatCost: input.confirmSeatCost ?? atual.action === AutomationAction.GRANT_SEAT,
     };
-    const data = await this.validate(viewerId, groupId, m, merged);
+    const data = await this.validate(autor.id, groupId, autor.membership, merged);
+    const gatilhoMudou =
+      data.trigger !== atual.trigger ||
+      JSON.stringify(data.triggerParams) !== JSON.stringify(atual.triggerParams);
     const row = await this.prisma.automation.update({
       where: { id: atual.id },
-      data,
+      data: { ...data, ...(gatilhoMudou ? { activeSince: new Date() } : {}) },
       include: { pausedBy: { select: { name: true } }, createdBy: { select: { name: true } } },
     });
     return (await this.views(groupId, [row]))[0]!;
   }
 
   async pause(viewerId: string, groupId: string, id: string): Promise<AutomationView> {
-    await this.requireManager(viewerId, groupId);
-    const atual = await this.find(groupId, id);
+    const m = await this.requireManager(viewerId, groupId);
+    const atual = await this.findEditable(viewerId, m, groupId, id);
     if (atual.enabled) {
       await this.prisma.automation.updateMany({
         where: { id: atual.id, enabled: true },
@@ -244,8 +254,8 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   async resume(viewerId: string, groupId: string, id: string): Promise<AutomationView> {
-    await this.requireManager(viewerId, groupId);
-    const atual = await this.find(groupId, id);
+    const m = await this.requireManager(viewerId, groupId);
+    const atual = await this.findEditable(viewerId, m, groupId, id);
     if (!atual.enabled) {
       await this.prisma.automation.updateMany({
         where: { id: atual.id, enabled: false },
@@ -256,8 +266,8 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   }
 
   async remove(viewerId: string, groupId: string, id: string): Promise<{ removed: true }> {
-    await this.requireManager(viewerId, groupId);
-    const atual = await this.find(groupId, id);
+    const m = await this.requireManager(viewerId, groupId);
+    const atual = await this.findEditable(viewerId, m, groupId, id);
     await this.prisma.automation.delete({ where: { id: atual.id } });
     return { removed: true };
   }
@@ -580,6 +590,40 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
     return m;
   }
 
+  /** O profissional mexe só nas regras que criou; o dono, em todas. */
+  private async findEditable(
+    viewerId: string,
+    m: { role: GroupRole },
+    groupId: string,
+    id: string,
+  ): Promise<Automation> {
+    const row = await this.find(groupId, id);
+    if (row.createdById !== viewerId && m.role !== GroupRole.OWNER) {
+      throw new ForbiddenException('Só quem criou a automação, ou o dono, mexe nela.');
+    }
+    return row;
+  }
+
+  /** Em nome de quem a regra roda: o autor, ativo na comunidade. */
+  private async runner(
+    viewerId: string,
+    m: { role: GroupRole; group: { isDemo: boolean } },
+    groupId: string,
+    rule: Automation,
+  ) {
+    if (rule.createdById === viewerId) return { id: viewerId, membership: m };
+    const a = rule.createdById
+      ? await this.prisma.groupMembership.findUnique({
+          where: { groupId_userId: { groupId, userId: rule.createdById } },
+          select: { role: true, status: true, group: { select: { isDemo: true } } },
+        })
+      : null;
+    if (!a || a.status !== MembershipStatus.ACTIVE) {
+      throw new ConflictException('Quem criou a automação saiu da comunidade. Crie outra.');
+    }
+    return { id: rule.createdById!, membership: a };
+  }
+
   private async find(groupId: string, id: string): Promise<Automation> {
     const row = await this.prisma.automation.findFirst({ where: { id, groupId } });
     if (!row) throw new NotFoundException(NOT_FOUND);
@@ -597,9 +641,10 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   /**
    * Cada id dos parâmetros procurado nesta comunidade; o questionário só do
    * autor ou do dono; o assento só com `billing.manage` e a confirmação do custo.
+   * `authorId` e `m` são de quem a regra roda em nome (o autor), não de quem edita.
    */
   private async validate(
-    viewerId: string,
+    authorId: string,
     groupId: string,
     m: { role: GroupRole; group: { isDemo: boolean } },
     input: AutomationInput,
@@ -663,7 +708,7 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
           select: { authorId: true },
         });
         if (!q) throw new NotFoundException('Questionário não encontrado.');
-        if (q.authorId !== viewerId && m.role !== GroupRole.OWNER) {
+        if (q.authorId !== authorId && m.role !== GroupRole.OWNER) {
           throw new ForbiddenException(
             'Só quem montou o questionário, ou o dono, o usa numa automação.',
           );

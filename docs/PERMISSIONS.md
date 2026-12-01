@@ -165,7 +165,10 @@ futura:
   criou, pelas portas de envio de sempre, que conferem o vínculo ativo com cada pessoa; usar o
   questionário de outra pessoa é só do dono. "Dar assento" cobra assento, então pede também
   `billing.manage` (o dono). Nenhum gatilho lê dado de saúde (`automation-rules.ts`, com teste),
-  e o motor nunca roda na comunidade de demonstração.
+  e o motor nunca roda na comunidade de demonstração. O profissional edita, pausa e apaga só
+  as regras que criou; o dono, todas. A regra segue rodando em nome de quem a criou, então o
+  que o dono troca na regra de outra pessoa é conferido contra esse autor (questionário dele,
+  assento só se ele tiver `billing.manage`).
 - **Questionários (#391): `questionnaire.manage` (dono e profissional) monta, usa modelo, envia
   e vê quem respondeu, em `groups/:id/questionnaires`.** O papel abre a tela; **a resposta só sai
   para quem pediu**, nunca pelo papel: o dono não lê o que o profissional pediu, e vice-versa. A

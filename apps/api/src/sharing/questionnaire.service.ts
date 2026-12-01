@@ -578,6 +578,15 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     if (autor?.status !== MembershipStatus.ACTIVE || !canReceiveLink(autor.role)) {
       throw new ForbiddenException(FORBIDDEN);
     }
+    // A automação (#409) só manda o questionário de quem a criou, ou do dono
+    // (como editar); a regra já confere, e aqui fica a segunda trava.
+    if (
+      opts.trigger === 'automation' &&
+      q.authorId !== opts.authorId &&
+      autor.role !== GroupRole.OWNER
+    ) {
+      throw new ForbiddenException(FORBIDDEN);
+    }
     const linked = await this.prisma.professionalLink.findMany({
       where: {
         professionalId: opts.authorId,

@@ -140,6 +140,9 @@ describe('automações (#409, banco real)', () => {
       'jonas',
       'dona',
       'alheio',
+      'kiko',
+      'lia',
+      'mara',
     ])
       await pessoa(k);
     const mk = async (name: string, ownerId: string, isDemo = false) => {
@@ -582,5 +585,136 @@ describe('automações (#409, banco real)', () => {
     expect(await ofertasDe('diego')).toBe(1);
     await service.remove(u.bruno!, g, compra.id);
     await service.remove(u.bruno!, g, terminou.id);
+  });
+
+  describe('revisão do PR #509', () => {
+    // (1) A regra roda em nome de quem a criou (`createdById`). O Carlos trocava
+    // o questionário da regra da Helena pelo dele, e ele saía em nome da Helena.
+    it('profissional não edita, pausa nem apaga a regra de outro autor', async () => {
+      const doCarlos = (await questionnaires.create(u.carlos!, g, { templateKey: 'par-q' })).id;
+      const regra = await service.create(u.helena!, g, {
+        trigger: 'MEMBER_JOINED',
+        action: 'SEND_QUESTIONNAIRE',
+        actionParams: { questionnaireId: questionarioHelena },
+      });
+      const edit = await service
+        .update(u.carlos!, g, regra.id, { actionParams: { questionnaireId: doCarlos } })
+        .then(
+          () => 'aceitou',
+          (e: unknown) => e,
+        );
+      await entra('kiko', g, null, ['helena']);
+      await service.sweep();
+      expect(
+        await prisma.questionnaireDispatch.count({
+          where: { questionnaireId: doCarlos, authorId: u.helena! },
+        }),
+      ).toBe(0);
+      expect(edit).toBeInstanceOf(ForbiddenException);
+      await expect(service.pause(u.carlos!, g, regra.id)).rejects.toThrow(ForbiddenException);
+      await expect(service.remove(u.carlos!, g, regra.id)).rejects.toThrow(ForbiddenException);
+      // A autora mexe na dela.
+      await expect(service.pause(u.helena!, g, regra.id)).resolves.toMatchObject({
+        enabled: false,
+      });
+      await service.remove(u.helena!, g, regra.id);
+    });
+
+    it('profissional não edita a regra do dono para mandar plano a quem não acompanha', async () => {
+      const doDono = await service.create(u.bruno!, g, {
+        trigger: 'JOINED_VIA_INVITE',
+        triggerParams: { inviteId: instaId },
+        action: 'SEND_QUESTIONNAIRE',
+        actionParams: { questionnaireId: questionarioHelena },
+      });
+      await expect(
+        service.update(u.carlos!, g, doDono.id, {
+          action: 'SEND_PLAN',
+          actionParams: { templateId },
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      expect((await prisma.automation.findUniqueOrThrow({ where: { id: doDono.id } })).action).toBe(
+        'SEND_QUESTIONNAIRE',
+      );
+      await service.remove(u.bruno!, g, doDono.id);
+    });
+
+    it('o dono edita a regra de outro autor, e os alvos valem para quem vai rodar', async () => {
+      const doBruno = (await questionnaires.create(u.bruno!, g, { templateKey: 'par-q' })).id;
+      const regra = await service.create(u.helena!, g, {
+        trigger: 'MEMBER_JOINED',
+        action: 'SEND_QUESTIONNAIRE',
+        actionParams: { questionnaireId: questionarioHelena },
+      });
+      // O questionário do Bruno sairia em nome da Helena: recusado.
+      await expect(
+        service.update(u.bruno!, g, regra.id, { actionParams: { questionnaireId: doBruno } }),
+      ).rejects.toThrow(ForbiddenException);
+      // Dar assento cobra, e a Helena não tem `billing.manage`: recusado também.
+      await expect(
+        service.update(u.bruno!, g, regra.id, {
+          action: 'GRANT_SEAT',
+          actionParams: { programId: programaId },
+          confirmSeatCost: true,
+        }),
+      ).rejects.toThrow(ForbiddenException);
+      // Renomear e pausar, sim; a regra segue da Helena.
+      const r = await service.update(u.bruno!, g, regra.id, { name: 'Anamnese' });
+      expect(r).toMatchObject({ name: 'Anamnese', createdBy: { name: 'Helena Silva' } });
+      await service.remove(u.bruno!, g, regra.id);
+    });
+
+    it('o envio por automação confere que o autor pode usar o questionário', async () => {
+      const doCarlos = (await questionnaires.create(u.carlos!, g, { templateKey: 'par-q' })).id;
+      await expect(
+        questionnaires.dispatchTo(doCarlos, [{ userId: u.kiko! }], {
+          authorId: u.helena!,
+          trigger: 'automation',
+        }),
+      ).rejects.toThrow(ForbiddenException);
+    });
+
+    // (2) Editar o gatilho mantinha o `activeSince` antigo, e a passada disparava
+    // para o que aconteceu antes da edição (até 7 dias para trás).
+    it('trocar o gatilho não dispara para o que aconteceu antes da edição', async () => {
+      const regra = await service.create(u.bruno!, g, {
+        trigger: 'JOINED_VIA_INVITE',
+        triggerParams: { inviteId: instaId },
+        action: 'SEND_PLAN',
+        actionParams: { templateId },
+      });
+      await entra('lia', g, qrId);
+      await service.sweep();
+      expect(await prisma.automationRun.count({ where: { automationId: regra.id } })).toBe(0);
+      await service.update(u.bruno!, g, regra.id, { triggerParams: { inviteId: qrId } });
+      await service.sweep();
+      expect(await prisma.automationRun.count({ where: { automationId: regra.id } })).toBe(0);
+      await service.remove(u.bruno!, g, regra.id);
+    });
+
+    // Reentrada: sair não apaga a associação (vira LEFT), então o histórico fica,
+    // e quem volta não recebe de novo o envio de "entrou" (uma vez por pessoa).
+    it('quem sai e volta não recebe de novo o envio de entrou', async () => {
+      const regra = await service.create(u.bruno!, g, {
+        trigger: 'MEMBER_JOINED',
+        action: 'SEND_PLAN',
+        actionParams: { templateId },
+      });
+      const mid = await entra('mara', g, null);
+      await service.sweep();
+      expect(await ofertasDe('mara')).toBe(1);
+      await prisma.groupMembership.update({
+        where: { id: mid },
+        data: { status: 'LEFT', leftAt: new Date() },
+      });
+      await prisma.groupMembership.update({
+        where: { id: mid },
+        data: { status: 'ACTIVE', leftAt: null, joinedAt: new Date() },
+      });
+      await service.sweep();
+      expect(await prisma.automationRun.count({ where: { automationId: regra.id } })).toBe(1);
+      expect(await ofertasDe('mara')).toBe(1);
+      await service.remove(u.bruno!, g, regra.id);
+    });
   });
 });
