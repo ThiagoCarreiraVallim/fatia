@@ -231,6 +231,9 @@ export interface WorkoutSession {
   plan?: { id: string; name: string; kind?: WorkoutPlanKind } | null;
   /** Circuito (#380): o retrato, os toques e, no fim, o resultado. Nulo em treino de séries. */
   circuit?: CircuitSessionData | null;
+  /** Sessão presencial (#414): quem da equipe registrou, com o aceite da pessoa. */
+  recordedBy?: { name: string } | null;
+  inPersonConfirmedAt?: string | null;
 }
 
 /** `WorkoutSession.circuit`, versão 1. */
@@ -475,6 +478,8 @@ export interface WorkoutSessionSummary {
    * WhatsApp (ADR 048). Opcional para respostas antigas em cache.
    */
   feedback?: WorkoutSessionFeedback[];
+  /** Sessão presencial (#414): quem da equipe registrou, com o aceite da pessoa. */
+  recordedByName?: string | null;
 }
 
 /** O que a equipe mandou sobre um treino feito (#399). */
@@ -498,6 +503,8 @@ export interface WorkoutHistoryItem {
   title: string | null;
   feeling: number | null;
   notes: string | null;
+  /** "Registrada pela Helena" (#414): nulo no treino que a pessoa registrou. */
+  recordedByName?: string | null;
   durationMinutes: number | null;
   strengthExercises: number;
   strengthSets: number;

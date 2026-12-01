@@ -70,6 +70,11 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
             {line}
           </Text>
         </View>
+        {item.recordedByName ? (
+          <Text numberOfLines={1} className="text-xs text-primary-text">
+            {`Presencial · registrada por ${item.recordedByName.trim().split(/\s+/)[0]}`}
+          </Text>
+        ) : null}
       </View>
       <View className="items-end gap-0.5">
         {feeling ? (

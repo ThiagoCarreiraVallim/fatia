@@ -101,6 +101,8 @@ export type SessionSummaryView = SessionSummary & {
    * comunidade (sem o nome, se apagar a conta), e sai quando ELA sai dela.
    */
   feedback: SessionFeedbackView[];
+  /** Sessão presencial (#414): quem da equipe registrou, com o aceite da pessoa. */
+  recordedByName: string | null;
 };
 
 /**
@@ -628,6 +630,7 @@ export class WorkoutSessionService {
           orderBy: [{ exerciseId: 'asc' }, { setNumber: 'asc' }],
         },
         plan: { select: { name: true, exercises: { select: { exerciseId: true, order: true } } } },
+        recordedBy: { select: { name: true } },
       },
     });
     if (!session) throw new NotFoundException('Session not found');
@@ -713,6 +716,7 @@ export class WorkoutSessionService {
       circuit,
       savedPlanId: savedPlan?.id ?? null,
       feedback,
+      recordedByName: session.recordedBy?.name ?? null,
     };
   }
 

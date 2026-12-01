@@ -1,12 +1,14 @@
 import { Text } from '@/components/ui/text';
-import { useLocalSearchParams } from 'expo-router';
+import { View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { orgApi, teamRoleLabel, type MyGroup } from '@fatia/api-client';
 import { OrgPanel, orgKeys } from '@/components/org/org-panel';
 import { MemberReading } from '@/components/sharing/member-reading';
-import { EmptyState, LoadingState } from '@/components/ui';
+import { Button, EmptyState, LoadingState } from '@/components/ui';
 
 function Membro({ g, membershipId }: { g: MyGroup; membershipId: string }) {
+  const router = useRouter();
   const membros = useQuery({
     queryKey: orgKeys.members(g.id),
     queryFn: () => orgApi.members(g.id),
@@ -31,6 +33,18 @@ function Membro({ g, membershipId }: { g: MyGroup; membershipId: string }) {
         membershipId={membershipId}
         granted={m.scopesGrantedToMe ?? []}
       />
+      {/* Sessão presencial (#414, Pn-32): só com Treino liberado; nada entra no histórico sem o aceite dela. */}
+      {(m.scopesGrantedToMe ?? []).includes('WORKOUT') ? (
+        <View className="pt-2">
+          <Button
+            size="xl"
+            onPress={() => router.push(`/org/${g.id}/members/${membershipId}/in-person`)}
+            accessibilityHint={`Conduz o treino de ${m.name} no seu celular, com o aceite da pessoa`}
+          >
+            Sessão presencial
+          </Button>
+        </View>
+      ) : null}
     </>
   );
 }

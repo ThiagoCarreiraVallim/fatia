@@ -306,6 +306,11 @@ const FOCUS_ROUTES = [
   '/org/:id/members/:membershipId/nutrition-plans/:planId',
   '/org/:id/content/tips/:tipId',
   '/org/:id/exercises/:exerciseId',
+  // #414 (Pn-32 a 32e): a sessão presencial é foco, com o próprio topo; o
+  // aceite da aluna (Pn-32b) fecha no X.
+  '/org/:id/members/:membershipId/in-person',
+  '/org/:id/members/:membershipId/in-person/:sessionId',
+  '/in-person/:id',
 ] as const;
 
 export type NavBarMode = 'visible' | 'hidden';
@@ -427,6 +432,8 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/workout/offers/:id', title: 'Plano recebido', parent: '/workout' },
   // Al-S7 (#391): o questionário da equipe; fecha no X e volta para o Hoje.
   { pattern: '/questionnaires/:id', title: 'Questionário', parent: '/', dismiss: true },
+  // #414 (Pn-32b): a equipe pediu para registrar a sessão presencial na conta.
+  { pattern: '/in-person/:id', title: 'Sessão presencial', parent: '/', dismiss: true },
   { pattern: '/workout/agenda', title: 'Agenda', parent: '/workout' },
   { pattern: '/workout/templates', title: 'Modelos das comunidades', parent: '/workout/plans' },
   { pattern: '/workout/block', title: 'Bloco de treino', parent: '/workout/plans', dismiss: true },
@@ -564,6 +571,16 @@ export const ROUTES: readonly RouteDef[] = [
   {
     pattern: '/org/:id/members/:membershipId/nutrition-plans/:planId',
     title: 'Cópia do plano alimentar',
+    parent: '/org/:id/members/:membershipId',
+  },
+  {
+    pattern: '/org/:id/members/:membershipId/in-person',
+    title: 'Sessão presencial',
+    parent: '/org/:id/members/:membershipId',
+  },
+  {
+    pattern: '/org/:id/members/:membershipId/in-person/:sessionId',
+    title: 'Sessão presencial',
     parent: '/org/:id/members/:membershipId',
   },
   { pattern: '/org/:id/team', title: 'Equipe e permissões', parent: '/org/:id' },
