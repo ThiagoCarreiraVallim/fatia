@@ -235,6 +235,55 @@ export class ProgramService {
     return dados;
   }
 
+  /**
+   * Um assento do programa para uma pessoa, pelo período dele (automação
+   * "dar assento", #409). Mesma trava do programa; sem vaga, 409 e nada muda.
+   * Quem já tem o assento deste programa não ganha outro. Devolve o id do
+   * assento (o novo ou o que já existia).
+   */
+  async grantSeat(
+    actorId: string,
+    groupId: string,
+    programId: string,
+    membershipId: string,
+    now: Date = new Date(),
+  ): Promise<string> {
+    await this.assertManager(actorId, groupId);
+    return this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`program:${programId}`}))`;
+      const p = await tx.groupProgram.findFirst({
+        where: { id: programId, groupId },
+        select: { poolId: true, seats: true, startsAt: true, endsAt: true, canceledAt: true },
+      });
+      if (!p) throw new NotFoundException('Programa não encontrado.');
+      if (p.canceledAt || p.endsAt <= now) throw new ConflictException('O programa já terminou.');
+      const membro = await tx.groupMembership.findFirst({
+        where: { id: membershipId, groupId, status: 'ACTIVE' },
+        select: { id: true },
+      });
+      if (!membro) throw new NotFoundException('Membro não encontrado.');
+      const ja = await tx.groupSeatAssignment.findFirst({
+        where: { programId, membershipId, revokedAt: null },
+        select: { id: true },
+      });
+      if (ja) return ja.id;
+      const usados = await tx.groupSeatAssignment.count({ where: { programId, revokedAt: null } });
+      if (usados >= p.seats) throw new ConflictException('Sem assento livre no programa.');
+      const a = await tx.groupSeatAssignment.create({
+        data: {
+          poolId: p.poolId,
+          programId,
+          membershipId,
+          startsAt: p.startsAt,
+          endsAt: p.endsAt,
+          assignedById: actorId,
+        },
+        select: { id: true },
+      });
+      return a.id;
+    });
+  }
+
   /** Completa os assentos do programa com quem está no desafio, sob a trava dele. */
   private async fillFromChallenge(tx: Prisma.TransactionClient, programId: string) {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`program:${programId}`}))`;

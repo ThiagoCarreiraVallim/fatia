@@ -237,6 +237,14 @@ export const GROUP_PERMISSIONS = {
    * papel: o dono não lê o que o profissional pediu.
    */
   'questionnaire.manage': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
+  /**
+   * Automações (#409, Pn-31): criar, mudar, pausar, retomar e apagar as regras
+   * "quando acontece algo, o Fatia faz a próxima tarefa". O plano e o
+   * questionário saem em nome de quem criou, pelas portas de envio de sempre
+   * (vínculo ativo com cada pessoa); usar o questionário de outra pessoa exige
+   * ser o dono, e "dar assento" exige `billing.manage` (cobra assento).
+   */
+  'automation.manage': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
   /** Anotar na ficha (#402). A pessoa vê a anotação; editar é do autor ou do dono. */
   'member.note': [GroupRole.OWNER, GroupRole.PROFESSIONAL],
   /**

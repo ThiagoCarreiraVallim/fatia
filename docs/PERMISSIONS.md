@@ -101,6 +101,7 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `member.file`          | sim   | não   | sim          | não     | não       | não    |
 | `member.plans`         | sim   | não   | sim          | não     | não       | não    |
 | `questionnaire.manage` | sim   | não   | sim          | não     | não       | não    |
+| `automation.manage`    | sim   | não   | sim          | não     | não       | não    |
 | `member.note`          | sim   | não   | sim          | não     | não       | não    |
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
 | `member.assessments`   | sim   | não   | sim          | não     | não       | não    |
@@ -404,6 +405,7 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `member.file`          | não                  |
 | `member.plans`         | não                  |
 | `questionnaire.manage` | não                  |
+| `automation.manage`    | não                  |
 | `member.note`          | não                  |
 | `panel.review`         | não                  |
 | `member.assessments`   | não                  |
