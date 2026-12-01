@@ -1,14 +1,6 @@
-import {
-  Body,
-  Controller,
-  HttpCode,
-  Injectable,
-  Post,
-  UseGuards,
-  UseInterceptors,
-} from '@nestjs/common';
+import { Body, Controller, HttpCode, Post, UseGuards, UseInterceptors } from '@nestjs/common';
 import { NoFilesInterceptor } from '@nestjs/platform-express';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { Throttle } from '@nestjs/throttler';
 import { Transform } from 'class-transformer';
 import {
   Equals,
@@ -19,7 +11,7 @@ import {
   Matches,
   MaxLength,
 } from 'class-validator';
-import type { Request } from 'express';
+import { ClientIpThrottlerGuard } from '../common/client-ip-throttler.guard';
 import { Public } from '../common/decorators/public.decorator';
 import { DemoRequestsService, STUDENT_RANGES } from './demo-requests.service';
 
@@ -66,19 +58,6 @@ class DemoRequestDto {
 }
 
 /**
- * Teto por IP do pedido de demonstração. A API fica atrás do Traefik, que acrescenta o IP de quem
- * chamou no fim do `X-Forwarded-For`; o começo do cabeçalho é o que o cliente mandou e não vale.
- */
-@Injectable()
-export class DemoRequestThrottlerGuard extends ThrottlerGuard {
-  protected override getTracker(req: Request): Promise<string> {
-    const xff = req.headers['x-forwarded-for'];
-    const hops = (Array.isArray(xff) ? xff.join(',') : (xff ?? '')).split(',').map((s) => s.trim());
-    return Promise.resolve(hops.filter(Boolean).pop() ?? req.ip ?? 'anon');
-  }
-}
-
-/**
  * Formulário de demonstração de /academias (#415). Público e sem login, por isso: o teto de 5
  * pedidos por hora por IP, o campo-isca e a validação de cada campo. O site manda o `FormData` do
  * kit da taste skill (multipart sem arquivo).
@@ -93,7 +72,7 @@ export class DemoRequestsController {
   @UseInterceptors(NoFilesInterceptor())
   @Throttle({ default: { ttl: 3_600_000, limit: 5 } })
   // O ThrottlerModule não é APP_GUARD: sem o guard de rota, o @Throttle é inerte.
-  @UseGuards(DemoRequestThrottlerGuard)
+  @UseGuards(ClientIpThrottlerGuard)
   async create(@Body() dto: DemoRequestDto): Promise<{ ok: true }> {
     // Robô: responde como sucesso para não ensinar a contornar a isca.
     if (dto.website) return { ok: true };

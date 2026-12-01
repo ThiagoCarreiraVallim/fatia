@@ -124,3 +124,4 @@ export * from './community-demo';
 export * from './community-setup';
 export * from './questionnaires';
 export * from './assessments';
+export * from './community-page';

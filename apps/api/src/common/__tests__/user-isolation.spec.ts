@@ -122,6 +122,9 @@ import { SeatPoolService } from '../../billing/seat-pool.service';
 import { DemoSessionService } from '../../auth/demo-session.service';
 import { DemoService } from '../../sharing/demo.service';
 import { CommunitySetupService } from '../../sharing/community-setup.service';
+import { CommunityPageService } from '../../community-page/community-page.service';
+import { hashInviteToken } from '../../sharing/invite.service';
+import { randomBytes } from 'node:crypto';
 import {
   announcementUnsubscribeToken,
   AnnouncementEmailService,
@@ -7385,6 +7388,86 @@ describe('isolamento entre usuários', () => {
       const semana = Array.from({ length: 7 }, (_, i) => addDaysIso(todayInTz(TZ), i - 6));
       expect((await habits.weekSummary(owned.userB, semana)).daysWithHabit).toEqual([]);
       expect((await habits.weekSummary(owned.userA, semana)).daysWithHabit).toHaveLength(1);
+    });
+  });
+
+  describe('página pública e link de convite (#416)', () => {
+    const page416 = new CommunityPageService(prisma);
+    const c = { dono: '', pro: '', aluna: '', fora: '', grupo: '', slug: '', token: '' };
+
+    beforeAll(async () => {
+      const stamp = `iso416-${Date.now()}`;
+      const [dono, pro, aluna, fora] = await Promise.all(
+        ['dono', 'pro', 'aluna', 'fora'].map((n) =>
+          prisma.user.create({
+            data: { logtoSub: `${stamp}-${n}`, email: `${stamp}-${n}@test.local`, name: n },
+          }),
+        ),
+      );
+      Object.assign(c, { dono: dono.id, pro: pro.id, aluna: aluna.id, fora: fora.id });
+      const g = await groups.create(c.dono, {
+        type: GroupType.SPONSORED,
+        name: 'Grupo 416',
+        slug: stamp,
+        visibility: 'PRIVATE',
+      });
+      Object.assign(c, { grupo: g.id, slug: g.slug });
+      for (const [userId, role] of [
+        [c.pro, GroupRole.PROFESSIONAL],
+        [c.aluna, GroupRole.MEMBER],
+      ] as const) {
+        await prisma.groupMembership.create({
+          data: {
+            groupId: g.id,
+            userId,
+            role,
+            status: MembershipStatus.ACTIVE,
+            joinedAt: new Date(),
+          },
+        });
+      }
+      c.token = randomBytes(32).toString('base64url');
+      await prisma.groupInvite.create({
+        data: {
+          groupId: g.id,
+          tokenHash: hashInviteToken(c.token),
+          role: GroupRole.MEMBER,
+          revokedAt: new Date(),
+        },
+      });
+    });
+
+    afterAll(async () => {
+      await prisma.group.deleteMany({ where: { id: c.grupo } });
+      await prisma.user.deleteMany({ where: { id: { in: [c.dono, c.pro, c.aluna, c.fora] } } });
+    });
+
+    it('só a equipe da comunidade lê visitas e entradas', async () => {
+      await expect(page416.staffView(c.dono, c.slug)).resolves.toMatchObject({ groupId: c.grupo });
+      await expect(page416.staffView(c.pro, c.slug)).resolves.toMatchObject({ groupId: c.grupo });
+      await expect(page416.staffView(c.aluna, c.slug)).rejects.toBeInstanceOf(NotFoundException);
+      await expect(page416.staffView(c.fora, c.slug)).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('a comunidade privada não aparece na vitrine nem pelo convite revogado', async () => {
+      await expect(page416.findPublic(c.slug)).rejects.toBeInstanceOf(NotFoundException);
+      // Revogado e privado: só o motivo, sem slug nem nome.
+      expect(await page416.inviteState(c.token)).toEqual({
+        state: 'revoked',
+        publicSlug: null,
+        publicName: null,
+      });
+    });
+
+    it('ninguém liga o "aparecer na página" de outra pessoa nem fora da equipe', async () => {
+      await expect(page416.setPublicProfile(c.fora, c.grupo, true)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(page416.setPublicProfile(c.aluna, c.grupo, true)).rejects.toBeInstanceOf(
+        ForbiddenException,
+      );
+      const m = await prisma.groupMembership.findMany({ where: { groupId: c.grupo } });
+      expect(m.every((x) => !x.publicProfile)).toBe(true);
     });
   });
 

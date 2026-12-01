@@ -85,6 +85,10 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       ...nextPlugin.configs.recommended.rules,
       ...nextPlugin.configs['core-web-vitals'].rules,
+      // A regra é do pages router: com a rota `app/(site)/[slug]` (#416, a página pública da
+      // comunidade na raiz) toda URL de uma palavra casa com ela, e os links para fora da
+      // navegação do app (`/privacy/`, `/apagar-conta/`) viravam erro.
+      '@next/next/no-html-link-for-pages': 'off',
       // O JSX transform automático dispensa o import do React.
       'react/react-in-jsx-scope': 'off',
       'react/prop-types': 'off',

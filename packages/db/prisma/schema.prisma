@@ -2309,6 +2309,7 @@ model Group {
   gymVisits               GymVisit[]
   /// Pedidos de avaliação física da equipe (#383).
   assessmentRequests     AssessmentRequest[]
+  pageVisits              GroupPageVisitDay[]
 
   @@index([ownerId])
   @@index([type])
@@ -2318,6 +2319,18 @@ model Group {
 /// da aluna fictícia. O banco guarda só o sha256 do token (`fatia_demo_…`), que
 /// vale 30 minutos e só abre as leituras do Hoje marcadas com `@DemoReadable`.
 /// Não escreve, não chama IA, não registra aparelho para push. Sai com a demo.
+/// Visitas à página pública `fat.ia.br/<slug>` (#416), somadas por dia. Sem visitante, IP nem
+/// cookie: só o número. A repetição do mesmo visitante no dia é cortada em memória, na API.
+model GroupPageVisitDay {
+  groupId String
+  day     DateTime @db.Date
+  count   Int      @default(0)
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, day])
+}
+
 model DemoSession {
   id          String   @id @default(uuid())
   tokenHash   String   @unique
@@ -2499,6 +2512,8 @@ model GroupMembership {
   agendaRemind1h    Boolean          @default(true)
   /// O primeiro "Vou" abriu a folha "Você vai!" (Cm-24b): nas próximas, não abre.
   agendaSheetSeenAt DateTime?
+  /// A pessoa da equipe aceitou aparecer (nome e papel) na página pública da comunidade (#416).
+  publicProfile     Boolean          @default(false)
   createdAt         DateTime         @default(now())
   updatedAt         DateTime         @updatedAt
 

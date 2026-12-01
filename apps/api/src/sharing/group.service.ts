@@ -36,7 +36,7 @@ import { PrismaService } from '../common/prisma.service';
 import { MediaService } from '../storage/media.service';
 import { GROUP_DELETION_HOOKS, type GroupDeletionHook } from './group-deletion.hook';
 import { assertRequirableScopes, normalizarEscopos } from './consent-scopes';
-import { communitySlug, stepsFromSettings } from './community-setup';
+import { communitySlug, isReservedSlug, stepsFromSettings } from './community-setup';
 import { markSetupSteps } from './community-setup.service';
 import { findGroupByEntryCode, groupProOffer } from './entry-code';
 import {
@@ -426,6 +426,10 @@ export class GroupService {
       throw new BadRequestException('Academia ou personal só na comunidade patrocinada');
     }
     const slug = input.slug ?? this.deriveSlug(input.name);
+    // `fat.ia.br/<slug>` divide a raiz com o site (#416).
+    if (isReservedSlug(slug)) {
+      throw new BadRequestException('Esse endereço é de uma página do Fatia. Escolha outro.');
+    }
 
     try {
       return await this.prisma.group.create({

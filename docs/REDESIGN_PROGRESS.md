@@ -1151,7 +1151,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | Issue | Título                               | Estado    | Superfícies         |
 | ----- | ------------------------------------ | --------- | ------------------- |
 | #415  | Site: home, públicos, planos e ajuda | PR aberto | site, api, db, docs |
-| #416  | Página pública e convite             | a fazer   |                     |
+| #416  | Página pública e convite             | PR aberto | web, api, db, infra |
 | #417  | E-mail e lojas                       | a fazer   |                     |
 
 #415 (primeira versão, PR #507: branch `redesign/415-site`, migration `20261130100000_demo_requests`, só aditiva; envs na API `SITE_ORIGIN`, `DEMO_REQUEST_EMAIL_TO` e `DEMO_REQUEST_WEBHOOK_URL`, e no build do site `PUBLIC_SEAT_MONTHLY_CENTS`, `PUBLIC_PRO_TRIAL_DAYS`, `PUBLIC_APP_STORE_URL`, `PUBLIC_PLAY_STORE_URL`, `PUBLIC_SUPPORT_EMAIL`, `PUBLIC_SUPPORT_WHATSAPP_URL`, `PUBLIC_COMPANY_NAME` e `PUBLIC_COMPANY_CNPJ`. Refeito na branch `redesign/415-site-canvas`: nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
@@ -1175,6 +1175,39 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Fica para depois:**
   - Preencher no deploy as envs de lojas, CNPJ e contatos; o QR para baixar quando houver a página das lojas.
   - Medição sem cookie, vídeos e telas de artigo da ajuda (#345), página de status.
+
+#416 (branch `feat/416-pagina-publica-convite`; migration `20261201200000_community_page`, só aditiva: `GroupMembership.publicProfile` e a tabela `GroupPageVisitDay`; env nova na web `SITE_URL`; MCP: nada muda, como a issue pede; sem ADR nova):
+
+- **O que entrou:** na web, `/<slug>` (Si-01) e `/c/<token>` (Si-02) num grupo `(site)`, fiéis às pranchas (tokens e classes do canvas em `app/(site)/community-page.css`, Manrope e Sora, o `pop` do x-dc), com só o estilo do cabeçalho e do rodapé do site (#415) em `components/site/site-shell.tsx` e prévia Open Graph 1200×630 (`opengraph-image.tsx`: capa, "<Nome> no Fatia", membros e endereço). API (`community-page/`): `GET /api/public/communities/:slug` (só campos públicos; privada, inexistente e demo dão o mesmo 404), `POST /api/public/communities/:slug/visits` (sempre 204), `GET /api/public/invites/:token` (`valid`, `invalid`, `expired`, `revoked`, `used` e o slug só se a comunidade for pública), `GET /api/community-pages/:slug/staff` (visitas em 30 dias, entradas pela página, checklist; 404 para quem não tem `panel.overview`) e `PUT /api/community-pages/by-group/:groupId/public-profile` (cada pessoa da equipe liga o próprio "aparecer na página"). Teto por IP nas rotas públicas com o `ClientIpThrottlerGuard`, que saiu do pedido de demo (#415) para `common/`. Slugs reservados (`RESERVED_SLUGS`: páginas do site, rotas da web e nomes futuros) na criação e na sugestão do slug. `infra/site.nginx.conf`: o que o site não tem e parece slug ou convite vai com 302 para `app.<domínio>`, no mesmo caminho.
+- **Decisões:**
+  - As páginas moram na web, e não no site estático: a prévia de compartilhamento precisa de servidor, e a faixa da equipe, da sessão. Por isso `fat.ia.br/<slug>` redireciona (302, porque um slug pode virar página do site) e o canonical é `app.<domínio>/<slug>`; o texto da página e a prévia mostram o endereço curto.
+  - Slug na raiz, como recomenda a issue. O slug já existia e é escolhido na criação (Onb-C1); trocar depois fica fora (ele está em links distribuídos).
+  - Visitas sem cookie: o navegador manda um beacon 1,5 s depois de abrir (robô sem JavaScript e a própria equipe não contam), e a API corta a repetição do mesmo visitante no dia com um hash em memória (IP, navegador, slug e dia UTC), que não é gravado. No banco fica só o número por dia. Não precisa de aviso de cookies (#415).
+  - A origem da entrada já existia (`JoinVia.PAGE`, #398/#400): o botão leva à folha "Tenho código" do app (`/community?join=1&code=<slug>`), que pede o consentimento e grava a entrada. Quem está fora cria a conta (Onb-01b) e volta para ela.
+  - Equipe na página só com consentimento (`publicProfile`, desligado por padrão); a pessoa liga na própria faixa da equipe.
+  - "Pronta para publicar n/5": capa, descrição, visível ao público, entrada aberta ou com aprovação, 1 plano ou desafio (a recomendação da issue, com "slug" trocado por "visível ao público", porque o slug sempre existe). Leva a Configurações.
+  - "Esconder" a faixa é preferência de tela por pessoa e por comunidade (`localStorage`).
+  - Convite: cada estado tem título e texto próprios (a prancha usa "Código ou link inválido" em todos; a issue pede o motivo). Fora o válido, nenhum nome da comunidade sai; "Ver a página da comunidade" só quando ela é pública. Válido e sem sessão: o cartão da Si-02 com "Criar conta e entrar" (abre o cadastro do convite da #372, `?conta=criar`) e "Já tenho conta".
+  - Comunidade pública só por convite ("Código sem acesso" da prancha): a página aparece sem botão, com "Esta comunidade só recebe por convite".
+  - Desafio aberto a não membro (#318): fora, como recomenda a issue; a página mostra o desafio em andamento com "Só para membros", sem número de pessoas e nunca o de foto.
+  - `Si-04-Assinar` fica na #386, como diz a issue; o menu leva a Planos do site. Nada de venda.
+  - Teto do convite: o SSR da web chama a API do próprio servidor, então o teto por IP de `/c/` é dividido por todos os visitantes da web (60/min). O token tem 256 bits; o teto serve contra varredura direta na API.
+- **Fiel às pranchas (orientação do dono, 2026-12-01):** a primeira versão seguia a taste skill; o dono não gostou do resultado no site e a página foi refeita como a Si-01 e a Si-02 (layout, textos, cores, tipografia e o `pop` do script). Divergências que ficam, todas por isolamento ou usabilidade:
+  - Privada e slug inexistente mostram só o cartão "Código ou link inválido" da prancha, sem a capa e o nome que o estado "Privada" desenha: a issue pede não revelar que a comunidade existe.
+  - O nome fica abaixo da capa (na prancha a capa cobre o nome; só o avatar sobe nela).
+  - No convite que não vale, o título diz o motivo ("Este convite venceu", "…foi cancelado", "…já foi usado"; a prancha usa "Código ou link inválido" em todos, a issue pede o motivo), e a capa traz o nome só quando a comunidade é pública.
+  - O desafio sai sem "38 participando": a issue proíbe número de pessoa para quem está fora.
+  - A faixa da equipe ganha "Mostrar meu nome e papel em Equipe nesta página": é o consentimento para aparecer, que a prancha não desenha.
+  - Os chips "Ver como" e "Estado do link" e o selo "dado novo" são do canvas.
+  - Cabeçalho com os links da prancha (Para academias, PRO, Entrar) no estilo do site; PRO leva ao `/pro/` do site (Si-04 é da #386).
+- **Verificado:** api 13 nos arquivos novos e no bloco #416 do `user-isolation.spec.ts` (vitrine, visitas, faixa, consentimento, estado do convite, reservados), web 13 (helpers, `/c/[token]` com os estados, faixa da equipe). Vermelhos antes do código em `~/.cache/fatia-vis/416/red-*.txt` (a faixa da equipe foi testada depois do código). Suíte, lint e typecheck dos pacotes no fim.
+- **Taste skill:** abandonada por orientação do dono; as checagens da primeira versão ficam em `~/.cache/fatia-vis/416/taste/` só como histórico.
+- **Passada visual (2026-11-30):** pranchas (dobras, estados e vídeo do Si-01) em `~/.cache/fatia-vis/416/board/`; web em 1440 e 390, escuro e claro, em `web/`; lado a lado Si-01 (aberta, só convite, privada) e Si-02 (válido, revogado) em `compare/`. A faixa da equipe não teve print: a sessão do e2e não vale na porta 3216 (o Logto só volta para as portas cadastradas); ela é coberta pelo teste de componente.
+- **Fica para depois:**
+  - Proxy em vez de redirect, para `fat.ia.br/<slug>` ficar na barra do navegador.
+  - Fila de aprovação dos pedidos no painel (a página já manda o pedido; conferir com #400/#413).
+  - Convite "sem prazo" e revogação com motivo visível (dado novo, junto com #401); código curto em `/c/<código>`.
+  - Print da faixa da equipe logado.
 
 ## Etapas seguintes
 

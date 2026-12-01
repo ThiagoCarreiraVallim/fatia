@@ -23,6 +23,7 @@ import { InsightsModule } from './insights/insights.module';
 import { ChatModule } from './chat/chat.module';
 import { McpModule } from './mcp/mcp.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { CommunityPageModule } from './community-page/community-page.module';
 import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 import { AssessmentsModule } from './assessments/assessments.module';
 
@@ -71,6 +72,7 @@ import { AssessmentsModule } from './assessments/assessments.module';
     IntegrationsModule,
     DemoRequestsModule,
     AssessmentsModule,
+    CommunityPageModule,
   ],
 })
 export class AppModule {}

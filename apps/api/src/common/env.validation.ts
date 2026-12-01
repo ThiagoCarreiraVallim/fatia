@@ -36,6 +36,8 @@ export const AppEnvSchema = z
     // de novo depois; o banco guarda só o hash. Vazio = o link só aparece na criação. Gerar com
     // `openssl rand -hex 32`. Trocar invalida os links e QRs já impressos.
     INVITE_LINK_SECRET: z.string().optional().or(z.literal('')),
+    // A web assina o IP do visitante nas chamadas do SSR (#416). Vazio: o teto conta pelo IP da web.
+    CLIENT_IP_SECRET: z.string().optional().or(z.literal('')),
     // Comunicados com aviso (notificação ou e-mail) por comunidade em 7 dias (#398). Passou
     // disso, o comunicado sai só no mural.
     ANNOUNCEMENT_PUSH_WEEKLY_LIMIT: z.coerce.number().int().min(0).default(3),
@@ -174,7 +176,11 @@ export const AppEnvSchema = z
     // Em produção os segredos de link precisam ter entropia de verdade: quem descobre o do
     // descadastro (#398) descadastra qualquer pessoa; quem descobre o do convite (#401) refaz
     // o link de qualquer convite sem e-mail. Vazio desliga o recurso.
-    for (const chave of ['EMAIL_UNSUBSCRIBE_SECRET', 'INVITE_LINK_SECRET'] as const) {
+    for (const chave of [
+      'EMAIL_UNSUBSCRIBE_SECRET',
+      'INVITE_LINK_SECRET',
+      'CLIENT_IP_SECRET',
+    ] as const) {
       const segredo = env[chave];
       if (!segredo) continue;
       const problema = weakUnsubscribeSecret(segredo);

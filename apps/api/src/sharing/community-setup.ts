@@ -196,6 +196,87 @@ export function stepsFromSettings(input: {
  */
 export const SLUG_MAX = 40;
 
+/**
+ * Endereços que a página pública `fat.ia.br/<slug>` (#416) não pode tomar: as
+ * páginas do site, as rotas da web e nomes que vão virar página. A comunidade
+ * já criada com um deles continua existindo, mas a rota do site vence. O teste
+ * \`community-page.integration.spec.ts\` varre \`apps/web/src/app\` e falha se uma
+ * rota nova da web ficar de fora.
+ */
+export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
+  // site (apps/site)
+  'academias',
+  'personais',
+  'criadores',
+  'planos',
+  'ajuda',
+  'creditos',
+  'docs',
+  'pro',
+  'claude-connect',
+  'apagar-conta',
+  'sitemap',
+  'robots',
+  'icons',
+  'assets',
+  'share',
+  // web (apps/web) e rotas de produto
+  'c',
+  'api',
+  'app',
+  'login',
+  'entrar',
+  'cadastro',
+  'sair',
+  'assinar',
+  'privacy',
+  'privacidade',
+  'terms',
+  'termos',
+  'descadastro',
+  'design-system',
+  'community',
+  'comunidade',
+  'comunidades',
+  'nutrition',
+  'workout',
+  'progress',
+  'profile',
+  'you',
+  'goals',
+  'plan',
+  'chat',
+  'onboarding',
+  'org',
+  'checkin',
+  'habits',
+  'questionnaires',
+  'week',
+  'students',
+  'cartaz',
+  'demo',
+  'fonts',
+  'manifest',
+  'well-known',
+  'painel',
+  'admin',
+  // nomes que vão virar página
+  'blog',
+  'status',
+  'suporte',
+  'contato',
+  'sobre',
+  'precos',
+  'loja',
+  'fatia',
+  'www',
+  'mcp',
+]);
+
+export function isReservedSlug(slug: string): boolean {
+  return RESERVED_SLUGS.has(slug.toLowerCase());
+}
+
 export function communitySlug(name: string): string {
   const base = name
     .normalize('NFD')

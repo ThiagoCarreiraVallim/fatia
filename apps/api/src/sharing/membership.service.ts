@@ -925,7 +925,13 @@ export class MembershipService {
       this.prisma.groupMembership.update({
         where: { id: membershipId },
         // A especialidade não sobrevive à saída (#404): quem volta recomeça.
-        data: { status, leftAt: agora, accompaniedById: null, specialty: null },
+        data: {
+          status,
+          leftAt: agora,
+          accompaniedById: null,
+          specialty: null,
+          publicProfile: false,
+        },
       }),
       // Sem `professionalId` no filtro de propósito: o vínculo é contextual ao
       // grupo, então sair encerra TODOS os daquele grupo. Filtrar por um
