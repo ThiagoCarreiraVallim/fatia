@@ -1,0 +1,455 @@
+/*
+  Casca das páginas públicas da web que moram em fat.ia.br (#416): a página da comunidade
+  (`/<slug>`) e o link de convite (`/c/<token>`). Mesma família do site (#415, apps/site):
+  Schibsted Grotesk, a paleta que a taste skill tirou da marca nos dois temas (escuro #131313
+  com ação #2ce500; claro #f4f5f2 com ação na tinta), o cabeçalho `nav-cards` e o rodapé escuro.
+  Tudo preso em `.site`, para não vazar no app.
+*/
+.site {
+  --p-bg: #131313;
+  --p-surface: #1f1f1f;
+  --p-surface-2: #2a2a2a;
+  --p-ink: #e5e2e1;
+  --p-muted: #baccaf;
+  --p-line: rgba(229, 226, 225, 0.12);
+  --p-accent: #2ce500;
+  --p-action: #2ce500;
+  --p-action-ink: #131313;
+  --p-warn: #ffc94d;
+  --p-inv-bg: #e5e2e1;
+  --p-inv-ink: #131313;
+  --p-inv-muted: #5a5958;
+  --r-card: 20px;
+  --r-btn: 12px;
+  --wrap: min(1200px, calc(100% - 2 * var(--gutter)));
+  --gutter: clamp(20px, 5vw, 64px);
+  --font-site: var(--font-schibsted), system-ui, sans-serif;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  background: var(--p-bg);
+  color: var(--p-ink);
+  font-family: var(--font-site);
+  font-size: 17px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+@media (prefers-color-scheme: light) {
+  .site {
+    --p-bg: #f4f5f2;
+    --p-surface: #ffffff;
+    --p-surface-2: #eceee9;
+    --p-ink: #141613;
+    --p-muted: #4f544b;
+    --p-line: rgba(20, 22, 19, 0.12);
+    --p-accent: #1a7f00;
+    --p-action: #141613;
+    --p-action-ink: #f4f5f2;
+    --p-warn: #8a5a00;
+    --p-inv-bg: #141613;
+    --p-inv-ink: #f4f5f2;
+    --p-inv-muted: #969794;
+  }
+}
+.site main {
+  flex: 1;
+  padding-top: calc(72px + env(safe-area-inset-top));
+}
+.site main:has(> .cp-hero:first-child) {
+  padding-top: 0;
+}
+.site a {
+  color: inherit;
+  text-decoration: none;
+}
+.site :focus-visible {
+  outline: 2px solid var(--p-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+.site .wrap {
+  width: var(--wrap);
+  margin-inline: auto;
+}
+.site .muted {
+  color: var(--p-muted);
+}
+.site .nav__bar {
+  position: relative;
+}
+.site .skip-link {
+  position: absolute;
+  left: 0;
+  top: -60px;
+  z-index: 60;
+  padding: 10px 14px;
+  border-radius: var(--r-btn);
+  background: var(--p-action);
+  color: var(--p-action-ink);
+  font-weight: 600;
+}
+.site .skip-link:focus {
+  top: 12px;
+}
+
+/* ------------------------------------------------------------------ tipo */
+.site h1,
+.site h2,
+.site h3 {
+  font-family: var(--font-site);
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  line-height: 1.04;
+  margin: 0;
+}
+.site .t-hero {
+  font-size: clamp(44px, 7vw, 96px);
+  letter-spacing: -0.042em;
+}
+.site .t-h2 {
+  font-size: clamp(32px, 4vw, 52px);
+}
+.site .t-card {
+  font-size: 20px;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-weight: 500;
+}
+.site .t-lead {
+  font-size: clamp(18px, 1.6vw, 21px);
+  color: var(--p-muted);
+  max-width: 56ch;
+}
+.site .t-small {
+  font-size: 15px;
+}
+.site .t-eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--p-muted);
+}
+.site .num {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------------ botões */
+.site .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 22px;
+  border-radius: var(--r-btn);
+  font: 600 16px/1 var(--font-site);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition:
+    transform 0.18s var(--ease),
+    background-color 0.18s var(--ease),
+    box-shadow 0.18s var(--ease);
+}
+.site .btn:hover {
+  transform: translateY(-1px);
+}
+.site .btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+.site .btn--primary {
+  background: var(--p-action);
+  color: var(--p-action-ink);
+}
+.site .btn--primary:hover {
+  box-shadow: 0 8px 24px -10px var(--p-action);
+}
+.site .btn--quiet {
+  background: transparent;
+  color: var(--p-ink);
+  border-color: var(--p-line);
+}
+.site .btn--quiet:hover {
+  background: var(--p-surface-2);
+}
+.site .btn--sm {
+  min-height: 44px;
+  padding: 0 16px;
+  font-size: 15px;
+}
+.site .btn--wide {
+  width: 100%;
+}
+.site .link {
+  background-image: linear-gradient(currentColor, currentColor);
+  background-size: 0 1px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  transition: background-size 0.25s var(--ease);
+}
+.site .link:hover {
+  background-size: 100% 1px;
+}
+
+/* ------------------------------------------------------------------ cabeçalho */
+/* Fixo por cima, como o nav do kit: as seções contam a tela inteira e começam no grid. */
+.site .nav {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  background: var(--p-bg);
+  border-bottom: 1px solid var(--p-line);
+  padding-top: env(safe-area-inset-top);
+}
+.site .nav__bar {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 72px;
+}
+.site .nav__logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+}
+.site .nav__logo img {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+}
+.site .logo__name {
+  font:
+    700 22px/1 var(--font-sora),
+    var(--font-site);
+  letter-spacing: -0.03em;
+  color: #2ce500;
+}
+@media (prefers-color-scheme: light) {
+  .site .logo__name {
+    color: #1a7f00;
+  }
+}
+.site .nav__links {
+  display: flex;
+  gap: 4px;
+}
+.site .nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-size: 15px;
+  color: var(--p-muted);
+  transition: color 0.15s var(--ease);
+}
+.site .nav__link:hover {
+  color: var(--p-ink);
+}
+.site .nav__actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.site .nav__menu {
+  display: none;
+}
+@media (max-width: 860px) {
+  .site .nav__links,
+  .site .nav__actions .nav__link {
+    display: none;
+  }
+  .site .nav__menu {
+    display: block;
+  }
+  .site .nav__menu > summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+    border: 1px solid var(--p-line);
+    cursor: pointer;
+  }
+  .site .nav__menu > summary::-webkit-details-marker {
+    display: none;
+  }
+  .site .nav__sheet {
+    position: fixed;
+    inset: calc(72px + env(safe-area-inset-top)) 0 0 0;
+    background: var(--p-bg);
+    padding: 24px var(--gutter);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .site .nav__sheet a {
+    min-height: 52px;
+    display: flex;
+    align-items: center;
+    font-size: 22px;
+    border-bottom: 1px solid var(--p-line);
+  }
+}
+@media (max-width: 420px) {
+  .site .nav__actions .btn {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ cartões */
+.site .card {
+  background: var(--p-surface);
+  border: 1px solid var(--p-line);
+  border-radius: var(--r-card);
+  padding: 24px;
+}
+.site a.card,
+.site .card--lift {
+  transition:
+    transform 0.2s var(--ease),
+    border-color 0.2s var(--ease);
+}
+.site a.card:hover,
+.site .card--lift:hover {
+  transform: translateY(-2px);
+  border-color: color-mix(in srgb, var(--p-ink) 24%, transparent);
+}
+.site .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--p-surface-2);
+  color: var(--p-ink);
+}
+.site .chip--ok {
+  background: color-mix(in srgb, var(--p-accent) 16%, transparent);
+  color: var(--p-accent);
+}
+.site .chip--todo {
+  background: color-mix(in srgb, var(--p-warn) 16%, transparent);
+  color: var(--p-warn);
+}
+
+/* ------------------------------------------------------------------ entrada do herói */
+@media (prefers-reduced-motion: no-preference) {
+  .site [data-enter] > * {
+    animation: site-enter 0.7s var(--ease) both;
+  }
+  .site [data-enter] > *:nth-child(2) {
+    animation-delay: 0.08s;
+  }
+  .site [data-enter] > *:nth-child(3) {
+    animation-delay: 0.16s;
+  }
+  .site [data-enter] > *:nth-child(4) {
+    animation-delay: 0.24s;
+  }
+}
+@keyframes site-enter {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+}
+
+/* ------------------------------------------------------------------ rodapé */
+.site .footer {
+  background: var(--p-inv-bg);
+  color: var(--p-inv-ink);
+  margin-top: 0;
+}
+@media (min-width: 861px) {
+  .site .footer:has(.footer__close) {
+    min-height: 100svh;
+    display: flex;
+    flex-direction: column;
+  }
+  .site .footer:has(.footer__close) > .wrap {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .site .footer:has(.footer__close) .footer__close {
+    flex: 1;
+  }
+}
+@media (prefers-color-scheme: light) {
+  .site .footer .logo__name {
+    color: #2ce500;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  .site .footer .logo__name {
+    color: #1a7f00;
+  }
+}
+.site .footer :focus-visible {
+  outline-color: var(--p-inv-ink);
+}
+.site .footer .muted {
+  color: var(--p-inv-muted);
+}
+.site .footer__close {
+  display: grid;
+  gap: 24px;
+  justify-items: start;
+  align-content: center;
+  padding: 48px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--p-inv-ink) 14%, transparent);
+}
+.site .footer .btn--primary {
+  background: var(--p-inv-ink);
+  color: var(--p-inv-bg);
+}
+.site .footer__cols {
+  display: grid;
+  grid-template-columns: 2fr repeat(4, 1fr);
+  gap: 32px;
+  padding: 56px 0 32px;
+}
+.site .footer__cols h3 {
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: 0;
+  margin-bottom: 12px;
+}
+.site .footer__cols ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+}
+.site .footer__cols li a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
+  color: var(--p-inv-muted);
+}
+.site .footer__cols li a:hover {
+  color: var(--p-inv-ink);
+}
+.site .footer__legal {
+  padding: 24px 0 calc(32px + env(safe-area-inset-bottom));
+  font-size: 14px;
+}
+@media (max-width: 860px) {
+  .site .footer__cols {
+    grid-template-columns: 1fr 1fr;
+  }
+  .site .footer__cols > :first-child {
+    grid-column: 1 / -1;
+  }
+}

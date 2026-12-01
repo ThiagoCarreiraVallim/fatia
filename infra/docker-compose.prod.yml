@@ -244,6 +244,8 @@ services:
       LOGTO_APP_SECRET: ${LOGTO_APP_SECRET}
       LOGTO_COOKIE_SECRET: ${LOGTO_COOKIE_SECRET}
       LOGTO_BASE_URL: https://app.${DOMAIN}
+      # O site (menu e rodapé da página pública da comunidade e do convite, #416).
+      SITE_URL: https://${DOMAIN}
       LOGTO_AUDIENCE: ${LOGTO_AUDIENCE:-https://api.${DOMAIN}}
       NEXT_PUBLIC_API_URL: https://api.${DOMAIN}
       # Link universal do convite no app (/.well-known/*). Vazio = 404, abre o PWA.

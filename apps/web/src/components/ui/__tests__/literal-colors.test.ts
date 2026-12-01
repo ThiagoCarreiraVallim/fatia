@@ -15,6 +15,8 @@ const SRC = path.resolve(__dirname, '../../..');
 const ALLOWED = new Set([
   'components/nutrition/barcode-scanner.tsx',
   'components/sharing/share-card.tsx',
+  // A prévia de compartilhar da página pública (#416): imagem 1200×630 de fundo fixo.
+  'app/(site)/[slug]/opengraph-image.tsx',
 ]);
 
 function tsxFiles(dir: string): string[] {
