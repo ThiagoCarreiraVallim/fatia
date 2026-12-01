@@ -259,6 +259,15 @@ const FORA_DO_EXPORT: Record<string, string> = {
   gymVisitsRegistered:
     'Visitas que a pessoa, na recepção, registrou à mão para outros (#390): são de quem ' +
     'visitou e saem no export dele. Apagar a conta só zera quem registrou.',
+  sessionsRecorded:
+    'Sessões presenciais que a pessoa, como equipe, registrou na conta de alunos (#414): são ' +
+    'dos alunos e saem no export deles. Apagar a conta só zera quem registrou.',
+  inPersonAsStudent:
+    'Rascunho da sessão presencial antes do aceite (#414): é da equipe até a pessoa aceitar e ' +
+    'salvar; aí vira treino dela e sai com os treinos. Vence em 24 h e sai com a conta.',
+  inPersonAsProfessional:
+    'Rascunhos de sessão presencial que a pessoa, como equipe, conduziu (#414): treino de ' +
+    'outra pessoa, que só vira dado dela com o aceite. Sai com a conta.',
 };
 
 /** Nomes de model do schema, para separar campo de relação de campo escalar. */

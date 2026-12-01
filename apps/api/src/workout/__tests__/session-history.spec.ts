@@ -75,6 +75,7 @@ describe('historyItemOf', () => {
       title: 'Push',
       feeling: 2,
       notes: 'Joelho ok',
+      recordedByName: null,
       durationMinutes: 52,
       strengthExercises: 2,
       strengthSets: 3,
