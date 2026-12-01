@@ -34,3 +34,6 @@
 - Kit copiado, deps (schibsted, vitest) instaladas. Próximo: libs + testes.
 
 - Memória (3b): vitest/jest com --maxWorkers=2; build, tsc, suíte inteira e Chrome da skill dentro de flock /tmp/fatia-heavy.lock, um de cada vez.
+
+## Pausa (2026-11-30)
+O Kiro atingiu o limite mensal de uso e o agente parou no meio. O orquestrador fez um commit wip do que estava na árvore (pode estar incompleto ou com teste vermelho). Retome lendo este HANDOFF, git log e git diff do último commit; as regras de memória da seção 3b de ~/.cache/fatia-briefs/kiro-redesign.md valem.
