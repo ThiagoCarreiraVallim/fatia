@@ -67,7 +67,14 @@ const WEEK = {
   activeDays: 7,
   totalDays: 7,
   days,
-  previous: { weekStart: '', weekEnd: '', activeDays: 1, workouts: 0, habitsDone: 0, daysOnTrack: 0 },
+  previous: {
+    weekStart: '',
+    weekEnd: '',
+    activeDays: 1,
+    workouts: 0,
+    habitsDone: 0,
+    daysOnTrack: 0,
+  },
   habits: { done: 0, goal: 0, items: [] },
   visits: { count: 0 },
   summary: '',
@@ -118,7 +125,9 @@ describe('Criar card (#392, Al-S6)', () => {
     await screen.findByRole('img', { name: 'Prévia do card: Semana completa' });
     expect(screen.queryByRole('button', { name: 'Treino concluído' })).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Próximo card' }));
-    expect(screen.getByRole('img', { name: 'Prévia do card: Semana de treino' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: 'Prévia do card: Semana de treino' }),
+    ).toBeInTheDocument();
   });
 
   it('o nome é escolha da pessoa', async () => {

@@ -328,7 +328,12 @@ function header(svg: Svg, right: string, signature: string | null, onLime = fals
   svg.raw(
     `<rect x="${PAD}" y="32" width="18" height="18" rx="5" fill="${ink}" transform="rotate(-12 ${PAD + 9} 41)"/>`,
   );
-  svg.text(PAD + 24, 47, 'fatia', { size: 18, display: true, fill: onLime ? C.ink : C.tx, spacing: -0.5 });
+  svg.text(PAD + 24, 47, 'fatia', {
+    size: 18,
+    display: true,
+    fill: onLime ? C.ink : C.tx,
+    spacing: -0.5,
+  });
   const sub = onLime ? 'rgba(11,26,5,.7)' : C.tx2;
   svg.text(W - PAD, 46, right, { size: 12, fill: sub, anchor: 'end' });
   if (signature) {
@@ -416,7 +421,9 @@ function dayCard(svg: Svg, data: ShareCardData) {
   if (sessions.length > 0) {
     svg.rect(PAD, y0, lw, 88, 20, C.lime);
     svg.eyebrow(PAD + 16, y0 + 24, 'Treino', C.ink, 11, 0.7);
-    const name = sessions.map((s) => s.planName ?? (s.cardioOnly ? 'Cardio' : 'Treino')).join(' + ');
+    const name = sessions
+      .map((s) => s.planName ?? (s.cardioOnly ? 'Cardio' : 'Treino'))
+      .join(' + ');
     const f = fit(name, lw - 32, 30, 16);
     svg.text(PAD + 16, y0 + 56, f.text, { size: f.size, display: true, fill: C.ink });
     const dur = sessions.reduce((a, s) => a + (s.durationSeconds ?? 0), 0);
@@ -527,11 +534,16 @@ function workoutCard(svg: Svg, data: ShareCardData) {
 
   const feeling = feelingOf(s.overallFeeling ?? s.feeling);
   if (feeling) {
-    svg.text(PAD, H - 48, `como foi: ${feeling.emoji} ${feeling.label.toLocaleLowerCase('pt-BR')}`, {
-      size: 11,
-      weight: 800,
-      fill: 'rgba(11,26,5,.65)',
-    });
+    svg.text(
+      PAD,
+      H - 48,
+      `como foi: ${feeling.emoji} ${feeling.label.toLocaleLowerCase('pt-BR')}`,
+      {
+        size: 11,
+        weight: 800,
+        fill: 'rgba(11,26,5,.65)',
+      },
+    );
   }
 }
 

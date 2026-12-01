@@ -20,6 +20,7 @@ import {
   type ShareCardFonts,
   type ShareCardKind,
 } from '../share-cards';
+import { navBarMode } from '../navigation';
 import type { TodaySummary } from '../progress';
 import type { WeekSummary } from '../week';
 import type { WorkoutSessionSummary } from '../workout';
@@ -110,14 +111,45 @@ const today = {
   },
   water: { todayMl: 2600, targetMl: 2500, goalReached: true, logged: true },
   steps: { today: 9120, target: 8000, goalReached: true, logged: true },
-  weight: { latest: { weightKg: 79.4, loggedAt: '2026-11-23' }, loggedToday: true, change30dKg: -2 },
+  weight: {
+    latest: { weightKg: 79.4, loggedAt: '2026-11-23' },
+    loggedToday: true,
+    change30dKg: -2,
+  },
   dailyGoals: {
     met: 2,
     total: 3,
     items: [
-      { key: 'kcal', label: 'Calorias', unit: 'kcal', current: 1, min: 1, max: 2, met: true, percent: 100 },
-      { key: 'protein', label: 'Proteína', unit: 'g', current: 1, min: 1, max: 2, met: true, percent: 100 },
-      { key: 'steps', label: 'Passos', unit: '', current: 1, min: 1, max: 2, met: false, percent: 50 },
+      {
+        key: 'kcal',
+        label: 'Calorias',
+        unit: 'kcal',
+        current: 1,
+        min: 1,
+        max: 2,
+        met: true,
+        percent: 100,
+      },
+      {
+        key: 'protein',
+        label: 'Proteína',
+        unit: 'g',
+        current: 1,
+        min: 1,
+        max: 2,
+        met: true,
+        percent: 100,
+      },
+      {
+        key: 'steps',
+        label: 'Passos',
+        unit: '',
+        current: 1,
+        min: 1,
+        max: 2,
+        met: false,
+        percent: 50,
+      },
     ],
   },
 } as unknown as TodaySummary;
@@ -223,7 +255,9 @@ describe('cards do Instagram (#392)', () => {
     expect(shareSignature('nickname', me)).toBe('Aninha');
     expect(shareSignature('name', me)).toBe('Ana Souza');
     expect(shareSignature('nickname', { name: 'Ana', nickname: null })).toBeNull();
-    expect(build('day', data, { showBody: false, signature: 'Aninha' })).toContain('>Aninha</text>');
+    expect(build('day', data, { showBody: false, signature: 'Aninha' })).toContain(
+      '>Aninha</text>',
+    );
     expect(build('day')).not.toContain('Aninha');
   });
 
@@ -298,6 +332,8 @@ describe('cards do Instagram (#392)', () => {
     expect(stepShareCard(kinds, 'week', -1)).toBe('day');
     expect(stepShareCard(kinds, 'day', 1)).toBe('week');
     expect(shareCardHref('workout', { session: 's1' })).toBe('/share?card=workout&session=s1');
+    // Sem a barra flutuante: os botões do fim ficam livres.
+    expect(navBarMode('/share')).toBe('hidden');
   });
 
   it('busca os dados só pelas rotas da própria conta; sem sessão, usa o último treino concluído', async () => {

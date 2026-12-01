@@ -99,7 +99,9 @@ describe('Hoje (#373)', () => {
     const user = userEvent.setup();
 
     await user.click(await screen.findByRole('button', { name: 'Metas do dia: 2 de 5' }));
-    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Compartilhar meu dia/ }));
+    await user.click(
+      within(screen.getByRole('dialog')).getByRole('button', { name: /Compartilhar meu dia/ }),
+    );
     expect(api.push).toHaveBeenCalledWith('/share?card=day');
   });
 

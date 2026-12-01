@@ -230,7 +230,7 @@ export default function ShareCardScreen() {
             value={nameChoice}
             onChange={setNameChoice}
             options={[
-              { value: 'none', label: 'Sem nome' },
+              { value: 'none', label: 'Nenhum' },
               // Sem apelido, a opção não aparece.
               ...(me.data?.nickname?.trim()
                 ? [{ value: 'nickname' as const, label: 'Apelido' }]
@@ -300,11 +300,7 @@ function ActionButton({
         className,
       )}
     >
-      <Icon
-        name={icon}
-        size={16}
-        color={primary ? colors.primaryForeground : colors.foreground}
-      />
+      <Icon name={icon} size={16} color={primary ? colors.primaryForeground : colors.foreground} />
       <Text
         className={cn(
           'text-[15px] font-bold',

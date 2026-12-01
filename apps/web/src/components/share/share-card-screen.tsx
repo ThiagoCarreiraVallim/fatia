@@ -123,7 +123,9 @@ export function ShareCardScreen({
   const hasName = !!me.data?.nickname?.trim();
 
   if (data.isError) {
-    return <ErrorState message="Não deu para carregar o card." onRetry={() => void data.refetch()} />;
+    return (
+      <ErrorState message="Não deu para carregar o card." onRetry={() => void data.refetch()} />
+    );
   }
 
   return (
@@ -209,7 +211,7 @@ export function ShareCardScreen({
           value={nameChoice}
           onChange={setNameChoice}
           options={[
-            { value: 'none', label: 'Sem nome' },
+            { value: 'none', label: 'Nenhum' },
             { value: 'nickname', label: 'Apelido', disabled: !hasName },
             { value: 'name', label: 'Nome' },
           ]}
