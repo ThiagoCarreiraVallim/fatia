@@ -5,6 +5,7 @@ import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import {
   BadgeDollarSign,
+  CalendarDays,
   BookOpen,
   Bot,
   ChevronDown,
@@ -109,6 +110,7 @@ const ICONE: Record<PanelSection, LucideIcon> = {
   exercises: Dumbbell,
   moderation: Megaphone,
   announcements: MessageSquareText,
+  agenda: CalendarDays,
   challenges: Trophy,
   benefits: Gift,
   welcome: DoorOpen,

@@ -1,5 +1,6 @@
 'use client';
 
+import { AgendaPreferencesSection } from '@/components/agenda/agenda-ui';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
@@ -458,6 +459,9 @@ export default function CommunitySettingsPage() {
         </DialogContent>
       </Dialog>
 
+      {active && !g.hiddenSections?.includes('AGENDA') && (
+        <AgendaPreferencesSection groupId={g.id} />
+      )}
       {active && <SharingSection g={g} />}
       {active && <TeamSection groupId={g.id} />}
       {active && <TeamNotesSection groupId={g.id} now={now} />}

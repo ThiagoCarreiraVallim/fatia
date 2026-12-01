@@ -25,6 +25,14 @@ export const communityKeys = {
   team: (groupId: string) => ['community', 'team', groupId] as const,
   myNotes: (groupId: string) => ['community', 'my-notes', groupId] as const,
   benefits: (groupId: string) => ['community', 'benefits', groupId] as const,
+  /** A agenda (#397): o prefixo cobre todos os períodos e o detalhe de cada ocorrência. */
+  agenda: (groupId: string) => ['community', 'agenda', groupId] as const,
+  agendaRange: (groupId: string, from: string) => ['community', 'agenda', groupId, 'range', from] as const,
+  agendaOccurrence: (groupId: string, id: string) =>
+    ['community', 'agenda', groupId, 'occurrence', id] as const,
+  agendaPreferences: (groupId: string) => ['community', 'agenda', groupId, 'preferences'] as const,
+  /** O cartão do Hoje (Al-H1b), de todas as comunidades. */
+  agendaToday: ['community', 'agenda-today'] as const,
 };
 /** Chaves do painel da equipe. Sob `['community', 'org', groupId]`: uma mudança invalida o painel inteiro. */
 export const orgKeys = {
@@ -48,6 +56,9 @@ export const orgKeys = {
   seats: (groupId: string) => ['community', 'org', groupId, 'seats'] as const,
   /** Chaves de API e cota do mês (#413, Pn-38). */
   apiKeys: (groupId: string) => ['community', 'org', groupId, 'api-keys'] as const,
+  /** O calendário da agenda (#397, Pn-39), por período. */
+  agenda: (groupId: string, from: string, to: string) =>
+    ['community', 'org', groupId, 'agenda', from, to] as const,
   /** O editor das boas-vindas (#410, Pn-23). */
   welcome: (groupId: string) => ['community', 'org', groupId, 'welcome'] as const,
   /** A tela Equipe e permissões (#404). */

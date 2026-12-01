@@ -110,7 +110,7 @@ export interface MyGroup {
   /** O que a comunidade exige que membros compartilhem (vale para quem entra como membro). */
   requiredSharingScopes: ShareScope[];
   /** Os posts automáticos ligados (#394). */
-  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE')[];
+  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE' | 'AGENDA')[];
   visibility: Visibility;
   /** Fuso da comunidade (IANA). */
   timezone: string;
