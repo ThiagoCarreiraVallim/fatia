@@ -564,7 +564,6 @@ export class DemoService {
                 weeks: true,
                 endDate: true,
               },
-              plans: { where: { userId: ana.id }, select: { id: true } },
             },
             plans: { where: { userId: ana.id }, select: { id: true } },
           },

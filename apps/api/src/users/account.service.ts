@@ -1110,11 +1110,6 @@ export class AccountService {
       })),
       habits: habits.map(({ group, ...h }) => ({ ...h, community: group?.name ?? null })),
       gymVisits: gymVisits.map(({ group, ...v }) => ({ ...v, community: group.name })),
-      demoCommunity: await this.exportDemoCommunity(userId),
-      counts: {
-        habits: habits.length,
-        habitLogs: habits.reduce((n, h) => n + h.logs.length, 0),
-        gymVisits: gymVisits.length,
       bodyAssessments: bodyAssessments.map(({ author, ...a }) => ({
         ...a,
         recordedBy: author?.name ?? null,
@@ -1126,6 +1121,9 @@ export class AccountService {
       })),
       demoCommunity: await this.exportDemoCommunity(userId),
       counts: {
+        habits: habits.length,
+        habitLogs: habits.reduce((n, h) => n + h.logs.length, 0),
+        gymVisits: gymVisits.length,
         bodyAssessments: bodyAssessments.length,
         assessmentRequests: assessmentRequests.length,
         achievements: achievements.length,

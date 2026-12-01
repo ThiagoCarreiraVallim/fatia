@@ -15,7 +15,7 @@
 
 | Bloco                               | Itens | Situação                            |
 | ----------------------------------- | ----: | ----------------------------------- |
-| A. Lacunas encontradas na auditoria |     9 | trakeadas em #169, #170, #171 e #97 |
+| A. Lacunas encontradas na auditoria |     9 | trakeadas em #169, #170, #177 e #97 |
 | B. Trakeado antes desta auditoria   |     6 | #91, #93, #96, #97, #113, #114      |
 | C. Escopo que a doc atual dispensa  |     3 | pode sair do caminho crítico        |
 
@@ -25,12 +25,12 @@ Mapa das lacunas para issues:
 | ------------------------------------------- | ----- |
 | A1 — anotações das 175 tools                | #169  |     | A2 — org Team/Enterprise | ✅ resolvido (Team ativo) |
 | A3–A6 — hardening do OAuth para o diretório | #170  |
-| A7 — validação funcional + conta de teste   | #171  |
+| A7 — validação funcional + conta de teste   | #177  |
 | A8–A9 — compliance e conteúdo da listagem   | #97   |
 
-O caminho crítico era **#169 → B(#114, #93) → #170 → #171 → #97**.
+O caminho crítico era **#169 → B(#114, #93) → #170 → #177 → #97**.
 Com #114, #91 e a maior parte da #93 fechadas em 31/07, encurtou para
-**#169 → #170 → #171 → #97**.
+**#169 → #170 → #177 → #97**.
 
 ---
 
