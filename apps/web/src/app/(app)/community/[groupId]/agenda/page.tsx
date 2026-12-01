@@ -5,10 +5,13 @@ import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays } from 'lucide-react';
 import {
+  EVENTS_FILTER,
+  INTEREST_DISCLAIMER,
   agendaEmptyState,
   communityAgendaApi,
   dayStrip,
   longDateLabel,
+  modalityTone,
   occurrencesOn,
   todayIn,
 } from '@fatia/api-client';
@@ -25,6 +28,9 @@ import { Chip } from '@/components/ui/chip';
 import { DayStrip } from '@/components/ui/day-strip';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
+import { cn } from '@/lib/utils';
+
+const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 
 /**
  * A aba Agenda da comunidade (Cm-23, #397): o dia escolhido na faixa de 7 dias,
@@ -79,6 +85,8 @@ export default function CommunityAgendaPage() {
   const doDia = occurrencesOn(view.occurrences, date, null);
   const filtradas = occurrencesOn(view.occurrences, date, modality);
   const vazio = agendaEmptyState(view, doDia.length, filtradas.length, date, modality);
+  const temEvento = view.occurrences.some((o) => o.kind === 'event');
+  const filtros = ['Todas', ...view.modalities, ...(temEvento ? [EVENTS_FILTER] : [])];
 
   return (
     <div className="space-y-5 p-4 pb-28">
@@ -95,8 +103,9 @@ export default function CommunityAgendaPage() {
       {view.hasAgenda && (
         <>
           <DayStrip
+            tone="brand"
             days={days.map((d) => ({
-              weekday: d.label,
+              weekday: WEEKDAY_SHORT[new Date(`${d.date}T12:00:00Z`).getUTCDay()]!,
               day: d.day,
               label: d.isToday ? `Hoje, ${longDateLabel(d.date)}` : longDateLabel(d.date),
               done: view.occurrences.some((o) => o.date === d.date && o.interested),
@@ -104,20 +113,30 @@ export default function CommunityAgendaPage() {
             selected={day}
             onSelect={setDay}
           />
-          {view.modalities.length > 1 && (
+          {filtros.length > 2 && (
             <div
               className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
               role="group"
               aria-label="Modalidade"
             >
-              <Chip selected={modality === null} onClick={() => setModality(null)}>
-                Todas
-              </Chip>
-              {view.modalities.map((m) => (
-                <Chip key={m} selected={modality === m} onClick={() => setModality(m)}>
-                  {m}
-                </Chip>
-              ))}
+              {filtros.map((m) => {
+                const on = modality === m || (m === 'Todas' && modality === null);
+                return (
+                  <Chip
+                    key={m}
+                    selected={on}
+                    onClick={() => setModality(m === 'Todas' ? null : m)}
+                    className={cn(
+                      'h-10 rounded-[14px] px-4 text-[15px]',
+                      on
+                        ? 'bg-brand-soft text-brand shadow-[inset_0_0_0_1.5px_hsl(var(--brand))]'
+                        : 'bg-card text-muted-foreground',
+                    )}
+                  >
+                    {m}
+                  </Chip>
+                );
+              })}
             </div>
           )}
         </>
@@ -132,12 +151,14 @@ export default function CommunityAgendaPage() {
         {vazio ? (
           <EmptyState icon={CalendarDays} title={vazio.title} description={vazio.description} />
         ) : (
-          <ul className="space-y-2">
-            {filtradas.map((o) => (
+          <ul className="rounded-card bg-card px-4">
+            {filtradas.map((o, i) => (
               <OccurrenceRow
                 key={o.id}
+                first={i === 0}
                 groupId={groupId}
                 occurrence={o}
+                tone={modalityTone(view.modalities, o.modality)}
                 timezone={view.timezone}
                 pending={toggle.isPending && toggle.variables?.id === o.id}
                 onToggle={(on) => toggle.mutate({ id: o.id, on })}
@@ -152,7 +173,7 @@ export default function CommunityAgendaPage() {
           <h2 id="agenda-eventos" className="px-1 text-eb uppercase text-muted-foreground">
             Próximos eventos
           </h2>
-          <div className="space-y-2">
+          <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-1">
             {view.upcomingEvents.map((e) => (
               <UpcomingEventCard key={e.id} groupId={groupId} event={e} />
             ))}
@@ -160,7 +181,7 @@ export default function CommunityAgendaPage() {
         </section>
       )}
 
-      <p className="px-1 text-xs text-faint">Vou é só interesse. Não reserva vaga.</p>
+      <p className="px-1 text-xs text-faint">{INTEREST_DISCLAIMER}</p>
       <InterestSheet
         key={sheet ? 'aberta' : 'fechada'}
         groupId={groupId}

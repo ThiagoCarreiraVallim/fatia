@@ -11,6 +11,9 @@ import {
   deviceTimeHint,
   formatMinute,
   goingLabel,
+  modalityTone,
+  occurrenceWhenLabel,
+  upcomingEventLine,
   icsFileName,
   agendaMonthGrid,
   occurrencesOn,
@@ -146,16 +149,31 @@ describe('agenda da comunidade (#397): textos e regras de tela', () => {
     expect(agendaEmptyState({ hasAgenda: true }, 0, 0, '2026-12-02', null)?.title).toBe(
       'Sem aulas na quarta',
     );
-    expect(agendaEmptyState({ hasAgenda: true }, 2, 0, '2026-12-02', 'Yoga')?.description).toBe(
-      'Tente outro dia ou Todas.',
-    );
+    expect(agendaEmptyState({ hasAgenda: true }, 2, 0, '2026-12-02', 'Yoga')).toEqual({
+      title: 'Nada de Yoga neste dia',
+      description: 'Tente outro dia ou “Todas”.',
+    });
     expect(agendaEmptyState({ hasAgenda: true }, 2, 2, '2026-12-02', null)).toBeNull();
   });
 
-  it('o filtro por modalidade ignora maiúsculas', () => {
-    const lista = [aula(), aula({ id: 'y', modality: 'Yoga' })];
+  it('o filtro por modalidade ignora maiúsculas, e "Eventos" mostra só os eventos', () => {
+    const lista = [aula(), aula({ id: 'y', modality: 'Yoga' }), aula({ id: 'e', kind: 'event' })];
     expect(occurrencesOn(lista, '2026-12-02', 'yoga').map((o) => o.id)).toEqual(['y']);
-    expect(occurrencesOn(lista, '2026-12-02', null)).toHaveLength(2);
+    expect(occurrencesOn(lista, '2026-12-02', 'Eventos').map((o) => o.id)).toEqual(['e']);
+    expect(modalityTone(['Funcional', 'Yoga'], 'yoga')).toBe('water');
+    expect(occurrenceWhenLabel({ date: '2026-11-14', startMinute: 540, durationMin: 60 })).toBe(
+      'sáb, 14 nov · 9h – 10h',
+    );
+    expect(
+      upcomingEventLine({
+        date: '2026-11-15',
+        startMinute: 540,
+        room: 'Sala 2',
+        location: null,
+        online: false,
+      }),
+    ).toBe('15 nov · 9h · Sala 2');
+    expect(occurrencesOn(lista, '2026-12-02', null)).toHaveLength(3);
   });
 
   it('"N vão": abaixo de 5 só o convite; a equipe vê "menos de 5"', () => {
@@ -164,8 +182,12 @@ describe('agenda da comunidade (#397): textos e regras de tela', () => {
     expect(goingLabel({ count: 12, avatars: [] }, true)).toBe('12 vão');
     expect(teamGoingLabel(null)).toBe('menos de 5');
     expect(teamGoingLabel(7)).toBe('7 vão');
-    expect(cancelConfirmCopy(null, 'class')).toContain('Menos de 5');
-    expect(cancelConfirmCopy(9, 'event')).toContain('9 pessoas');
+    expect(cancelConfirmCopy(null, 'class')).toBe(
+      'Avisamos por push quem marcou Vou nesta aula (menos de 5 pessoas).',
+    );
+    expect(cancelConfirmCopy(9, 'event')).toBe(
+      'Avisamos por push as 9 pessoas que marcaram Vou neste evento.',
+    );
   });
 
   it('a segunda linha no fuso do aparelho só quando difere', () => {
@@ -189,9 +211,10 @@ describe('agenda da comunidade (#397): textos e regras de tela', () => {
       timezone: 'America/Sao_Paulo',
       occurrence: aula(),
     };
-    expect(todayAgendaCopy({ ...item, state: 'soon' }).line).toBe(
-      '19:00 · Academia · você marcou Vou',
-    );
+    expect(todayAgendaCopy({ ...item, state: 'soon' })).toMatchObject({
+      title: 'Funcional · 19h',
+      line: 'Academia · você marcou Vou',
+    });
     expect(todayAgendaCopy({ ...item, state: 'to_register' })).toMatchObject({
       eyebrow: 'Você marcou Vou. Foi?',
       line: 'Registrar a aula · 60 min',

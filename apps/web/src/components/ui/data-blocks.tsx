@@ -150,11 +150,14 @@ export function DayStrip({
   selected,
   onSelect,
   className,
+  tone = 'primary',
 }: {
   days: Day[];
   selected: number;
   onSelect: (index: number) => void;
   className?: string;
+  /** `brand`: o dia escolhido na cor da comunidade (a Agenda, Cm-23). */
+  tone?: 'primary' | 'brand';
 }) {
   return (
     <div role="tablist" aria-label="Dias" className={cn('flex justify-between gap-1.5', className)}>
@@ -171,7 +174,9 @@ export function DayStrip({
             className={cn(
               'flex h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-field text-xs font-semibold transition-colors duration-fast',
               on
-                ? 'bg-primary text-primary-foreground'
+                ? tone === 'brand'
+                  ? 'bg-brand text-brand-foreground'
+                  : 'bg-primary text-primary-foreground'
                 : cn(
                     'bg-muted text-faint',
                     d.done && 'shadow-[inset_0_0_0_1.5px_hsl(var(--primary-text)/0.5)]',

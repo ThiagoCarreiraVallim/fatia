@@ -11,13 +11,13 @@ import {
   deviceTimeHint,
   goingLabel,
   occurrencePlaceLabel,
-  occurrenceTimeLabel,
-  shortDateLabel,
+  upcomingEventLine,
   formatMinute,
   type AgendaGoing,
   type AgendaInterestResult,
   type AgendaOccurrence,
   type AgendaPreferences,
+  type ModalityTone,
 } from '@fatia/api-client';
 import { communityKeys } from '@/components/community/query-keys';
 import { Button } from '@/components/ui/button';
@@ -31,6 +31,11 @@ import {
 import { Icon } from '@/components/ui/icon';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
+
+/** O aviso depois do "Vou" (Cm-24c). */
+export function interestToast(p: AgendaPreferences): string {
+  return p.remind1h ? 'Marcado · lembramos 1 h antes' : 'Marcado';
+}
 
 export function agendaError(err: unknown, fallback: string): string {
   if (err instanceof ApiError && err.status === 409) return err.message || fallback;
@@ -132,6 +137,7 @@ export function useInterest(groupId: string) {
       patchCaches(qc, groupId, id, r);
       void qc.invalidateQueries({ queryKey: communityKeys.agendaToday });
       if (r.showSheet) setSheet(r.preferences);
+      else toast(r.interested ? interestToast(r.preferences) : 'Desmarcado.');
     },
     onError: (err) => toast(agendaError(err, 'Não deu para marcar agora. Tente de novo.')),
   });
@@ -162,14 +168,12 @@ export function VouButton({
       className={cn(
         'anim-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-chip font-bold transition-colors duration-fast disabled:opacity-60',
         size === 'lg'
-          ? 'h-[52px] w-full rounded-field text-[15px]'
+          ? 'h-[52px] rounded-field px-6 text-[15px]'
           : 'h-9 min-w-[72px] px-3.5 text-sm',
-        on
-          ? 'bg-primary text-primary-foreground'
-          : 'bg-transparent text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--border))]',
+        on ? 'bg-brand text-brand-foreground' : 'bg-card text-foreground hover:bg-accent/40',
       )}
     >
-      {on && <Icon name="check" size={16} />}
+      <Icon name={on ? 'check' : 'plus'} size={16} />
       Vou
     </button>
   );
@@ -178,10 +182,12 @@ export function VouButton({
 /** A folha "Você vai!" (Cm-24b): vale para os próximos "Vou" desta comunidade. */
 export function InterestSheet({
   groupId,
+  groupName,
   preferences,
   onClose,
 }: {
   groupId: string;
+  groupName?: string;
   preferences: AgendaPreferences | null;
   onClose: () => void;
 }) {
@@ -203,8 +209,8 @@ export function InterestSheet({
         <DrawerHeader className="px-0">
           <DrawerTitle>Você vai!</DrawerTitle>
           <DrawerDescription>
-            Vou é só interesse: não reserva vaga. Isto vale para os próximos eventos e você muda em
-            Sobre.
+            Vale para os próximos eventos{groupName ? ` da ${groupName}` : ''}. Dá para mudar em
+            Comunidade → Sobre.
           </DrawerDescription>
         </DrawerHeader>
         <div className="space-y-2">
@@ -212,7 +218,9 @@ export function InterestSheet({
             <span className="flex-1">
               <span className="block text-sm font-semibold">Mostrar minha foto para quem vai</span>
               <span className="block text-xs text-muted-foreground">
-                Só aparece quando 5 ou mais pessoas marcam Vou.
+                {showPhoto
+                  ? 'Ligado: aparece quando 5 ou mais marcam Vou'
+                  : 'Desligado: você entra só no número'}
               </span>
             </span>
             <Switch
@@ -224,7 +232,9 @@ export function InterestSheet({
           <label className="flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4">
             <span className="flex-1">
               <span className="block text-sm font-semibold">Lembrar 1 h antes</span>
-              <span className="block text-xs text-muted-foreground">Um aviso no celular.</span>
+              <span className="block text-xs text-muted-foreground">
+                Notificação da agenda da comunidade
+              </span>
             </span>
             <Switch checked={remind1h} onCheckedChange={setRemind1h} label="Lembrar 1 h antes" />
           </label>
@@ -296,43 +306,67 @@ export function AgendaPreferencesSection({ groupId }: { groupId: string }) {
   );
 }
 
-/** Uma aula do dia (Cm-23): hora e duração, nome, professor e sala, "Vou" ou "cancelada". */
+/** A barrinha de cor da modalidade (Cm-23). */
+const TONE_BAR: Record<ModalityTone, string> = {
+  brand: 'bg-brand',
+  water: 'bg-water',
+  danger: 'bg-danger',
+  steps: 'bg-steps',
+  protein: 'bg-protein',
+};
+
+/**
+ * Uma aula do dia (Cm-23): hora e duração, a barrinha da modalidade, nome,
+ * professor e sala. À direita, "VOU" (marcado) ou "Vou" (para marcar) em 1
+ * toque, ou "CANCELADA" com o motivo na linha de baixo.
+ */
 export function OccurrenceRow({
   groupId,
   occurrence: o,
   timezone,
+  tone,
   pending,
   onToggle,
+  first,
 }: {
   groupId: string;
   occurrence: AgendaOccurrence;
   timezone: string;
+  tone: ModalityTone;
   pending: boolean;
   onToggle: (on: boolean) => void;
+  first?: boolean;
 }) {
   const hint = deviceTimeHint(o.startsAt, timezone);
   const passou = new Date(o.endsAt) <= new Date();
   return (
-    <li className="flex items-center gap-3 rounded-card bg-card px-4 py-3">
-      <Link href={agendaHref(groupId, o.id)} className="flex min-w-0 flex-1 items-center gap-3">
-        <span className="w-14 shrink-0">
+    <li
+      className={cn(
+        'flex items-center gap-3 py-3',
+        !first && 'shadow-[inset_0_1px_0_hsl(var(--border))]',
+        o.canceled && 'opacity-80',
+      )}
+    >
+      <Link href={agendaHref(groupId, o.id)} className="flex min-w-0 flex-1 items-stretch gap-3">
+        <span className="flex w-14 shrink-0 flex-col justify-between">
           <span
             className={cn(
               'block font-display text-[17px] font-bold',
-              o.canceled && 'line-through text-faint',
+              o.canceled && 'text-faint line-through',
             )}
           >
             {formatMinute(o.startMinute)}
           </span>
           <span className="block text-xs text-faint">{o.durationMin} min</span>
         </span>
-        <span className="min-w-0 flex-1">
+        <span aria-hidden className={cn('w-[3px] shrink-0 rounded-full', TONE_BAR[tone])} />
+        <span className="min-w-0 flex-1 py-0.5">
           <span
-            className={cn('block truncate font-semibold', o.canceled && 'line-through text-faint')}
+            className={cn('block truncate font-semibold', o.canceled && 'text-faint line-through')}
           >
             {o.title}
           </span>
-          <span className="block truncate text-xs text-muted-foreground">
+          <span className="block text-xs text-muted-foreground">
             {o.canceled
               ? `Cancelada${o.canceledReason ? ` · ${o.canceledReason}` : ''}`
               : occurrencePlaceLabel(o) || (o.kind === 'event' ? 'Evento' : 'Aula')}
@@ -341,21 +375,71 @@ export function OccurrenceRow({
         </span>
       </Link>
       {o.canceled ? (
-        <span className="rounded-pill bg-muted px-2.5 py-1 text-[11px] font-bold uppercase text-muted-foreground">
+        <span className="shrink-0 rounded-pill bg-[hsl(var(--danger)/0.14)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-danger">
           Cancelada
         </span>
       ) : passou ? (
         o.interested ? (
-          <span className="text-xs font-semibold text-muted-foreground">Você marcou Vou</span>
+          <span className="shrink-0 rounded-pill bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold uppercase text-brand">
+            Vou
+          </span>
         ) : null
       ) : (
-        <VouButton occurrence={o} pending={pending} onToggle={onToggle} />
+        <button
+          type="button"
+          aria-pressed={o.interested}
+          aria-label={o.interested ? `Desmarcar Vou em ${o.title}` : `Vou em ${o.title}`}
+          disabled={pending}
+          onClick={() => onToggle(!o.interested)}
+          className={cn(
+            'anim-press relative h-8 shrink-0 rounded-pill px-3 text-[12px] font-extrabold uppercase tracking-wide after:absolute after:-inset-1.5 disabled:opacity-60',
+            o.interested
+              ? 'bg-brand text-brand-foreground'
+              : 'text-muted-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--border))] hover:text-foreground',
+          )}
+        >
+          Vou
+        </button>
       )}
     </li>
   );
 }
 
-/** Um evento em "Próximos eventos" (Cm-23). */
+/** A capa do evento: a foto, ou o degradê na cor da comunidade (Cm-23, Cm-24). */
+export function EventCover({
+  coverUrl,
+  online,
+  className,
+  children,
+}: {
+  coverUrl: string | null;
+  online: boolean;
+  className?: string;
+  children?: React.ReactNode;
+}) {
+  return (
+    <div
+      className={cn('relative overflow-hidden', className)}
+      style={
+        coverUrl
+          ? undefined
+          : {
+              background: online
+                ? 'linear-gradient(150deg,#7c3aed,#1a0c2e)'
+                : 'linear-gradient(150deg,hsl(var(--brand)),#1a0c02)',
+            }
+      }
+    >
+      {coverUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- URL assinada do storage.
+        <img src={coverUrl} alt="" className="absolute inset-0 size-full object-cover" />
+      )}
+      {children}
+    </div>
+  );
+}
+
+/** Um evento em "Próximos eventos" (Cm-23): capa, PRESENCIAL ou ONLINE, nome e quando. */
 export function UpcomingEventCard({
   groupId,
   event: e,
@@ -366,29 +450,26 @@ export function UpcomingEventCard({
   return (
     <Link
       href={agendaHref(groupId, e.id)}
-      className="flex items-center gap-3 rounded-card bg-card px-4 py-3 hover:bg-accent/40"
+      className="block w-[236px] shrink-0 snap-start overflow-hidden rounded-card bg-card hover:bg-accent/40"
     >
-      <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-field bg-brand-soft text-brand">
-        <span className="text-[10px] font-bold uppercase">
-          {shortDateLabel(e.date).split(',')[0]}
+      <EventCover coverUrl={null} online={e.online} className="h-24">
+        <span className="absolute bottom-2.5 left-3 rounded-pill bg-black/45 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
+          {e.online ? 'Online' : 'Presencial'}
         </span>
-        <span className="font-display text-base font-bold leading-none">
-          {Number(e.date.slice(8, 10))}
+        {e.interested && (
+          <span className="absolute right-3 top-3 rounded-pill bg-brand px-2.5 py-1 text-[11px] font-extrabold uppercase text-brand-foreground">
+            Vou
+          </span>
+        )}
+      </EventCover>
+      <span className="block px-3.5 py-3">
+        <span className={cn('block truncate font-semibold', e.canceled && 'line-through')}>
+          {e.title}
         </span>
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-semibold">{e.title}</span>
         <span className="block truncate text-xs text-muted-foreground">
-          {occurrenceTimeLabel(e)}
-          {e.online ? ' · Online' : e.location ? ` · ${e.location}` : ''}
+          {e.canceled ? 'Cancelado' : upcomingEventLine(e)}
         </span>
       </span>
-      {e.interested && (
-        <span className="rounded-pill bg-primary px-2.5 py-1 text-[11px] font-extrabold uppercase text-primary-foreground">
-          Vou
-        </span>
-      )}
-      <Icon name="chevR" size={16} className="text-faint" />
     </Link>
   );
 }

@@ -392,14 +392,16 @@ export function monthLabel(ym: string): string {
 }
 
 /** As ocorrências do dia, com o filtro de modalidade ("Todas" = nulo). */
-export function occurrencesOn<T extends { date: string; modality: string | null }>(
-  list: readonly T[],
-  date: string,
-  modality: string | null,
-): T[] {
+export function occurrencesOn<
+  T extends { date: string; modality: string | null; kind?: OccurrenceKind },
+>(list: readonly T[], date: string, modality: string | null): T[] {
   return list.filter(
     (o) =>
-      o.date === date && (!modality || (o.modality ?? '').toLowerCase() === modality.toLowerCase()),
+      o.date === date &&
+      (!modality ||
+        (modality === EVENTS_FILTER
+          ? o.kind === 'event'
+          : (o.modality ?? '').toLowerCase() === modality.toLowerCase())),
   );
 }
 
@@ -420,13 +422,13 @@ export function agendaEmptyState(
   if (dayCount === 0) {
     return {
       title: `Sem aulas ${isoWeekdayOf(date) >= 6 ? 'no' : 'na'} ${WEEKDAYS[isoWeekdayOf(date) - 1]!.long}`,
-      description: 'Escolha outro dia para ver as aulas.',
+      description: 'Escolha outro dia para ver a agenda.',
     };
   }
   if (filteredCount === 0 && modality) {
     return {
-      title: `Nenhuma aula de ${modality} neste dia`,
-      description: 'Tente outro dia ou Todas.',
+      title: `Nada de ${modality} neste dia`,
+      description: 'Tente outro dia ou “Todas”.',
     };
   }
   return null;
@@ -485,10 +487,52 @@ export function teamGoingLabel(going: number | null): string {
 
 /** A confirmação do cancelamento (Pn-39c, Pn-M5): quantos recebem o aviso. */
 export function cancelConfirmCopy(going: number | null, kind: OccurrenceKind): string {
-  const quem = going === null ? 'Menos de 5 pessoas marcaram Vou' : `${going} pessoas marcaram Vou`;
-  const o = kind === 'class' ? 'a aula' : 'o evento';
-  return `${quem} e recebem um aviso de que ${o} foi cancelad${kind === 'class' ? 'a' : 'o'}, com o motivo.`;
+  const o = kind === 'class' ? 'nesta aula' : 'neste evento';
+  return going === null
+    ? `Avisamos por push quem marcou Vou ${o} (menos de 5 pessoas).`
+    : `Avisamos por push as ${going} pessoas que marcaram Vou ${o}.`;
 }
+
+/** 540 → "9h"; 450 → "7h30" (Pn-39, Cm-23). */
+export function formatHourShort(minute: number): string {
+  const h = Math.floor(minute / 60);
+  const m = minute % 60;
+  return m ? `${h}h${String(m).padStart(2, '0')}` : `${h}h`;
+}
+
+/** "sáb, 15 nov · 9h – 10h" (Cm-24). */
+export function occurrenceWhenLabel(
+  o: Pick<AgendaOccurrence, 'date' | 'startMinute' | 'durationMin'>,
+): string {
+  const fim = (o.startMinute + o.durationMin) % 1440;
+  return `${shortDateLabel(o.date)} · ${formatHourShort(o.startMinute)} – ${formatHourShort(fim)}`;
+}
+
+/** "15 nov · 9h · Sala 2" (Próximos eventos, Cm-23). */
+export function upcomingEventLine(
+  o: Pick<AgendaOccurrence, 'date' | 'startMinute' | 'location' | 'room' | 'online'>,
+): string {
+  const d = Number(o.date.slice(8, 10));
+  const m = Number(o.date.slice(5, 7));
+  const onde = o.online ? null : (o.location ?? o.room);
+  return [`${d} ${MONTHS[m - 1]}`, formatHourShort(o.startMinute), onde]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * A cor de cada modalidade na lista (a barrinha da Cm-23), pela ordem do
+ * filtro: um tom do design system por modalidade, repetindo depois do quinto.
+ */
+export const MODALITY_TONES = ['brand', 'water', 'danger', 'steps', 'protein'] as const;
+export type ModalityTone = (typeof MODALITY_TONES)[number];
+export function modalityTone(modalities: readonly string[], modality: string | null): ModalityTone {
+  const i = modality ? modalities.findIndex((m) => m.toLowerCase() === modality.toLowerCase()) : -1;
+  return MODALITY_TONES[(i < 0 ? 0 : i) % MODALITY_TONES.length]!;
+}
+
+/** O filtro "Eventos" da Cm-23: além das modalidades, só os eventos. */
+export const EVENTS_FILTER = 'Eventos';
 
 /** O aviso fixo do detalhe (Cm-24): "Vou" não é reserva. */
 export const INTEREST_DISCLAIMER = 'Vou é só interesse. Não reserva vaga.';
@@ -525,12 +569,13 @@ export function todayAgendaCopy(item: TodayAgendaItem): {
 } {
   const o = item.occurrence;
   const base = `${formatMinute(o.startMinute)} · ${item.groupName}`;
+  const title = `${o.title} · ${formatHourShort(o.startMinute)}`;
   switch (item.state) {
     case 'soon':
       return {
         eyebrow: 'Hoje na agenda',
-        title: o.title,
-        line: `${base} · você marcou Vou`,
+        title,
+        line: `${item.groupName} · você marcou Vou`,
         action: 'open',
         actionLabel: 'Ver',
       };
@@ -545,7 +590,7 @@ export function todayAgendaCopy(item: TodayAgendaItem): {
     case 'to_register':
       return {
         eyebrow: 'Você marcou Vou. Foi?',
-        title: o.title,
+        title,
         line: `Registrar a aula · ${o.durationMin} min`,
         action: 'register',
         actionLabel: 'Registrar a aula',

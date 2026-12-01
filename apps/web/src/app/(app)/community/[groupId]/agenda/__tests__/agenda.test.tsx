@@ -139,7 +139,7 @@ describe('/community/[groupId]/agenda (Cm-23, #397)', () => {
     wrap(<CommunityAgendaPage />);
     await screen.findByText('19:00');
     await userEvent.click(screen.getByRole('button', { name: 'Yoga' }));
-    expect(screen.getByText('Tente outro dia ou Todas.')).toBeInTheDocument();
+    expect(screen.getByText('Nada de Yoga neste dia')).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Todas' }));
     // Domingo, 6 de dezembro: sem aula.
     await userEvent.click(screen.getByRole('tab', { name: /domingo/ }));
@@ -184,8 +184,11 @@ describe('/community/[groupId]/agenda/[occurrenceId] (Cm-24, #397)', () => {
       }),
     );
     wrap(<AgendaOccurrencePage />);
-    expect(await screen.findByText('Parque Ibirapuera')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Ver no mapa/ })).toHaveAttribute('target', '_blank');
+    expect(await screen.findByText(/Parque Ibirapuera · Academia/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Ver Parque Ibirapuera no mapa' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
     expect(screen.getByText('7 vão')).toBeInTheDocument();
     expect(screen.getByText('Vou é só interesse. Não reserva vaga.')).toBeInTheDocument();
     const reserva = screen.getByRole('link', { name: /Reservar no app da academia/ });
@@ -216,9 +219,8 @@ describe('/community/[groupId]/agenda/[occurrenceId] (Cm-24, #397)', () => {
       }),
     );
     wrap(<AgendaOccurrencePage />);
-    expect(await screen.findByText('Evento cancelado')).toBeInTheDocument();
-    expect(screen.getByText('Chuva')).toBeInTheDocument();
-    expect(screen.getByText(/Nova data:/)).toBeInTheDocument();
+    expect(await screen.findByText('Cancelado')).toBeInTheDocument();
+    expect(screen.getByText('Chuva. Remarcado para sáb, 12 dez')).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Vou/ })).toBeNull();
   });
 
