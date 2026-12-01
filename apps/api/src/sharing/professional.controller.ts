@@ -1,7 +1,9 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
   Param,
   ParseUUIDPipe,
   Post,
@@ -15,6 +17,12 @@ import { DIAS_PADRAO, StudentReadQueryDto } from './dto/student-view.dto';
 import { StudentViewService } from './student-view.service';
 import { SendPlanOfferDto } from './dto/plan-offer.dto';
 import { PlanOfferService } from './plan-offer.service';
+import {
+  FinishInPersonSessionDto,
+  InPersonSetDto,
+  StartInPersonSessionDto,
+} from './dto/in-person-session.dto';
+import { InPersonSessionService } from './in-person-session.service';
 
 /**
  * Painel do personal trainer e do nutricionista (#157).
@@ -23,8 +31,9 @@ import { PlanOfferService } from './plan-offer.service';
  * profissional montar e editar o plano *na conta do aluno*; a ADR 014 decidiu
  * o contrário, e é ela que vale: o profissional monta na conta **dele**,
  * oferece, e o aceite do aluno materializa uma cópia sob o `userId` do aluno.
- * A única escrita é a oferta de plano (#379), que não escreve na conta do
- * aluno: ela espera o aceite dele. Não existe "ação em nome de aluno".
+ * As escritas são a oferta de plano (#379), que não escreve na conta do
+ * aluno (espera o aceite dele), e a sessão presencial (#414), que só vira
+ * treino do aluno com o aceite daquela sessão.
  *
  * **Nada de `:groupId` nas rotas.** O grupo sai da associação lida, junto com o
  * titular, dentro da porta única. Passá-lo por fora daria duas fontes para a
@@ -40,6 +49,7 @@ export class ProfessionalController {
   constructor(
     private readonly students: StudentViewService,
     private readonly offers: PlanOfferService,
+    private readonly inPerson: InPersonSessionService,
   ) {}
 
   /**
@@ -98,5 +108,94 @@ export class ProfessionalController {
     @Body() dto: SendPlanOfferDto,
   ) {
     return this.offers.update(user.id, membershipId, offerId, dto);
+  }
+
+  // ── Sessão presencial (#414, Pn-32 a 32e) ─────────────────────────────────
+  // A escrita na conta da aluna é por aceite daquela sessão (ADR 026): cada
+  // rota passa pela porta única com `WORKOUT`, e nada vira treino sem o aceite.
+
+  @Get('students/:membershipId/in-person/plans')
+  @ConsentGoverned()
+  inPersonPlans(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+  ) {
+    return this.inPerson.plans(user.id, membershipId);
+  }
+
+  @Post('students/:membershipId/sessions')
+  @ConsentGoverned()
+  startInPerson(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Body() dto: StartInPersonSessionDto,
+  ) {
+    return this.inPerson.start(user.id, membershipId, dto);
+  }
+
+  @Get('students/:membershipId/sessions/:id')
+  @ConsentGoverned()
+  getInPerson(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.inPerson.get(user.id, membershipId, id);
+  }
+
+  @Post('students/:membershipId/sessions/:id/remind')
+  @HttpCode(200)
+  @ConsentGoverned()
+  remindInPerson(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.inPerson.remind(user.id, membershipId, id);
+  }
+
+  @Post('students/:membershipId/sessions/:id/sets')
+  @HttpCode(200)
+  @ConsentGoverned()
+  saveInPersonSet(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: InPersonSetDto,
+  ) {
+    return this.inPerson.saveSet(user.id, membershipId, id, dto);
+  }
+
+  @Delete('students/:membershipId/sessions/:id/sets/:key')
+  @ConsentGoverned()
+  deleteInPersonSet(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Param('key') key: string,
+  ) {
+    return this.inPerson.deleteSet(user.id, membershipId, id, key);
+  }
+
+  @Post('students/:membershipId/sessions/:id/finish')
+  @HttpCode(200)
+  @ConsentGoverned()
+  finishInPerson(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: FinishInPersonSessionDto,
+  ) {
+    return this.inPerson.finish(user.id, membershipId, id, dto);
+  }
+
+  @Delete('students/:membershipId/sessions/:id')
+  @ConsentGoverned()
+  cancelInPerson(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('membershipId', ParseUUIDPipe) membershipId: string,
+    @Param('id', ParseUUIDPipe) id: string,
+  ) {
+    return this.inPerson.cancel(user.id, membershipId, id);
   }
 }

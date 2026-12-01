@@ -258,6 +258,12 @@ model User {
   /// A semana (YYYY-MM-DD da segunda) do último resumo de domingo enviado (#390).
   weekSummarySentFor  String?
 
+  /// Sessão presencial (#414): as sessões que a pessoa registrou na conta de um
+  /// aluno (vira nulo se ela apagar a conta) e os pedidos de aceite, dos dois lados.
+  sessionsRecorded       WorkoutSession[]  @relation("SessionRecorder")
+  inPersonAsStudent      InPersonSession[] @relation("InPersonStudent")
+  inPersonAsProfessional InPersonSession[] @relation("InPersonProfessional")
+
   @@index([logtoSub])
 }
 
@@ -1309,6 +1315,13 @@ model WorkoutSession {
   /// Treino de aula em grupo (#397): sem séries, com o nome e a duração da aula.
   groupClass Boolean @default(false)
 
+  /// Sessão presencial (#414): quem da equipe registrou na conta da pessoa, com
+  /// o aceite dela (`inPersonConfirmedAt`). Nulo no treino que a pessoa mesma
+  /// registrou. A sessão é da pessoa como qualquer outra: ela apaga quando quiser.
+  recordedByUserId    String?
+  inPersonConfirmedAt DateTime?
+  recordedBy          User?     @relation("SessionRecorder", fields: [recordedByUserId], references: [id], onDelete: SetNull)
+
   user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
   plan                  WorkoutPlan?           @relation("SessionPlan", fields: [planId], references: [id])
   sets                  SessionSet[]
@@ -1326,6 +1339,58 @@ model WorkoutSession {
 
   @@unique([userId, agendaRef])
   @@index([userId, startedAt])
+  @@index([recordedByUserId])
+}
+
+/// Sessão presencial (#414, Pn-32): a equipe conduz o treino da aluna no próprio
+/// celular. Até a aluna aceitar, as séries ficam aqui, em rascunho, e nada entra
+/// no histórico dela. "Salvar" com o aceite vira uma `WorkoutSession` sob o
+/// `userId` da aluna, com `recordedByUserId`. Recusar apaga o rascunho.
+model InPersonSession {
+  id               String                @id @default(uuid())
+  groupId          String
+  membershipId     String
+  studentUserId    String
+  professionalId   String
+  /// O plano da aluna (da conta dela) de onde vem a sessão; nulo = treino livre.
+  planId           String?
+  planName         String?
+  /// "sessão 2": quantas vezes a aluna já fez este plano, mais esta.
+  sessionNumber    Int?
+  status           InPersonSessionStatus @default(PENDING)
+  /// Até quando a aluna pode aceitar; depois disso, o pedido vence.
+  expiresAt        DateTime
+  acceptedAt       DateTime?
+  answeredAt       DateTime?
+  lastNotifiedAt   DateTime
+  startedAt        DateTime              @default(now())
+  /// Rascunho das séries (`{ sets: [...] }`). Limpo ao recusar.
+  draft            Json                  @default("{}")
+  /// A sessão gravada no histórico da aluna, depois de salvar.
+  workoutSessionId String?               @unique
+  createdAt        DateTime              @default(now())
+  updatedAt        DateTime              @updatedAt
+
+  group        Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  membership   GroupMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+  student      User            @relation("InPersonStudent", fields: [studentUserId], references: [id], onDelete: Cascade)
+  professional User            @relation("InPersonProfessional", fields: [professionalId], references: [id], onDelete: Cascade)
+
+  @@index([studentUserId, status])
+  @@index([professionalId, status])
+  @@index([membershipId])
+}
+
+enum InPersonSessionStatus {
+  /// Aguardando a aluna aceitar.
+  PENDING
+  ACCEPTED
+  /// A aluna recusou (ou revogou antes de salvar): o rascunho some.
+  DECLINED
+  /// Gravada no histórico da aluna.
+  SAVED
+  /// A equipe desistiu antes de salvar.
+  CANCELED
 }
 
 model SessionSet {
@@ -2309,6 +2374,7 @@ model Group {
   checkinKey              GroupCheckinKey?
   habitTemplates          HabitTemplate[]
   habitsSent              Habit[]
+  inPersonSessions        InPersonSession[]
   gymVisits               GymVisit[]
   /// Pedidos de avaliação física da equipe (#383).
   assessmentRequests     AssessmentRequest[]
@@ -2547,6 +2613,7 @@ model GroupMembership {
   announcements       GroupAnnouncement[]
   /// "Vou" na agenda (#397).
   agendaInterests     AgendaInterest[]
+  inPersonSessions    InPersonSession[]
 
   // Um papel por pessoa por grupo. É o que torna estruturalmente impossível
   // o acúmulo de papéis que a #156 pede para evitar: não existe linha em que

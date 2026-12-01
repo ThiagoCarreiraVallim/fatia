@@ -18,6 +18,8 @@ export interface HistorySessionInput {
   plan: { name: string } | null;
   /** O circuito congelado (#380); nulo em treino de séries. */
   circuit?: Prisma.JsonValue | null;
+  /** Sessão presencial (#414): quem da equipe registrou. */
+  recordedBy?: { name: string } | null;
   sets: Array<{
     exerciseId: number;
     weightKg: number | null;
@@ -48,6 +50,8 @@ export interface HistoryItem {
    */
   feeling: number | null;
   notes: string | null;
+  /** "Registrada pela Helena" (#414): nulo no treino que a pessoa registrou. */
+  recordedByName: string | null;
   durationMinutes: number | null;
   strengthExercises: number;
   strengthSets: number;
@@ -122,6 +126,7 @@ export function historyItemOf(session: HistorySessionInput): HistoryItem {
     title: session.plan?.name ?? session.planName ?? null,
     feeling: session.feeling ?? averageFeeling(strength.map((s) => s.rpe)),
     notes: session.notes,
+    recordedByName: session.recordedBy?.name ?? null,
     durationMinutes: session.completedAt
       ? Math.round((session.completedAt.getTime() - session.startedAt.getTime()) / 60_000)
       : null,

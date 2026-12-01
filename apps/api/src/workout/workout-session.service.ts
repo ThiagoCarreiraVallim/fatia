@@ -122,6 +122,8 @@ const SESSION_INCLUDE = {
   // lê pela leitura de Treino do painel, que confere o escopo e registra
   // (`StudentViewService`).
   checkin: true,
+  // Sessão presencial (#414): quem da equipe registrou, para a pessoa ver no treino.
+  recordedBy: { select: { name: true } },
   sets: {
     include: { exercise: true },
     orderBy: [{ exerciseId: 'asc' }, { setNumber: 'asc' }],
@@ -396,6 +398,7 @@ export class WorkoutSessionService {
           notes: true,
           circuit: true,
           plan: { select: { name: true } },
+          recordedBy: { select: { name: true } },
           sets: {
             select: {
               exerciseId: true,
