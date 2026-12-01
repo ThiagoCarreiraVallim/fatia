@@ -8,8 +8,8 @@ import { AutomationAction, AutomationTrigger } from '@fatia/db';
  * **Nenhum gatilho usa dado de saúde.** Cada gatilho declara as tabelas de
  * onde o evento sai (`TRIGGER_SOURCES`), e nenhuma delas pode estar em
  * `HEALTH_DATA_MODELS`: resposta de questionário, peso, dor, refeição,
- * água, passos, treino, meta ou consentimento por categoria (a avaliação
- * física, #383, entra na lista quando ganhar tabela). O teste
+ * água, passos, treino, meta, avaliação física (#383) ou consentimento por
+ * categoria. O teste
  * (`automation-rules.spec.ts`) confronta as duas listas; um gatilho novo que
  * leia uma dessas tabelas quebra o teste antes de entrar. Os parâmetros também
  * são fechados: só as chaves de `TRIGGER_PARAM_KEYS`, ids de convite, programa
@@ -32,6 +32,10 @@ export const HEALTH_DATA_MODELS = [
   'SessionFeedback',
   'NutritionPlanLog',
   'Goal',
+  // A avaliação física (#383): medidas, valores próprios e os pedidos da equipe.
+  'BodyAssessment',
+  'AssessmentCustomValue',
+  'AssessmentRequest',
   // O consentimento por categoria e a trilha de leitura.
   'ProfessionalLink',
   'ProfessionalAccessLog',
