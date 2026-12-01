@@ -952,17 +952,17 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 
 **Ordem (orquestrador):** #410 → #413 → #412 → #372; depois a #391 e a #397 são puxadas da etapa 11 e entram antes de #409, #411 e #414, que dependem delas.
 
-| Issue | Título                                       | Estado             | Superfícies                            |
-| ----- | -------------------------------------------- | ------------------ | -------------------------------------- |
-| #410  | Painel: páginas de boas-vindas da comunidade | mergeado (PR #469) | api, db, api-client, web, mobile, docs |
-| #413  | Painel: configurações                        | mergeado (PR #498) | api, db, api-client, web, mobile, docs |
-| #412  | Painel: demo                                 | mergeado (PR #499) | api, db, api-client, web, mobile, docs |
-| #372  | Onboarding da equipe                         | PR aberto          | api, db, api-client, web, mobile, docs |
-| #391  | Questionários (puxada da etapa 11)           | a fazer            |                                        |
-| #397  | Agenda (puxada da etapa 11)                  | a fazer            |                                        |
-| #409  | Painel: automações                           | a fazer            |                                        |
-| #411  | Painel: assistente da equipe                 | a fazer            |                                        |
-| #414  | Painel no celular                            | a fazer            |                                        |
+| Issue | Título                                       | Estado             | Superfícies                                         |
+| ----- | -------------------------------------------- | ------------------ | --------------------------------------------------- |
+| #410  | Painel: páginas de boas-vindas da comunidade | mergeado (PR #469) | api, db, api-client, web, mobile, docs              |
+| #413  | Painel: configurações                        | mergeado (PR #498) | api, db, api-client, web, mobile, docs              |
+| #412  | Painel: demo                                 | mergeado (PR #499) | api, db, api-client, web, mobile, docs              |
+| #372  | Onboarding da equipe                         | PR aberto          | api, db, api-client, web, mobile, docs              |
+| #391  | Questionários (puxada da etapa 11)           | a fazer            |                                                     |
+| #397  | Agenda (puxada da etapa 11)                  | PR aberto          | api, db, MCP, agente, api-client, web, mobile, docs |
+| #409  | Painel: automações                           | a fazer            |                                                     |
+| #411  | Painel: assistente da equipe                 | a fazer            |                                                     |
+| #414  | Painel no celular                            | a fazer            |                                                     |
 
 #410 (branch `redesign/410-boas-vindas`; migration `20261121100000_group_welcome_pages`, só aditiva; nenhuma env nova; MCP: nada muda, a administração da comunidade fica fora do MCP e o aluno não ganha tool; sem ADR nova, segue a 010 e a 026):
 
@@ -1038,6 +1038,30 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Verificado:** api 4477 testes (jest no banco descartável), web 1349, api-client 1401, mobile 724; lint e typecheck de api, web, mobile, api-client, db e design.
 - **Revisão do PR (achados corrigidos, cada um com teste vermelho antes):** `community-setup-review.integration.spec.ts` (comunidade antiga ativa, rodando o SQL da migration; guia fechado; acesso pelo dado; convites recusado, revogado, vencido e usado; recusa sem aviso a quem saiu; `kind` na troca de tipo), `org-shell-brand-return.test.tsx` e os testes novos do convite, da Marca, do cartaz, do painel de convites, das Configurações e do "O que você vê". Depois: api 4491, web 1355, api-client 1405, mobile 724.
 - **Dependências:** "Aberto para não membros" do desafio depende da página pública (#416) e ficou fora; "Plano pronto ou dica" leva à biblioteca de conteúdo (o plano de iniciante pronto não foi semeado, como a #320 já previa); o item da agenda que o Onb-Criador-Web liga (`Pn-39`) é da #397 e não entrou no checklist; as dicas de primeiro uso no app esperam o Para revisar no celular (#414).
+
+#397 (branch `redesign/397-agenda`, puxada da etapa 11 para a 10 porque a #411 e a #414 dependem dela; migration `20261130110397_community_agenda`, só aditiva; nenhuma env nova; MCP: 4 tools novas do aluno; sem ADR nova, segue a 042):
+
+- **O que entrou:** tabelas `GroupClass` (aula fixa: dias da semana, minuto do dia e período no fuso da comunidade), `GroupEvent` (evento único, presencial ou online, capa `agenda_cover`), `GroupAgendaException` (uma ocorrência cancelada ou editada) e `AgendaInterest` ("Vou", único por pessoa e ocorrência); em `GroupMembership`, `agendaShowPhoto` (desligado), `agendaRemind1h` (ligado) e `agendaSheetSeenAt`; em `WorkoutSession`, `agendaRef` (único por pessoa) e `groupClass`; `AutoPostKind.AGENDA`. App e web do membro: aba Agenda (Cm-23 a 23e, com a cópia sem conexão no app), detalhe (Cm-24 a 24g, `.ics`, mapa, reserva fora), folha "Você vai!", preferências em Sobre e o cartão do Hoje (Al-H1b). Painel web: mês, semana por hora, ocorrência no painel lateral (cancelar só hoje, editar esta, editar todas, duplicar, publicar no mural) e o formulário (Pn-39 a 39e). App da equipe: agenda de hoje com "Cancelar" (Pn-M5).
+- **Contratos para a #411 e a #414:**
+  - A ocorrência é endereçada pela chave `c.<classId>.<AAAA-MM-DD>` (aula fixa) ou `e.<eventId>` (evento), sempre sob `/groups/:groupId/agenda`; a de outra comunidade é 404.
+  - Membro (`agenda.read`): `GET /groups/:groupId/agenda?from&to&modality`, `GET …/agenda/occurrences/:id`, `PUT|DELETE …/agenda/:id/interest`, `POST …/agenda/:id/register-session`, `GET|PUT …/agenda/preferences` e `GET /agenda/today` (o Hoje, de todas as comunidades).
+  - Equipe (`agenda.manage`): `GET …/agenda/manage?from&to` (ocorrências com `going` nulo abaixo de 5, nunca nomes, mais as aulas e os eventos do período), CRUD em `…/agenda/classes` e `…/agenda/events` (com `/duplicate`), `PATCH …/agenda/:id` (editar esta), `POST …/agenda/:id/cancel` (`scope` `one`/`all`, `rescheduledTo` no evento) e `DELETE …/agenda/:id/cancel` (desfazer). `AgendaAdminService` e `CommunityAgendaService` são exportados pelo `AgendaModule` (via `SharingModule`) para o assistente da equipe.
+  - Tipos espelhados em `apps/api/src/sharing/agenda/agenda.types.ts` e `packages/api-client/src/community-agenda.ts`.
+- **Decisões (recomendações da issue):**
+  - **Quem monta:** `agenda.manage` = dono, admin, profissional e recepção (sem moderar); o criador não. `agenda.read` é de todos. No `PERMISSIONS.md` e no resumo "Montar a agenda".
+  - **Fuso:** tudo no fuso da comunidade (`Group.timezone`), inclusive troca de horário de verão; o horário do aparelho aparece embaixo quando difere.
+  - **"N vão":** contagem e fotos só com 5 ou mais (`MIN_CELL`); fotos só de quem ligou "Mostrar minha foto", respeitando a visibilidade da foto do perfil e o bloqueio. A equipe vê só a contagem.
+  - **Avisos:** `SCHEDULE` para cancelamento e mudança de horário (uma vez por mudança de fato: cancelar de novo não avisa de novo) e `SCHEDULE_REMINDER` 1 h antes (reservado por `updateMany` em `remindedAt`, sem duplicar entre instâncias; quem marca "Vou" já dentro da hora não recebe aviso atrasado). Os dois tipos já existiam com o rótulo da #397: não nasceu tipo `AGENDA`. Silêncio noturno e preferência do tipo seguem o `NotificationService`. A comunidade de demonstração (#412) não avisa nem lembra ninguém, no serviço e no job.
+  - **Registrar a aula:** depois do fim e até 7 dias, uma vez por ocorrência; quem não marcou "Vou" também registra (autodeclaração, só o próprio treino). Vira `WorkoutSession` concluída com o nome, o horário e a duração da aula, sem séries.
+  - **Cancelar todas:** a aula fica `CANCELED` a partir do dia (`canceledFrom`), aparece riscada por 14 dias e sai da agenda. Só rascunho se apaga.
+  - **Evento online:** o link de acesso só para membro ativo; com 5 ou mais, o mesmo "N vão" do presencial.
+  - **Mural:** "Publicar no mural também" cria um post `AGENDA` uma vez, só quando a equipe marca (fora das chaves de `Group.autoPosts`).
+  - **Toque no aviso:** `notificationTarget` passou a aceitar ponto dentro de um segmento (a chave da ocorrência), nunca no começo (`..` e arquivo escondido seguem barrados).
+- **LGPD:** o export leva os "Vou" e as preferências por comunidade; o treino registrado já sai com os treinos. Apagar a conta ou sair da comunidade leva os "Vou" (cascade). `DATA_RETENTION.md` ganhou a linha.
+- **MCP:** `list_group_agenda`, `set_agenda_interest`, `clear_agenda_interest` e `register_agenda_session` (aluno; montar a agenda fica fora do MCP). O agente da comunidade (ADR 031) responde horários pela `list_group_agenda`, no fuso da comunidade, sem prometer vaga.
+- **Verificado:** testes novos da API (regras puras, integração da agenda e isolamento #397) com prova de vermelho, MCP (catálogo, superfície e cartões), agente (pytest), api-client, web (páginas do membro e do painel) e mobile; lint e typecheck.
+- **Passada visual (2026-11-30, web):** pranchas renderizadas com o `dc-runtime` (e vídeos das interações) em `~/.cache/fatia-vis/397/board/`; web 390 e 1440 no escuro em `~/.cache/fatia-vis/397/web/`, lado a lado em `cmp-cm23-cm24.png` e `cmp-pn39.png`. Ajustado às pranchas: o dia escolhido e o "VOU" na cor da comunidade, as aulas num cartão só com a barrinha da modalidade, os próximos eventos com capa, o detalhe com capa, mapa e "Vou" ao lado de "Adicionar ao calendário", o mês do painel resumindo "N aulas fixas" e "N cancelada hoje", a semana como régua por hora e o painel lateral com "O que mudar". Fica como está, de propósito: "Vou" também marca direto da lista (1 toque, a issue pede), e a faixa de dias começa hoje (a prancha mostra a semana de segunda a domingo).
+- **Fica para depois:** a passada no app (o emulador estava em uso por outra sessão na hora; coberto pelo typecheck e pelos testes de lógica); arrastar aula no calendário; reabrir pelo app a edição completa da agenda (painel no celular, #414); o cartão `nextEvent` do `GET /dashboard/today` segue nulo, e o Hoje lê `GET /agenda/today`.
 
 ## Etapa 12: Site e fora de tela (em andamento)
 

@@ -122,15 +122,11 @@ export default function AgendaOccurrencePage() {
 
   return (
     <div className="mx-auto max-w-xl pb-28">
-      <EventCover coverUrl={o.coverUrl} online={o.online} className="h-48 sm:mt-4 sm:rounded-card">
-        <Link
-          href={`/community/${groupId}/agenda`}
-          aria-label="Voltar à agenda"
-          className="absolute left-4 top-4 inline-flex size-11 items-center justify-center rounded-[14px] bg-black/35 text-white"
-        >
-          <Icon name="chevL" size={20} />
-        </Link>
-      </EventCover>
+      <EventCover
+        coverUrl={o.coverUrl}
+        online={o.online}
+        className="h-48 sm:mt-4 sm:rounded-card"
+      />
 
       <div className="space-y-4 p-4">
         {o.canceled && (

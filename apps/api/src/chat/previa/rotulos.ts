@@ -302,6 +302,16 @@ const circuito: Formato = (valor) => {
 };
 
 export const CAMPOS: Record<string, Campo> = {
+  // A ocorrência da agenda (#397): `c.<aula>.<AAAA-MM-DD>` ou `e.<evento>`.
+  occurrenceId: {
+    rotulo: 'Aula ou evento',
+    formato: (valor) => {
+      if (typeof valor !== 'string') return null;
+      const dia = /\.(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+      if (valor.startsWith('c.') && dia) return `Aula de ${dia[3]}/${dia[2]}`;
+      return valor.startsWith('e.') ? 'Evento da agenda' : null;
+    },
+  },
   // Circuitos (#380): `create_workout_plan.circuit` e `log_circuit_result`.
   circuit: { rotulo: 'Circuito', formato: circuito },
   seconds: { rotulo: 'Tempo', formato: comUnidade('s', 0) },
