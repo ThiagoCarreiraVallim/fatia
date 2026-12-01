@@ -35,6 +35,11 @@ export class GroupAgentDto {
   @IsBoolean()
   enabled!: boolean;
 
+  /** "Li e vou informar meus alunos" (Pn-12b, #411): pedido no primeiro "Ligado". */
+  @IsOptional()
+  @IsBoolean()
+  accepted?: boolean;
+
   /** Ausente mantém o avatar; `null` tira. */
   @IsOptional()
   @ValidateIf((_, v) => v !== null)
