@@ -117,10 +117,12 @@ export class GroupHabitService {
 
   async list(actorId: string, groupId: string): Promise<GroupHabitsView> {
     await requireContentRole(this.prisma, actorId, groupId, 'habit.send', FORBIDDEN);
+    const visiveis = (await this.linkedMembers(actorId, groupId)).map((m) => m.userId);
     const rows = await this.prisma.habitTemplate.findMany({
       where: { groupId },
       orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { habits: true } } },
+      // "Enviado para N": só quem quem olha acompanha, como a tabela do envio.
+      include: { _count: { select: { habits: { where: { userId: { in: visiveis } } } } } },
     });
     return {
       library: HABIT_LIBRARY.map((h) => ({
@@ -189,7 +191,13 @@ export class GroupHabitService {
     const row = await this.template(groupId, id);
     return templateView(
       row,
-      await this.prisma.habit.count({ where: { fromTemplateId: id, groupId } }),
+      await this.prisma.habit.count({
+        where: {
+          fromTemplateId: id,
+          groupId,
+          userId: { in: (await this.linkedMembers(actorId, groupId)).map((m) => m.userId) },
+        },
+      }),
     );
   }
 
@@ -309,20 +317,15 @@ export class GroupHabitService {
       where: { id: groupId },
       select: { timezone: true },
     });
+    // A mesma regra do envio: só quem quem olha acompanha (vínculo ativo e o
+    // recorte "só quem acompanha"), e só quem ainda é membro ativo (ADR 052, 5).
+    const visiveis = await this.linkedMembers(actorId, groupId);
+    const mOf = new Map(visiveis.map((m) => [m.userId, m.id]));
     const habits = await this.prisma.habit.findMany({
-      where: { fromTemplateId: templateId, groupId },
+      where: { fromTemplateId: templateId, groupId, userId: { in: [...mOf.keys()] } },
       orderBy: { createdAt: 'asc' },
       include: { user: { select: { name: true } } },
     });
-    const memberships = await this.prisma.groupMembership.findMany({
-      where: {
-        groupId,
-        userId: { in: habits.map((h) => h.userId) },
-        status: MembershipStatus.ACTIVE,
-      },
-      select: { id: true, userId: true },
-    });
-    const mOf = new Map(memberships.map((m) => [m.userId, m.id]));
     const rows: HabitSendRow[] = [];
     for (const h of habits) {
       const membershipId = mOf.get(h.userId) ?? null;
