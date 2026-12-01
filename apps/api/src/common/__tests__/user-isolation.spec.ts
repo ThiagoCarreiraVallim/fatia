@@ -7485,6 +7485,9 @@ describe('isolamento entre usuários', () => {
       );
       const m = await prisma.groupMembership.findMany({ where: { groupId: c.grupo } });
       expect(m.every((x) => !x.publicProfile)).toBe(true);
+    });
+  });
+
   describe('assistente da equipe (#411)', () => {
     it('a conversa da equipe do user-A não aparece no chat de ninguém, nem no dele', async () => {
       const grupo = await prisma.group.create({

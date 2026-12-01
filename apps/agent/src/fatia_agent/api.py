@@ -579,7 +579,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             await provider.aclose()
         return {"label": medido.label.model_dump(), "usage": _usage_body(medido.usage)}
 
-    @app.post("/staff-chat")
+    @app.post("/staff-chat", response_model=None)
     async def staff_chat_route(
         payload: StaffChatRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
