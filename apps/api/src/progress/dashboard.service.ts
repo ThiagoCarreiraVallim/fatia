@@ -414,6 +414,20 @@ export class DashboardService {
       byDate.set(date, cur);
     }
     const days = [...byDate.values()];
+    // Cards do Instagram (#392): calorias por dia, refeições e o alimento que
+    // mais apareceu na semana. Só leitura do que já existe.
+    const byDay = weekDates.map((date) => ({ date, kcal: byDate.get(date)?.kcal ?? 0 }));
+    const foodCount = new Map<string, number>();
+    for (const m of meals) {
+      for (const name of new Set(m.items.map((i) => i.foodName).filter(Boolean))) {
+        foodCount.set(name, (foodCount.get(name) ?? 0) + 1);
+      }
+    }
+    let topFood: string | null = null;
+    let topCount = 0;
+    for (const [name, n] of foodCount) {
+      if (n > topCount) [topFood, topCount] = [name, n];
+    }
     const avgKcal = days.length ? days.reduce((a, d) => a + d.kcal, 0) / days.length : 0;
     const avgProteinG = days.length ? days.reduce((a, d) => a + d.proteinG, 0) / days.length : 0;
     const daysOnTrack = goals
@@ -436,6 +450,11 @@ export class DashboardService {
         date: dateInTz(s.startedAt, ctx.timezone),
         planName: s.plan?.name ?? null,
         volumeKg,
+        durationSeconds: s.completedAt
+          ? Math.max(0, Math.round((s.completedAt.getTime() - s.startedAt.getTime()) / 1000))
+          : 0,
+        cardioOnly:
+          s.sets.length > 0 && s.sets.every((set) => set.exercise.muscleGroup === 'cardio'),
       };
     });
 
@@ -453,11 +472,17 @@ export class DashboardService {
     let totalSteps = 0;
     let daysWithGoalReached = 0;
     const stepsTarget = goals?.dailyStepsTarget ?? null;
+    let waterMl = 0;
+    let waterDays = 0;
     for (let i = 0; i < 7; i++) {
       const d = addDaysIso(weekStart, i);
       const { steps } = await this.stepLogs.getStepsForDate(d, ctx.userId);
       totalSteps += steps;
       if (stepsTarget !== null && steps >= stepsTarget) daysWithGoalReached++;
+      if (d <= today) {
+        waterMl += (await this.waterLogs.getForDate(d, ctx.userId)).totalMl;
+        waterDays++;
+      }
     }
     const avgDaily = totalSteps / 7;
 
@@ -511,7 +536,16 @@ export class DashboardService {
         habitsDone: habits.done,
         previous,
       }),
-      nutrition: { avgKcal, avgProteinG, daysOnTrack },
+      nutrition: {
+        avgKcal,
+        avgProteinG,
+        daysOnTrack,
+        kcalRange: goals ? { min: goals.kcalMin, max: goals.kcalMax } : null,
+        byDay,
+        mealsLogged: meals.length,
+        topFood,
+      },
+      water: { avgDailyMl: waterDays ? Math.round(waterMl / waterDays) : 0 },
       workouts: {
         completed: sessions.length,
         target: goals?.weeklyWorkouts ?? 0,

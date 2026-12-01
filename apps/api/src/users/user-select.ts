@@ -18,6 +18,7 @@ export const USER_SELECT = {
   bio: true,
   avatarVisibility: true,
   keepMealPhotos: true,
+  shareShowBody: true,
   whatsapp: true,
   whatsappOptIn: true,
   loadUnit: true,
