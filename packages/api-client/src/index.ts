@@ -47,6 +47,7 @@ export * from './progress';
 export * from './habits';
 export * from './checkin';
 export * from './week';
+export * from './share-cards';
 export * from './progress-screens';
 export * from './sharing';
 export * from './community';
