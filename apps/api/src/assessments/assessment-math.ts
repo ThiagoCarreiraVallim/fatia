@@ -69,32 +69,33 @@ const f = (
 export const ASSESSMENT_FIELDS: readonly AssessmentField[] = [
   f('weightKg', 'WEIGHT_HEIGHT', 'Peso', 'kg', 20, 400),
   f('heightCm', 'WEIGHT_HEIGHT', 'Altura', 'cm', 100, 250),
-  f('chestCm', 'CIRCUMFERENCES', 'Tórax', 'cm', 30, 250),
+  // Na ordem da prancha Al-G3: cintura, quadril, braço e coxa primeiro.
   f('waistCm', 'CIRCUMFERENCES', 'Cintura', 'cm', 30, 250),
-  f('abdomenCm', 'CIRCUMFERENCES', 'Abdome', 'cm', 30, 250),
   f('hipCm', 'CIRCUMFERENCES', 'Quadril', 'cm', 30, 250),
-  f('armCm', 'CIRCUMFERENCES', 'Braço', 'cm', 10, 100),
-  f('thighCm', 'CIRCUMFERENCES', 'Coxa', 'cm', 20, 150),
+  f('armCm', 'CIRCUMFERENCES', 'Braço D', 'cm', 10, 100),
+  f('thighCm', 'CIRCUMFERENCES', 'Coxa D', 'cm', 20, 150),
+  f('chestCm', 'CIRCUMFERENCES', 'Tórax', 'cm', 30, 250),
+  f('abdomenCm', 'CIRCUMFERENCES', 'Abdome', 'cm', 30, 250),
   f('calfCm', 'CIRCUMFERENCES', 'Panturrilha', 'cm', 15, 100),
   f('skinfoldChestMm', 'SKINFOLDS', 'Dobra peitoral', 'mm', 1, 80),
-  f('skinfoldMidaxillaryMm', 'SKINFOLDS', 'Dobra axilar média', 'mm', 1, 80),
-  f('skinfoldTricepsMm', 'SKINFOLDS', 'Dobra tricipital', 'mm', 1, 80),
-  f('skinfoldSubscapularMm', 'SKINFOLDS', 'Dobra subescapular', 'mm', 1, 80),
   f('skinfoldAbdominalMm', 'SKINFOLDS', 'Dobra abdominal', 'mm', 1, 80),
-  f('skinfoldSuprailiacMm', 'SKINFOLDS', 'Dobra suprailíaca', 'mm', 1, 80),
   f('skinfoldThighMm', 'SKINFOLDS', 'Dobra da coxa', 'mm', 1, 80),
+  f('skinfoldTricepsMm', 'SKINFOLDS', 'Dobra tricipital', 'mm', 1, 80),
+  f('skinfoldMidaxillaryMm', 'SKINFOLDS', 'Dobra axilar média', 'mm', 1, 80),
+  f('skinfoldSubscapularMm', 'SKINFOLDS', 'Dobra subescapular', 'mm', 1, 80),
+  f('skinfoldSuprailiacMm', 'SKINFOLDS', 'Dobra suprailíaca', 'mm', 1, 80),
   f('skinfoldFatPercent', 'SKINFOLDS', '% de gordura (dobras)', '%', 2, 70),
   f('bioFatPercent', 'BIOIMPEDANCE', '% de gordura (bioimpedância)', '%', 2, 70),
   f('bioLeanMassKg', 'BIOIMPEDANCE', 'Massa magra', 'kg', 10, 200),
   f('bioWaterPercent', 'BIOIMPEDANCE', 'Água', '%', 20, 80),
   f('bioVisceralFat', 'BIOIMPEDANCE', 'Gordura visceral', 'nível', 1, 60),
   f('bioBmrKcal', 'BIOIMPEDANCE', 'TMB (balança)', 'kcal', 500, 5000, true),
+  f('bloodPressureSys', 'VITALS', 'Pressão máxima', 'mmHg', 60, 260, true),
+  f('bloodPressureDia', 'VITALS', 'Pressão mínima', 'mmHg', 30, 160, true),
+  f('restingHeartRate', 'VITALS', 'FC de repouso', 'bpm', 25, 220, true),
   f('jumpCm', 'TESTS', 'Salto vertical', 'cm', 1, 150),
-  f('pushups', 'TESTS', 'Flexões', 'repetições', 0, 300, true),
+  f('pushups', 'TESTS', 'Flexões em 1 minuto', 'repetições', 0, 300, true),
   f('plankSeconds', 'TESTS', 'Prancha', 's', 0, 3600, true),
-  f('restingHeartRate', 'TESTS', 'FC de repouso', 'bpm', 25, 220, true),
-  f('bloodPressureSys', 'TESTS', 'PA sistólica', 'mmHg', 60, 260, true),
-  f('bloodPressureDia', 'TESTS', 'PA diastólica', 'mmHg', 30, 160, true),
 ];
 
 export const ASSESSMENT_SECTIONS: readonly AssessmentSection[] = [
@@ -102,14 +103,16 @@ export const ASSESSMENT_SECTIONS: readonly AssessmentSection[] = [
   'CIRCUMFERENCES',
   'SKINFOLDS',
   'BIOIMPEDANCE',
+  'VITALS',
   'TESTS',
 ];
 
 export const SECTION_LABEL: Record<AssessmentSection, string> = {
-  WEIGHT_HEIGHT: 'Peso e altura',
+  WEIGHT_HEIGHT: 'Básico',
   CIRCUMFERENCES: 'Circunferências',
   SKINFOLDS: 'Dobras cutâneas',
   BIOIMPEDANCE: 'Bioimpedância',
+  VITALS: 'Pressão e FC',
   TESTS: 'Testes',
 };
 

@@ -41,3 +41,26 @@ Jest de arquivo com --maxWorkers=2; suíte, tsc e build dentro de flock /tmp/fat
 ## Estado
 
 Retomado depois da pausa. Testes web vermelhos: ficha (mock de useSearchParams) e Progresso (gordura).
+API=281219 WEB=281220
+
+## Pranchas (sincronizadas em 2026-11-30, cópia em /tmp/t383-canvas)
+
+Renderizadas e gravadas em ~/.cache/fatia-vis/383/board/ (video/<prancha>/video.webm e frames.png).
+
+- Al-G3: seções em acordeão (uma aberta por vez), a aberta ganha contorno interno; chevron gira 180°.
+  Seções: Básico, Circunferências, Dobras, Bioimpedância, Pressão e FC (N/5). Linha da seção = resumo do preenchido.
+- Al-G3b: aviso marrom "Pedida pela Helena · até 15 nov / Ela vê só o que você enviar aqui";
+  bloco laranja "Pedidas pela Helena N/3" com linhas (nome, dica, campo à direita); depois "Também pode enviar o resto".
+- Al-G4: chips da data A (B é sempre a mais recente), tabela sem cabeçalho com pílula de diferença
+  verde/âmbar, gráfico de barras da medida tocada (a última verde), botão PDF no topo e embaixo.
+- Pn-17: 4 números (Para fazer, Atrasadas, Feitas no mês, Repetem sozinhas), abas Todas/Para fazer/Atrasadas/Feitas,
+  tabela Aluno/Pedida por/Prazo/Repete/Status com Registrar, Lembrar, Ver resultado.
+- Pn-17c: painel lateral: Para (chips), O que medir (checkbox + dica), métrica própria, Prazo, Repetir (Uma vez/30/60/90),
+  Quem faz (Com a equipe / Pode fazer sozinho), rodapé Cancelar / "Pedir para Ana".
+- Sem animação além do toast e do acordeão.
+  Decisões: VITALS virou seção própria (Pressão e FC, como a prancha); Testes ficam como 6ª seção opcional fora do N/5
+  e entram como linhas no bloco pedido. "Lembrar" uma vez por dia (remindedAt).
+
+## Servidores
+
+API 3183 e web 3283 por /tmp/t383-serve.sh (api|web). Sessão do e2e: vencida; auth.setup falhou contra 3030 (main fora do ar).

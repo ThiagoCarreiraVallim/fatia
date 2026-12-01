@@ -1756,15 +1756,19 @@ model WeightLog {
 // AVALIAÇÃO FÍSICA (#383)
 // ============================================================
 
-/// As cinco seções da avaliação (Al-G3), na ordem da tela. Todas opcionais.
+/// As seções da avaliação, na ordem da tela. As cinco primeiras são as de Al-G3
+/// (o contador N/5); os testes aparecem quando a equipe pede (Al-G3b) ou no fim
+/// da tela. Todas opcionais.
 enum AssessmentSection {
-  /// Peso e altura.
+  /// "Básico": peso e altura.
   WEIGHT_HEIGHT
   CIRCUMFERENCES
   /// Dobras cutâneas (Pollock 7), que calculam o % de gordura.
   SKINFOLDS
   BIOIMPEDANCE
-  /// Salto, flexões, prancha, e a pressão e a frequência de repouso.
+  /// Pressão e frequência cardíaca em repouso.
+  VITALS
+  /// Salto vertical, flexões em 1 minuto e prancha.
   TESTS
 }
 
@@ -1883,6 +1887,8 @@ model AssessmentRequest {
   performer       AssessmentPerformer     @default(MEMBER)
   status          AssessmentRequestStatus @default(PENDING)
   doneAt          DateTime?
+  /// O último "Lembrar" da equipe (Pn-17): no máximo um por dia.
+  remindedAt      DateTime?
   /// O pedido anterior da repetição: o job cria um só por pedido feito.
   previousId      String?                 @unique
   createdAt       DateTime                @default(now())

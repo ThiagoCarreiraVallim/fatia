@@ -2,7 +2,7 @@
 -- Só aditiva.
 
 -- CreateEnum
-CREATE TYPE "AssessmentSection" AS ENUM ('WEIGHT_HEIGHT', 'CIRCUMFERENCES', 'SKINFOLDS', 'BIOIMPEDANCE', 'TESTS');
+CREATE TYPE "AssessmentSection" AS ENUM ('WEIGHT_HEIGHT', 'CIRCUMFERENCES', 'SKINFOLDS', 'BIOIMPEDANCE', 'VITALS', 'TESTS');
 
 -- CreateEnum
 CREATE TYPE "AssessmentPerformer" AS ENUM ('MEMBER', 'TEAM');
@@ -77,6 +77,7 @@ CREATE TABLE "AssessmentRequest" (
     "performer" "AssessmentPerformer" NOT NULL DEFAULT 'MEMBER',
     "status" "AssessmentRequestStatus" NOT NULL DEFAULT 'PENDING',
     "doneAt" TIMESTAMP(3),
+    "remindedAt" TIMESTAMP(3),
     "previousId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 

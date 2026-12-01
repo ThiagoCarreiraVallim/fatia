@@ -228,7 +228,7 @@ describe('avaliação física (integração)', () => {
 
   it('sem Corpo: a equipe vê "feita em", nunca o valor, e a negada fica na trilha', async () => {
     const list = await team.listRequests(ids.helena, groupId, ids.anaM);
-    expect(list.requests[0]).toMatchObject({ id: requestId, status: 'DONE' });
+    expect(list.requests[0]).toMatchObject({ id: requestId, status: 'DONE', doneBy: 'self' });
     expect(list.requests[0]!.doneAt).toBeInstanceOf(Date);
     expect(JSON.stringify(list)).not.toContain('70.2');
 
@@ -342,6 +342,12 @@ describe('avaliação física (integração)', () => {
       [ids.ana],
       expect.objectContaining({ kind: 'ASSESSMENT_REQUESTED' }),
     );
+    // "Lembrar": de novo o aviso, e só uma vez por dia.
+    notify.mockClear();
+    await team.remind(ids.helena, groupId, next.id);
+    expect(notify).toHaveBeenCalledTimes(1);
+    await expect(team.remind(ids.helena, groupId, next.id)).rejects.toThrow(ConflictException);
+    expect((await team.listRequests(ids.helena, groupId)).counts.repeating).toBe(1);
     // Cancelar para a repetição: só quem pediu ou o dono.
     await expect(team.cancelRequest(ids.estranho, groupId, next.id)).rejects.toThrow(
       NotFoundException,

@@ -13,6 +13,10 @@ import {
   requestDueLine,
   requestHeadline,
   requestedProgress,
+  sectionSummary,
+  compareDiffShort,
+  compareDiffTone,
+  teamStatusLabel,
   teamAssessmentsApi,
   ASSESSMENT_FIELDS,
   type Assessment,
@@ -50,6 +54,10 @@ describe('medidas digitáveis', () => {
     expect(errors).toEqual({});
     expect(empty).toBe(false);
     expect(filledFormSections(form)).toEqual(['WEIGHT_HEIGHT', 'CIRCUMFERENCES', 'TESTS']);
+    expect(sectionSummary('WEIGHT_HEIGHT', { weightKg: '70,2', heightCm: '168' })).toBe(
+      '70,2 kg · 168 cm',
+    );
+    expect(sectionSummary('SKINFOLDS', {})).toBe('Pollock 7 · calcula o %');
     expect(assessmentInputFrom({}).empty).toBe(true);
   });
 
@@ -96,6 +104,13 @@ describe('textos de Al-G2', () => {
     expect(compareDiffLabel({ diff: -2.5, unit: 'kg' })).toBe('−2,5 kg');
     expect(compareDiffLabel({ diff: 1, unit: 'cm' })).toBe('+1 cm');
     expect(compareDiffLabel({ diff: null, unit: 'cm' })).toBe('—');
+    // Al-G4: a cintura que cai é verde; o braço que cai, âmbar.
+    expect(compareDiffShort({ diff: -2.8 })).toBe('−2,8');
+    expect(compareDiffTone({ key: 'waistCm', diff: -6 })).toBe('ok');
+    expect(compareDiffTone({ key: 'armCm', diff: -1 })).toBe('warn');
+    expect(compareDiffTone({ key: 'armCm', diff: 1.5 })).toBe('ok');
+    expect(teamStatusLabel({ status: 'PENDING', performer: 'TEAM' }).label).toBe('agendada');
+    expect(teamStatusLabel({ status: 'PENDING', performer: 'MEMBER' }).label).toBe('pendente');
   });
 
   it('a série de uma medida vai da mais antiga para a mais nova, sem buracos', () => {

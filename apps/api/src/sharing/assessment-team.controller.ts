@@ -49,6 +49,17 @@ export class GroupAssessmentRequestsController {
     return this.team.listRequests(user.id, groupId, q.membershipId);
   }
 
+  /** "Lembrar" (Pn-17): o aviso de novo, uma vez por dia. */
+  @Post(':requestId/remind')
+  @RequireGroupAction('member.assessments')
+  remind(
+    @CurrentUser() user: CurrentUserPayload,
+    @Param('groupId', ParseUUIDPipe) groupId: string,
+    @Param('requestId', ParseUUIDPipe) requestId: string,
+  ) {
+    return this.team.remind(user.id, groupId, requestId);
+  }
+
   @Delete(':requestId')
   @RequireGroupAction('member.assessments')
   cancel(

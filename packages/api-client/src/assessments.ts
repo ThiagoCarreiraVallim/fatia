@@ -8,7 +8,7 @@ import { apiFetch } from './http';
  */
 
 export type AssessmentSection =
-  'WEIGHT_HEIGHT' | 'CIRCUMFERENCES' | 'SKINFOLDS' | 'BIOIMPEDANCE' | 'TESTS';
+  'WEIGHT_HEIGHT' | 'CIRCUMFERENCES' | 'SKINFOLDS' | 'BIOIMPEDANCE' | 'VITALS' | 'TESTS';
 export type AssessmentPerformer = 'MEMBER' | 'TEAM';
 export type AssessmentRequestStatus = 'PENDING' | 'OVERDUE' | 'DONE' | 'CANCELLED';
 
@@ -56,6 +56,8 @@ export interface AssessmentField {
   integer: boolean;
   min: number;
   max: number;
+  /** A linha embaixo do nome quando a equipe pede (Al-G3b: "melhor de 3 tentativas"). */
+  hint?: string;
 }
 
 const f = (
@@ -66,37 +68,39 @@ const f = (
   min: number,
   max: number,
   integer = false,
-): AssessmentField => ({ key, section, label, unit, min, max, integer });
+  hint?: string,
+): AssessmentField => ({ key, section, label, unit, min, max, integer, ...(hint && { hint }) });
 
 export const ASSESSMENT_FIELDS: readonly AssessmentField[] = [
   f('weightKg', 'WEIGHT_HEIGHT', 'Peso', 'kg', 20, 400),
   f('heightCm', 'WEIGHT_HEIGHT', 'Altura', 'cm', 100, 250),
-  f('chestCm', 'CIRCUMFERENCES', 'Tórax', 'cm', 30, 250),
+  // Na ordem da prancha Al-G3: cintura, quadril, braço e coxa primeiro.
   f('waistCm', 'CIRCUMFERENCES', 'Cintura', 'cm', 30, 250),
-  f('abdomenCm', 'CIRCUMFERENCES', 'Abdome', 'cm', 30, 250),
   f('hipCm', 'CIRCUMFERENCES', 'Quadril', 'cm', 30, 250),
-  f('armCm', 'CIRCUMFERENCES', 'Braço', 'cm', 10, 100),
-  f('thighCm', 'CIRCUMFERENCES', 'Coxa', 'cm', 20, 150),
+  f('armCm', 'CIRCUMFERENCES', 'Braço D', 'cm', 10, 100),
+  f('thighCm', 'CIRCUMFERENCES', 'Coxa D', 'cm', 20, 150),
+  f('chestCm', 'CIRCUMFERENCES', 'Tórax', 'cm', 30, 250),
+  f('abdomenCm', 'CIRCUMFERENCES', 'Abdome', 'cm', 30, 250),
   f('calfCm', 'CIRCUMFERENCES', 'Panturrilha', 'cm', 15, 100),
   f('skinfoldChestMm', 'SKINFOLDS', 'Peitoral', 'mm', 1, 80),
-  f('skinfoldMidaxillaryMm', 'SKINFOLDS', 'Axilar média', 'mm', 1, 80),
-  f('skinfoldTricepsMm', 'SKINFOLDS', 'Tricipital', 'mm', 1, 80),
-  f('skinfoldSubscapularMm', 'SKINFOLDS', 'Subescapular', 'mm', 1, 80),
   f('skinfoldAbdominalMm', 'SKINFOLDS', 'Abdominal', 'mm', 1, 80),
-  f('skinfoldSuprailiacMm', 'SKINFOLDS', 'Suprailíaca', 'mm', 1, 80),
   f('skinfoldThighMm', 'SKINFOLDS', 'Coxa', 'mm', 1, 80),
-  f('skinfoldFatPercent', 'SKINFOLDS', '% de gordura (dobras)', '%', 2, 70),
-  f('bioFatPercent', 'BIOIMPEDANCE', '% de gordura', '%', 2, 70),
+  f('skinfoldTricepsMm', 'SKINFOLDS', 'Tríceps', 'mm', 1, 80),
+  f('skinfoldMidaxillaryMm', 'SKINFOLDS', 'Axilar média', 'mm', 1, 80),
+  f('skinfoldSubscapularMm', 'SKINFOLDS', 'Subescapular', 'mm', 1, 80),
+  f('skinfoldSuprailiacMm', 'SKINFOLDS', 'Suprailíaca', 'mm', 1, 80),
+  f('skinfoldFatPercent', 'SKINFOLDS', '% gordura (dobras)', '%', 2, 70),
+  f('bioFatPercent', 'BIOIMPEDANCE', '% gordura', '%', 2, 70),
   f('bioLeanMassKg', 'BIOIMPEDANCE', 'Massa magra', 'kg', 10, 200),
   f('bioWaterPercent', 'BIOIMPEDANCE', 'Água', '%', 20, 80),
   f('bioVisceralFat', 'BIOIMPEDANCE', 'Gordura visceral', 'nível', 1, 60),
   f('bioBmrKcal', 'BIOIMPEDANCE', 'TMB da balança', 'kcal', 500, 5000, true),
-  f('jumpCm', 'TESTS', 'Salto vertical', 'cm', 1, 150),
-  f('pushups', 'TESTS', 'Flexões', 'repetições', 0, 300, true),
-  f('plankSeconds', 'TESTS', 'Prancha', 's', 0, 3600, true),
-  f('restingHeartRate', 'TESTS', 'FC de repouso', 'bpm', 25, 220, true),
-  f('bloodPressureSys', 'TESTS', 'PA sistólica', 'mmHg', 60, 260, true),
-  f('bloodPressureDia', 'TESTS', 'PA diastólica', 'mmHg', 30, 160, true),
+  f('bloodPressureSys', 'VITALS', 'Pressão máxima', 'mmHg', 60, 260, true),
+  f('bloodPressureDia', 'VITALS', 'Pressão mínima', 'mmHg', 30, 160, true),
+  f('restingHeartRate', 'VITALS', 'FC (bpm)', 'bpm', 25, 220, true),
+  f('jumpCm', 'TESTS', 'Salto vertical', 'cm', 1, 150, false, 'melhor de 3 tentativas'),
+  f('pushups', 'TESTS', 'Flexões em 1 minuto', 'reps', 0, 300, true, 'pode ser com joelho apoiado'),
+  f('plankSeconds', 'TESTS', 'Prancha', 'seg', 0, 3600, true, 'até não aguentar'),
 ];
 
 /** Os campos que se digitam, sem o % calculado. */
@@ -109,25 +113,48 @@ export const ASSESSMENT_SECTIONS: readonly AssessmentSection[] = [
   'CIRCUMFERENCES',
   'SKINFOLDS',
   'BIOIMPEDANCE',
+  'VITALS',
   'TESTS',
 ];
 
+/** As cinco de Al-G3, as do contador N/5. Os testes vêm depois, opcionais. */
+export const BODY_SECTIONS: readonly AssessmentSection[] = ASSESSMENT_SECTIONS.filter(
+  (x) => x !== 'TESTS',
+);
+
 export const SECTION_LABEL: Record<AssessmentSection, string> = {
-  WEIGHT_HEIGHT: 'Peso e altura',
+  WEIGHT_HEIGHT: 'Básico',
   CIRCUMFERENCES: 'Circunferências',
   SKINFOLDS: 'Dobras cutâneas',
   BIOIMPEDANCE: 'Bioimpedância',
+  VITALS: 'Pressão e FC',
   TESTS: 'Testes',
 };
 
-/** A linha de ajuda de cada seção (Al-G3). */
+/** A linha embaixo do nome da seção fechada e vazia (Al-G3, Pn-17c). */
 export const SECTION_HINT: Record<AssessmentSection, string> = {
-  WEIGHT_HEIGHT: 'O peso também entra no seu gráfico de peso.',
-  CIRCUMFERENCES: 'Com a fita, em cm. Preencha só o que mediu.',
-  SKINFOLDS: 'Pollock 7, em mm. Com as 7 dobras, o % de gordura sai sozinho.',
-  BIOIMPEDANCE: 'Os números da balança de bioimpedância.',
-  TESTS: 'Salto, flexões, prancha e, se mediu, a pressão e a frequência em repouso.',
+  WEIGHT_HEIGHT: 'peso e altura',
+  CIRCUMFERENCES: 'cm · cintura, quadril, braço, coxa',
+  SKINFOLDS: 'Pollock 7 · calcula o %',
+  BIOIMPEDANCE: '% gordura, massa magra',
+  VITALS: 'Em repouso',
+  TESTS: 'salto, flexões, prancha',
 };
+
+/**
+ * A linha da seção: o que foi preenchido ("70,2 kg · 168 cm"), ou a dica
+ * quando está vazia.
+ */
+export function sectionSummary(section: AssessmentSection, form: AssessmentForm): string {
+  const parts = ASSESSMENT_INPUT_FIELDS.filter((x) => x.section === section)
+    .map((x) => ({ x, v: parseMeasure(form[x.key]) }))
+    .filter(
+      (p): p is { x: (typeof ASSESSMENT_INPUT_FIELDS)[number]; v: number } =>
+        p.v !== null && !Number.isNaN(p.v),
+    )
+    .map(({ x, v }) => `${formatMeasure(v)} ${x.unit}`);
+  return parts.length ? parts.join(' · ') : SECTION_HINT[section];
+}
 
 export interface CustomValue {
   name: string;
@@ -211,11 +238,15 @@ export interface TeamAssessmentRequest {
   performer: AssessmentPerformer;
   status: AssessmentRequestStatus;
   doneAt: string | null;
+  /** Feita pela própria pessoa ("por ela") ou registrada com a equipe. */
+  doneBy: 'self' | 'team' | null;
+  /** O último "Lembrar". */
+  remindedAt: string | null;
   createdAt: string;
 }
 
 export interface TeamAssessmentRequestList {
-  counts: { pending: number; overdue: number; doneLast30: number };
+  counts: { pending: number; overdue: number; doneLast30: number; repeating: number };
   requests: TeamAssessmentRequest[];
 }
 
@@ -311,9 +342,22 @@ export const REQUEST_STATUS_LABEL: Record<AssessmentRequestStatus, string> = {
 };
 
 export const PERFORMER_LABEL: Record<AssessmentPerformer, string> = {
-  MEMBER: 'A pessoa, no app',
-  TEAM: 'A equipe, junto',
+  MEMBER: 'Pode fazer sozinho',
+  TEAM: 'Com a equipe',
 };
+
+/** O status na tabela do painel (Pn-17): "agendada" é o pedido em que a equipe faz junto. */
+export function teamStatusLabel(r: Pick<TeamAssessmentRequest, 'status' | 'performer'>): {
+  label: string;
+  tone: 'ok' | 'warn' | 'info' | 'neutral' | 'muted';
+} {
+  if (r.status === 'DONE') return { label: 'feita', tone: 'ok' };
+  if (r.status === 'OVERDUE') return { label: 'atrasada', tone: 'warn' };
+  if (r.status === 'CANCELLED') return { label: 'cancelada', tone: 'muted' };
+  return r.performer === 'TEAM'
+    ? { label: 'agendada', tone: 'info' }
+    : { label: 'pendente', tone: 'neutral' };
+}
 
 /** Um número de medida em pt-BR: "70,2", "78", "1.390" para kcal. */
 export function formatMeasure(value: number | null, key?: AssessmentFieldKey): string {
@@ -336,6 +380,31 @@ export function assessmentHighlights(
     },
     { key: 'waist', value: formatMeasure(a.values.waistCm), label: 'cintura' },
   ];
+}
+
+/** Medidas em que subir é bom (Al-G4): braço, massa magra e os testes. */
+const UP_IS_GOOD = new Set([
+  'armCm',
+  'thighCm',
+  'calfCm',
+  'bioLeanMassKg',
+  'jumpCm',
+  'pushups',
+  'plankSeconds',
+]);
+
+/** O tom da diferença: verde quando foi na direção boa, âmbar na outra, neutro sem diferença. */
+export function compareDiffTone(row: Pick<CompareRow, 'key' | 'diff'>): 'ok' | 'warn' | 'neutral' {
+  if (row.diff === null || row.diff === 0 || row.key.startsWith('custom:')) return 'neutral';
+  const up = row.diff > 0;
+  return up === UP_IS_GOOD.has(row.key) ? 'ok' : 'warn';
+}
+
+/** A diferença curta da tabela de Al-G4, sem a unidade: "−2,8", "+1,5". */
+export function compareDiffShort(row: Pick<CompareRow, 'diff'>): string {
+  if (row.diff === null) return '—';
+  const sign = row.diff > 0 ? '+' : row.diff < 0 ? '−' : '';
+  return `${sign}${formatMeasure(Math.abs(row.diff))}`;
 }
 
 /** "−2,5 kg", "+1 cm", "0 cm"; travessão sem um dos lados. */
@@ -367,7 +436,7 @@ export function measureError(field: AssessmentField, text: string | undefined): 
   return null;
 }
 
-/** As seções com ao menos um campo preenchido: o contador N/5. */
+/** As seções com ao menos um campo preenchido. O contador N/5 conta só as de `BODY_SECTIONS`. */
 export function filledFormSections(form: AssessmentForm): AssessmentSection[] {
   return ASSESSMENT_SECTIONS.filter((s) =>
     ASSESSMENT_INPUT_FIELDS.some((x) => x.section === s && parseMeasure(form[x.key]) !== null),
@@ -480,6 +549,11 @@ export const teamAssessmentsApi = {
   listRequests: (groupId: string, membershipId?: string) =>
     apiFetch<TeamAssessmentRequestList>(
       `/api/groups/${groupId}/assessments/requests${membershipId ? `?membershipId=${membershipId}` : ''}`,
+    ),
+  remind: (groupId: string, requestId: string) =>
+    apiFetch<{ ok: true }>(
+      `/api/groups/${groupId}/assessments/requests/${requestId}/remind`,
+      json('POST'),
     ),
   cancel: (groupId: string, requestId: string) =>
     apiFetch<{ ok: true }>(`/api/groups/${groupId}/assessments/requests/${requestId}`, {

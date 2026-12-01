@@ -46,6 +46,8 @@ import { accompaniedOnly } from './team-reach';
 
 /** O pedido seguinte da repetição abre esta quantidade de dias antes do prazo. */
 export const REPEAT_LEAD_DAYS = 7;
+/** "Lembrar" vale uma vez por dia por pedido. */
+const REMIND_EVERY_MS = 24 * 60 * 60_000;
 /** O job da repetição roda de hora em hora. */
 const REPEAT_EVERY_MS = 60 * 60_000;
 /** O prazo vai até um ano à frente. */
@@ -83,11 +85,14 @@ export interface TeamRequestView {
   performer: AssessmentPerformer;
   status: RequestStatusView;
   doneAt: Date | null;
+  /** Feita pela própria pessoa ("por ela") ou registrada com a equipe. */
+  doneBy: 'self' | 'team' | null;
+  remindedAt: Date | null;
   createdAt: Date;
 }
 
 export interface TeamRequestList {
-  counts: { pending: number; overdue: number; doneLast30: number };
+  counts: { pending: number; overdue: number; doneLast30: number; repeating: number };
   requests: TeamRequestView[];
 }
 
@@ -109,6 +114,8 @@ const TEAM_REQUEST_INCLUDE = {
   user: { select: { name: true, timezone: true } },
   requestedBy: { select: { name: true } },
   customMetrics: { select: { id: true, name: true, unit: true }, orderBy: { position: 'asc' } },
+  // Só quem registrou ("feita por ela" ou com a equipe), nunca uma medida.
+  assessment: { select: { authorId: true } },
 } satisfies Prisma.AssessmentRequestInclude;
 
 /**
@@ -330,9 +337,59 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
         overdue: views.filter((v) => v.status === 'OVERDUE').length,
         doneLast30: views.filter((v) => v.status === 'DONE' && v.doneAt && v.doneAt >= since)
           .length,
+        // "Repetem sozinhas": os pedidos vivos com repetição (o feito gera o seguinte).
+        repeating: views.filter(
+          (v) => v.repeatEveryDays !== null && (v.status === 'PENDING' || v.status === 'OVERDUE'),
+        ).length,
       },
       requests: views,
     };
+  }
+
+  /**
+   * "Lembrar" (Pn-17): manda o aviso do pedido de novo, no máximo uma vez por
+   * dia por pedido. Quem pode pedir pode lembrar; o pedido precisa estar aberto.
+   */
+  async remind(viewerId: string, groupId: string, id: string): Promise<{ ok: true }> {
+    await requireContentRole(this.prisma, viewerId, groupId, 'member.assessments', FORBIDDEN);
+    const r = await this.prisma.assessmentRequest.findUnique({
+      where: { id },
+      select: {
+        groupId: true,
+        userId: true,
+        status: true,
+        dueOn: true,
+        remindedAt: true,
+        requestedBy: { select: { name: true } },
+      },
+    });
+    if (!r || r.groupId !== groupId) throw new NotFoundException('Pedido não encontrado.');
+    if (r.status !== 'PENDING') throw new ConflictException('Este pedido não está mais em aberto.');
+    const now = new Date();
+    if (r.remindedAt && now.getTime() - r.remindedAt.getTime() < REMIND_EVERY_MS) {
+      throw new ConflictException('Já foi lembrado hoje. Tente amanhã.');
+    }
+    // Trava a vaga antes do aviso: dois toques juntos mandam um só.
+    const claimed = await this.prisma.assessmentRequest.updateMany({
+      where: {
+        id,
+        OR: [
+          { remindedAt: null },
+          { remindedAt: { lt: new Date(now.getTime() - REMIND_EVERY_MS) } },
+        ],
+      },
+      data: { remindedAt: now },
+    });
+    if (claimed.count === 0) throw new ConflictException('Já foi lembrado hoje. Tente amanhã.');
+    this.notifications.notify(
+      [r.userId],
+      requestedNotice({
+        requestId: id,
+        requesterName: r.requestedBy?.name ?? null,
+        dueOn: r.dueOn,
+      }),
+    );
+    return { ok: true };
   }
 
   /** Cancelar um pedido em aberto: quem pediu ou o dono. Para a repetição junto. */
@@ -566,6 +623,8 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
       performer: r.performer,
       status,
       doneAt: r.doneAt,
+      doneBy: r.assessment ? (r.assessment.authorId === r.userId ? 'self' : 'team') : null,
+      remindedAt: r.remindedAt,
       createdAt: r.createdAt,
     };
   }
