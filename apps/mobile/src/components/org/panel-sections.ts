@@ -41,6 +41,8 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   'reception',
   // Automações (#409): telas do painel na web; no celular, com a #414.
   'automations',
+  // O assistente da equipe (#411) é só da web por enquanto (#414).
+  'assistant',
 ];
 
 /** As abas do painel no app: as do papel, menos as que não têm tela aqui. */
