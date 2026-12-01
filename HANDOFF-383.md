@@ -22,21 +22,22 @@
 
 ## Checklist
 
-- [ ] schema + migration
-- [ ] API aluno, painel, job, push, Para fazer, meta body_fat, WeightLog
-- [ ] MCP 6 tools
-- [ ] export LGPD, isolamento, no-body-comparison
-- [ ] api-client
-- [ ] web aluno (G2, G3, G3b, G4)
+- [x] schema + migration (20261130100000_body_assessments)
+- [x] API aluno, painel, job, push, Para fazer, meta body_fat, WeightLog
+- [x] MCP 6 tools (docs/MCP.md, contagens 168, sha da superfície)
+- [x] export LGPD, isolamento, no-body-comparison, no-body-data, sem agregado
+- [x] api-client (assessments.ts, menu Você, menu painel)
+- [x] web aluno (G2, G3, G3b, G4, detalhe) — falta consertar 2 testes web
 - [ ] app aluno
-- [ ] painel Pn-17/17c, ficha Pn-05b/05c
+- [x] painel Pn-17/17c, ficha Pn-05b/05c (web)
 - [ ] demo seed (outubro da Ana)
-- [ ] docs PERMISSIONS, DATA_RETENTION, MCP, REDESIGN_PROGRESS (etapa 11)
-- [ ] visual, PR, CI
+- [ ] docs PERMISSIONS (feito), DATA_RETENTION, REDESIGN_PROGRESS (etapa 11)
+- [ ] visual, rebase, PR, CI
+
+## Memória
+
+Jest de arquivo com --maxWorkers=2; suíte, tsc e build dentro de flock /tmp/fatia-heavy.lock.
 
 ## Estado
 
-Explorado o código; começando o schema.
-
-## Pausa (2026-11-30)
-O Kiro atingiu o limite mensal de uso e o agente parou no meio. O orquestrador fez um commit wip do que estava na árvore (pode estar incompleto ou com teste vermelho). Retome lendo este HANDOFF, git log e git diff do último commit; as regras de memória da seção 3b de ~/.cache/fatia-briefs/kiro-redesign.md valem.
+Retomado depois da pausa. Testes web vermelhos: ficha (mock de useSearchParams) e Progresso (gordura).

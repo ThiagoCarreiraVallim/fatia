@@ -33,8 +33,13 @@ vi.mock('@fatia/api-client', async () => {
       ...actual.usersApi,
       me: vi.fn().mockResolvedValue({ loadUnit: 'KG', distanceUnit: 'KM' }),
     },
+    assessmentsApi: { ...actual.assessmentsApi, ...assessmentsApi },
   };
 });
+const assessmentsApi = vi.hoisted(() => ({
+  list: vi.fn(),
+  requests: vi.fn(),
+}));
 vi.mock('@/components/progress/body-log-sheet', () => ({ BodyLogSheet: () => null }));
 
 function wrap(node: ReactNode) {
@@ -127,6 +132,8 @@ const RECORDS = {
 };
 
 function mockAll() {
+  assessmentsApi.list.mockResolvedValue({ assessments: [], toConfirm: [] });
+  assessmentsApi.requests.mockResolvedValue([]);
   progressApi.weight.mockResolvedValue({
     points: [
       { date: '2026-10-20', weightKg: 71 },
@@ -196,12 +203,22 @@ describe('Progresso (Al-G1)', () => {
     );
   });
 
-  it('% de gordura ainda não abre nada: a avaliação chega com a #383', async () => {
+  it('% de gordura da avaliação mais recente abre Avaliações, com os pedidos no canto (#383)', async () => {
     mockAll();
+    assessmentsApi.list.mockResolvedValue({
+      assessments: [
+        { id: 'a2', bodyFatPercent: null },
+        { id: 'a1', bodyFatPercent: 22 },
+      ],
+      toConfirm: [],
+    });
+    assessmentsApi.requests.mockResolvedValue([{ id: 'r1' }]);
     wrap(<ProgressScreen />);
 
-    const gordura = await screen.findByText('gordura');
-    expect(gordura.closest('a')).toBeNull();
+    expect(await screen.findByText('22%')).toBeInTheDocument();
+    const gordura = screen.getByText('gordura');
+    expect(gordura.closest('a')).toHaveAttribute('href', '/progress/assessments');
+    expect(await screen.findByLabelText('1 avaliação pedida')).toBeInTheDocument();
   });
 });
 

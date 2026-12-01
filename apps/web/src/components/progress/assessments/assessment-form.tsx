@@ -159,6 +159,7 @@ export function AssessmentForm({
                     <span className="relative">
                       <input
                         inputMode={f.integer ? 'numeric' : 'decimal'}
+                        aria-label={f.label}
                         autoComplete="off"
                         value={form[f.key] ?? ''}
                         onChange={(e) => setForm((v) => ({ ...v, [f.key]: e.target.value }))}
@@ -228,6 +229,7 @@ export function AssessmentForm({
                   <span className="relative">
                     <input
                       inputMode="decimal"
+                      aria-label={m.name}
                       value={custom[m.id] ?? ''}
                       onChange={(e) => setCustom((c) => ({ ...c, [m.id]: e.target.value }))}
                       className="h-11 w-full rounded-field border-[1.5px] border-transparent bg-muted pl-3 pr-14 text-base tabular-nums focus-visible:border-primary focus-visible:outline-none"
