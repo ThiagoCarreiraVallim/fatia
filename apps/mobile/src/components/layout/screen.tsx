@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react';
 import { RefreshControl, View } from 'react-native';
-import Animated from 'react-native-reanimated';
+import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { TOP_BAR_HEIGHT, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
 import { screenBottomPadding } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
+import { StatusBarScrim } from './status-bar-scrim-view';
 import { colors } from '@/theme/colors';
 import { dockedActionBottom, dockedActionReserve } from '@fatia/api-client';
 
@@ -63,7 +64,9 @@ export function Screen({
         workoutBar: chrome.workoutBar,
       });
   // A barra de abas desce ao rolar e volta ao subir ou parar (item 4).
-  const onScroll = useChromeScrollHandler();
+  // O deslocamento alimenta a faixa da barra de status, que só aparece depois de rolar.
+  const scrollY = useSharedValue(0);
+  const onScroll = useChromeScrollHandler(scrollY);
   const body = scroll ? (
     <Animated.ScrollView
       className="flex-1"
@@ -103,13 +106,7 @@ export function Screen({
           {footer}
         </View>
       ) : null}
-      {scrim > 0 ? (
-        <View
-          pointerEvents="none"
-          style={{ height: scrim }}
-          className="absolute inset-x-0 top-0 z-40 bg-background"
-        />
-      ) : null}
+      <StatusBarScrim height={scrim} scrollY={scrollY} />
       <TopBar title={title} onBack={onBack} actions={actions} />
     </View>
   );
