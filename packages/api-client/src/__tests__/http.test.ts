@@ -142,6 +142,18 @@ describe('apiFetch', () => {
     await expect(apiFetch('/api/foo')).rejects.toThrow(NETWORK_ERROR_TEXT.offline);
   });
 
+  it('falha de rede ao renovar o token (nos cabeçalhos) também vira NetworkError', async () => {
+    configure({
+      headers: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    const erro = await apiFetch('/api/foo').catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(NetworkError);
+    expect((erro as NetworkError).kind).toBe('offline');
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+
   it('lança o texto de tempo esgotado quando estoura o timeout', async () => {
     fetchMock.mockImplementationOnce(
       (_url: string, init: RequestInit) =>

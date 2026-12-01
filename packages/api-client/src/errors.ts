@@ -47,7 +47,7 @@ const TIMEOUT = /AbortError|TimeoutError|SocketTimeoutException|ETIMEDOUT|timed?
 const SERVER_DOWN =
   /ConnectException|ECONNREFUSED|ECONNRESET|Failed to connect|Connection refused|socket hang up/i;
 const OFFLINE =
-  /fetch failed|Network request failed|Failed to fetch|NetworkError when attempting|Load failed|Network Error|UnknownHostException|ENOTFOUND|EAI_AGAIN|ENETUNREACH|internet connection appears to be offline/i;
+  /fetch failed|Network request failed|Failed to fetch|NetworkError when attempting|\bLoad failed\b|Network Error|UnknownHostException|ENOTFOUND|EAI_AGAIN|ENETUNREACH|internet connection appears to be offline/i;
 
 /** Nome, mensagem e código do erro e das causas, para casar com os padrões acima. */
 function describe(error: unknown, depth = 0): string {
@@ -72,23 +72,78 @@ export function networkErrorKind(error: unknown): NetworkErrorKind | null {
 }
 
 /**
- * Marcas de texto que não é para a pessoa: exceção, stack, URL, host, código de status, os
- * textos padrão do Nest e os "X not found" em inglês da API.
+ * Marcas de texto que não é para a pessoa: exceção, stack, URL com host, IP, código de status,
+ * nome de variável, os textos padrão do Nest e os "X not found" em inglês da API.
  */
 const TECHNICAL =
-  /Exception|Error\b|https?:\/\/|\/api\/|\bat \S+ \(|java\.|undici|\bE(?:CONN|NOTFOUND|AI_AGAIN|NETUNREACH|TIMEDOUT)|\bHTTP \d{3}\b|\d+\.\d+\.\d+\.\d+|Cannot (?:GET|POST|PUT|PATCH|DELETE|read)|\bnot found\b|\bundefined\b|\bnull\b|is not a function|is not defined|Unexpected token|JSON|Prisma|^(?:Bad Request|Unauthorized|Forbidden(?: resource)?|Not Found|Conflict|Too Many Requests|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Timeout|Unprocessable Entity|Payload Too Large)$/i;
+  /Exception|Error\b|https?:\/\/[\w-]+(?:\.[\w-]+)*(?::\d+)?\/?\w|\/api\/|\bat \S+ \(|java\.|undici|\bE(?:CONN|NOTFOUND|AI_AGAIN|NETUNREACH|TIMEDOUT)|\bHTTP \d{3}\b|\d+\.\d+\.\d+\.\d+|Cannot (?:GET|POST|PUT|PATCH|DELETE|read)|\bnot found\b|\bundefined\b|\bnull\b|is not a function|is not defined|Unexpected token|JSON|Prisma|^(?:Bad Request|Unauthorized|Forbidden(?: resource)?|Not Found|Conflict|Too Many Requests|Internal Server Error|Service Unavailable|Bad Gateway|Gateway Timeout|Unprocessable Entity|Payload Too Large)$/i;
+
+/** `planId`, `foodName`: nome de campo, escrito para quem programa. */
+const CAMEL_CASE = /\b[a-z]+[A-Z][A-Za-z0-9]*\b/;
+/** `LOGTO_MOBILE_APP_ID`: nome de variável de ambiente ou de código. */
+const CONSTANT_NAME = /\b[A-Z][A-Z0-9]*_[A-Z0-9_]+\b/;
+
+/**
+ * Sinais de português. Acento basta; sem acento, uma palavra comum que não existe em inglês
+ * ("de", "um", "para", "não"...). Precisa de espaço antes, senão ".com" contaria como "com".
+ */
+const PORTUGUESE =
+  /[áàâãéêíóôõúçÁÀÂÃÉÊÍÓÔÕÚÇ]|(?:^|\s)(?:o|de|da|das|dos|um|uma|que|mais|para|com|os|e|em|na|nas|nos|seu|sua|por|pelo|pela|este|esta|esse|essa|ao|sem|nesta|neste|foi|tente|informe|escreva|ainda|aqui)(?=[\s,.!?:;]|$)/i;
+
+/** Palavras comuns das mensagens em inglês que aparecem em erro de código e da API. */
+const ENGLISH =
+  /\b(?:the|is|are|was|of|to|in|by|for|with|already|required|missing|invalid|failed|failure|unknown|unavailable|exists|must|should|cannot|can't|expected|received|use|used|not|no|token|error|denied|allowed|exceeded|timeout|empty)\b/i;
+
+/**
+ * Uma palavra "de verdade" (só letras, 3 ou mais). `sign-in-exp 503` não tem nenhuma: é um
+ * código, não uma frase.
+ */
+const PLAIN_WORD = /(?:^|\s)[A-Za-zÀ-ÿ]{3,}[.,!?:;]?(?=\s|$)/;
 
 function isReadable(message: string): boolean {
-  return message.trim().length > 0 && !TECHNICAL.test(message);
+  const text = message.trim();
+  if (!text) return false;
+  if (TECHNICAL.test(text) || CAMEL_CASE.test(text) || CONSTANT_NAME.test(text)) return false;
+  if (!PLAIN_WORD.test(text)) return false;
+  // Sem sinal de português e com palavra de inglês: "planId required", "Exercise name already
+  // in use". Frase curta sem acento ("Senha incorreta") não tem palavra de inglês e passa.
+  if (!PORTUGUESE.test(text) && ENGLISH.test(text)) return false;
+  return true;
+}
+
+/**
+ * O que a pessoa lê quando a mensagem de uma ferramenta do chat é técnica. A categoria é a de
+ * `formatToolError` (apps/api/src/mcp/mcp-error.ts).
+ */
+const TOOL_CATEGORY_TEXT: Record<string, string> = {
+  INVALID_INPUT: 'Algum dado foi enviado num formato que o Fatia não aceita.',
+  NOT_FOUND: 'Não encontrei o registro. Ele pode ter sido apagado.',
+  CONFLICT: 'Isso conflita com o que já está registrado.',
+  UNAUTHORIZED: STATUS_TEXT[401],
+  RATE_LIMITED: STATUS_TEXT[429],
+  INTERNAL: STATUS_TEXT[500],
+};
+
+/**
+ * `[CATEGORIA] mensagem\nDICA para o modelo` → a mensagem, ou a frase da categoria se ela for
+ * técnica. A etiqueta e a dica são para o modelo e nunca aparecem. `null` se não é desse formato.
+ */
+function toolErrorDetail(text: string): string | null {
+  const match = /^\[([A-Z_]+)\] ([^\n]*)/.exec(text.trim());
+  if (!match) return null;
+  const [, category, message] = match;
+  if (isReadable(message)) return message.trim();
+  return TOOL_CATEGORY_TEXT[category] ?? DEFAULT_ERROR_TEXT;
 }
 
 /**
  * A frase que a tela mostra para qualquer erro.
  *
  * - rede (sem conexão, servidor fora, tempo esgotado): frase fixa;
- * - 5xx: frase fixa, nunca o texto do servidor;
- * - 4xx: a frase do servidor se ela foi escrita para a pessoa (ex.: "Este desafio já
- *   terminou"); senão a frase do status (401, 403, 404, 429) ou o `fallback` da tela;
+ * - resposta da API: a frase do servidor se ela foi escrita para a pessoa (ex.: "Este desafio já
+ *   terminou", "O reconhecimento por foto não está configurado…"), inclusive em 5xx; senão a
+ *   frase do status ou o `fallback` da tela;
+ * - detalhe de ferramenta do chat (`[CATEGORIA] …`): só a mensagem, sem etiqueta nem dica;
  * - erro local com frase legível passa; erro de programação vira o `fallback`.
  */
 export function friendlyErrorMessage(
@@ -101,16 +156,20 @@ export function friendlyErrorMessage(
   if (error instanceof ApiError) {
     const { status } = error;
     if (status === 401) return STATUS_TEXT[401];
+    if (isReadable(error.message)) return error.message;
     if (status === 502 || status === 503 || status === 504)
       return NETWORK_ERROR_TEXT['server-down'];
     if (status >= 500) return STATUS_TEXT[500];
-    if (isReadable(error.message)) return error.message;
     if (status === 403 || status === 404 || status === 429) return STATUS_TEXT[status];
     return fallback;
   }
 
   if (error instanceof Error && isReadable(error.message)) return error.message;
-  // Texto solto (o detalhe de uma ferramenta do chat, por exemplo) segue a mesma regra.
-  if (typeof error === 'string' && isReadable(error)) return error.trim();
+  if (typeof error === 'string') {
+    const detail = toolErrorDetail(error);
+    if (detail !== null) return detail;
+    // Texto solto segue a mesma regra.
+    if (isReadable(error)) return error.trim();
+  }
   return fallback;
 }

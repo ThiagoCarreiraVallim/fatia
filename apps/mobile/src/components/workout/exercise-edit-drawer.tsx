@@ -75,7 +75,7 @@ export function ExerciseEditDrawer({ exercise, open, onOpenChange, onSaved }: Pr
 
   const save = useMutation({
     mutationFn: () => {
-      if (!exercise) throw new Error('no exercise');
+      if (!exercise) throw new Error('Escolha um exercício antes de salvar.');
       return workoutApi.updateExercise(exercise.id, {
         name: name.trim(),
         equipment: equipment.trim(),

@@ -120,7 +120,7 @@ async function loadExperience(): Promise<PublicSignInExperience> {
   const res = await fetch(`${env.logtoEndpoint}/api/.well-known/sign-in-exp`, {
     headers: { Accept: 'application/json' },
   });
-  if (!res.ok) throw new Error(`sign-in-exp ${res.status}`);
+  if (!res.ok) throw new Error('Não deu para carregar o login agora. Tente de novo.');
   return (await res.json()) as PublicSignInExperience;
 }
 

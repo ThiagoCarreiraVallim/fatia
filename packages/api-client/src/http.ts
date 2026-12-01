@@ -1,9 +1,12 @@
 import type { ApiTransport } from './transport';
 import { NetworkError, networkErrorKind } from './errors';
+import { createDevLogger } from './dev-log';
 
 // Escopo do módulo: não briga com o `process` global de quem tem `@types/node`. O Next e o
 // babel do Expo trocam `process.env.NODE_ENV` pelo valor na build.
 declare const process: { env: { NODE_ENV?: string } };
+
+const warnOnce = createDevLogger({ warn: (message, detail) => console.warn(message, detail) });
 
 /** O detalhe cru do erro só vai para o console em desenvolvimento, nunca para a tela. */
 function logInDev(message: string, error: unknown): void {
@@ -12,7 +15,7 @@ function logInDev(message: string, error: unknown): void {
   } catch {
     return;
   }
-  console.warn(message, error);
+  warnOnce(message, error);
 }
 
 const DEFAULT_TIMEOUT_MS = 15_000;
@@ -117,7 +120,17 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
   const { timeoutMs, ...requestInit } = init ?? {};
 
   const headers = new Headers(init?.headers);
-  const extra = await t.headers?.(path);
+  let extra: HeadersInit | undefined;
+  try {
+    extra = await t.headers?.(path);
+  } catch (err) {
+    // Renovar o token é uma requisição também: sem rede, ela falha antes do `fetch` daqui, e o
+    // cru ("Network request failed") chegava à tela. Outro erro (sessão inválida) segue igual.
+    const kind = networkErrorKind(err);
+    if (!kind) throw err;
+    logInDev(`[api] ${init?.method ?? 'GET'} ${path}: cabeçalhos falharam (${kind})`, err);
+    throw new NetworkError(kind, { cause: err });
+  }
   if (extra) {
     new Headers(extra).forEach((value, key) => headers.set(key, value));
   }

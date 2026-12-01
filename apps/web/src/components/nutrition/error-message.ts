@@ -1,7 +1,7 @@
 import { friendlyErrorMessage, ApiError } from '@fatia/api-client';
 
 /**
- * Texto de erro das telas de nutrição — o mesmo `mensagemDeErro` do app
+ * Texto de erro das telas de nutrição — o mesmo `errorMessage` do app
  * (`apps/mobile/src/components/nutrition/helpers.ts`).
  *
  * O 409 de refeição duplicada vem da API com texto escrito para o agente

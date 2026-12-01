@@ -447,7 +447,7 @@ export class ExerciseService {
       });
     } catch (err: unknown) {
       if ((err as { code?: string })?.code === 'P2002') {
-        throw new ConflictException('Exercise name already in use');
+        throw new ConflictException('Já existe um exercício seu com esse nome.');
       }
       throw err;
     }
@@ -481,7 +481,7 @@ export class ExerciseService {
       });
     } catch (err: unknown) {
       if ((err as { code?: string })?.code === 'P2002') {
-        throw new ConflictException('Exercise name already in use');
+        throw new ConflictException('Já existe um exercício seu com esse nome.');
       }
       throw err;
     }
@@ -560,7 +560,10 @@ export class ExerciseService {
     }
     if (ex.createdByUserId !== userId) throw new NotFoundException('Exercise not found');
     const uses = await this.prisma.sessionSet.count({ where: { exerciseId: id } });
-    if (uses > 0) throw new ConflictException('Exercise is in use by existing session sets');
+    if (uses > 0)
+      throw new ConflictException(
+        'Esse exercício já tem séries registradas e não pode ser apagado.',
+      );
     await this.prisma.exercise.delete({ where: { id } });
   }
 }

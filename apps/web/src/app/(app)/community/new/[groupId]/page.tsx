@@ -7,7 +7,7 @@ import { Lock } from 'lucide-react';
 import { toast } from 'sonner';
 import { hexToHslTriplet } from '@fatia/design';
 import {
-  ApiError,
+  friendlyErrorMessage,
   BRAND_CONTRAST_OK,
   BRAND_SWATCHES,
   brandChoice,
@@ -82,11 +82,7 @@ function BrandStep({ g }: { g: MyGroup }) {
       router.replace(panelHref(g.id));
     },
     onError: (err) =>
-      toast(
-        err instanceof ApiError && err.status < 500
-          ? err.message
-          : 'Não deu para salvar a marca agora. Tente de novo.',
-      ),
+      toast(friendlyErrorMessage(err, 'Não deu para salvar a marca agora. Tente de novo.')),
   });
 
   const style = choice.color
@@ -186,11 +182,7 @@ function Preview({ g }: { g: MyGroup }) {
   const qc = useQueryClient();
   const refresh = () => void qc.invalidateQueries({ queryKey: ['community'] });
   const fail = (err: unknown) =>
-    toast(
-      err instanceof ApiError && err.status < 500
-        ? err.message
-        : 'Não deu para trocar a imagem agora.',
-    );
+    toast(friendlyErrorMessage(err, 'Não deu para trocar a imagem agora.'));
   const cover = useMutation({
     mutationFn: (fileId: string | null) => orgApi.setCover(g.id, fileId),
     onSuccess: refresh,

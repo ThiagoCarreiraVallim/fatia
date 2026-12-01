@@ -3,7 +3,10 @@ import { AccountForm } from '@/components/auth/account-form';
 import { safeNextPath } from '@/lib/next-path';
 import { loadSocialTargets } from '@/lib/social-targets';
 
-type Props = { searchParams: Promise<{ next?: string; modo?: string }> };
+type Props = { searchParams: Promise<{ next?: string; modo?: string; erro?: string }> };
+
+/** `?erro=entrar`: o retorno do Logto falhou (o callback manda para cá, #493). */
+const LOGIN_ERROR_TEXT = 'Não deu para entrar agora. Tente de novo.';
 
 /**
  * Onb-01b · Conta direta: criar conta ou entrar, Google e Apple. `?next=` (o
@@ -35,6 +38,11 @@ export default async function LoginPage({ searchParams }: Props) {
         </h1>
       </div>
       <div className="mt-2">
+        {params.erro === 'entrar' ? (
+          <p role="alert" className="mb-3 text-sm text-danger">
+            {LOGIN_ERROR_TEXT}
+          </p>
+        ) : null}
         <AccountForm
           next={next}
           mode={params.modo === 'entrar' ? 'login' : 'create'}

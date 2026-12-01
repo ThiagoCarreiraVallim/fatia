@@ -68,8 +68,8 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
     enabled: fatura,
   });
   const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
-  const falhou = (padrao: string) => (err: unknown) =>
-    toast.show({ message: apiMessage(err, padrao) });
+  const fail = (fallback: string) => (err: unknown) =>
+    toast.show({ message: apiMessage(err, fallback) });
 
   const aprovar = useMutation({
     mutationFn: (m: PanelMember) => orgApi.approve(g.id, m.membershipId, 'MEMBER'),
@@ -77,7 +77,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       toast.show({ message: `${m.name} entrou na comunidade.` });
       refrescar();
     },
-    onError: falhou('Não deu para aprovar agora.'),
+    onError: fail('Não deu para aprovar agora.'),
   });
   const papel = useMutation({
     mutationFn: ({ m, role }: { m: PanelMember; role: GrantableRole }) =>
@@ -86,7 +86,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       toast.show({ message: `${m.name} agora é ${teamRoleLabel(role).toLowerCase()}.` });
       refrescar();
     },
-    onError: falhou('Não deu para mudar o papel agora.'),
+    onError: fail('Não deu para mudar o papel agora.'),
   });
   const remover = useMutation({
     mutationFn: (m: PanelMember) => orgApi.removeMember(g.id, m.membershipId),
@@ -96,7 +96,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       });
       refrescar();
     },
-    onError: falhou('Não deu para remover agora.'),
+    onError: fail('Não deu para remover agora.'),
   });
   const assento = useMutation({
     mutationFn: ({ m, dar }: { m: PanelMember; dar: boolean }) =>
@@ -107,7 +107,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       });
       refrescar();
     },
-    onError: falhou('Não deu para mudar o assento agora.'),
+    onError: fail('Não deu para mudar o assento agora.'),
   });
 
   const vaga = assentos.data ? hasFreeSeat(assentos.data) : false;

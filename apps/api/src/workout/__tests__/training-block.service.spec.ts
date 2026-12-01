@@ -403,6 +403,10 @@ describe('TrainingBlockService', () => {
       });
 
       await expect(makeService(prisma).create(CTX, {})).rejects.toBeInstanceOf(ConflictException);
+      // A frase chega à tela do app e da web (#493): em português.
+      await expect(makeService(prisma).create(CTX, {})).rejects.toThrow(
+        'Já existe um bloco de treino em andamento.',
+      );
     });
 
     it('fecha o bloco que a reconciliação já deu por vencido e libera o próximo', async () => {

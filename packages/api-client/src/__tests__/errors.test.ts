@@ -74,7 +74,6 @@ describe('friendlyErrorMessage: erros de rede reais', () => {
     it(caso.nome, () => {
       const texto = friendlyErrorMessage(caso.erro);
       expect(texto).toBe(caso.esperado);
-      expectNoTechnicalDetail(texto);
     });
   }
 
@@ -88,6 +87,11 @@ describe('friendlyErrorMessage: erros de rede reais', () => {
     expect(networkErrorKind(new DOMException('x', 'AbortError'))).toBe('timeout');
     expect(networkErrorKind(new ApiError('Bad input', 400))).toBeNull();
     expect(networkErrorKind(new Error('Peso inválido'))).toBeNull();
+  });
+
+  it('"Upload failed" não é falta de internet; "Load failed" do Safari é', () => {
+    expect(networkErrorKind(new Error('Upload failed (413)'))).toBeNull();
+    expect(networkErrorKind(new TypeError('Load failed'))).toBe('offline');
   });
 });
 
@@ -118,7 +122,7 @@ describe('friendlyErrorMessage: status HTTP', () => {
     expect(texto).toBe('Muitas tentativas seguidas. Espere um pouco e tente de novo.');
   });
 
-  it('5xx nunca mostra o texto do servidor', () => {
+  it('5xx com texto padrão ou técnico vira frase fixa', () => {
     expect(friendlyErrorMessage(new ApiError('Internal server error', 500))).toBe(
       'O servidor teve um problema. Tente de novo em instantes.',
     );
@@ -130,7 +134,7 @@ describe('friendlyErrorMessage: status HTTP', () => {
     ).toBe('O servidor teve um problema. Tente de novo em instantes.');
   });
 
-  it('502, 503 e 504 contam como servidor fora do ar', () => {
+  it('502, 503 e 504 sem frase do servidor contam como servidor fora do ar', () => {
     for (const status of [502, 503, 504]) {
       expect(friendlyErrorMessage(new ApiError(`HTTP ${status}`, status))).toBe(
         NETWORK_ERROR_TEXT['server-down'],
@@ -151,6 +155,108 @@ describe('friendlyErrorMessage: status HTTP', () => {
     expect(
       friendlyErrorMessage(new ApiError('Bad Request', 400), 'Não deu para salvar. Tente de novo.'),
     ).toBe('Não deu para salvar. Tente de novo.');
+  });
+});
+
+describe('friendlyErrorMessage: 5xx com frase escrita para a pessoa', () => {
+  // As frases abaixo são as que a API manda: http-agent.adapter.ts e user-subscription.service.ts.
+  it('504 do modelo mantém a orientação de registrar à mão', () => {
+    const err = new ApiError(
+      'O modelo não respondeu a tempo. Tente de novo. Registre a refeição manualmente enquanto isso.',
+      504,
+    );
+    const texto = friendlyErrorMessage(err, 'Não consegui analisar a foto.');
+    expect(texto).toContain('Registre a refeição manualmente');
+    expectNoTechnicalDetail(texto);
+  });
+
+  it('503 de recurso não configurado não manda "tentar de novo em instantes"', () => {
+    const err = new ApiError(
+      'O reconhecimento por foto não está configurado nesta instância. Registre a refeição manualmente enquanto isso.',
+      503,
+    );
+    expect(friendlyErrorMessage(err)).toContain('não está configurado');
+  });
+
+  it('503 da assinatura pela web diz que não existe nesta instância', () => {
+    const err = new ApiError('A assinatura pela web não está disponível nesta instância.', 503);
+    expect(friendlyErrorMessage(err)).toBe(
+      'A assinatura pela web não está disponível nesta instância.',
+    );
+  });
+
+  it('502 de resposta ilegível do modelo mantém a frase', () => {
+    const err = new ApiError(
+      'Não consegui entender o que o modelo devolveu. Registre a refeição manualmente enquanto isso.',
+      502,
+    );
+    expect(friendlyErrorMessage(err)).toContain('Não consegui entender');
+  });
+
+  it('5xx com nome de variável de ambiente não aparece', () => {
+    const err = new ApiError('LOGTO_MOBILE_APP_ID não configurado', 503);
+    expect(friendlyErrorMessage(err)).toBe(NETWORK_ERROR_TEXT['server-down']);
+  });
+});
+
+describe('friendlyErrorMessage: idioma e identificadores', () => {
+  it('400 em português que cita https:// passa (benefit.service.ts)', () => {
+    const err = new ApiError('O link precisa começar com https://', 400);
+    expect(friendlyErrorMessage(err, 'Não deu para salvar o benefício agora.')).toBe(
+      'O link precisa começar com https://',
+    );
+  });
+
+  it('URL com host continua escondida', () => {
+    expect(friendlyErrorMessage(new Error('Falhou em https://api.interna:3000/x'), 'X')).toBe('X');
+  });
+
+  it('erro de programação em inglês não chega à tela', () => {
+    expect(friendlyErrorMessage(new Error('planId required'), 'X')).toBe('X');
+    expect(friendlyErrorMessage(new ApiError('Exercise name already in use', 409), 'X')).toBe('X');
+  });
+
+  it('código técnico local não chega à tela', () => {
+    expect(friendlyErrorMessage(new Error('sign-in-exp 503'), 'Falha ao autenticar')).toBe(
+      'Falha ao autenticar',
+    );
+  });
+
+  it('frase curta em português sem acento passa', () => {
+    expect(friendlyErrorMessage(new ApiError('Senha incorreta', 400), 'X')).toBe('Senha incorreta');
+    expect(friendlyErrorMessage(new ApiError('Categoria desconhecida.', 400), 'X')).toBe(
+      'Categoria desconhecida.',
+    );
+  });
+});
+
+describe('friendlyErrorMessage: "ver detalhe" das ferramentas do chat', () => {
+  // Formato real de formatToolError (apps/api/src/mcp/mcp-error.ts): `[CATEGORIA] mensagem\nDICA`.
+  it('mostra só a mensagem, sem a categoria nem a dica escrita para o modelo', () => {
+    const errorText =
+      '[CONFLICT] Esse exercício já está no plano\n' +
+      'A operação conflita com o estado atual. Leia o recurso antes de repetir — pode já ter sido criado ou finalizado.';
+    expect(friendlyErrorMessage(errorText, '')).toBe('Esse exercício já está no plano');
+  });
+
+  it('texto cru do Zod vira frase da categoria', () => {
+    const errorText =
+      '[INVALID_INPUT] grams: Expected number, received string\n' +
+      'Corrija os campos indicados e chame a tool de novo.';
+    const texto = friendlyErrorMessage(errorText, '');
+    expect(texto).not.toContain('Expected number');
+    expect(texto).not.toBe('');
+    expectNoTechnicalDetail(texto);
+  });
+
+  it('[NOT_FOUND] em inglês não some com o detalhe', () => {
+    const errorText =
+      '[NOT_FOUND] Meal not found\n' +
+      'O recurso não existe ou não pertence a este usuário. Confirme o ID com a tool de listagem correspondente.';
+    const texto = friendlyErrorMessage(errorText, '');
+    expect(texto).not.toBe('');
+    expect(texto).not.toContain('Confirme o ID');
+    expect(texto).not.toContain('not found');
   });
 });
 

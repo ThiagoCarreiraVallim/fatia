@@ -43,7 +43,7 @@ export function SetRow({
 
   const update = useMutation({
     mutationFn: (body: Parameters<typeof workoutApi.updateSet>[2]) => {
-      if (!sessionId) throw new Error('sessionId required');
+      if (!sessionId) throw new Error('Comece o treino antes de registrar a série.');
       return workoutApi.updateSet(sessionId, set.id, body);
     },
     onSuccess: () => {
@@ -55,7 +55,7 @@ export function SetRow({
 
   const remove = useMutation({
     mutationFn: () => {
-      if (!sessionId) throw new Error('sessionId required');
+      if (!sessionId) throw new Error('Comece o treino antes de registrar a série.');
       return workoutApi.deleteSet(sessionId, set.id);
     },
     onSuccess: () => {

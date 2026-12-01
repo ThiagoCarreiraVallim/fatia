@@ -278,6 +278,9 @@ describe('ExerciseService', () => {
       await expect(service.updateCustom(userId, 1, { name: 'Dup' })).rejects.toThrow(
         ConflictException,
       );
+      await expect(service.updateCustom(userId, 1, { name: 'Dup' })).rejects.toThrow(
+        'Já existe um exercício seu com esse nome.',
+      );
     });
   });
 
@@ -385,6 +388,9 @@ describe('ExerciseService', () => {
       prisma.sessionSet.count.mockResolvedValue(3);
 
       await expect(service.deleteCustom(userId, 1)).rejects.toThrow(ConflictException);
+      await expect(service.deleteCustom(userId, 1)).rejects.toThrow(
+        'Esse exercício já tem séries registradas e não pode ser apagado.',
+      );
       expect(prisma.exercise.delete).not.toHaveBeenCalled();
     });
   });

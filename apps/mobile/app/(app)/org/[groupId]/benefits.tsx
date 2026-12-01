@@ -84,11 +84,11 @@ function BenefitForm({
       if (editing) {
         // PATCH: a validade só vai se mudou (corrigir o texto de um vencido pode).
         const p = benefitDraftToPatch(draft, today, editing);
-        if (!p.ok) throw new Error('invalid');
+        if (!p.ok) throw new Error('Confira os campos do benefício.');
         return benefitsApi.update(g.id, editing.id, p.input);
       }
       const r = benefitDraftToInput(draft, today);
-      if (!r.ok) throw new Error('invalid');
+      if (!r.ok) throw new Error('Confira os campos do benefício.');
       return benefitsApi.create(g.id, r.input);
     },
     onSuccess: () => done('Benefício salvo · aparece em Comunidade → Benefícios'),
