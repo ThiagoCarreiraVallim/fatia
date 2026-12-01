@@ -351,10 +351,8 @@ describe('MembershipService', () => {
       // acompanhava, em membros e em convites, (#402) notas e planos pendentes
       // e (#399) comentários da equipe e "Visto", e (#404) os convites de equipe
       // que ela criou, (#391) as respostas de questionário dela ali e (#397)
-      // os "Vou" na agenda.
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(13);
-      // que ela criou, e (#391) as respostas de questionário dela ali, e (#383) os pedidos de avaliação em aberto.
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(14);
+      // os "Vou" na agenda, e (#383) os pedidos de avaliação em aberto.
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(15);
       expect(prisma.questionnaireResponse.deleteMany).toHaveBeenCalledWith({
         where: { groupId: GROUP, userId: ALUNO },
       });

@@ -96,7 +96,7 @@ import {
  * destrutiva nem de intenção): muda o braço A.
  */
 
-const SHA_ENTIDADE = '678f9f7b6c3bc0198f902a15a14c27ead9a5ba08dea6af8b4bf1a310e1761d7d';
+const SHA_ENTIDADE = '7454d81ad9296ba1ab44065e76eca4e40179f41d5beb00dfa7d7bd11fc44b070';
 const SHA_INTENCAO = '7ebb85100bda0c26ee8d97df31f254f729517a99ee48117980891fe013d1f54e';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
