@@ -563,6 +563,8 @@ export const ROUTES: readonly RouteDef[] = [
     parent: '/org/:id/members/:membershipId',
   },
   { pattern: '/org/:id/team', title: 'Equipe e permissões', parent: '/org/:id' },
+  // Avaliação física (#383, Pn-17): os pedidos; o resultado abre na ficha.
+  { pattern: '/org/:id/assessments', title: 'Avaliações', parent: '/org/:id' },
   { pattern: '/org/:id/invites', title: 'Convites', parent: '/org/:id' },
   { pattern: '/org/:id/activation', title: 'Ativação pendente', parent: '/org/:id' },
   { pattern: '/org/:id/origins', title: 'Origem dos convites', parent: '/org/:id' },

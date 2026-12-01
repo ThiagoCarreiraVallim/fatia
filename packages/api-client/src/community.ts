@@ -58,6 +58,7 @@ export type GroupAction =
   | 'member.plans'
   | 'questionnaire.manage'
   | 'member.note'
+  | 'member.assessments'
   | 'panel.review'
   | 'benefit.read'
   | 'benefit.manage'
@@ -176,6 +177,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'member.plans',
     'questionnaire.manage',
     'member.note',
+    'member.assessments',
     'panel.review',
     'benefit.read',
     'benefit.manage',
@@ -231,6 +233,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'member.plans',
     'questionnaire.manage',
     'member.note',
+    'member.assessments',
     'panel.review',
     'benefit.read',
     'habit.send',
