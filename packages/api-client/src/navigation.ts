@@ -306,6 +306,11 @@ const FOCUS_ROUTES = [
   '/org/:id/members/:membershipId/nutrition-plans/:planId',
   '/org/:id/content/tips/:tipId',
   '/org/:id/exercises/:exerciseId',
+  // #414 (Pn-32 a 32e): a sessão presencial é foco, com o próprio topo; o
+  // aceite da aluna (Pn-32b) fecha no X.
+  '/org/:id/members/:membershipId/in-person',
+  '/org/:id/members/:membershipId/in-person/:sessionId',
+  '/in-person/:id',
 ] as const;
 
 export type NavBarMode = 'visible' | 'hidden';
@@ -427,6 +432,8 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/workout/offers/:id', title: 'Plano recebido', parent: '/workout' },
   // Al-S7 (#391): o questionário da equipe; fecha no X e volta para o Hoje.
   { pattern: '/questionnaires/:id', title: 'Questionário', parent: '/', dismiss: true },
+  // #414 (Pn-32b): a equipe pediu para registrar a sessão presencial na conta.
+  { pattern: '/in-person/:id', title: 'Sessão presencial', parent: '/', dismiss: true },
   { pattern: '/workout/agenda', title: 'Agenda', parent: '/workout' },
   { pattern: '/workout/templates', title: 'Modelos das comunidades', parent: '/workout/plans' },
   { pattern: '/workout/block', title: 'Bloco de treino', parent: '/workout/plans', dismiss: true },
@@ -566,6 +573,16 @@ export const ROUTES: readonly RouteDef[] = [
     title: 'Cópia do plano alimentar',
     parent: '/org/:id/members/:membershipId',
   },
+  {
+    pattern: '/org/:id/members/:membershipId/in-person',
+    title: 'Sessão presencial',
+    parent: '/org/:id/members/:membershipId',
+  },
+  {
+    pattern: '/org/:id/members/:membershipId/in-person/:sessionId',
+    title: 'Sessão presencial',
+    parent: '/org/:id/members/:membershipId',
+  },
   { pattern: '/org/:id/team', title: 'Equipe e permissões', parent: '/org/:id' },
   // Avaliação física (#383, Pn-17): os pedidos; o resultado abre na ficha.
   { pattern: '/org/:id/assessments', title: 'Avaliações', parent: '/org/:id' },
@@ -660,6 +677,13 @@ export function hasTopBar(pathname: string): boolean {
   if (match(EXERCISE_DETAIL_ROUTE, segments(pathname))) return false;
   // O questionário (Al-S7, #391) tem o próprio topo: fechar, título e quem pediu.
   if (match(QUESTIONNAIRE_ROUTE, segments(pathname))) return false;
+  // A sessão presencial (#414, Pn-32) e o pedido de aceite têm o próprio topo.
+  if (
+    ['/org/:id/members/:m/in-person', '/org/:id/members/:m/in-person/:s', '/in-person/:id'].some(
+      (p) => match(p, segments(pathname)),
+    )
+  )
+    return false;
   return !(TAB_ROOTS as readonly string[]).includes(path);
 }
 

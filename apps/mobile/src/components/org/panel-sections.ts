@@ -7,13 +7,11 @@ import {
 
 /**
  * Seções do painel que ainda não têm tela no app: a aba levaria ao "Unmatched
- * Route". "Para revisar" (#399), "Ativação pendente" (#401), "Relatório" e
- * "Origem dos convites" (#400), "Equipe e permissões" (#404) e "Enviar para
- * alunos" (#405) entram com o
- * painel no celular (#414).
+ * Route". "Ativação pendente" (#401), "Relatório" e "Origem dos convites"
+ * (#400), "Equipe e permissões" (#404) e "Enviar para alunos" (#405) seguem
+ * de fora; "Para revisar" e "Avaliações" entraram com o painel no celular (#414).
  */
 export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
-  'review',
   'activation',
   'report',
   'origins',
@@ -41,9 +39,6 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   // web; no celular, com a #414. O aluno marca hábitos e lê o QR no app.
   'habits',
   'reception',
-  // Avaliações (#383, Pn-17): pedir e ver a tabela ficam no painel da web; no celular,
-  // com a #414. O aluno faz a avaliação no app.
-  'assessments',
   // Automações (#409): telas do painel na web; no celular, com a #414.
   'automations',
 ];

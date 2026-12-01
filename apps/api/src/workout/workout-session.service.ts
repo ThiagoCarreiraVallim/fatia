@@ -1,3 +1,4 @@
+import { firstName } from '../sharing/display-name';
 import { estimate1RM } from './helpers/estimate-1rm';
 import {
   BadRequestException,
@@ -101,6 +102,8 @@ export type SessionSummaryView = SessionSummary & {
    * comunidade (sem o nome, se apagar a conta), e sai quando ELA sai dela.
    */
   feedback: SessionFeedbackView[];
+  /** Sessão presencial (#414): quem da equipe registrou, com o aceite da pessoa. */
+  recordedByName: string | null;
 };
 
 /**
@@ -122,6 +125,8 @@ const SESSION_INCLUDE = {
   // lê pela leitura de Treino do painel, que confere o escopo e registra
   // (`StudentViewService`).
   checkin: true,
+  // Sessão presencial (#414): quem da equipe registrou, para a pessoa ver no treino.
+  recordedBy: { select: { name: true } },
   sets: {
     include: { exercise: true },
     orderBy: [{ exerciseId: 'asc' }, { setNumber: 'asc' }],
@@ -396,6 +401,7 @@ export class WorkoutSessionService {
           notes: true,
           circuit: true,
           plan: { select: { name: true } },
+          recordedBy: { select: { name: true } },
           sets: {
             select: {
               exerciseId: true,
@@ -625,6 +631,7 @@ export class WorkoutSessionService {
           orderBy: [{ exerciseId: 'asc' }, { setNumber: 'asc' }],
         },
         plan: { select: { name: true, exercises: { select: { exerciseId: true, order: true } } } },
+        recordedBy: { select: { name: true } },
       },
     });
     if (!session) throw new NotFoundException('Session not found');
@@ -710,6 +717,7 @@ export class WorkoutSessionService {
       circuit,
       savedPlanId: savedPlan?.id ?? null,
       feedback,
+      recordedByName: session.recordedBy ? firstName(session.recordedBy.name) : null,
     };
   }
 

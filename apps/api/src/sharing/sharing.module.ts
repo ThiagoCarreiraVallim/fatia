@@ -114,6 +114,9 @@ import { AcceptPlanOfferTool } from './mcp/accept-plan-offer.tool';
 import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
 import { AgendaModule } from './agenda/agenda.module';
 import { QuestionnaireAnswerController } from './questionnaire-answer.controller';
+import { InPersonSessionController } from './in-person-session.controller';
+import { InPersonSessionService } from './in-person-session.service';
+import { InPersonCleanupJob } from './in-person-cleanup.job';
 import { QuestionnaireAnswerService } from './questionnaire-answer.service';
 import { QuestionnaireController } from './questionnaire.controller';
 import { QuestionnaireService } from './questionnaire.service';
@@ -206,11 +209,14 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     QuestionnaireController,
     AutomationController,
     QuestionnaireAnswerController,
+    InPersonSessionController,
     GroupHabitsController,
     CheckinController,
     MyVisitsController,
   ],
   providers: [
+    InPersonSessionService,
+    InPersonCleanupJob,
     CommunitySetupService,
     GroupHabitService,
     CheckinService,

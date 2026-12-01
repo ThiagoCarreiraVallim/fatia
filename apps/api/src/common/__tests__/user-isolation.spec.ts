@@ -65,6 +65,7 @@ import { ExerciseService } from '../../workout/exercise.service';
 import { SessionSetService } from '../../workout/session-set.service';
 import { WorkoutPlanService } from '../../workout/workout-plan.service';
 import { WorkoutSessionService } from '../../workout/workout-session.service';
+import { InPersonSessionService } from '../../sharing/in-person-session.service';
 import { CircuitSessionService } from '../../workout/circuit-session.service';
 import { MuscleSummaryService } from '../../workout/muscle-summary.service';
 import { silentNotifications } from '../../notifications/__tests__/silent-notifications';
@@ -7324,6 +7325,22 @@ describe('isolamento entre usuários', () => {
       expect(json).toContain('"agendaShowPhoto":true');
       const deColega = JSON.stringify(await conta397.exportData(owned.colega));
       expect(deColega).not.toContain(chave());
+    });
+  });
+
+  describe('sessão presencial (#414)', () => {
+    const inPerson = new InPersonSessionService(prisma, access, silentNotifications);
+
+    it('sem vínculo ativo ninguém inicia sessão na conta do user-A, nem pelo plano dele', async () => {
+      // O user-B (sem vínculo) e o colega (aluno) recebem a mesma recusa da porta única.
+      for (const quem of [owned.userB, owned.colega, owned.creator]) {
+        await expect(
+          inPerson.start(quem, owned.membershipA, { planId: owned.planId }),
+        ).rejects.toBeInstanceOf(NotFoundException);
+      }
+      expect(await prisma.inPersonSession.count({ where: { studentUserId: owned.userA } })).toBe(0);
+      // O pedido de aceite de outra pessoa não abre nem é aceito por quem não é o titular.
+      expect(await inPerson.pendingForStudent(owned.userB)).toEqual([]);
     });
   });
 

@@ -180,6 +180,11 @@ function CircuitDetail({
             <Text className="text-xs text-faint">“{summary.notes}”</Text>
           </View>
         ) : null}
+        {summary.recordedByName ? (
+          <Text className="text-xs text-primary-text">
+            {`Sessão presencial · registrada por ${summary.recordedByName}, com o seu aceite`}
+          </Text>
+        ) : null}
         <SessionFeedbackCard feedback={summary.feedback} />
         {failed ? (
           <Text accessibilityRole="alert" className="text-sm text-danger">
@@ -320,6 +325,11 @@ function Detail({
           </>
         )}
 
+        {summary.recordedByName ? (
+          <Text className="text-xs text-primary-text">
+            {`Sessão presencial · registrada por ${summary.recordedByName}, com o seu aceite`}
+          </Text>
+        ) : null}
         <SessionFeedbackCard feedback={summary.feedback} />
 
         <Pressable

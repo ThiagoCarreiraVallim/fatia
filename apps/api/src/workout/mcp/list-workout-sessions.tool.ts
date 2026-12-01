@@ -23,7 +23,8 @@ export class ListWorkoutSessionsTool implements McpToolDef {
   readonly description =
     'Lista as sessões de treino do usuário com paginação por cursor. Cada sessão traz o tipo ' +
     '(kind: "plan", "circuit" ou "free" — treino livre, inclusive o só de cardio) e a sensação ' +
-    '(feeling: 1 Leve a 5 No limite).';
+    '(feeling: 1 Leve a 5 No limite). recordedBy.name: quem da equipe registrou a sessão presencial ' +
+    '(nulo no treino que o próprio usuário registrou).';
   readonly inputSchema = {
     date: z.string().optional().describe('Filtrar por data no formato YYYY-MM-DD (UTC)'),
     cursor: z.string().uuid().optional().describe('ID da última sessão da página anterior'),

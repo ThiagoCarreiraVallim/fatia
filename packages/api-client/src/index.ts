@@ -40,6 +40,7 @@ export * from './goals';
 export * from './nutrition';
 export * from './nutrition-plan';
 export * from './plan-offers';
+export * from './in-person';
 export * from './plan-editor';
 export * from './nutrition-plan-editor';
 export * from './nutrition-week';

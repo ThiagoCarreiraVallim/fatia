@@ -21,7 +21,8 @@ export class GetWorkoutSessionTool implements McpToolDef {
   readonly hostedInference = false;
   readonly card = 'list' as const;
   readonly description =
-    'Retorna detalhes de uma sessão de treino com todas as séries registradas.';
+    'Retorna detalhes de uma sessão de treino com todas as séries registradas. Sessão presencial ' +
+    '(registrada pela equipe com o aceite do usuário) traz recordedBy.name e inPersonConfirmedAt.';
   readonly inputSchema = {
     sessionId: z.string().uuid().describe('ID da sessão'),
   } as const;

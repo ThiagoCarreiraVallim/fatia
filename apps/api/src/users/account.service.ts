@@ -395,6 +395,8 @@ export class AccountService {
         include: {
           sets: { include: { exercise: { select: { id: true, name: true } } } },
           checkin: true,
+          // Sessão presencial (#414): quem da equipe registrou, pelo nome.
+          recordedBy: { select: { name: true } },
         },
         orderBy: { startedAt: 'asc' },
       }),
