@@ -147,6 +147,11 @@ export interface ShareCardData {
   today?: TodaySummary | null;
   /** A semana do dia do card: o treino do dia sai das sessões dela. */
   week?: WeekSummary | null;
+  /**
+   * A semana de hoje, quando a tela veio de outra semana (`?date=`): o "Meu dia"
+   * é sempre de hoje e lê o treino do dia daqui (review #510).
+   */
+  todayWeek?: WeekSummary | null;
   workout?: WorkoutSessionSummary | null;
   /** Recordes batidos na semana (`GET /workout/records`, `achievedAt`). */
   weekRecords?: number;
@@ -417,7 +422,9 @@ function dayCard(svg: Svg, data: ShareCardData) {
   // Treino do dia e água/passos.
   const y0 = 360;
   const lw = (INNER - 10) * (1.3 / 2.3);
-  const sessions = (data.week?.workouts.sessions ?? []).filter((s) => s.date === t.date);
+  const sessions = ((data.todayWeek ?? data.week)?.workouts.sessions ?? []).filter(
+    (s) => s.date === t.date,
+  );
   if (sessions.length > 0) {
     svg.rect(PAD, y0, lw, 88, 20, C.lime);
     svg.eyebrow(PAD + 16, y0 + 24, 'Treino', C.ink, 11, 0.7);
@@ -857,10 +864,16 @@ export async function fetchShareCardData(
     sessionId = list.find((s) => s.completedAt)?.id ?? null;
   }
   const workout = sessionId ? await api.summary(sessionId).catch(() => null) : null;
+  // A semana pedida não tem hoje: busca a atual só para o "Meu dia".
+  const todayWeek =
+    today && week && (today.date < week.weekStart || today.date > week.weekEnd)
+      ? await api.week().catch(() => null)
+      : null;
   return {
     today,
     week,
     workout: workout?.completedAt ? workout : null,
+    todayWeek,
     weekRecords: week ? recordsInWeek(records, week) : 0,
   };
 }

@@ -1125,9 +1125,9 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** api 4569 testes (jest, banco descartável `fatia_t390`), web 1389, api-client 1407, mobile 774; lint e typecheck de api, web, mobile, api-client e db. De ponta a ponta no banco descartável, pela web da branch: a dona cria a comunidade, abre o QR, lê com o próprio token e vê "Visita registrada · 1ª no mês"; hábitos da biblioteca criados, marcados e com sequência.
 - **Passada visual (2026-11-30):** pranchas renderizadas com o dc-runtime (Al-S1, S2, S2b, S2c, S2d, S5, S6, Pn-20, Pn-34, Pn-34b) e a web da branch em 390 (Sua semana, Hábitos, Novo hábito, Check-in) e 1440 (Recepção, Hábitos do painel), no escuro; prints em `~/.cache/fatia-vis/390/` (`board/`, `web/`). Corrigidos: as telas do aluno e do painel refeitas pelas pranchas, e o gráfico "Por hora" escondia a visita das 23h. O app não foi conferido em imagem nesta rodada (emulador): coberto pelos testes de lógica e pelo typecheck.
 - **Fica para depois:** o card e o compartilhar da semana (#392); visitas e hábitos na ficha da pessoa (#402) e a frequência no relatório mensal (#400), que pedem leitura nova da API; o editor de hábitos e a recepção no painel do app (#414); o e-mail opcional do resumo de domingo (#389); a regra de localização da Pn-20.
-| Issue | Título           | Estado    | Superfícies                                 |
-| ----- | ---------------- | --------- | ------------------------------------------- |
-| #383  | Avaliação física | PR aberto | api, db, api-client, web, mobile, mcp, docs |
+  | Issue | Título           | Estado    | Superfícies                                 |
+  | ----- | ---------------- | --------- | ------------------------------------------- |
+  | #383  | Avaliação física | PR aberto | api, db, api-client, web, mobile, mcp, docs |
 
 #383 (branch `redesign/383-avaliacao-fisica`; migration `20261130100000_body_assessments`, só aditiva; nenhuma env nova; MCP: `list_assessments`, `get_assessment`, `log_assessment`, `compare_assessments`, `list_assessment_requests`, `submit_assessment_request`; permissão nova `member.assessments` (dono e profissional); sem ADR nova, segue a 010, a 014 e a 026):
 
@@ -1156,6 +1156,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - **Só 9:16 e só a marca do Fatia**; "fat.ia.br" também no card do treino (a prancha IG2 só tinha "feito no Fatia").
   - **Meta de peso do IG5** ("Meta: chegar a 68 kg") fica de fora: não há meta de peso no modelo.
   - "Mais repetida da semana" virou o alimento que mais apareceu em refeições (a refeição não tem nome).
+  - **"Meu dia" é sempre de hoje** (review do PR #510): aberta de uma semana passada (\`?date=\`), a tela busca também a semana atual, só para o treino do dia no card "Meu dia"; os cards da semana seguem a semana pedida.
 - **Verificado:** testes novos no api (semana, preferência), api-client (cards, privacidade, rota), web (tela) e app (exportar); suítes, lint e typecheck no fim. Na web da branch (API 3192, banco `fatia_t392`), logado como a demo, com dados de uma semana semeados.
 - **Passada visual (2026-12-01):** pranchas renderizadas (Al-IG1 a IG5, Al-S1, Al-S6); os 5 cards gerados em 1080×1920 lado a lado com as pranchas e os casos de texto longo e número grande; a tela na web em 390 no escuro e no claro e em 1440. Prints em `~/.cache/fatia-vis/392/`. Corrigidos: a barra flutuante cobria os botões (a rota virou de foco) e o nome longo do treino passou a quebrar em duas linhas. O app não foi conferido em imagem: o emulador estava preso a outra sessão.
 - **Fica para depois:** marca da comunidade e cards de desafio, conquista e marco (#395 ou issue futura); formato 1:1; atalho direto para os Stories num build nativo; a meta de peso no IG5 quando houver meta de peso; o print do app.

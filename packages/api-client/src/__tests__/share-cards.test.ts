@@ -371,6 +371,45 @@ describe('cards do Instagram (#392)', () => {
     expect(got.workout).toBeNull();
   });
 
+  it('"Meu dia" aberto de uma semana passada (?date=) usa o treino de hoje (review #510)', async () => {
+    // Hoje (today.date) tem treino na semana atual; a tela pediu a semana passada.
+    const todayDate = data.today!.date;
+    const currentWeek = {
+      ...week,
+      workouts: {
+        ...week.workouts,
+        sessions: [
+          {
+            date: todayDate,
+            planName: 'Legs',
+            volumeKg: 5000,
+            durationSeconds: 3000,
+            cardioOnly: false,
+          },
+        ],
+      },
+    } as WeekSummary;
+    const pastWeek = {
+      ...week,
+      weekStart: '2026-11-16',
+      weekEnd: '2026-11-22',
+      workouts: { ...week.workouts, sessions: [] },
+    } as WeekSummary;
+    const api = {
+      today: async () => data.today!,
+      week: async (d?: string) => (d ? pastWeek : currentWeek),
+      lastSessions: async () => [],
+      summary: async () => {
+        throw new Error('x');
+      },
+      records: async () => [],
+    };
+    const d = await fetchShareCardData(api, { date: '2026-11-16' });
+    const svg = buildShareCardSvg('day', d, { showBody: false, signature: null }, FONTS)!;
+    expect(svg).toContain('Legs');
+    expect(svg).not.toContain('Descanso');
+  });
+
   it('recordes da semana pelo dia em que foram batidos', () => {
     const r = [
       { achievedAt: '2026-11-24T10:00:00Z' },
