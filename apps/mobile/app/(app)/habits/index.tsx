@@ -1,25 +1,13 @@
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  habitFromLabel,
-  habitsApi,
-  type Habit,
-  type HabitsToday,
-  type LibraryHabit,
-} from '@fatia/api-client';
+import { habitFromLabel, habitsApi, type Habit, type HabitsToday } from '@fatia/api-client';
 import { Screen } from '@/components/layout/screen';
 import { headerButtonClass } from '@/components/layout/tab-header';
-import { HabitRow } from '@/components/habits/habit-parts';
-import {
-  HABIT_LIBRARY_KEY,
-  HABITS_KEY,
-  habitsCountLabel,
-  removeHabit,
-  replaceHabit,
-} from '@/components/habits/habit-view';
+import { HabitRow, HabitsRing } from '@/components/habits/habit-parts';
+import { HABITS_KEY, removeHabit, replaceHabit } from '@/components/habits/habit-view';
 import { useHabitLog } from '@/components/habits/use-habit-log';
-import { Bar, Eyebrow, TABULAR, todayCard } from '@/components/today/parts';
+import { TABULAR, todayCard } from '@/components/today/parts';
 import { Button, ErrorState, LoadingState, useConfirm, useToast } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -40,7 +28,6 @@ export default function HabitsScreen() {
   const confirm = useConfirm();
 
   const list = useQuery({ queryKey: HABITS_KEY, queryFn: () => habitsApi.today() });
-  const library = useQuery({ queryKey: HABIT_LIBRARY_KEY, queryFn: () => habitsApi.library() });
   const log = useHabitLog();
 
   const accept = useMutation({
@@ -86,23 +73,24 @@ export default function HabitsScreen() {
         {data ? (
           <>
             {data.items.length > 0 ? (
-              <View className={todayCard}>
-                <Eyebrow className="text-muted-foreground">Hoje</Eyebrow>
-                <View className="flex-row items-baseline gap-2">
+              <View className="flex-row items-center justify-between">
+                <View className="gap-1">
                   <Text
-                    className="font-display text-[32px] leading-[36px] text-foreground"
+                    accessibilityLabel={`${data.done} de ${data.due} hábitos feitos hoje`}
+                    className="font-display text-[44px] leading-[48px] text-foreground"
                     style={TABULAR}
                   >
-                    {habitsCountLabel(data)}
+                    {data.done}
+                    <Text className="font-display text-[22px] text-muted-foreground">
+                      {' '}
+                      de {data.due}
+                    </Text>
                   </Text>
-                  <Text className="text-xs text-faint">feitos</Text>
+                  <Text className="text-b3 text-muted-foreground">
+                    {data.due > 0 && data.done >= data.due ? 'dia completo!' : 'hoje'}
+                  </Text>
                 </View>
-                <Bar
-                  percent={data.due ? (data.done / data.due) * 100 : 0}
-                  color={colors.primary}
-                  label="Hábitos do dia"
-                />
-                <Text className="text-b2 text-muted-foreground">{data.message}</Text>
+                <HabitsRing done={data.done} due={data.due} />
               </View>
             ) : null}
 
@@ -113,7 +101,10 @@ export default function HabitsScreen() {
                 </Text>
                 {data.pending.map((h) => (
                   <View key={h.id} className={cn(todayCard, 'gap-2.5')}>
-                    <View className="self-start rounded-chip bg-surface-3 px-2.5 py-1">
+                    <View
+                      className="self-start rounded-chip px-2.5 py-1"
+                      style={{ backgroundColor: '#33200f' }}
+                    >
                       <Text className="text-xs font-semibold text-muted-foreground">
                         {habitFromLabel(h) ?? 'Da equipe'} · você pode ajustar ou recusar
                       </Text>
@@ -167,16 +158,15 @@ export default function HabitsScreen() {
             ) : null}
 
             {data.items.length > 0 ? (
-              <View className="rounded-card bg-card px-4 py-1">
-                {data.items.map((h, i) => (
-                  <View key={h.id} className="border-border" style={i ? { borderTopWidth: 1 } : null}>
-                    <HabitRow
-                      habit={h}
-                      busy={log.isPending && log.variables?.habit.id === h.id}
-                      onToggle={() => log.mutate({ habit: h, date: data.date })}
-                      onOpen={() => router.push(`/habits/${h.id}`)}
-                    />
-                  </View>
+              <View className="gap-2">
+                {data.items.map((h) => (
+                  <HabitRow
+                    key={h.id}
+                    habit={h}
+                    busy={log.isPending && log.variables?.habit.id === h.id}
+                    onToggle={() => log.mutate({ habit: h, date: data.date })}
+                    onOpen={() => router.push(`/habits/${h.id}`)}
+                  />
                 ))}
               </View>
             ) : data.pending.length === 0 ? (
@@ -185,66 +175,18 @@ export default function HabitsScreen() {
               </Text>
             ) : null}
 
-            <LibrarySection
-              library={library.data}
-              loading={library.isPending}
-              error={library.error}
-              onRetry={() => void library.refetch()}
-              onPick={(l) => router.push(`/habits/new?from=${encodeURIComponent(l.key)}`)}
-              onOwn={() => router.push('/habits/new')}
-            />
+            <Pressable
+              accessibilityRole="link"
+              onPress={() => router.push('/habits/new')}
+              className="self-start py-2"
+            >
+              <Text className="font-sans-bold text-[15px] text-primary-text">
+                Biblioteca de hábitos
+              </Text>
+            </Pressable>
           </>
         ) : null}
       </View>
     </Screen>
-  );
-}
-
-function LibrarySection({
-  library,
-  loading,
-  error,
-  onRetry,
-  onPick,
-  onOwn,
-}: {
-  library: LibraryHabit[] | undefined;
-  loading: boolean;
-  error: unknown;
-  onRetry: () => void;
-  onPick: (l: LibraryHabit) => void;
-  onOwn: () => void;
-}) {
-  return (
-    <View className="gap-2">
-      <Text accessibilityRole="header" className="font-sans-bold text-foreground">
-        Biblioteca de hábitos
-      </Text>
-      {loading ? <LoadingState /> : null}
-      {error ? <ErrorState error={error} onRetry={onRetry} /> : null}
-      {library ? (
-        <View className="rounded-card bg-card px-4 py-1">
-          {library.map((l, i) => (
-            <Pressable
-              key={l.key}
-              accessibilityRole="button"
-              accessibilityLabel={`Criar ${l.name}`}
-              onPress={() => onPick(l)}
-              className="min-h-[52px] flex-row items-center gap-3 border-border py-3 active:opacity-70"
-              style={i ? { borderTopWidth: 1 } : null}
-            >
-              <Text className="w-7 text-center text-[20px]">{l.emoji}</Text>
-              <Text className="flex-1 font-sans-semibold text-[15px] text-foreground">
-                {l.name}
-              </Text>
-              <Icon name="plus" size={16} color={colors.mutedForeground} />
-            </Pressable>
-          ))}
-        </View>
-      ) : null}
-      <Button variant="outline" onPress={onOwn}>
-        Criar hábito próprio
-      </Button>
-    </View>
   );
 }

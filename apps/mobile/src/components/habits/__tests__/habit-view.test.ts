@@ -42,6 +42,8 @@ function habit(over: Partial<Habit> = {}): Habit {
     suggestedReminderTime: null,
     today: { date: '2026-11-30', value: 0, done: false, due: true },
     week: { done: 2, goal: 7 },
+    streak: 2,
+    progressLabel: null,
     ...over,
   };
 }

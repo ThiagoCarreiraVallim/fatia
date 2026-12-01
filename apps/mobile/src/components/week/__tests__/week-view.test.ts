@@ -38,6 +38,8 @@ function week(over: Partial<WeekSummary> = {}): WeekSummary {
   return {
     weekStart: DATES[0]!,
     weekEnd: DATES[6]!,
+    isCurrent: true,
+    streak: 3,
     activeDays: 4,
     totalDays: 7,
     days: DATES.map((d, i) => day(d, { active: i < 4, future: i > 5, workout: i === 1 })),
@@ -47,6 +49,7 @@ function week(over: Partial<WeekSummary> = {}): WeekSummary {
       activeDays: 3,
       workouts: 2,
       habitsDone: 4,
+      daysOnTrack: 1,
     },
     habits: { done: 0, goal: 0, items: [] },
     visits: { count: 0 },

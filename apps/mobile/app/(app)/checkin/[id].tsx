@@ -29,7 +29,11 @@ export default function CheckinLinkScreen() {
     gcTime: 0,
   });
 
-  const failure = !link ? INVALID_QR_MESSAGE : visit.isError ? checkinErrorMessage(visit.error) : null;
+  const failure = !link
+    ? INVALID_QR_MESSAGE
+    : visit.isError
+      ? checkinErrorMessage(visit.error)
+      : null;
 
   return (
     <Screen>

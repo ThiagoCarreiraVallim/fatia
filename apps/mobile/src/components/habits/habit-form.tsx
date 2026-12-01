@@ -7,10 +7,15 @@ import {
   HABIT_FREQUENCY_OPTIONS,
   HABIT_KIND_OPTIONS,
   HABIT_LIMITS,
+  habitAmountLabel,
   habitInputError,
+  habitInputFromLibrary,
+  habitTargetStep,
   habitsApi,
+  initialsOf,
   WEEKDAY_SHORT,
   type HabitInput,
+  type LibraryHabit,
 } from '@fatia/api-client';
 import { Screen } from '@/components/layout/screen';
 import { TABULAR } from '@/components/today/parts';
@@ -36,7 +41,7 @@ const WEEKDAY_NAMES = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábad
 const CTA: Record<HabitFormMode, string> = {
   create: 'Criar hábito',
   edit: 'Salvar',
-  accept: 'Aceitar com ajuste',
+  accept: 'Aceitar hábito',
 };
 
 /**
@@ -49,18 +54,26 @@ export function HabitForm({
   initial,
   habitId,
   title,
+  from,
+  library = [],
 }: {
   mode: HabitFormMode;
   initial: HabitInput;
   habitId?: string;
   title?: string;
+  /** Quem da equipe mandou (Al-S2d). */
+  from?: { name: string } | null;
+  /** A biblioteca em chips no topo (Al-S2b), só ao criar. */
+  library?: readonly LibraryHabit[];
 }) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
   const confirm = useConfirm();
   const [input, setInput] = useState<HabitInput>(initial);
-  const [targetText, setTargetText] = useState(initial.target == null ? '' : String(initial.target));
+  const [targetText, setTargetText] = useState(
+    initial.target == null ? '' : String(initial.target),
+  );
   const [tried, setTried] = useState(false);
 
   const set = (patch: Partial<HabitInput>) => setInput((i) => ({ ...i, ...patch }));
@@ -79,10 +92,19 @@ export function HabitForm({
     },
     onSuccess: () => {
       toast.show({
-        message: mode === 'create' ? 'Hábito criado' : mode === 'accept' ? 'Hábito aceito' : 'Salvo',
+        message:
+          mode === 'create' ? 'Hábito criado' : mode === 'accept' ? 'Hábito aceito' : 'Salvo',
       });
       leave();
     },
+  });
+  const decline = useMutation({
+    mutationFn: () => habitsApi.decline(habitId!),
+    onSuccess: () => {
+      toast.show({ message: 'Hábito recusado' });
+      leave();
+    },
+    onError: () => toast.show({ message: 'Não deu para recusar. Tente de novo.' }),
   });
   const remove = useMutation({
     mutationFn: () => habitsApi.remove(habitId!),
@@ -94,7 +116,19 @@ export function HabitForm({
   });
 
   const error = habitInputError(input);
-  const busy = save.isPending || remove.isPending;
+  const busy = save.isPending || remove.isPending || decline.isPending;
+  const unit = input.kind === 'DURATION' ? 'min' : (input.unit ?? null);
+  const step = habitTargetStep(input.kind, unit);
+  const bump = (dir: 1 | -1) => {
+    const t = Math.max(step, Math.min(HABIT_LIMITS.target, (input.target ?? 0) + dir * step));
+    set({ target: t });
+    setTargetText(String(t));
+  };
+  const pick = (l: LibraryHabit) => {
+    const next = habitInputFromLibrary(l);
+    setInput(next);
+    setTargetText(next.target == null ? '' : String(next.target));
+  };
   const submit = () => {
     setTried(true);
     if (error) return;
@@ -129,32 +163,89 @@ export function HabitForm({
         ) : undefined
       }
       footer={
-        <Button size="xl" className="flex-1" loading={save.isPending} disabled={busy} onPress={submit}>
-          {CTA[mode]}
-        </Button>
+        <View className="flex-1 gap-2">
+          <Button size="xl" loading={save.isPending} disabled={busy} onPress={submit}>
+            {CTA[mode]}
+          </Button>
+          {mode === 'accept' ? (
+            <Button
+              variant="ghost"
+              disabled={busy}
+              onPress={() =>
+                confirm({
+                  title: 'Recusar este hábito?',
+                  description: 'A equipe só vê que você recusou. Não precisa explicar.',
+                  confirmLabel: 'Recusar',
+                  destructive: true,
+                  onConfirm: () => decline.mutate(),
+                })
+              }
+            >
+              Recusar
+            </Button>
+          ) : null}
+        </View>
       }
     >
       <View className="gap-5 px-6 pb-6 pt-2">
-        <Field label="Nome">
-          <View className="flex-row gap-2">
-            <Input
-              accessibilityLabel="Emoji"
-              placeholder="🙂"
-              value={input.emoji ?? ''}
-              onChangeText={(t) => set({ emoji: t })}
-              maxLength={8}
-              className="w-14 text-center text-[18px]"
-            />
-            <Input
-              accessibilityLabel="Nome do hábito"
-              placeholder="Ex.: alongar 10 min"
-              value={input.name}
-              onChangeText={(t) => set({ name: t })}
-              maxLength={HABIT_LIMITS.name}
-              className="flex-1"
-            />
+        {mode === 'accept' && from ? (
+          <View
+            className="flex-row items-center gap-3 rounded-card px-3 py-3"
+            style={{ backgroundColor: '#33200f' }}
+          >
+            <View className="h-7 w-7 items-center justify-center rounded-full bg-info/30">
+              <Text className="font-sans-bold text-[11px] text-foreground">
+                {initialsOf(from.name)}
+              </Text>
+            </View>
+            <Text className="flex-1 text-b2 text-foreground">
+              Da {from.name.trim().split(/\s+/)[0]} · você pode ajustar ou recusar
+            </Text>
           </View>
-          <Text className="text-xs text-faint">O emoji é opcional.</Text>
+        ) : null}
+
+        {library.length > 0 ? (
+          <View className="gap-2">
+            <Text className="font-sans-bold text-xs uppercase tracking-[1px] text-muted-foreground">
+              Biblioteca
+            </Text>
+            <View className="flex-row flex-wrap gap-1.5">
+              {library.map((l) => {
+                const on = input.libraryKey === l.key;
+                return (
+                  <Pressable
+                    key={l.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => pick(l)}
+                    className={cn(
+                      'h-10 justify-center rounded-chip px-3.5',
+                      on ? 'bg-foreground' : 'bg-card',
+                    )}
+                  >
+                    <Text
+                      className={cn(
+                        'font-sans-semibold text-sm',
+                        on ? 'text-background' : 'text-muted-foreground',
+                      )}
+                    >
+                      {l.name}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+        ) : null}
+
+        <Field label="Nome">
+          <Input
+            accessibilityLabel="Nome do hábito"
+            placeholder="Ex.: Alongar 10 min"
+            value={input.name}
+            onChangeText={(t) => set({ name: t, libraryKey: null })}
+            maxLength={HABIT_LIMITS.name}
+          />
         </Field>
 
         <Field label="Tipo">
@@ -175,13 +266,9 @@ export function HabitForm({
           <Field label="Meta do dia">
             <View className="flex-row items-center gap-2">
               <Stepper
-                label="Menos"
-                disabled={(input.target ?? 0) <= 1}
-                onPress={() => {
-                  const t = Math.max(1, (input.target ?? 1) - 1);
-                  set({ target: t });
-                  setTargetText(String(t));
-                }}
+                label="Diminuir a meta"
+                disabled={(input.target ?? 0) <= step}
+                onPress={() => bump(-1)}
               >
                 <View className="h-0.5 w-3 bg-foreground" />
               </Stepper>
@@ -198,18 +285,16 @@ export function HabitForm({
                 style={TABULAR}
               />
               <Stepper
-                label="Mais"
+                label="Aumentar a meta"
                 disabled={(input.target ?? 0) >= HABIT_LIMITS.target}
-                onPress={() => {
-                  const t = Math.min(HABIT_LIMITS.target, (input.target ?? 0) + 1);
-                  set({ target: t });
-                  setTargetText(String(t));
-                }}
+                onPress={() => bump(1)}
               >
                 <Icon name="plus" size={16} color={colors.foreground} />
               </Stepper>
               {input.kind === 'DURATION' ? (
-                <Text className="text-b2 text-muted-foreground">min</Text>
+                <Text className="text-b2 text-muted-foreground">
+                  {input.target ? habitAmountLabel(input.target, unit) : 'min'}
+                </Text>
               ) : (
                 <Input
                   accessibilityLabel="Unidade"
@@ -288,11 +373,17 @@ export function HabitForm({
           ) : null}
         </Field>
 
-        <Field label="Lembrete">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-b2 text-foreground">
-              {input.reminderTime ? `Lembrete às ${input.reminderTime}` : 'Sem lembrete'}
-            </Text>
+        <View className="gap-3 rounded-card bg-card px-4 py-3.5">
+          <View className="flex-row items-center gap-3">
+            <Icon name="bell" size={20} color={colors.mutedForeground} />
+            <View className="flex-1">
+              <Text className="font-sans-bold text-[15px] text-foreground">Lembrete</Text>
+              <Text className="text-xs text-faint">
+                {input.reminderTime
+                  ? `${input.reminderTime} · aparece o sino na lista`
+                  : 'Um aviso no horário, só se ainda não estiver feito'}
+              </Text>
+            </View>
             <Switch
               label="Lembrete"
               checked={input.reminderTime != null}
@@ -306,7 +397,9 @@ export function HabitForm({
                 up="Mais uma hora"
                 down="Menos uma hora"
                 onUp={() => set({ reminderTime: stepReminder(input.reminderTime ?? null, 1, 0) })}
-                onDown={() => set({ reminderTime: stepReminder(input.reminderTime ?? null, -1, 0) })}
+                onDown={() =>
+                  set({ reminderTime: stepReminder(input.reminderTime ?? null, -1, 0) })
+                }
               />
               <Text className="font-display text-4xl text-faint">:</Text>
               <ClockColumn
@@ -314,11 +407,13 @@ export function HabitForm({
                 up="Mais 5 minutos"
                 down="Menos 5 minutos"
                 onUp={() => set({ reminderTime: stepReminder(input.reminderTime ?? null, 0, 5) })}
-                onDown={() => set({ reminderTime: stepReminder(input.reminderTime ?? null, 0, -5) })}
+                onDown={() =>
+                  set({ reminderTime: stepReminder(input.reminderTime ?? null, 0, -5) })
+                }
               />
             </View>
           ) : null}
-        </Field>
+        </View>
 
         {tried && error ? (
           <Text accessibilityRole="alert" className="text-sm text-destructive">

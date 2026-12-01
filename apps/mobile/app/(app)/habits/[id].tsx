@@ -25,14 +25,20 @@ export default function HabitScreen() {
       </Screen>
     );
   }
-  // Só o pendente pode ser aceito; um link velho com `accept=1` vira edição.
-  const mode = habit.data.status === 'PENDING' ? habitFormMode({ id, accept }) : 'edit';
+  // O pendente abre no aceite (Al-S2d); um link velho com `accept=1` de um ativo vira edição.
+  const mode = habit.data.status === 'PENDING' ? habitFormMode({ id, accept: '1' }) : 'edit';
+  void accept;
   return (
     <HabitForm
       key={`${id}-${mode}`}
       mode={mode}
       habitId={id}
-      title={mode === 'accept' ? 'Ajustar hábito' : undefined}
+      title={
+        mode === 'accept' && habit.data.from
+          ? `Hábito da ${habit.data.from.name.trim().split(/\s+/)[0]}`
+          : undefined
+      }
+      from={habit.data.from}
       initial={initialHabitInput({ habit: habit.data })}
     />
   );

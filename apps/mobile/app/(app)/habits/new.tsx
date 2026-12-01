@@ -15,11 +15,10 @@ export default function NewHabitScreen() {
   const library = useQuery({
     queryKey: HABIT_LIBRARY_KEY,
     queryFn: () => habitsApi.library(),
-    enabled: Boolean(from),
   });
 
   // Sem a biblioteca (erro de rede), o formulário abre vazio: dá para criar do zero.
-  if (from && library.isPending) {
+  if (library.isPending) {
     return (
       <Screen>
         <LoadingState />
@@ -31,6 +30,7 @@ export default function NewHabitScreen() {
       key={from ?? 'own'}
       mode="create"
       initial={initialHabitInput({ library: library.data, from })}
+      library={library.data ?? []}
     />
   );
 }
