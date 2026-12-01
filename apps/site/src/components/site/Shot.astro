@@ -1,0 +1,29 @@
+---
+import AppUI from './AppUI.astro';
+import type { AppScreen } from './types';
+
+/**
+ * Uma tela do app numa moldura do kit (`.frame.frame--lit` com o chão iluminado, ou o `.panel` de um
+ * cartão), subindo do fundo e cortada pela borda com o fade do kit (`at-rise to-edge`), como a
+ * receita `split-text-left` da taste skill pede.
+ */
+interface Props {
+  screen: AppScreen;
+  /** Largura da tela dentro da moldura. */
+  w?: number;
+  /** `frame`: a moldura solta de uma divisão; `panel`: o painel de um cartão. */
+  as?: 'frame' | 'panel';
+  class?: string;
+}
+
+const { screen, w = 380, as = 'frame', class: extra = '' } = Astro.props;
+const box = as === 'frame' ? `frame frame--lit ${extra}` : `panel ${extra}`;
+---
+
+<div class={box}>
+  <div class="stage stage--fade-b">
+    <div class="at-rise to-edge shot" style={`--w:${w}px;--ax:max(24px, 50% - ${w / 2}px);--ay:40px;--ay-sm:24px`}>
+      <AppUI screen={screen} />
+    </div>
+  </div>
+</div>

@@ -23,4 +23,11 @@ export type AppScreen =
   | 'invite'
   | 'nav-review'
   | 'nav-editor'
-  | 'nav-challenge';
+  | 'nav-challenge'
+  | 'offer'
+  | 'agent'
+  | 'contact'
+  | 'feed'
+  | 'seat'
+  | 'help'
+  | 'risk';

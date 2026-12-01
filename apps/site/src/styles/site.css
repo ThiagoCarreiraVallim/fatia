@@ -224,3 +224,20 @@
     display: none;
   }
 }
+
+/* a tela pequena sob o título das perguntas: o fechamento não fica só de texto */
+.faq__visual {
+  --ratio: 0px;
+  height: 300px;
+  margin-top: var(--s-5);
+}
+@media (max-width: 639px) {
+  .faq__visual {
+    height: 220px;
+  }
+}
+@media (max-width: 639px) {
+  .stage > .shot {
+    max-width: calc(100% - 32px);
+  }
+}

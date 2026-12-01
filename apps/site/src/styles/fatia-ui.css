@@ -526,3 +526,18 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* no celular a moldura é baixa: a lista extra embaixo de uma tela sai, e a tabela do painel
+   fica com o membro e o tipo */
+@media (max-width: 639px) {
+  .fu-more {
+    display: none;
+  }
+  .fu-table {
+    grid-template-columns: max-content minmax(0, 1fr);
+  }
+  .fu-table > :nth-child(4n + 3),
+  .fu-table > :nth-child(4n) {
+    display: none;
+  }
+}

@@ -3,6 +3,7 @@ import Site from '../layouts/Site.astro';
 import AppUI from '../components/site/AppUI.astro';
 import Arrow from '../components/site/Arrow.astro';
 import Faq from '../components/site/Faq.astro';
+import Shot from '../components/site/Shot.astro';
 import { site, prices } from '../lib/site';
 
 /**
@@ -20,7 +21,7 @@ const primary = { label: 'Criar conta grátis', href: site.signupUrl };
 
 const FAQ = [
   {
-    question: 'O Fatia é pago?',
+    question: 'O app é pago?',
     answer: `Não. Registrar, as metas, o progresso e as comunidades são grátis. O PRO, com a IA, custa ${prices.proMonthly} por mês.`,
   },
   {
@@ -36,7 +37,7 @@ const FAQ = [
     answer: 'Só você. Numa comunidade, a equipe vê as categorias que você liberou, e você tira quando quiser.',
   },
   {
-    question: 'Posso exportar meus dados do Fatia?',
+    question: 'Posso exportar meus dados do app?',
     answer: 'Pode. Você exporta tudo em JSON e apaga a conta pelo app, sem formulário. O código do Fatia é aberto, sob a licença MIT.',
   },
 ];
@@ -93,7 +94,7 @@ const FAQ = [
             O Hoje mostra quanto falta de cada meta. Abra uma refeição para ver cada item com as
             calorias da TACO, copiar para amanhã ou salvar como refeição pronta.
           </p>
-          <a class="link" href="/ajuda/#nutricao">Ver como registrar</a>
+          <a class="link" href="/docs/">Abrir o guia do app</a>
         </div>
       </div>
       <div class="ui fu app fill">
@@ -122,6 +123,7 @@ const FAQ = [
       <div class="group">
         <div class="section-head">
           <h2 id="registrar-h">Quatro jeitos de registrar refeição e treino. <span class="muted">Dois deles sem IA nenhuma.</span></h2>
+          <a class="link" href="/ajuda/#nutricao">Ler como registrar mais rápido</a>
         </div>
         <div class="grid">
           <article class="card card--row card--open span-6">
@@ -283,7 +285,9 @@ const FAQ = [
     line="O que mais perguntam antes de criar a conta."
     link={{ href: '/ajuda/', label: 'Abrir a central de ajuda' }}
     items={FAQ}
-  />
+  >
+    <Shot screen="help" w={340} class="faq__visual" />
+  </Faq>
   <section class="section section--pricing" id="planos" aria-labelledby="planos-h">
     <div class="wrap">
       <div class="section-head--split">
