@@ -33,6 +33,10 @@ export const CHALLENGE_METRICS = [
   'PROTEIN_TARGET_DAYS',
   /** Maior sequência de dias seguidos com algum registro, dentro da janela. */
   'STREAK_DAYS',
+  /** Dias com ao menos um hábito feito (#390). Conta dia, nunca o valor marcado. */
+  'HABIT_DAYS',
+  /** Visitas à academia da comunidade do desafio, uma por dia (#390). */
+  'GYM_VISITS',
 ] as const;
 
 export type ChallengeMetric = (typeof CHALLENGE_METRICS)[number];

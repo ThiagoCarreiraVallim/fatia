@@ -12,6 +12,8 @@ import {
   GroupRole,
   GroupType,
   GroupVisibility,
+  HabitFrequency,
+  HabitStatus,
   JoinPolicy,
   MembershipStatus,
   PlanOfferStatus,
@@ -20,6 +22,7 @@ import {
 } from '@fatia/db';
 import { DEFAULT_BRAND } from '@fatia/design';
 import { DemoSessionService } from '../auth/demo-session.service';
+import { HabitService } from '../habits/habit.service';
 import { DEMO_EMAIL_DOMAIN, DEMO_SUB_PREFIX } from '../common/demo';
 import { PrismaService } from '../common/prisma.service';
 import { demoStudentPurge } from '../common/workout-purge';
@@ -30,6 +33,7 @@ import {
   DEMO_CHALLENGE_TITLE,
   DEMO_EXERCISES,
   DEMO_GOALS,
+  DEMO_HABITS,
   DEMO_GROUP_NAME,
   DEMO_MEALS_TODAY,
   DEMO_PLAN_TITLE,
@@ -67,6 +71,8 @@ export interface DemoSummary {
   } | null;
   weight: { kg: number; loggedAt: Date; deltaKg: number | null } | null;
   today: { kcal: number; kcalGoal: number | null; waterMl: number; waterGoalMl: number };
+  /** O 4º cartão (Pn-21b, #390): os hábitos de hoje feitos e a constância da semana. */
+  habits: { doneToday: number; dueToday: number; weekDone: number; weekGoal: number };
   challenge: { id: string; title: string } | null;
 }
 
@@ -103,6 +109,9 @@ export class DemoService {
     @Inject(GROUP_DELETION_HOOKS)
     private readonly deletionHooks: GroupDeletionHook[] = [],
   ) {}
+
+  /** Os hábitos da Ana pela mesma conta da tela dela; só depende do Prisma. */
+  private readonly habitService = new HabitService(this.prisma);
 
   async get(ownerId: string): Promise<DemoState> {
     const [home, group] = await Promise.all([
@@ -297,7 +306,7 @@ export class DemoService {
     });
 
     // O vínculo pela porta única (`ProfessionalLinkService`): a Ana "consentiu"
-    // Treino, Alimentação e Corpo para a dona, como na prancha.
+    // Treino, Alimentação, Corpo e Hábitos para a dona, como na prancha.
     await this.links.grant({
       subjectUserId: anaId,
       professionalId: ownerId,
@@ -395,6 +404,30 @@ export class DemoService {
           })),
         ],
       }),
+      ...DEMO_HABITS.map((h) =>
+        this.prisma.habit.create({
+          data: {
+            userId: anaId,
+            name: h.name,
+            emoji: h.emoji,
+            kind: h.kind,
+            target: h.target,
+            unit: h.unit,
+            frequency: HabitFrequency.DAILY,
+            status: HabitStatus.ACTIVE,
+            ...(h.fromOwner
+              ? { assignedById: ownerId, groupId, seenAt: joinedAt, respondedAt: joinedAt }
+              : {}),
+            logs: {
+              create: h.doneDaysAgo.map((daysAgo) => ({
+                userId: anaId,
+                date: addDaysIso(clock.today, -daysAgo),
+                value: h.target ?? 1,
+              })),
+            },
+          },
+        }),
+      ),
       this.prisma.groupChallenge.create({
         data: {
           groupId,
@@ -495,7 +528,7 @@ export class DemoService {
   ): Promise<DemoSummary> {
     const today = todayInTz(ana.timezone);
     const { start, end } = dayBoundsInTz(today, ana.timezone);
-    const [membership, offer, weights, goals, items, water, challenge] = await Promise.all([
+    const [membership, offer, weights, goals, items, water, challenge, habits] = await Promise.all([
       this.prisma.groupMembership.findFirst({
         where: { groupId: group.id, userId: ana.id },
         select: { id: true, joinedAt: true },
@@ -540,6 +573,7 @@ export class DemoService {
         orderBy: { startsAt: 'desc' },
         select: { id: true, title: true },
       }),
+      this.habitsOf(ana.id, ana.timezone),
     ]);
     if (!membership) throw new NotFoundException(DEMO_NOT_FOUND);
 
@@ -591,7 +625,19 @@ export class DemoService {
         waterMl: water._sum.ml ?? 0,
         waterGoalMl: goals?.dailyWaterTargetMl ?? DEMO_GOALS.dailyWaterTargetMl,
       },
+      habits,
       challenge,
+    };
+  }
+
+  /** Os hábitos da Ana, pela mesma conta da tela dela (`HabitService.today`). */
+  private async habitsOf(anaId: string, timezone: string): Promise<DemoSummary['habits']> {
+    const t = await this.habitService.today({ userId: anaId, timezone });
+    return {
+      doneToday: t.done,
+      dueToday: t.due,
+      weekDone: t.items.reduce((n, h) => n + h.week.done, 0),
+      weekGoal: t.items.reduce((n, h) => n + h.week.goal, 0),
     };
   }
 }

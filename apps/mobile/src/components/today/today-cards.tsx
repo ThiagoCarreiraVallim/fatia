@@ -404,7 +404,7 @@ export function WeightTile({
   );
 }
 
-/** Sequência de dias ativos. Leva à semana, em Progresso. */
+/** Sequência de dias ativos. Leva a "Sua semana" (#390, Al-S1). */
 export function StreakTile({ streak }: { streak: TodaySummary['streak'] }) {
   const go = useGo();
   const days = streak.activeDays;
@@ -412,8 +412,8 @@ export function StreakTile({ streak }: { streak: TodaySummary['streak'] }) {
     <Animated.View entering={listEntering(6)} className="flex-1 basis-0">
       <Pressable
         accessibilityRole="link"
-        accessibilityLabel={`${rotuloDeSequencia(days, 'dias')}. Ver semana`}
-        onPress={() => go('/progress')}
+        accessibilityLabel={`${rotuloDeSequencia(days, 'dias')}. Ver sua semana`}
+        onPress={() => go('/week')}
         className={todayTile}
       >
         <Icon name="flame" size={22} color={colors.warning} />

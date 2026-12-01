@@ -74,6 +74,42 @@ describe('painel › desafios (Pn-13)', () => {
     );
   });
 
+  it('hábitos e visitas à academia (#390): rótulo próprio e a métrica certa', async () => {
+    open();
+    await fillBasics('Novembro na academia');
+    expect(screen.getByRole('radio', { name: /Dias com hábito/ })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: /Visitas à academia/ }));
+    expect(screen.getByRole('list', { name: 'Contra trapaça' })).toHaveTextContent(
+      '1 visita por dia',
+    );
+    await userEvent.click(screen.getByRole('button', { name: 'Agendar desafio' }));
+    await waitFor(() =>
+      expect(challengesApi.create).toHaveBeenCalledWith(
+        'g1',
+        expect.objectContaining({ kind: 'METRIC', metric: 'GYM_VISITS' }),
+      ),
+    );
+  });
+
+  it('o desafio de hábitos que já existe abre no cartão de hábitos', async () => {
+    open([
+      c({
+        id: 'h',
+        title: 'Hábitos de novembro',
+        kind: 'METRIC',
+        metric: 'HABIT_DAYS',
+        status: 'upcoming',
+        startDate: '2026-10-20',
+        endDate: '2026-10-26',
+      }),
+    ]);
+    const item = within(
+      (await screen.findByText('Hábitos de novembro')).closest('li') as HTMLElement,
+    );
+    await userEvent.click(item.getByRole('button', { name: 'Editar' }));
+    expect(screen.getByRole('radio', { name: /Dias com hábito/ })).toBeChecked();
+  });
+
   it('pontos: a tabela com − e +, o máximo do dia somado e editável', async () => {
     open();
     await fillBasics('Verão em pontos');

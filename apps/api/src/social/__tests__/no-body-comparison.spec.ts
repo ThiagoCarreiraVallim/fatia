@@ -13,7 +13,7 @@ import { RAIZ_SOCIAL, fontesDeSocial } from './fontes';
  */
 
 describe('nenhuma comparação corporal no social', () => {
-  it('as métricas são as quatro de atividade e as três de aderência da ADR 027', () => {
+  it('as métricas são as de atividade, as três de aderência da ADR 027 e as de frequência da #390', () => {
     // Lista literal, e não `toContain`: acrescentar `WEIGHT_LOSS` tem de falhar
     // aqui. Com `toContain`, o valor novo entraria calado.
     expect([...CHALLENGE_METRICS]).toEqual([
@@ -24,6 +24,9 @@ describe('nenhuma comparação corporal no social', () => {
       'KCAL_IN_RANGE_DAYS',
       'PROTEIN_TARGET_DAYS',
       'STREAK_DAYS',
+      // #390: frequência (dias com hábito e visitas à academia), nunca corpo.
+      'HABIT_DAYS',
+      'GYM_VISITS',
     ]);
   });
 

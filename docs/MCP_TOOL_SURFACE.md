@@ -40,12 +40,12 @@ opções abaixo foram avaliadas com isso em mente.
 
 O que pesa no contexto não é a contagem de tools, é o payload. Medido no que o registry
 serve de fato — `name`, `title`, `description`, `annotations` e o JSON Schema do input das
-165 tools: **156,8 k caracteres**, enviados em toda sessão que lista as tools.
-O denominador importa. Contar só `name + description + inputSchema` dá 131,9 k e subestima o
+171 tools: **163,2 k caracteres**, enviados em toda sessão que lista as tools.
+O denominador importa. Contar só `name + description + inputSchema` dá 137,5 k e subestima o
 catálogo em ~20% — `title` e `annotations` também vão no fio, em toda tool.
 
-Dentro desse total, os exemplos de invocação que a #111 acrescentou às 88 tools de escrita
-valem **9.112 caracteres** — média de **89** caracteres por tool, algo em torno de 6% do
+Dentro desse total, os exemplos de invocação que a #111 acrescentou às 92 tools de escrita
+valem **9.504 caracteres** — média de **90** caracteres por tool, algo em torno de 6% do
 catálogo. Os dois números são medidos no código pelo `tool-catalog.spec.ts`, junto com a
 contagem: a versão anterior desta frase dizia "4.110 caracteres, média de 91" — estagnada na
 medição da #111, feita quando o catálogo tinha 45 delas, e ainda por cima incoerente, porque
@@ -61,7 +61,7 @@ e não em campo separado — estão na §Convenções de [`docs/MCP.md`](./MCP.m
 Além da contagem, cada tool declara `hostedInference` — se a execução dispara inferência **paga
 pela Fatia**. É recorte de custo, não de tamanho, e por isso mora aqui junto do resto.
 
-Hoje são **165** tools que só leem ou gravam dado — custo de IA para a Fatia igual a zero — e
+Hoje são **171** tools que só leem ou gravam dado — custo de IA para a Fatia igual a zero — e
 **0** tools com inferência hospedada.
 
 O segundo número é o ponto inteiro. Chamada vinda do cliente MCP do usuário roda no
@@ -80,7 +80,7 @@ O campo é interno e não vai no fio, então o tamanho do catálogo servido, med
 
 ### Fica fora do MCP — administração de grupo (#154, #155)
 
-O domínio Sharing entra com **35 tools**. Trinta e três são do lado do aluno: `list_my_groups`,
+O domínio Sharing entra com **36 tools**. Trinta e três são do lado do aluno: `list_my_groups`,
 `join_group`, `get_group_invite`, `accept_group_invite`, `leave_group`, `set_group_sharing`,
 `list_data_sharing`, `grant_data_sharing`, `revoke_data_sharing`, `list_data_access_log` e as
 três do conteúdo da comunidade (Fase 7): `list_group_plans`, `adopt_group_plan` e

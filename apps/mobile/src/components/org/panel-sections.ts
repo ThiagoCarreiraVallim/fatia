@@ -37,6 +37,10 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   // da web; o app só abre o Hoje da Ana pelo link (`app/demo/[token]`). O resto
   // entra com o painel no celular (#414).
   'demo',
+  // Hábitos da equipe (Pn-34) e Recepção e check-in (Pn-20), da #390: o painel na
+  // web; no celular, com a #414. O aluno marca hábitos e lê o QR no app.
+  'habits',
+  'reception',
 ];
 
 /** As abas do painel no app: as do papel, menos as que não têm tela aqui. */

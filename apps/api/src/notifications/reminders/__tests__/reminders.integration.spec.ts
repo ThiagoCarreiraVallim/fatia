@@ -103,7 +103,7 @@ describe('lembretes pessoais (integração)', () => {
     });
 
     it.each<[string, Partial<ReminderInput>]>([
-      ['hábito antes dos hábitos (#390)', { kind: ReminderKind.HABIT }],
+      ['hábito sem dizer qual (#390)', { kind: ReminderKind.HABIT }],
       ['a cada 7 h', { everyHours: 7 }],
       ['último aviso antes do primeiro', { from: '20:00', to: '08:00' }],
       ['horário fora da grade de 5 min', { from: '08:03' }],
@@ -115,6 +115,44 @@ describe('lembretes pessoais (integração)', () => {
       await expect(reminders.create(id, { ...agua, ...patch })).rejects.toBeInstanceOf(
         BadRequestException,
       );
+    });
+
+    it('lembrete de hábito (#390): só de um hábito ativo da própria pessoa', async () => {
+      const id = await pessoa();
+      const outra = await pessoa();
+      const meu = await prisma.habit.create({
+        data: { userId: id, name: 'Alongar', kind: 'BOOLEAN', frequency: 'DAILY' },
+      });
+      const dela = await prisma.habit.create({
+        data: { userId: outra, name: 'Ler', kind: 'BOOLEAN', frequency: 'DAILY' },
+      });
+      const habito = { kind: ReminderKind.HABIT, mode: ReminderMode.TIMES, times: ['19:00'] };
+      const r = await reminders.create(id, { ...habito, habitId: meu.id });
+      expect(r).toMatchObject({ kind: ReminderKind.HABIT, habitId: meu.id, times: ['19:00'] });
+      await expect(reminders.create(id, { ...habito, habitId: dela.id })).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      // Trocar o tipo tira o hábito do lembrete.
+      expect((await reminders.update(id, r.id, { ...agua })).habitId).toBeNull();
+    });
+
+    it('o envio do lembrete de hábito cala quando o hábito do dia já foi feito', async () => {
+      const id = await pessoa();
+      const h = await prisma.habit.create({
+        data: { userId: id, name: 'Alongar', kind: 'BOOLEAN', frequency: 'DAILY' },
+      });
+      await reminders.create(id, {
+        kind: ReminderKind.HABIT,
+        habitId: h.id,
+        mode: ReminderMode.TIMES,
+        times: ['19:00'],
+      });
+      expect(await rodada(segunda('19:00'), id)).toHaveLength(1);
+      await prisma.reminder.updateMany({ where: { userId: id }, data: { lastSentAt: null } });
+      await prisma.habitLog.create({
+        data: { habitId: h.id, userId: id, date: '2026-11-16', value: 1 },
+      });
+      expect(await rodada(segunda('19:00'), id)).toHaveLength(0);
     });
 
     it('recusa horários fixos sem horário e aceita passos com "se abaixo de"', async () => {

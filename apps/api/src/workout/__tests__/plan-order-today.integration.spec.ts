@@ -31,6 +31,7 @@ describe('ordem dos planos no Hoje (integração, #402)', () => {
     } as unknown as ConsistencyService,
     { list: jest.fn().mockResolvedValue([]), evaluate: jest.fn() } as unknown as AchievementService,
     { getActive: jest.fn().mockResolvedValue(null) } as unknown as TrainingBlockService,
+    { weekSummary: jest.fn() } as never,
   );
   const muscles = new MuscleSummaryService(prisma);
   const TZ = 'America/Sao_Paulo';

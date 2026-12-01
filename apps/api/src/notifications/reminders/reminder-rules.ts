@@ -206,7 +206,7 @@ export function reminderNotice(kind: ReminderKind, slot: number): ReminderNotice
     case ReminderKind.STEPS:
       return { title: 'Bora caminhar?', body: 'Ainda dá tempo de mexer o corpo hoje.', url: '/' };
     case ReminderKind.HABIT:
-      return { title: 'Lembrete de hábito', body: 'Toque para marcar.', url: '/' };
+      return { title: 'Lembrete de hábito', body: 'Toque para marcar.', url: '/habits' };
   }
 }
 

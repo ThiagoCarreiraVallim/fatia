@@ -1,4 +1,4 @@
-import { IsIn, IsOptional } from 'class-validator';
+import { IsIn, IsOptional, IsString, Matches } from 'class-validator';
 import { CONSISTENCY_RANGES, type ConsistencyRange } from '../helpers/consistency';
 
 export class ConsistencyQueryDto {
@@ -6,4 +6,12 @@ export class ConsistencyQueryDto {
   @IsOptional()
   @IsIn(CONSISTENCY_RANGES)
   range?: ConsistencyRange;
+}
+
+/** A semana de \`date\` em "Sua semana" (#390). */
+export class WeekQueryDto {
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{4}-\d{2}-\d{2}$/, { message: 'date deve ser YYYY-MM-DD' })
+  date?: string;
 }

@@ -112,7 +112,7 @@ ausente nem chega ao teste — não compila, porque `McpToolDef` o exige.
 ### Inferência hospedada
 
 Toda tool declara também `hostedInference: boolean` — se a execução dispara inferência **paga
-pela Fatia** (visão, LLM, embedding). Hoje as **165 tools** declaram `false`, e é a resposta que
+pela Fatia** (visão, LLM, embedding). Hoje as **171 tools** declaram `false`, e é a resposta que
 se quer manter.
 
 O motivo é de custo, não de protocolo. Quem chama o `/mcp` é o modelo do usuário, na assinatura
@@ -193,12 +193,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 165 tools): **156,8 k caracteres**
-hoje, dos quais **9.112 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
+`description`, `annotations` e o JSON Schema do input das 171 tools): **163,2 k caracteres**
+hoje, dos quais **9.504 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (131,9 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (137,5 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -418,8 +418,14 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `delete_reminder`              | D        |
 |                            | `get_notification_settings`    | R        |
 |                            | `update_notification_settings` | U        |
+| **Hábitos**                | `list_habits`                  | R        |
+|                            | `create_habit`                 | C        |
+|                            | `update_habit`                 | U        |
+|                            | `log_habit`                    | C/U      |
+|                            | `delete_habit`                 | D        |
+| **Visitas à academia**     | `list_gym_visits`              | R        |
 
-Total: **165 tools**. Cada uma documentada abaixo.
+Total: **171 tools**. Cada uma documentada abaixo.
 
 > Este catálogo é verificado automaticamente contra o código por
 > `apps/api/src/mcp/__tests__/tool-catalog.spec.ts`: adicionar, renomear ou remover uma tool sem
@@ -2861,7 +2867,8 @@ conquistas vêm no estado em que estão. Quem desbloqueia é `refresh_achievemen
 
 ### `get_week_summary`
 
-Resumo da semana corrente.
+Resumo da semana corrente, no fuso da pessoa (segunda a domingo). Os dias ativos seguem a regra
+única da sequência (#382); a comparação é com a semana anterior (#390).
 
 **Input:** _(nenhum)_
 
@@ -2871,6 +2878,35 @@ Resumo da semana corrente.
 {
   weekStart: string;
   weekEnd: string;
+  activeDays: number; // dias com refeição, treino, água na meta ou passos na meta
+  totalDays: 7;
+  days: Array<{
+    date: string;
+    active: boolean;
+    future: boolean; // o dia ainda não chegou
+    meal: boolean;
+    workout: boolean;
+    water: boolean;
+    steps: boolean;
+    habit: boolean; // ao menos um hábito feito
+    visit: boolean; // visita registrada numa academia
+  }>;
+  previous: {
+    weekStart: string;
+    weekEnd: string;
+    activeDays: number;
+    workouts: number;
+    habitsDone: number;
+  }
+  habits: {
+    done: number;
+    goal: number;
+    items: Array<{ id: string; name: string; emoji: string | null; done: number; goal: number }>;
+  }
+  visits: {
+    count: number;
+  }
+  summary: string; // "4 dias ativos, 1 a mais que na semana passada." — sem número de corpo
   nutrition: {
     avgKcal: number;
     avgProteinG: number;
@@ -4402,7 +4438,8 @@ pessoa: a equipe não vê, vai no `export_my_data` e morre com a conta. Horário
 em 5 minutos, no fuso de `User.timezone`; dias da semana ISO (1 = segunda … 7 = domingo). O
 servidor só manda o lembrete do que ainda não foi feito (água batida, refeição do horário
 registrada, pesagem do dia, treino começado, passos acima da meta), fora do silêncio noturno e com
-teto de 12 por dia; o texto nunca leva valor. O lembrete de hábito chega com os hábitos (#390).
+teto de 12 por dia; o texto nunca leva valor. O lembrete de hábito é o `reminderTime` de
+`create_habit` e `update_habit` (#390).
 
 ### `list_reminders`
 
@@ -4497,3 +4534,114 @@ Confirmável no chat hospedado. Só o que vier muda.
 ```
 
 **Output:** o mesmo de `get_notification_settings`.
+
+## Hábitos
+
+Os hábitos da pessoa (#390, pranchas Al-S2 a S2d): sim/não, número com meta ou duração em minutos,
+todo dia, em dias da semana ou N vezes na semana, com lembrete opcional. O hábito é da pessoa: vai
+no `export_my_data` e morre com a conta. A equipe pode mandar um hábito (ele chega em `pending`);
+aceitar e recusar são no app, e a equipe só lê a constância com a categoria Hábitos liberada. Montar
+a biblioteca e mandar hábitos é administração da comunidade e fica fora do MCP.
+
+### `list_habits`
+
+**Input:** `{}`
+
+**Output:**
+
+```typescript
+{
+  date: string; // hoje, no fuso da pessoa
+  weekStart: string;
+  items: Habit[]; // ativos
+  pending: Habit[]; // mandados pela equipe, esperando resposta
+  done: number; // os de hoje feitos
+  due: number; // os de hoje
+  message: string; // "Faltam 2 para fechar o dia"
+}
+
+type Habit = {
+  id: string;
+  name: string;
+  emoji: string | null;
+  kind: 'BOOLEAN' | 'COUNT' | 'DURATION';
+  target: number | null; // COUNT: quantidade; DURATION: minutos
+  unit: string | null;
+  frequency: 'DAILY' | 'WEEKDAYS' | 'TIMES_PER_WEEK';
+  weekdays: number[]; // WEEKDAYS: 1 = segunda … 7 = domingo
+  timesPerWeek: number | null;
+  status: 'PENDING' | 'ACTIVE';
+  targetLabel: string | null; // "10 min"
+  frequencyLabel: string; // "Seg, qua e sex"
+  from: { name: string; community: string | null } | null; // quem da equipe mandou
+  reminder: { id: string; time: string; enabled: boolean } | null;
+  today: { date: string; value: number; done: boolean; due: boolean };
+  week: { done: number; goal: number }; // "2 de 3"
+};
+```
+
+### `create_habit`
+
+Confirmável no chat hospedado. Até 20 hábitos.
+
+**Input:**
+
+```typescript
+{
+  name: string; // até 60
+  emoji?: string | null;
+  kind: 'BOOLEAN' | 'COUNT' | 'DURATION';
+  target?: number | null; // COUNT e DURATION: 1–10000
+  unit?: string | null; // COUNT
+  frequency: 'DAILY' | 'WEEKDAYS' | 'TIMES_PER_WEEK';
+  weekdays?: number[]; // WEEKDAYS
+  timesPerWeek?: number | null; // TIMES_PER_WEEK: 1–7
+  reminderTime?: string | null; // "19:00", de 5 em 5 minutos; null tira
+}
+```
+
+**Output:** o hábito, no formato de `list_habits`.
+
+### `update_habit`
+
+Confirmável no chat hospedado. Só o hábito ativo; só os campos enviados mudam. Id de outra pessoa
+responde `NOT_FOUND`.
+
+**Input:** `{ id: string } & Partial<create_habit>` · **Output:** o hábito atualizado.
+
+### `log_habit`
+
+Confirmável no chat hospedado. Marca o dia (hoje por padrão, até 30 dias para trás); `value: 0`
+desfaz. Sim/não grava 1; número e duração gravam o valor do dia, que substitui o anterior.
+
+**Input:** `{ id: string; value: number; date?: string }` · **Output:** o hábito, com `today` e
+`week` novos.
+
+### `delete_habit`
+
+Restrita no chat hospedado (abre a tela Hábitos). Apaga o hábito com as marcações e o lembrete.
+
+**Input:** `{ id: string }` · **Output:** `{ deleted: true }`.
+
+## Visitas à academia
+
+As visitas da pessoa às academias das comunidades dela (#390). Registrar é lendo o QR da recepção no
+app ou na web: o QR depende da câmera e não tem tool. A visita é registro da academia (ADR 052): a
+equipe vê o dia e a hora sem depender do compartilhamento.
+
+### `list_gym_visits`
+
+**Input:** `{ limit?: number }` (padrão 50, até 200)
+
+**Output:**
+
+```typescript
+Array<{
+  id: string;
+  community: { id: string; name: string };
+  at: string;
+  date: string; // YYYY-MM-DD no fuso da comunidade
+  time: string; // "18:04"
+  source: 'QR' | 'MANUAL';
+}>;
+```

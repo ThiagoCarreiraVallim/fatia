@@ -33,6 +33,7 @@ export type PanelSection =
   | 'report'
   | 'members'
   | 'team'
+  | 'reception'
   | 'invites'
   | 'activation'
   | 'origins'
@@ -40,6 +41,7 @@ export type PanelSection =
   | 'content'
   | 'programs'
   | 'questionnaires'
+  | 'habits'
   | 'exercises'
   | 'challenges'
   | 'moderation'
@@ -67,6 +69,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   report: { section: 'report', label: 'Relatório', path: '/report' },
   members: { section: 'members', label: 'Membros', path: '/members' },
   team: { section: 'team', label: 'Equipe e permissões', path: '/team' },
+  // O QR da entrada e as visitas (#390, Pn-20): `checkin.manage`.
+  reception: { section: 'reception', label: 'Recepção e check-in', path: '/reception' },
   invites: { section: 'invites', label: 'Convites', path: '/invites' },
   activation: { section: 'activation', label: 'Ativação pendente', path: '/activation' },
   origins: { section: 'origins', label: 'Origem dos convites', path: '/origins' },
@@ -74,6 +78,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   content: { section: 'content', label: 'Planos e dicas', path: '/content' },
   programs: { section: 'programs', label: 'Programas', path: '/programs' },
   questionnaires: { section: 'questionnaires', label: 'Questionários', path: '/questionnaires' },
+  // A biblioteca e o envio de hábitos (#390, Pn-34): `habit.send`.
+  habits: { section: 'habits', label: 'Hábitos', path: '/habits' },
   exercises: { section: 'exercises', label: 'Exercícios', path: '/exercises' },
   challenges: { section: 'challenges', label: 'Desafios', path: '/challenges' },
   moderation: { section: 'moderation', label: 'Moderação', path: '/moderation' },
@@ -106,7 +112,8 @@ export function canOpenPanel(group: Pick<MyGroup, 'role' | 'status'>): boolean {
  * As seções do painel para o papel (a mesma matriz da API, `PANEL_SCREENS`):
  * o admin cuida de tudo menos assentos, faturas, relatório e benefícios; o
  * profissional cuida de membros, convites, conteúdo, exercícios e desafios; a
- * recepção vê Membros (nome e situação) e aprova entradas (#404).
+ * recepção vê Membros (nome e situação) e aprova entradas (#404). A recepção
+ * do QR é de dono, admin e recepção; Hábitos, de dono e profissional (#390).
  */
 export function panelSections(role: GroupRole): PanelLink[] {
   if (role === 'OWNER') return Object.values(SECTIONS);
@@ -115,6 +122,8 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.overview,
       SECTIONS.members,
       SECTIONS.team,
+      // Recepção e check-in (#390, `checkin.manage`): dono, admin e recepção.
+      SECTIONS.reception,
       SECTIONS.invites,
       SECTIONS.activation,
       SECTIONS.content,
@@ -131,7 +140,13 @@ export function panelSections(role: GroupRole): PanelLink[] {
     ];
   }
   if (role === 'RECEPTION') {
-    return [SECTIONS.overview, SECTIONS.members, SECTIONS.announcements, SECTIONS.updates];
+    return [
+      SECTIONS.overview,
+      SECTIONS.members,
+      SECTIONS.reception,
+      SECTIONS.announcements,
+      SECTIONS.updates,
+    ];
   }
   if (role === 'PROFESSIONAL') {
     return [
@@ -147,6 +162,8 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.programs,
       // Questionários (#391, `questionnaire.manage`): dono e profissional.
       SECTIONS.questionnaires,
+      // Hábitos (#390, `habit.send`): dono e profissional.
+      SECTIONS.habits,
       SECTIONS.exercises,
       SECTIONS.challenges,
       SECTIONS.welcome,

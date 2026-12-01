@@ -11,6 +11,8 @@ const METRIC_UNIT: Record<ChallengeMetric, string> = {
   KCAL_IN_RANGE_DAYS: 'dias',
   PROTEIN_TARGET_DAYS: 'dias',
   STREAK_DAYS: 'dias',
+  HABIT_DAYS: 'dias',
+  GYM_VISITS: 'visitas',
 };
 
 /**

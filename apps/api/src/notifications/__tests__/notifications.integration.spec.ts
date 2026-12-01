@@ -411,6 +411,7 @@ describe('avisos no celular (integração)', () => {
         BIRTHDAY: false,
         REMINDERS: true,
         BILLING: true,
+        WEEK_SUMMARY: true,
       });
       await notifications.setPreferences(c.membro, { FEED: false });
       const post = await posts.create(c.membro, c.groupId, { body: 'Oi', displayName: 'Ana' });
@@ -821,6 +822,7 @@ describe('avisos no celular (integração)', () => {
       'BIRTHDAY',
       'REMINDERS',
       'BILLING',
+      'WEEK_SUMMARY',
     ]);
   });
 });

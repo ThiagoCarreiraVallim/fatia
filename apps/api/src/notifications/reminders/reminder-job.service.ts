@@ -1,6 +1,13 @@
 import { Injectable, Logger } from '@nestjs/common';
 import type { OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { NotificationKind, ReminderKind, ReminderMode, type Reminder } from '@fatia/db';
+import {
+  HabitStatus,
+  NotificationKind,
+  ReminderKind,
+  ReminderMode,
+  type Reminder,
+} from '@fatia/db';
+import { isDone, isScheduled } from '../../habits/habit-rules';
 import { PrismaService } from '../../common/prisma.service';
 import { dayBoundsInTz } from '../../progress/helpers/date-tz';
 import { NotificationService } from '../notification.service';
@@ -66,7 +73,11 @@ export class ReminderJob implements OnModuleInit, OnModuleDestroy {
   /** Uma rodada. Devolve quantas pessoas receberam aviso. */
   async run(now: Date): Promise<number> {
     const rows = await this.prisma.reminder.findMany({
-      where: { enabled: true, kind: { not: ReminderKind.HABIT } },
+      // O de hábito só vale com o hábito ativo: o pendente ou arquivado não lembra.
+      where: {
+        enabled: true,
+        OR: [{ kind: { not: ReminderKind.HABIT } }, { habit: { status: HabitStatus.ACTIVE } }],
+      },
       include: {
         user: {
           select: { timezone: true, quietHoursEnabled: true, quietFrom: true, quietTo: true },
@@ -207,8 +218,20 @@ export class ReminderJob implements OnModuleInit, OnModuleDestroy {
         const alvo = r.stepsBelow ?? metas?.dailyStepsTarget ?? DEFAULT_STEPS;
         return (maior._max.steps ?? 0) >= alvo;
       }
-      case ReminderKind.HABIT:
-        return false;
+      case ReminderKind.HABIT: {
+        if (!r.habitId) return true;
+        const [habit, log] = await Promise.all([
+          this.prisma.habit.findFirst({
+            where: { id: r.habitId, userId },
+            select: { kind: true, target: true, frequency: true, weekdays: true },
+          }),
+          this.prisma.habitLog.findUnique({
+            where: { habitId_date: { habitId: r.habitId, date: clock.date } },
+            select: { value: true },
+          }),
+        ]);
+        return !habit || !isScheduled(habit, clock.date) || isDone(habit, log?.value);
+      }
     }
   }
 }

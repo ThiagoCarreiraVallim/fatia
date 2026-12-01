@@ -449,12 +449,15 @@ export async function runSeedEval(
   });
 
   // --- Treino -----------------------------------------------------------------------------------
+  let planosCriados = 0;
   const plano = (nome: string, itens: Array<[number, number, string]>, criadoHa = 120) =>
     prisma.workoutPlan.create({
       data: {
         userId: usuario.id,
         name: nome,
-        createdAt: new Date(agora.getTime() - criadoHa * DIA),
+        // Um minuto entre um plano e o próximo: sem position, a lista ordena por createdAt, e
+        // um empate deixa a ordem por conta do Postgres, que muda de um seed para o outro.
+        createdAt: new Date(agora.getTime() - criadoHa * DIA + planosCriados++ * 60_000),
         exercises: {
           create: itens.map(([exerciseId, targetSets, targetReps], i) => ({
             exerciseId,

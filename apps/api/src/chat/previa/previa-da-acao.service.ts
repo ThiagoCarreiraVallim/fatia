@@ -393,6 +393,13 @@ export class PreviaDaAcaoService {
           ? `${registro.steps.toLocaleString('pt-BR')} passos, ${dia(registro.date, ctx)}`
           : null;
       }
+      case 'habito': {
+        const habito = await this.prisma.habit.findFirst({
+          where: { id, userId },
+          select: { name: true },
+        });
+        return habito?.name ?? null;
+      }
       case 'lembrete': {
         const lembrete = await this.prisma.reminder.findFirst({ where: { id, userId } });
         return lembrete ? reminderTitle(lembrete) : null;

@@ -1,5 +1,5 @@
 import { panelHref } from './community-panel';
-import { formatDecimal, formatInteger, formatVolume } from './format';
+import { formatDecimal, formatInteger } from './format';
 import { apiFetch } from './http';
 
 /**
@@ -26,6 +26,8 @@ export interface DemoSummary {
   } | null;
   weight: { kg: number; loggedAt: string; deltaKg: number | null } | null;
   today: { kcal: number; kcalGoal: number | null; waterMl: number; waterGoalMl: number };
+  /** Os hábitos da Ana (#390): os de hoje feitos e a constância da semana. */
+  habits: { doneToday: number; dueToday: number; weekDone: number; weekGoal: number };
   challenge: { id: string; title: string } | null;
 }
 
@@ -133,15 +135,15 @@ export function demoCards(d: DemoSummary): DemoCard[] {
 }
 
 export interface DemoStat {
-  key: 'workouts' | 'kcal' | 'weight' | 'water';
+  key: 'workouts' | 'kcal' | 'weight' | 'habits';
   label: string;
   value: string;
   sub: string;
 }
 
 /**
- * Os quatro números da Ana dentro da demo (Pn-21b). O quarto é Água, não
- * Hábitos: o Fatia ainda não tem hábitos (#390).
+ * Os quatro números da Ana dentro da demo (Pn-21b). O quarto voltou a Hábitos
+ * com a #390, como na prancha (a #412 usava Água enquanto não havia hábitos).
  */
 export function demoStats(d: DemoSummary): DemoStat[] {
   return [
@@ -167,15 +169,15 @@ export function demoStats(d: DemoSummary): DemoStat[] {
           : 'sem pesagem',
     },
     {
-      key: 'water',
-      label: 'Água',
-      value: formatVolume(d.today.waterMl),
-      sub: `de ${formatVolume(d.today.waterGoalMl)} hoje`,
+      key: 'habits',
+      label: 'Hábitos',
+      value: `${d.habits.doneToday} de ${d.habits.dueToday}`,
+      sub: `hoje · ${d.habits.weekDone} de ${d.habits.weekGoal} na semana`,
     },
   ];
 }
 
-/** "aluna fictícia · entrou há 14 dias · compartilha Treino, Alimentação e Corpo". */
+/** "aluna fictícia · entrou há 14 dias · compartilha Treino, Alimentação, Corpo e Hábitos". */
 export function demoStudentLine(d: DemoSummary, now: Date = new Date()): string {
   const joined = d.student.joinedAt ? new Date(d.student.joinedAt) : null;
   const dias = joined
@@ -189,7 +191,7 @@ export function demoStudentLine(d: DemoSummary, now: Date = new Date()): string 
         : dias === 1
           ? 'entrou ontem'
           : `entrou há ${dias} dias`;
-  return ['aluna fictícia', entrou, 'compartilha Treino, Alimentação e Corpo']
+  return ['aluna fictícia', entrou, 'compartilha Treino, Alimentação, Corpo e Hábitos']
     .filter(Boolean)
     .join(' · ');
 }

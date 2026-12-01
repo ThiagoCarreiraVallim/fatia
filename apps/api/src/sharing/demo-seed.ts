@@ -21,7 +21,34 @@ export const DEMO_SCOPES: ShareScope[] = [
   ShareScope.WORKOUT,
   ShareScope.NUTRITION,
   ShareScope.BODY,
+  // O 4º cartão da demo voltou a Hábitos (#390): a Ana libera Hábitos também.
+  ShareScope.HABITS,
 ];
+
+/**
+ * Os hábitos da Ana (#390): um mandado pela dona e aceito, um dela. Os dias
+ * feitos, para trás a partir de ontem; hoje só o primeiro está feito.
+ */
+export const DEMO_HABITS = [
+  {
+    name: 'Alongar 10 min',
+    emoji: '🧘',
+    kind: 'DURATION',
+    target: 10,
+    unit: 'min',
+    fromOwner: true,
+    doneDaysAgo: [0, 1, 2, 4, 5],
+  },
+  {
+    name: 'Ler antes de dormir',
+    emoji: '📖',
+    kind: 'BOOLEAN',
+    target: null,
+    unit: null,
+    fromOwner: false,
+    doneDaysAgo: [1, 3, 6],
+  },
+] as const;
 
 /**
  * As cores da demo, em ordem. A primeira que não for a da comunidade de verdade

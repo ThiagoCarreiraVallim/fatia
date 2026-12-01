@@ -300,6 +300,7 @@ describe('regras do conteúdo', () => {
       'content',
       'programs',
       'questionnaires',
+      'habits',
       'exercises',
       'challenges',
       'welcome',

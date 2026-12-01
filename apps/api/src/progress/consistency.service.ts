@@ -72,6 +72,12 @@ export class ConsistencyService {
     return { activeDays: currentStreak(active, today) };
   }
 
+  /** A sequência como estava no fim de `date` (a "Sua semana" de uma semana passada, #390). */
+  async streakAt(ctx: UserCtx, date: string): Promise<StreakResult> {
+    const { active } = await this.load(ctx, addDaysIso(date, -(JANELA_DIAS - 1)), date);
+    return currentStreak(active, date);
+  }
+
   async report(ctx: UserCtx, range: ConsistencyRange): Promise<ConsistencyReport> {
     const today = todayInTz(ctx.timezone);
     const { from, to } = consistencyWindow(range, today);
@@ -95,6 +101,14 @@ export class ConsistencyService {
         stepsTarget: goals?.dailyStepsTarget ?? null,
       }),
     };
+  }
+
+  /**
+   * Os dias de `from` a `to`, com as áreas cumpridas: a "Sua semana" (#390)
+   * usa a mesma regra do dia ativo que a sequência e a Constância.
+   */
+  async days(ctx: UserCtx, from: string, to: string): Promise<DayAreas[]> {
+    return (await this.load(ctx, from, to)).days;
   }
 
   private async load(ctx: UserCtx, from: string, to: string) {

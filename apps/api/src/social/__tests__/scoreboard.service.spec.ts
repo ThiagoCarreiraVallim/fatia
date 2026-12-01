@@ -49,6 +49,13 @@ interface FakeDb {
   workoutSession: Array<{ userId: string; completedAt: Date | null }>;
   stepLog: Array<{ userId: string; date: string; steps: number }>;
   waterLog: Array<{ userId: string; date: string; ml: number }>;
+  habitLog: Array<{
+    userId: string;
+    date: string;
+    value: number;
+    habit: { kind: 'BOOLEAN' | 'COUNT' | 'DURATION'; target: number | null };
+  }>;
+  gymVisit: Array<{ userId: string; localDate: string }>;
   /**
    * O que a aderência de nutrição devolveria: só datas, por pessoa. O fake
    * recorta pela janela pedida, como o serviço de verdade.
@@ -86,6 +93,8 @@ function build(db: Partial<FakeDb>) {
     workoutSession: db.workoutSession ?? [],
     stepLog: db.stepLog ?? [],
     waterLog: db.waterLog ?? [],
+    habitLog: db.habitLog ?? [],
+    gymVisit: db.gymVisit ?? [],
     aderencia: db.aderencia ?? {},
   };
 
@@ -118,6 +127,29 @@ function build(db: Partial<FakeDb>) {
             (l) => where.userId.in.includes(l.userId) && dentro(l.date, where.date),
           ),
         ),
+      ),
+    },
+    // Hábitos e visitas (#390): um hábito sim/não feito e uma visita no dia 3.
+    habitLog: {
+      findMany: jest.fn(({ where }: { where: WhereDia }) =>
+        Promise.resolve(
+          dados.habitLog.filter(
+            (l) => where.userId.in.includes(l.userId) && dentro(l.date, where.date),
+          ),
+        ),
+      ),
+    },
+    gymVisit: {
+      groupBy: jest.fn(
+        ({ where }: { where: { userId: { in: string[] }; localDate: Faixa<string> } }) => {
+          const n = new Map<string, number>();
+          for (const v of dados.gymVisit) {
+            if (where.userId.in.includes(v.userId) && dentro(v.localDate, where.localDate)) {
+              n.set(v.userId, (n.get(v.userId) ?? 0) + 1);
+            }
+          }
+          return Promise.resolve([...n].map(([userId, c]) => ({ userId, _count: { _all: c } })));
+        },
       ),
     },
   };
@@ -452,6 +484,15 @@ describe('ScoreboardService.recompute', () => {
       workoutSession: [{ userId: 'u-ana', completedAt: new Date('2026-03-03T12:00:00.000Z') }],
       stepLog: [{ userId: 'u-ana', date: '2026-03-03', steps: 9000 }],
       waterLog: [{ userId: 'u-ana', date: '2026-03-03', ml: 2000 }],
+      habitLog: [
+        {
+          userId: 'u-ana',
+          date: '2026-03-03',
+          value: 1,
+          habit: { kind: 'BOOLEAN', target: null },
+        },
+      ],
+      gymVisit: [{ userId: 'u-ana', localDate: '2026-03-03' }],
       aderencia: {
         'u-ana': {
           kcalInRange: ['2026-03-03'],
@@ -463,7 +504,7 @@ describe('ScoreboardService.recompute', () => {
 
     // Métrica sem ramo pontuaria zero para todo mundo, e um placar todo
     // empatado em zero parece "ninguém participou", não "está quebrado".
-    const placar = await service.recompute(desafio(metric), [ANA]);
+    const placar = await service.recompute({ ...desafio(metric), groupId: 'g1' }, [ANA]);
 
     expect(placar[0].score).toBeGreaterThan(0);
   });
