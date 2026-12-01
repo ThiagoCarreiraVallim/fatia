@@ -160,6 +160,12 @@ futura:
   leitura, com registro na trilha; sem Treino liberado, "sem progresso", sem dizer o motivo.
   Cancelar o envio sem resposta é do autor ou do dono. "Com quem" é só contagem, e abaixo de 5
   pessoas não mostra o número.
+- **Automações (#409): `automation.manage` (dono e profissional) cria, muda, pausa, retoma e
+  apaga as regras, em `groups/:id/automations`.** O plano e o questionário saem em nome de quem
+  criou, pelas portas de envio de sempre, que conferem o vínculo ativo com cada pessoa; usar o
+  questionário de outra pessoa é só do dono. "Dar assento" cobra assento, então pede também
+  `billing.manage` (o dono). Nenhum gatilho lê dado de saúde (`automation-rules.ts`, com teste),
+  e o motor nunca roda na comunidade de demonstração.
 - **Questionários (#391): `questionnaire.manage` (dono e profissional) monta, usa modelo, envia
   e vê quem respondeu, em `groups/:id/questionnaires`.** O papel abre a tela; **a resposta só sai
   para quem pediu**, nunca pelo papel: o dono não lê o que o profissional pediu, e vice-versa. A
