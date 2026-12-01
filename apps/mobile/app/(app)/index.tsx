@@ -1,21 +1,18 @@
 import { useCallback, useState } from 'react';
-import { Linking, Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  dayShareCard,
-  dayShareMessage,
   goalsApi,
   goalsChipLabel,
   greetingLine,
   todayDateLine,
   INBOX_EMPTY_TOAST,
   progressApi,
+  shareCardHref,
   usersApi,
   waterAddedToast,
   WATER_GLASS_ML,
-  whatsappShareUrl,
-  type ShareTarget,
   type TodaySummary,
 } from '@fatia/api-client';
 import { dashboardTodayKey, useToday } from '@/components/layout/use-today';
@@ -26,8 +23,6 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
 import { BodyLogSheet } from '@/components/progress';
-import { ShareSheet } from '@/components/sharing/share-sheet';
-import type { ShareIdentity } from '@/components/sharing/share-card';
 import {
   EventCard,
   KcalCard,
@@ -57,11 +52,7 @@ import { colors } from '@/theme/colors';
  * rolando junto com o conteúdo. Ver `src/components/ui/drawer.tsx`.
  */
 
-type Sheet = 'goals' | 'water' | 'weight' | 'steps' | 'share' | 'inbox' | null;
-
-function shareInput(data: TodaySummary) {
-  return { ...data, streakDays: data.streak.activeDays.periodos };
-}
+type Sheet = 'goals' | 'water' | 'weight' | 'steps' | 'inbox' | null;
 
 export default function TodayScreen() {
   const [sheet, setSheet] = useState<Sheet>(null);
@@ -119,24 +110,6 @@ export default function TodayScreen() {
       return;
     }
     setSheet('inbox');
-  }
-
-  async function share(target: ShareTarget, identity: ShareIdentity) {
-    if (!data) return;
-    const text = dayShareMessage(
-      dayShareCard(shareInput(data)),
-      identity.as === 'none' ? null : identity.value,
-    );
-    setSheet(null);
-    try {
-      if (target === 'whatsapp' && (await Linking.canOpenURL(whatsappShareUrl(text)))) {
-        await Linking.openURL(whatsappShareUrl(text));
-        return;
-      }
-      await Share.share({ message: text });
-    } catch {
-      // A pessoa fechou a folha do sistema: nada a avisar.
-    }
   }
 
   const goals = data?.dailyGoals;
@@ -261,19 +234,15 @@ export default function TodayScreen() {
               goals={data.dailyGoals}
               onWater={() => setSheet('water')}
               onSteps={() => setSheet('steps')}
-              onShare={() => setSheet('share')}
+              onShare={() => {
+                setSheet(null);
+                router.push(shareCardHref('day') as never);
+              }}
             />
             <WaterSheet
               open={sheet === 'water'}
               onOpenChange={closeOn}
               targetMl={data.water.targetMl ?? 2500}
-            />
-            <ShareSheet
-              open={sheet === 'share'}
-              onOpenChange={closeOn}
-              data={dayShareCard(shareInput(data))}
-              person={{ name: me.data?.name ?? 'Você', handle: null }}
-              onShare={(t, id) => void share(t, id)}
             />
           </>
         ) : null}
