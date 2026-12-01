@@ -15,6 +15,7 @@ import {
 import { ImageField, type ImageValue } from '@/components/content/image-field';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Switch } from '@/components/ui/switch';
 import { Input } from '@/components/ui/input';
 import { Segmented } from '@/components/ui/segmented';
 import { Textarea } from '@/components/ui/textarea';
@@ -59,11 +60,13 @@ export function AgendaForm({
   today,
   editing,
   onDone,
+  onCancel,
 }: {
   groupId: string;
   today: string;
   editing?: { kind: 'class'; value: AgendaClass } | { kind: 'event'; value: AgendaEvent } | null;
   onDone: () => void;
+  onCancel?: () => void;
 }) {
   const c = editing?.kind === 'class' ? editing.value : null;
   const e = editing?.kind === 'event' ? editing.value : null;
@@ -161,8 +164,8 @@ export function AgendaForm({
           value={kind}
           onChange={setKind}
           options={[
-            { value: 'class', label: 'Toda semana' },
-            { value: 'event', label: 'Uma vez' },
+            { value: 'class', label: 'Aula fixa (toda semana)' },
+            { value: 'event', label: 'Evento (uma vez)' },
           ]}
         />
       )}
@@ -332,18 +335,24 @@ export function AgendaForm({
           </Field>
         )}
         <p className="text-xs text-muted-foreground">
-          Vou é só interesse: sem vaga, lista de espera ou presença.
+          O Fatia não faz reserva. Se escolher o app da academia, o membro vê o botão com o seu
+          link. “Vou” é só interesse: sem vaga, lista de espera ou presença.
         </p>
       </div>
 
-      <label className="flex min-h-11 items-center gap-3">
-        <Checkbox
+      <div className="flex min-h-14 items-center gap-3 rounded-2xl p-3.5 shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+        <span className="flex-1">
+          <span className="block text-sm font-semibold">Publicar no mural também</span>
+          <span className="block text-xs text-muted-foreground">
+            vira um cartão com o botão Vou
+          </span>
+        </span>
+        <Switch
           checked={postToFeed}
           onCheckedChange={setPostToFeed}
           label="Publicar no mural também"
         />
-        <span className="text-sm">Publicar no mural também</span>
-      </label>
+      </div>
 
       {error && (
         <p role="alert" className="text-sm text-danger">
@@ -351,10 +360,12 @@ export function AgendaForm({
         </p>
       )}
 
-      <div className="flex flex-wrap gap-2 pt-1">
-        <Button type="submit" disabled={save.isPending}>
-          {draft ? 'Publicar' : 'Salvar'}
-        </Button>
+      <div className="sticky bottom-0 -mx-4 flex justify-end gap-2 border-t border-border bg-background px-4 py-3">
+        {onCancel && !draft && (
+          <Button type="button" variant="outline" className="mr-auto" onClick={onCancel}>
+            Voltar
+          </Button>
+        )}
         {draft && (
           <Button
             type="button"
@@ -368,6 +379,9 @@ export function AgendaForm({
             Salvar rascunho
           </Button>
         )}
+        <Button type="submit" disabled={save.isPending}>
+          {draft ? 'Publicar' : 'Salvar'}
+        </Button>
       </div>
     </form>
   );

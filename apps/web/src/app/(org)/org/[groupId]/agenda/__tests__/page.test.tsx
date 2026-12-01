@@ -105,13 +105,16 @@ function renderPage(list: ManageOccurrence[]) {
 describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('o mês mostra aulas e eventos por dia, rascunho marcado, "Aula ou evento" e "Ver como membro"', async () => {
+  it('o mês resume as aulas fixas, marca a cancelada, mostra eventos e rascunhos, "Aula ou evento" e "Ver como membro"', async () => {
     renderPage([
       occ(),
+      occ({ id: 'c.cl2.2026-12-02', sourceId: 'cl2', title: 'Spinning', startMinute: 420 }),
+      occ({ id: 'c.cl3.2026-12-02', sourceId: 'cl3', canceled: true, canceledReason: 'x' }),
       occ({ id: 'e.ev1', kind: 'event', title: 'Aulão', status: 'DRAFT', date: '2026-12-05' }),
     ]);
-    expect(await screen.findByRole('button', { name: /Funcional 19:00/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Agenda' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: '2 aulas fixas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: '1 cancelada hoje' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Agenda da comunidade' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Aulão 19:00.*rascunho/i })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Aula ou evento' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver como membro' })).toHaveAttribute(
@@ -122,21 +125,25 @@ describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
 
   it('a semana mostra "menos de 5" ou "N vão", nunca nomes', async () => {
     renderPage([occ(), occ({ id: 'c.cl1.2026-12-04', date: '2026-12-04', going: 12 })]);
-    await screen.findAllByRole('button', { name: /Funcional 19:00/ });
+    await screen.findAllByRole('button', { name: /aulas? fixas?/ });
     await userEvent.click(screen.getByRole('radio', { name: 'Semana' }));
-    expect(screen.getByText('menos de 5')).toBeInTheDocument();
-    expect(screen.getByText('12 vão')).toBeInTheDocument();
+    expect(await screen.findByText(/19:00 · Bruno · menos de 5/)).toBeInTheDocument();
+    expect(screen.getByText(/19:00 · Bruno · 12 vão/)).toBeInTheDocument();
   });
 
   it('cancelar só hoje pede o motivo e diz quantos recebem o aviso', async () => {
     vi.mocked(communityAgendaAdminApi.cancel).mockResolvedValue({ notified: null });
     renderPage([occ()]);
+    await userEvent.click(await screen.findByRole('button', { name: '1 aula fixa' }));
     await userEvent.click(await screen.findByRole('button', { name: /Funcional 19:00/ }));
     const painel = await screen.findByRole('region', { name: 'Funcional' });
-    await userEvent.click(within(painel).getByRole('button', { name: 'Cancelar' }));
-    expect(screen.getByText(/Menos de 5 pessoas marcaram Vou/)).toBeInTheDocument();
-    await userEvent.type(screen.getByLabelText('Motivo'), 'Professor doente');
-    await userEvent.click(screen.getByRole('button', { name: 'Cancelar só esta' }));
+    expect(within(painel).getByRole('radio', { name: 'Cancelar só hoje' })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(within(painel).getByText(/menos de 5 pessoas/)).toBeInTheDocument();
+    await userEvent.type(within(painel).getByLabelText('Motivo'), 'Professor doente');
+    await userEvent.click(within(painel).getByRole('button', { name: 'Cancelar a aula de hoje' }));
     expect(communityAgendaAdminApi.cancel).toHaveBeenCalledWith('g1', 'c.cl1.2026-12-02', {
       reason: 'Professor doente',
       scope: 'one',
@@ -156,7 +163,7 @@ describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
     await userEvent.type(hora, '7h30');
     await userEvent.click(within(form).getByRole('radio', { name: 'Reservar no app da academia' }));
     await userEvent.type(within(form).getByLabelText('Link da reserva'), 'https://app.example/r');
-    await userEvent.click(within(form).getByRole('checkbox', { name: 'Publicar no mural também' }));
+    await userEvent.click(within(form).getByRole('switch', { name: 'Publicar no mural também' }));
     await userEvent.click(within(form).getByRole('button', { name: 'Publicar' }));
     expect(communityAgendaAdminApi.createClass).toHaveBeenCalledWith(
       'g1',
@@ -178,7 +185,7 @@ describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
     renderPage([]);
     await userEvent.click(await screen.findByRole('button', { name: 'Aula ou evento' }));
     const form = await screen.findByRole('form', { name: 'Aula ou evento' });
-    await userEvent.click(within(form).getByRole('radio', { name: 'Uma vez' }));
+    await userEvent.click(within(form).getByRole('radio', { name: 'Evento (uma vez)' }));
     await userEvent.type(within(form).getByLabelText('Nome'), 'Aulão de sábado');
     const data = within(form).getByLabelText('Data');
     await userEvent.clear(data);
