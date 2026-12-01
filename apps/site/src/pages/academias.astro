@@ -48,6 +48,11 @@ const FAQ = [
   <section class="sec t"><div class="wrap" style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px" id="faqG"><div class="sh" style="margin:0"><span class="eb">Perguntas</span><h2 class="h2">Dúvidas de quem é dono.</h2></div><div class="faq"><details open=""><summary>Vejo o peso e a dieta de todos os alunos?<span class="pl" aria-hidden="true"></span></summary><div class="a">Só de quem compartilha essas categorias com a academia. O aluno escolhe por categoria e pode mudar quando quiser. Números de grupo só aparecem com 5 pessoas ou mais.</div></details><details><summary>Preciso trocar o meu sistema de gestão?<span class="pl" aria-hidden="true"></span></summary><div class="a">Não. Matrícula, mensalidade, catraca e reserva de aula continuam onde estão. O Fatia cuida do treino, da comida e da comunidade.</div></details><details><summary>E se a academia atrasar o pagamento?<span class="pl" aria-hidden="true"></span></summary><div class="a">Os alunos continuam registrando e o histórico fica. Depois da carência, só a IA dos assentos pausa.</div></details><details><summary>O aluno precisa pagar alguma coisa?<span class="pl" aria-hidden="true"></span></summary><div class="a">Não. Registrar é grátis. Se a academia der um assento PRO, ele tem a IA enquanto estiver na comunidade.</div></details><details><summary>Como os alunos entram?<span class="pl" aria-hidden="true"></span></summary><div class="a">Pelo QR na recepção, por link no WhatsApp ou por código. Em um minuto já estão na sua comunidade.</div></details></div></div></section>
 </Site>
 
+<style is:global>
+  /* as regras da própria prancha para o celular */
+  @media (max-width:1000px){#heroG,#prG,#dmG,#faqG{grid-template-columns:1fr!important}#heroV{justify-content:flex-start!important;overflow:hidden;margin:0 -20px;padding:0 20px}#heroV .br{width:600px!important;flex:none}#heroV .fl{display:none}}
+</style>
+
 <script>
   import { CALC_START, calcStep, calcView, type CalcState } from '../lib/board-state';
 

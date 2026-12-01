@@ -44,6 +44,11 @@ const FAQ = [
   <section class="sec t" id="baixar"><div class="wrap"><div class="cta rvX"><div class="slice soft" style="width:620px;height:620px;right:-180px;top:-200px"></div><div style="flex:1;display:flex;flex-direction:column;gap:22px;position:relative"><h2 class="h2">Comece pelo grátis.</h2><p class="lead">Registre por uma semana. Se quiser a IA dentro do app, assine depois.</p><Stores /></div></div></div></section>
 </Site>
 
+<style is:global>
+  /* as regras da própria prancha para o celular */
+  @media (max-width:1000px){#plG{grid-template-columns:1fr!important}#faqG{grid-template-columns:1fr!important}}@media (min-width:1001px) and (max-width:1250px){#plG{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+</style>
+
 <script>
   import { proView } from '../lib/board-state';
   import { prices } from '../lib/site';
