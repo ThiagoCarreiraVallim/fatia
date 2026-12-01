@@ -39,3 +39,6 @@
 ## Estado
 
 Commit d67fda78 + não commitado: review kind param 'questionnaire', PANEL_SCREENS questionnaires. Processo caiu por OOM (outro agente); retomado.
+
+## Pausa (2026-11-30)
+O Kiro atingiu o limite mensal de uso e o agente parou no meio. O orquestrador fez um commit wip do que estava na árvore (pode estar incompleto ou com teste vermelho). Retome lendo este HANDOFF, git log e git diff do último commit; as regras de memória da seção 3b de ~/.cache/fatia-briefs/kiro-redesign.md valem.
