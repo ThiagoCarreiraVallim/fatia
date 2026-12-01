@@ -948,7 +948,7 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Fica para depois:** vários equipamentos e músculos por exercício (o editor escolhe um grupo e um equipamento; os músculos principais do catálogo geral só aparecem), fotos com rótulo início/meio/fim, a imagem na barra da dica (a capa é o campo próprio) e a miniatura do vídeo no cartão do catálogo.
 - **Passada visual (2026-11-20, só web):** prints em `~/.cache/fatia-vis/408/web/` (1440 e 390, escuro e claro) contra Pn-10, Pn-11 (fechado e com o painel) e Pn-11b (`board/`). API e web da branch na worktree (portas 3108 e 3138) contra o banco de dev, com a migration aplicada; a estrela foi marcada e desmarcada pela grade e o filtro Favoritos conferido (`before.txt` = `after-cleanup.txt`; só a tabela nova `GroupExerciseFavorite` passou a existir, vazia). Corrigido: quadro grande do vídeo vazio no painel e no editor, grade em 2 colunas no celular e as categorias da dica rolando dentro do segmentado em 390. Fica como está, de propósito: "Novo exercício" no cabeçalho da página (a barra de cima tem as ações globais), números digitáveis no padrão do plano, descanso aceitando "90" ou "2:00", e o equipamento da academia no fim da página.
 
-## Etapa 10: Painel: IA, configuração e celular (em andamento)
+## Etapa 10: Painel: IA, configuração e celular (`mergeado`, PRs #469, #498, #499, #500, #503, #506, #509, #511 e #513)
 
 **Ordem (orquestrador):** #410 → #413 → #412 → #372; depois a #391 e a #397 são puxadas da etapa 11 e entram antes de #409, #411 e #414, que dependem delas.
 
@@ -957,12 +957,12 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 | #410  | Painel: páginas de boas-vindas da comunidade | mergeado (PR #469) | api, db, api-client, web, mobile, docs                |
 | #413  | Painel: configurações                        | mergeado (PR #498) | api, db, api-client, web, mobile, docs                |
 | #412  | Painel: demo                                 | mergeado (PR #499) | api, db, api-client, web, mobile, docs                |
-| #372  | Onboarding da equipe                         | PR aberto          | api, db, api-client, web, mobile, docs                |
-| #391  | Questionários (puxada da etapa 11)           | PR aberto          | api, db, MCP (3 tools), api-client, web, mobile, docs |
-| #397  | Agenda (puxada da etapa 11)                  | PR aberto          | api, db, MCP, agente, api-client, web, mobile, docs   |
-| #409  | Painel: automações                           | PR aberto          | api, db, api-client, web, docs                        |
-| #411  | Painel: assistente da equipe                 | PR aberto          | api, db, agente, api-client, web, docs                |
-| #414  | Painel no celular                            | PR aberto          | api, db, MCP, api-client, mobile, docs                |
+| #372  | Onboarding da equipe                         | mergeado (PR #500) | api, db, api-client, web, mobile, docs                |
+| #391  | Questionários (puxada da etapa 11)           | mergeado (PR #503) | api, db, MCP (3 tools), api-client, web, mobile, docs |
+| #397  | Agenda (puxada da etapa 11)                  | mergeado (PR #506) | api, db, MCP, agente, api-client, web, mobile, docs   |
+| #409  | Painel: automações                           | mergeado (PR #509) | api, db, api-client, web, docs                        |
+| #411  | Painel: assistente da equipe                 | mergeado (PR #513) | api, db, agente, api-client, web, docs                |
+| #414  | Painel no celular                            | mergeado (PR #511) | api, db, MCP, api-client, mobile, docs                |
 
 #410 (branch `redesign/410-boas-vindas`; migration `20261121100000_group_welcome_pages`, só aditiva; nenhuma env nova; MCP: nada muda, a administração da comunidade fica fora do MCP e o aluno não ganha tool; sem ADR nova, segue a 010 e a 026):
 
@@ -1096,7 +1096,7 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Verificado:** api (jest, banco descartável `fatia_t409`), web, api-client, lint e typecheck. Prova de vermelho: `automation-rules.spec.ts` (gatilho lendo `QuestionnaireResponse` e chave extra aceita: 3 falhas) e `automation.integration.spec.ts` por mutação (sem o claim único, regra pausada rodando, demo rodando, sem a execução interrompida, falha que derruba a passada, contador errado, check-in sem `emit`: cada uma derruba o teste do seu mecanismo), mais o `emit` com associação de fora no `user-isolation.spec.ts`. Critério de pronto conferido no teste: "entrou pelo link QR · recepção → enviar o plano Iniciante da Helena", a oferta sai uma vez com duas instâncias, e pausada mostra "pausada por Bruno".
 - **Passada visual (2026-11-30):** web 1440 e 390 no escuro, lado a lado com Pn-31 (lista e vazio); prints em `~/.cache/fatia-vis/409/` (`board/`, `web/`). Diferenças de propósito: o filtro Estado tem Todas, Ativas e Pausadas (o "Ativa/Vazia" da prancha é o ajuste de demonstração); "Nova automação" fica no cabeçalho da página, como no resto do painel; a lixeira no cartão.
 - **Fica para depois:** a tela no app (painel no celular, #414; `automations` está em `MOBILE_MISSING_SECTIONS`); editar a regra pela tela (a rota `PATCH` existe); "o próximo plano do bloco" como alvo (hoje é um plano escolhido); teto de frequência por aluno e silêncio noturno (#308); a lista completa de execuções por regra (o cartão mostra as 3 últimas falhas).
-#414 (branch `redesign/414-painel-celular`; migration `20261201300000_in_person_sessions`, só aditiva; nenhuma env nova; MCP: sem tool nova, `list_workout_sessions` e `get_workout_session` trazem `recordedBy.name` e `inPersonConfirmedAt`; sem tool de escrita para a equipe; ADR 026 ganhou a seção da sessão presencial):
+  #414 (branch `redesign/414-painel-celular`; migration `20261201300000_in_person_sessions`, só aditiva; nenhuma env nova; MCP: sem tool nova, `list_workout_sessions` e `get_workout_session` trazem `recordedBy.name` e `inPersonConfirmedAt`; sem tool de escrita para a equipe; ADR 026 ganhou a seção da sessão presencial):
 
 - **O que entrou:** tabela `InPersonSession` (o rascunho da sessão presencial, com status `PENDING`, `ACCEPTED`, `DECLINED`, `SAVED` e `CANCELED`) e, em `WorkoutSession`, `recordedByUserId` (FK, vira nulo se quem registrou apagar a conta) e `inPersonConfirmedAt`. Rotas da equipe sob `professional/students/:membershipId`: `GET in-person/plans`, `POST sessions`, `GET sessions/:id`, `POST sessions/:id/remind`, `POST sessions/:id/sets`, `DELETE sessions/:id/sets/:key`, `POST sessions/:id/finish` e `DELETE sessions/:id`. Da aluna: `GET /in-person-sessions/pending`, `GET /in-person-sessions/:id`, `POST .../accept` e `POST .../decline`. App da equipe: "Sessão presencial" na ficha (com Treino liberado), escolher a sessão do plano, e a tela da sessão com aguardando aceite (Pn-32b), em andamento (Pn-32: relógio, exercício N de M, séries com kg × reps, descanso, próximo exercício), timer (Pn-32c: descanso, AMRAP, EMOM, Tabata e For Time, pausar e voltar à série), apresentação (Pn-32d) e fim (Pn-32e). App da aluna: o toque no aviso abre `/in-person/:id` (aceitar, recusar, desfazer o aceite); o histórico e o detalhe do treino mostram "Sessão presencial · registrada por Helena". Painel no celular: "Para revisar" e "Em risco" (Pn-M3, com Abrir, WhatsApp e Visto, e "Tudo visto"), "Avaliações" (#383: pedir, lembrar, cancelar e a tabela) e o cartão "Avaliações" na ficha com Corpo liberado; as duas seções saíram de `MOBILE_MISSING_SECTIONS`, e o aviso do Em risco abre a tela do app.
 - **Decisões (recomendações da issue):**
@@ -1131,15 +1131,15 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Passada visual:** prints em `~/.cache/fatia-vis/411/` (`board/` e `web/`, 1440 e 390, escuro). A tela vive dentro do conteúdo do painel (a prancha ocupa a área toda); no celular a lista de conversas abre pela seta e o campo fica acima do menu flutuante. Negrito do modelo vira `<b>`, sem HTML.
 - **Fica para depois:** as tools que faltam de Pn-36d (check-ins da semana, planos que terminam, ficha, relatório do mês, rascunho de plano só do autor, pedir avaliação, hábito/questionário, rascunho de aviso); a oferta de WhatsApp depois do envio (Pn-36c); "@ Pessoa" ainda só cita o nome no texto; renomear pela tela; aviso na primeira conversa do membro com o agente e "voltar ao assistente do Fatia" no app; casos do benchmark de fronteira para o assistente da equipe (o runner hoje mede só o catálogo do aluno); o app (#414).
 
-## Etapa 11: Aluno e equipe (em andamento)
+## Etapa 11: Aluno e equipe (`mergeado`, PRs #504, #505 e #510)
 
 A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 
-| Issue | Título                         | Estado    | Superfícies                                        |
-| ----- | ------------------------------ | --------- | -------------------------------------------------- |
-| #390  | Sua semana, hábitos e check-in | PR aberto | api, db, MCP (6 tools), api-client, web, app, docs |
-| #383  | Avaliação                      | a fazer   |                                                    |
-| #392  | Cards para o Instagram         | PR aberto | api, db, api-client, web, app, docs                |
+| Issue | Título                         | Estado             | Superfícies                                        |
+| ----- | ------------------------------ | ------------------ | -------------------------------------------------- |
+| #390  | Sua semana, hábitos e check-in | mergeado (PR #504) | api, db, MCP (6 tools), api-client, web, app, docs |
+| #383  | Avaliação                      | mergeado (PR #505) | api, db, MCP (6 tools), api-client, web, app, docs |
+| #392  | Cards para o Instagram         | mergeado (PR #510) | api, db, api-client, web, app, docs                |
 
 #390 (branch `redesign/390-semana-habitos-qr`; migration `20261201100000_habits_gym_visits`, só aditiva; nenhuma env nova (o QR usa `WEB_ORIGIN`); MCP: `list_habits`, `create_habit`, `update_habit`, `log_habit`, `delete_habit` e `list_gym_visits`, e `get_week_summary` ganha dias, comparação e hábitos; ações novas `habit.send` (dono, profissional, criador) e `checkin.manage` (dono, admin, recepção); ADR nova 052):
 
@@ -1195,13 +1195,13 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Passada visual (2026-12-01):** pranchas renderizadas (Al-IG1 a IG5, Al-S1, Al-S6); os 5 cards gerados em 1080×1920 lado a lado com as pranchas e os casos de texto longo e número grande; a tela na web em 390 no escuro e no claro e em 1440. Prints em `~/.cache/fatia-vis/392/`. Corrigidos: a barra flutuante cobria os botões (a rota virou de foco) e o nome longo do treino passou a quebrar em duas linhas. No app (Expo Go, emulador): os 5 cards e a chave de peso em `app/`; corrigidos o "Nome no card", que saía da tela, e o nome do treino livre, que vinha vazio na semana (`planName` da sessão). "Salvar" no Expo Go: o Android não dá a galeria ao Expo Go, então a permissão volta negada e abre a folha do sistema (o caminho de reserva); a galeria de verdade só num build de desenvolvimento.
 - **Fica para depois:** marca da comunidade e cards de desafio, conquista e marco (#395 ou issue futura); formato 1:1; atalho direto para os Stories num build nativo; a meta de peso no IG5 quando houver meta de peso; conferir "Salvar na galeria" num build de desenvolvimento.
 
-## Etapa 12: Site e fora de tela (em andamento)
+## Etapa 12: Site e fora de tela (`mergeado`, PRs #507, #508, #512 e #514)
 
-| Issue | Título                               | Estado    | Superfícies               |
-| ----- | ------------------------------------ | --------- | ------------------------- |
-| #415  | Site: home, públicos, planos e ajuda | PR aberto | site, api, db, docs       |
-| #416  | Página pública e convite             | PR aberto | web, api, db, infra       |
-| #417  | E-mail e lojas                       | PR aberto | api, scripts, infra, docs |
+| Issue | Título                               | Estado                     | Superfícies               |
+| ----- | ------------------------------------ | -------------------------- | ------------------------- |
+| #415  | Site: home, públicos, planos e ajuda | mergeado (PRs #507 e #512) | site, api, db, docs       |
+| #416  | Página pública e convite             | mergeado (PR #508)         | web, api, db, infra       |
+| #417  | E-mail e lojas                       | mergeado (PR #514)         | api, scripts, infra, docs |
 
 #415 (primeira versão, PR #507: branch `redesign/415-site`, migration `20261130100000_demo_requests`, só aditiva; envs na API `SITE_ORIGIN`, `DEMO_REQUEST_EMAIL_TO` e `DEMO_REQUEST_WEBHOOK_URL`, e no build do site `PUBLIC_SEAT_MONTHLY_CENTS`, `PUBLIC_PRO_TRIAL_DAYS`, `PUBLIC_APP_STORE_URL`, `PUBLIC_PLAY_STORE_URL`, `PUBLIC_SUPPORT_EMAIL`, `PUBLIC_SUPPORT_WHATSAPP_URL`, `PUBLIC_COMPANY_NAME` e `PUBLIC_COMPANY_CNPJ`. Refeito na branch `redesign/415-site-canvas`: nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1273,20 +1273,18 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 
 ## Etapas seguintes
 
-| Etapa                                   | Issues                                                                                                                                     | Estado       |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------ |
-| 3 · Nutrição                            | #374 o dia, a refeição e a foto · #375 adicionar comida · #376 metas, nutrientes e plano alimentar                                         | mergeado     |
-| 4 · Treino A                            | #377 início, sessão e treino feito · #378 planos e exercício · #379 plano recebido, modelos, bloco e agenda                                | mergeado     |
-| 5 · Treino B e Progresso                | #380 circuitos · #381 treino livre e histórico · #382 progresso                                                                            | mergeado     |
-| 6 · IA, plano e MCP                     | #384 chat · #385 foto do prato, configurações e memórias · #386 plano e assinatura · #388 conectar sua IA                                  | mergeado     |
-| 7 · Comunidade no app                   | #393 comunidades e código · #394 mural · #395 desafios · #396 conteúdo da equipe                                                           | mergeado     |
-| 8 · Painel base                         | #398 layout e ⌘K · #399 para revisar · #400 relatório · #401 membros · #402 ficha                                                          | mergeado     |
-| 9 · Painel: conta e conteúdo            | #403 assentos e faturas · #404 equipe · #405 biblioteca · #406 editor de treino · #407 editor de alimentação · #408 dicas e catálogo       | mergeado     |
-| 10 · Painel: IA, configuração e celular | #409 automações · #410 boas-vindas · #411 assistente · #412 demo · #413 configurações · #414 painel no celular · #372 onboarding da equipe | em andamento |
-| 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | em andamento |
-| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | em andamento |
-| 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | em andamento |
-| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | a fazer      |
+| Etapa                                   | Issues                                                                                                                                     | Estado   |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| 3 · Nutrição                            | #374 o dia, a refeição e a foto · #375 adicionar comida · #376 metas, nutrientes e plano alimentar                                         | mergeado |
+| 4 · Treino A                            | #377 início, sessão e treino feito · #378 planos e exercício · #379 plano recebido, modelos, bloco e agenda                                | mergeado |
+| 5 · Treino B e Progresso                | #380 circuitos · #381 treino livre e histórico · #382 progresso                                                                            | mergeado |
+| 6 · IA, plano e MCP                     | #384 chat · #385 foto do prato, configurações e memórias · #386 plano e assinatura · #388 conectar sua IA                                  | mergeado |
+| 7 · Comunidade no app                   | #393 comunidades e código · #394 mural · #395 desafios · #396 conteúdo da equipe                                                           | mergeado |
+| 8 · Painel base                         | #398 layout e ⌘K · #399 para revisar · #400 relatório · #401 membros · #402 ficha                                                          | mergeado |
+| 9 · Painel: conta e conteúdo            | #403 assentos e faturas · #404 equipe · #405 biblioteca · #406 editor de treino · #407 editor de alimentação · #408 dicas e catálogo       | mergeado |
+| 10 · Painel: IA, configuração e celular | #409 automações · #410 boas-vindas · #411 assistente · #412 demo · #413 configurações · #414 painel no celular · #372 onboarding da equipe | mergeado |
+| 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | mergeado |
+| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | mergeado |
 
 A #418 ("Sobras das issues absorvidas") é revisada no fim da história.
 
