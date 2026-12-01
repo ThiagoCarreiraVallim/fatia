@@ -1,8 +1,11 @@
 import {
   BadRequestException,
   ConflictException,
+  Inject,
   Injectable,
+  Logger,
   NotFoundException,
+  Optional,
 } from '@nestjs/common';
 import {
   InPersonSessionStatus,
@@ -15,6 +18,11 @@ import { PrismaService } from '../common/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { communityName, COMMUNITY_NAME_USER_SELECT, firstName } from './display-name';
 import { ProfessionalAccessService } from './professional-access.service';
+import {
+  runWorkoutFinishedHooks,
+  WORKOUT_FINISHED_HOOKS,
+  type WorkoutFinishedHook,
+} from '../workout/workout-finished.hook';
 
 /** Até quando a aluna pode aceitar o pedido (Pn-32b). */
 export const IN_PERSON_ACCEPT_WINDOW_MS = 2 * 60 * 60 * 1000;
@@ -125,7 +133,12 @@ export class InPersonSessionService {
     private readonly prisma: PrismaService,
     private readonly access: ProfessionalAccessService,
     private readonly notifications: NotificationService,
+    @Optional()
+    @Inject(WORKOUT_FINISHED_HOOKS)
+    private readonly finishedHooks: WorkoutFinishedHook[] = [],
   ) {}
+
+  private readonly logger = new Logger(InPersonSessionService.name);
 
   /** Os planos da aluna para escolher a sessão (Pn-32: "Inferior v2 · sessão 2"). */
   async plans(professionalId: string, membershipId: string) {
@@ -279,11 +292,7 @@ export class InPersonSessionService {
     const i = sets.findIndex((s) => s.key === input.key);
     if (i >= 0) sets[i] = set;
     else sets.push(set);
-    const updated = await this.prisma.inPersonSession.update({
-      where: { id },
-      data: { draft: { ...draft, sets } as unknown as Prisma.InputJsonValue },
-    });
-    return this.view(updated);
+    return this.view(await this.writeDraft(id, { ...draft, sets }));
   }
 
   async deleteSet(
@@ -301,11 +310,7 @@ export class InPersonSessionService {
     const row = await this.ownActive(professionalId, membershipId, id);
     const draft = parseDraft(row.draft);
     const sets = (draft.sets ?? []).filter((s) => s.key !== key);
-    const updated = await this.prisma.inPersonSession.update({
-      where: { id },
-      data: { draft: { ...draft, sets } as unknown as Prisma.InputJsonValue },
-    });
-    return this.view(updated);
+    return this.view(await this.writeDraft(id, { ...draft, sets }));
   }
 
   /** A equipe desiste: o rascunho some, e a aluna não vê mais o pedido. */
@@ -409,6 +414,8 @@ export class InPersonSessionService {
       return session.id;
     });
 
+    // Conquistas na hora (#382), como num treino normal. Falhar não desfaz o treino.
+    await runWorkoutFinishedHooks(this.finishedHooks, row.studentUserId, this.logger);
     return {
       workoutSessionId,
       acceptedAt,
@@ -440,6 +447,7 @@ export class InPersonSessionService {
   }
 
   async getForStudent(userId: string, id: string): Promise<InPersonRequestView> {
+    await this.purgeExpired({ id });
     const row = await this.prisma.inPersonSession.findFirst({
       where: { id, studentUserId: userId },
       include: { professional: { select: { name: true } }, group: { select: { name: true } } },
@@ -449,6 +457,7 @@ export class InPersonSessionService {
   }
 
   async accept(userId: string, id: string): Promise<InPersonRequestView> {
+    await this.purgeExpired({ id });
     const row = await this.prisma.inPersonSession.findFirst({
       where: { id, studentUserId: userId },
     });
@@ -483,12 +492,46 @@ export class InPersonSessionService {
 
   // ── Internos ─────────────────────────────────────────────────────────────
 
+  /**
+   * A sessão desta pessoa da equipe. Vencida é limpa aqui mesmo e tratada como
+   * inexistente: o rascunho de quem não aceitou não fica legível.
+   */
   private async own(professionalId: string, membershipId: string, id: string) {
+    await this.purgeExpired({ id });
     const row = await this.prisma.inPersonSession.findFirst({
       where: { id, professionalId, membershipId },
     });
-    if (!row) throw new NotFoundException(NOT_FOUND);
+    if (!row || this.expired(row)) throw new NotFoundException(NOT_FOUND);
     return row;
+  }
+
+  private expired(row: Pick<InPersonSession, 'status' | 'expiresAt' | 'startedAt'>): boolean {
+    const agora = this.clock().getTime();
+    return (
+      (row.status === InPersonSessionStatus.PENDING && row.expiresAt.getTime() <= agora) ||
+      row.startedAt.getTime() + IN_PERSON_DRAFT_TTL_MS <= agora
+    );
+  }
+
+  /**
+   * Grava o rascunho só se a sessão segue ativa e no prazo: uma recusa ou um
+   * "Salvar" no meio não recebe o rascunho de volta.
+   */
+  private async writeDraft(id: string, draft: Draft): Promise<InPersonSession> {
+    const agora = this.clock();
+    const r = await this.prisma.inPersonSession.updateMany({
+      where: {
+        id,
+        status: { in: ACTIVE },
+        startedAt: { gt: new Date(agora.getTime() - IN_PERSON_DRAFT_TTL_MS) },
+        OR: [{ status: InPersonSessionStatus.ACCEPTED }, { expiresAt: { gt: agora } }],
+      },
+      data: { draft: draft as unknown as Prisma.InputJsonValue },
+    });
+    if (r.count === 0) {
+      throw new ConflictException('Esta sessão foi recusada, salva ou venceu.');
+    }
+    return this.prisma.inPersonSession.findUniqueOrThrow({ where: { id } });
   }
 
   private async ownActive(professionalId: string, membershipId: string, id: string) {
@@ -507,9 +550,11 @@ export class InPersonSessionService {
    * equipe não guarda o treino de alguém que não aceitou. Roda na entrada de
    * quem usa (sem job), por pessoa.
    */
-  private async purgeExpired(where: { professionalId?: string; studentUserId?: string }) {
-    const agora = this.clock();
-    await this.prisma.inPersonSession.updateMany({
+  async purgeExpired(
+    where: { id?: string; professionalId?: string; studentUserId?: string } = {},
+    agora: Date = this.clock(),
+  ): Promise<number> {
+    const r = await this.prisma.inPersonSession.updateMany({
       where: {
         ...where,
         status: { in: ACTIVE },
@@ -520,6 +565,7 @@ export class InPersonSessionService {
       },
       data: { status: InPersonSessionStatus.CANCELED, draft: {} },
     });
+    return r.count;
   }
 
   private async notifyStudent(row: InPersonSession) {

@@ -1,3 +1,4 @@
+import { firstName } from '../sharing/display-name';
 import { averageFeeling } from './helpers/feeling';
 import { isCardioExercise } from './helpers/is-cardio';
 import type { Prisma } from '@prisma/client';
@@ -126,7 +127,7 @@ export function historyItemOf(session: HistorySessionInput): HistoryItem {
     title: session.plan?.name ?? session.planName ?? null,
     feeling: session.feeling ?? averageFeeling(strength.map((s) => s.rpe)),
     notes: session.notes,
-    recordedByName: session.recordedBy?.name ?? null,
+    recordedByName: session.recordedBy ? firstName(session.recordedBy.name) : null,
     durationMinutes: session.completedAt
       ? Math.round((session.completedAt.getTime() - session.startedAt.getTime()) / 60_000)
       : null,

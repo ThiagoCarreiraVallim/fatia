@@ -142,7 +142,9 @@ function Summary({
         <Text className="text-center text-[13px] text-muted-foreground">{headline}</Text>
         {session.recordedBy ? (
           <Text className="text-center text-[13px] text-primary-text">
-            {'Sessão presencial · registrada por ' + session.recordedBy.name + ', com o seu aceite'}
+            {'Sessão presencial · registrada por ' +
+              (session.recordedBy.name.trim().split(/\s+/)[0] ?? '') +
+              ', com o seu aceite'}
           </Text>
         ) : null}
       </View>

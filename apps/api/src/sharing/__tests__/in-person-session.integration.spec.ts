@@ -4,6 +4,7 @@ import type { NotificationService } from '../../notifications/notification.servi
 import { WorkoutSessionService } from '../../workout/workout-session.service';
 import { AccessAuditService } from '../access-audit.service';
 import { InPersonSessionService } from '../in-person-session.service';
+import { InPersonCleanupJob } from '../in-person-cleanup.job';
 import { ProfessionalAccessService } from '../professional-access.service';
 
 /**
@@ -290,5 +291,75 @@ describe('sessão presencial (#414)', () => {
       NotFoundException,
     );
     expect(await historicoDaAna()).toBe(0);
+    // Religa para os testes seguintes.
+    await prisma.professionalLink.updateMany({
+      where: { subjectUserId: u.ana!, professionalId: u.helena! },
+      data: { revokedAt: null },
+    });
+    await prisma.inPersonSession.updateMany({
+      where: { id: s.id },
+      data: { status: 'CANCELED', draft: {} },
+    });
+  });
+
+  it('recusar no meio de um "salvar série" não pode devolver o rascunho ao banco', async () => {
+    const s = await service.start(u.helena!, m.ana!, { planId: planoDaAna });
+    const svc = service as unknown as {
+      ownActive: (...a: unknown[]) => Promise<unknown>;
+    };
+    const original = svc.ownActive.bind(service);
+    // A Ana recusa entre a leitura e a escrita do "salvar série".
+    svc.ownActive = async (...a: unknown[]) => {
+      const row = await original(...a);
+      await service.decline(u.ana!, s.id);
+      return row;
+    };
+    await service
+      .saveSet(u.helena!, m.ana!, s.id, {
+        key: 'r1',
+        exerciseId: legPress,
+        weightKg: 140,
+        reps: 10,
+      })
+      .catch(() => undefined);
+    svc.ownActive = original;
+    const row = await prisma.inPersonSession.findUniqueOrThrow({ where: { id: s.id } });
+    expect(row.status).toBe('DECLINED');
+    // "Recusar apaga o rascunho": a série da Ana não pode ficar guardada.
+    expect(row.draft).toEqual({});
+  });
+
+  it('rascunho com mais de 24 h não fica legível nem guardado', async () => {
+    const t0 = new Date();
+    service.clock = () => t0;
+    const s = await service.start(u.helena!, m.ana!, { planId: planoDaAna });
+    await service.saveSet(u.helena!, m.ana!, s.id, {
+      key: 'v1',
+      exerciseId: legPress,
+      weightKg: 150,
+      reps: 8,
+    });
+    service.clock = () => new Date(t0.getTime() + 25 * 3_600_000);
+    const visto = await service.get(u.helena!, m.ana!, s.id).catch(() => null);
+    expect(visto?.sets ?? []).toEqual([]);
+    const row = await prisma.inPersonSession.findUniqueOrThrow({ where: { id: s.id } });
+    expect(row.draft).toEqual({});
+    service.clock = () => new Date();
+  });
+
+  it('a limpeza do rascunho vencido roda sem ninguém abrir o app', async () => {
+    const t0 = new Date();
+    service.clock = () => t0;
+    const s = await service.start(u.helena!, m.ana!, { planId: planoDaAna });
+    await service.saveSet(u.helena!, m.ana!, s.id, {
+      key: 'j1',
+      exerciseId: legPress,
+      weightKg: 150,
+      reps: 8,
+    });
+    service.clock = () => new Date();
+    await new InPersonCleanupJob(service).run(new Date(t0.getTime() + 25 * 3_600_000));
+    const row = await prisma.inPersonSession.findUniqueOrThrow({ where: { id: s.id } });
+    expect(row).toMatchObject({ status: 'CANCELED', draft: {} });
   });
 });

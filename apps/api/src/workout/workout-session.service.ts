@@ -1,3 +1,4 @@
+import { firstName } from '../sharing/display-name';
 import { estimate1RM } from './helpers/estimate-1rm';
 import {
   BadRequestException,
@@ -716,7 +717,7 @@ export class WorkoutSessionService {
       circuit,
       savedPlanId: savedPlan?.id ?? null,
       feedback,
-      recordedByName: session.recordedBy?.name ?? null,
+      recordedByName: session.recordedBy ? firstName(session.recordedBy.name) : null,
     };
   }
 
