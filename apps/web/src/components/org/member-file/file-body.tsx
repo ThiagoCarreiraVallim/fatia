@@ -351,11 +351,11 @@ function SharedBody({
               {`só da ${firstName} · nunca comparado com outras pessoas`}
             </span>
           </div>
-          <MeasureChart points={weightPoints} unit="kg" className="mt-2" />
+          <MeasureChart points={weightPoints} unit="kg" className="mt-2" viewWidth={900} />
         </section>
         <div className="flex flex-col gap-4">
           <section className="rounded-2xl border border-subtle bg-card p-4">
-            <p className="text-[13px] text-muted-foreground">{`Em ${data.weight.sinceDays} dias`}</p>
+            <p className="text-[13px] text-muted-foreground">Em 2 meses</p>
             <p
               className={cn(
                 'font-display text-[26px] font-bold tabular-nums',
@@ -367,7 +367,7 @@ function SharedBody({
             <p className="text-xs text-muted-foreground">
               {data.weight.currentKg === null
                 ? 'Sem pesagem no período.'
-                : `agora ${formatMeasure(data.weight.currentKg)} kg`}
+                : (bodyLine(cmp.data) ?? `agora ${formatMeasure(data.weight.currentKg)} kg`)}
             </p>
           </section>
           <section className="rounded-2xl border border-subtle bg-card p-4">
@@ -448,7 +448,7 @@ function AllAssessments({
             <span className="w-14 shrink-0 text-sm font-bold">{assessmentDay(a.takenOn)}</span>
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm font-semibold">
-                {a.requestId ? assessmentMonthTitle(a.takenOn) : 'Avaliação'}
+                {assessmentMonthTitle(a.takenOn)}
               </span>
               <span className="block truncate text-xs text-muted-foreground">
                 {a.sections.map((s) => SECTION_LABEL[s].toLowerCase()).join(', ')}
@@ -536,4 +536,14 @@ function MeasuresTable({ cmp }: { cmp: AssessmentComparison }) {
       </table>
     </div>
   );
+}
+
+/** "cintura −4 cm · massa magra +0,3 kg" (Pn-05b): o que mudou entre as duas datas. */
+function bodyLine(cmp: AssessmentComparison | undefined): string | null {
+  if (!cmp) return null;
+  const parts = ['waistCm', 'bioLeanMassKg']
+    .map((k) => cmp.rows.find((r) => r.key === k && r.diff !== null))
+    .filter((r): r is NonNullable<typeof r> => !!r)
+    .map((r) => `${r.label.toLowerCase()} ${compareDiffLabel(r)}`);
+  return parts.length ? parts.join(' · ') : null;
 }

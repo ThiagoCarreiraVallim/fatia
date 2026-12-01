@@ -11,11 +11,14 @@ export function MeasureChart({
   unit,
   marked = [],
   className,
+  viewWidth = 320,
 }: {
   points: Array<{ id: string; takenOn: string; value: number }>;
   unit: string;
   marked?: string[];
   className?: string;
+  /** Largura do desenho: na ficha larga (Pn-05b), maior, para o texto não crescer junto. */
+  viewWidth?: number;
 }) {
   if (points.length === 0) {
     return (
@@ -24,7 +27,7 @@ export function MeasureChart({
       </p>
     );
   }
-  const W = 320;
+  const W = viewWidth;
   const H = 120;
   const PAD_X = 22;
   const TOP = 22;
