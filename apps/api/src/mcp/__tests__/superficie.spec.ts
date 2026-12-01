@@ -93,7 +93,7 @@ import {
  * destrutiva e por isso vale nos dois braços: mudam os dois.
  */
 
-const SHA_ENTIDADE = '654973ffb25dd517cf5eb9bcf33e46caa5e137515bb668fa2434e38096fae628';
+const SHA_ENTIDADE = 'c9f26e374215b858ef764bea5334a19c23993cd5bf59e635c34b801eb6ab1c8a';
 const SHA_INTENCAO = '7ebb85100bda0c26ee8d97df31f254f729517a99ee48117980891fe013d1f54e';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
