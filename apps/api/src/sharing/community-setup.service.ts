@@ -7,6 +7,7 @@ import {
   communitySlug,
   computeSetup,
   isCommunityActive,
+  isReservedSlug,
   MANUAL_SETUP_STEPS,
   type SetupFacts,
   type SetupState,
@@ -163,6 +164,8 @@ export class CommunitySetupService {
         })
       ).map((g) => g.slug),
     );
+    // Reservado (#416) conta como tomado: a página do site vence o slug.
+    for (const s of candidatos) if (isReservedSlug(s)) usados.add(s);
     const livre =
       candidatos.find((s) => !usados.has(s)) ?? `${base}-${Math.random().toString(36).slice(2, 6)}`;
     return { slug: livre, taken: usados.has(base) };
