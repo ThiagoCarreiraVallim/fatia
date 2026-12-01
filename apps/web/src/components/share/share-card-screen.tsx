@@ -139,7 +139,7 @@ export function ShareCardScreen({
         >
           <Icon name="chevL" size={18} />
         </button>
-        <div className="mx-auto h-[448px] w-[252px] overflow-hidden rounded-[22px] bg-[#0b0b0b] shadow-[0_24px_60px_-12px_rgba(0,0,0,.8),0_0_0_1px_rgba(255,255,255,.08)]">
+        <div className="mx-auto h-[448px] w-[252px] overflow-hidden rounded-[22px] bg-background shadow-[0_0_0_1px_hsl(var(--border-subtle)),0_24px_60px_-12px_rgba(0,0,0,0.8)]">
           {svg ? (
             // eslint-disable-next-line @next/next/no-img-element -- imagem gerada no aparelho
             <img

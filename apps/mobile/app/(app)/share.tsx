@@ -160,7 +160,7 @@ export default function ShareCardScreen() {
           </Pressable>
           <View
             accessibilityLabel={`Prévia do card: ${meta.name}`}
-            className="h-[448px] w-[252px] overflow-hidden rounded-[22px] bg-[#0b0b0b]"
+            className="h-[448px] w-[252px] overflow-hidden rounded-[22px] bg-background"
           >
             {ast ? (
               <Svg ref={svgRef} {...ast.props} width={252} height={448}>

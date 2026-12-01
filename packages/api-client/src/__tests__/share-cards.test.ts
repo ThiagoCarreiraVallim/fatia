@@ -19,6 +19,7 @@ import {
   type ShareCardData,
   type ShareCardFonts,
   type ShareCardKind,
+  type ShareCardOptions,
 } from '../share-cards';
 import { navBarMode } from '../navigation';
 import type { TodaySummary } from '../progress';
@@ -191,7 +192,7 @@ const workout = {
 } as unknown as WorkoutSessionSummary;
 
 const data: ShareCardData = { today, week, workout, weekRecords: 3 };
-const off = { showBody: false, signature: null };
+const off: ShareCardOptions = { showBody: false, signature: null };
 const build = (kind: ShareCardKind, d: ShareCardData = data, o = off) =>
   buildShareCardSvg(kind, d, o, FONTS)!;
 
