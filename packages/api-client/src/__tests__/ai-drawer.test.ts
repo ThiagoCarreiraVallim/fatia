@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   AI_DRAWER_MANUAL_ITEMS,
+  manualItemRoute,
   AI_PRO_TEASER,
   aiDrawerManualItems,
   aiFabLabel,
@@ -57,16 +58,19 @@ describe('mealTypeForTime', () => {
 });
 
 describe('registro manual do menu da IA', () => {
-  it('lista os cinco registros na ordem do canvas, sem Hábito e Check-in até a #390', () => {
+  it('lista os sete registros na ordem do canvas, com Hábito e Check-in (#390)', () => {
     expect(AI_DRAWER_MANUAL_ITEMS.map((i) => i.label)).toEqual([
       'Refeição',
       'Água',
       'Peso',
       'Passos',
       'Treino',
+      'Hábito',
+      'Check-in',
     ]);
-    expect(AI_DRAWER_MANUAL_ITEMS.map((i) => i.key)).not.toContain('habit');
-    expect(AI_DRAWER_MANUAL_ITEMS.map((i) => i.key)).not.toContain('checkin');
+    expect(manualItemRoute('habit')).toBe('/habits');
+    expect(manualItemRoute('checkin')).toBe('/checkin');
+    expect(manualItemRoute('water')).toBeNull();
   });
 
   it('com o flag ligado (a #390), Hábito e Check-in entram no fim', () => {
@@ -88,6 +92,8 @@ describe('registro manual do menu da IA', () => {
       'scale',
       'steps',
       'dumbbell',
+      'habit',
+      'check',
     ]);
   });
 });

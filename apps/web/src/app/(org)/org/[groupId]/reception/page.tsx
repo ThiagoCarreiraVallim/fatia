@@ -67,13 +67,13 @@ const RULES: [string, string][] = [
  * para o número não pular quando a resposta chega atrasada.
  */
 function useRenewCountdown(updatedAt: number): number {
-  const [elapsed, setElapsed] = useState(0);
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
-    setElapsed(0);
     if (!updatedAt) return;
-    const id = setInterval(() => setElapsed((e) => e + 1), 1000);
+    const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, [updatedAt]);
+  const elapsed = updatedAt ? Math.max(0, Math.floor((now - updatedAt) / 1000)) : 0;
   return Math.max(0, CHECKIN_REFRESH_SECONDS - elapsed);
 }
 
