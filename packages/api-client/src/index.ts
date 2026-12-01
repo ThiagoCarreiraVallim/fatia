@@ -63,6 +63,7 @@ export * from './community-challenges';
 export * from './community-feed';
 export * from './community-home';
 export * from './community-benefits';
+export * from './community-agenda';
 export * from './community-welcome';
 export * from './community-settings';
 export * from './community-integrations';

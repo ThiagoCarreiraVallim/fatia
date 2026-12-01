@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  AUTO_POST_KINDS,
   AUTO_POST_LABEL,
   FEED_FILTER_LABEL,
   activeCommunityTab,
@@ -113,9 +114,10 @@ describe('mural #394: enquete, avisos, comunicados e abas', () => {
     });
   });
 
-  it('abas: Mural, Para você, Desafios e Conteúdo (Agenda chega com a #397)', () => {
+  it('abas: Mural, Agenda (#397), Para você, Desafios e Conteúdo', () => {
     expect(communityTabs('g1').map((t) => [t.tab, t.label, t.href])).toEqual([
       ['feed', 'Mural', '/community/g1'],
+      ['agenda', 'Agenda', '/community/g1/agenda'],
       ['for-you', 'Para você', '/community/g1/for-you'],
       ['challenges', 'Desafios', '/community/g1/challenges'],
       ['content', 'Conteúdo', '/community/g1/content'],
@@ -137,7 +139,7 @@ describe('painel: Comunicados e enquetes (#394)', () => {
     expect(activePanelSection('/org/g1/announcements')).toBe('announcements');
   });
 
-  it('posts automáticos: os quatro tipos com o nome da prancha Pn-14', () => {
+  it('posts automáticos: os quatro tipos com o nome da prancha Pn-14, mais o da agenda', () => {
     expect(
       Object.fromEntries(Object.entries(AUTO_POST_LABEL).map(([k, v]) => [k, v.label])),
     ).toEqual({
@@ -145,6 +147,9 @@ describe('painel: Comunicados e enquetes (#394)', () => {
       TIP: 'Dica nova',
       EXERCISE: 'Exercício novo no guia',
       CHALLENGE: 'Desafio começa',
+      AGENDA: 'Aula ou evento na agenda',
     });
+    // A chave da agenda não aparece no painel: o post sai só quando a equipe marca (#397).
+    expect(AUTO_POST_KINDS).not.toContain('AGENDA');
   });
 });

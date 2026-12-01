@@ -41,7 +41,7 @@ export const FEED_FILTER_LABEL: Record<FeedFilter, string> = {
 };
 
 export type PostKind = 'POST' | 'POLL' | 'ANNOUNCEMENT' | 'AUTO';
-export type AutoPostKind = 'PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE';
+export type AutoPostKind = 'PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE' | 'AGENDA';
 
 export type PostPolicy = 'ALL_MEMBERS' | 'TEAM_ONLY';
 export const POST_REACTIONS = ['STRONG', 'FIRE', 'CLAP', 'HEART'] as const;
@@ -588,9 +588,11 @@ export const AUTO_POST_LABEL: Record<AutoPostKind, { label: string; hint: string
   TIP: { label: 'Dica nova', hint: 'Com o título e o botão Ver a dica' },
   EXERCISE: { label: 'Exercício novo no guia', hint: 'Com o botão Ver o exercício' },
   CHALLENGE: { label: 'Desafio começa', hint: 'Com o botão Ver o desafio' },
+  // Fora de `AUTO_POST_KINDS`: sai só quando a equipe marca "Publicar no mural também" (#397).
+  AGENDA: { label: 'Aula ou evento na agenda', hint: 'Com o botão Vou' },
 };
 
-export type CommunityTab = 'feed' | 'for-you' | 'challenges' | 'content';
+export type CommunityTab = 'feed' | 'agenda' | 'for-you' | 'challenges' | 'content';
 
 /**
  * As abas da comunidade para o membro, iguais na web e no app.
@@ -613,9 +615,12 @@ export function communityTabs(
   const fora = new Set<CommunityTab>([
     ...(hidden?.includes('FEED') ? (['feed'] as const) : []),
     ...(hidden?.includes('CHALLENGES') ? (['challenges'] as const) : []),
+    ...(hidden?.includes('AGENDA') ? (['agenda'] as const) : []),
   ]);
   const abas: { tab: CommunityTab; label: string; href: string }[] = [
     { tab: 'feed', label: 'Mural', href: base },
+    // Cm-03 e Cm-23 (#397): a Agenda vem logo depois do Mural.
+    { tab: 'agenda', label: 'Agenda', href: `${base}/agenda` },
     { tab: 'for-you', label: 'Para você', href: `${base}/for-you` },
     { tab: 'challenges', label: 'Desafios', href: `${base}/challenges` },
     // Cm-12 (#396): a aba se chama Conteúdo (planos, dicas e guias de exercício).
@@ -627,7 +632,10 @@ export function communityTabs(
 /** A aba ativa a partir do caminho (`/community/<id>/challenges/<c>` → `challenges`). */
 export function activeCommunityTab(pathname: string): CommunityTab {
   const segment = pathname.split(/[?#]/)[0]!.split('/')[3];
-  return segment === 'challenges' || segment === 'content' || segment === 'for-you'
+  return segment === 'challenges' ||
+    segment === 'content' ||
+    segment === 'for-you' ||
+    segment === 'agenda'
     ? segment
     : 'feed';
 }

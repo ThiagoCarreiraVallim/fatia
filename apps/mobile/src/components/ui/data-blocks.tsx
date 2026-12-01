@@ -188,12 +188,16 @@ export function DayStrip({
   selected,
   onSelect,
   className,
+  tone = 'primary',
 }: {
   days: Day[];
   selected: number;
   onSelect: (index: number) => void;
   className?: string;
+  /** `brand`: o dia escolhido na cor da comunidade (a Agenda, Cm-23). */
+  tone?: 'primary' | 'brand';
 }) {
+  const ink = tone === 'brand' ? 'text-brand-foreground' : 'text-primary-foreground';
   return (
     <View
       accessibilityRole="tablist"
@@ -218,23 +222,13 @@ export function DayStrip({
             }
             className={cn(
               'h-16 flex-1 items-center justify-center gap-0.5 rounded-field',
-              on ? 'bg-primary' : 'bg-muted',
+              on ? (tone === 'brand' ? 'bg-brand' : 'bg-primary') : 'bg-muted',
             )}
           >
-            <Text
-              className={cn(
-                'font-sans-semibold text-xs',
-                on ? 'text-primary-foreground' : 'text-faint',
-              )}
-            >
+            <Text className={cn('font-sans-semibold text-xs', on ? ink : 'text-faint')}>
               {d.weekday}
             </Text>
-            <Text
-              className={cn(
-                'font-display-semibold text-base',
-                on ? 'text-primary-foreground' : 'text-foreground',
-              )}
-            >
+            <Text className={cn('font-display-semibold text-base', on ? ink : 'text-foreground')}>
               {d.day}
             </Text>
           </Pressable>

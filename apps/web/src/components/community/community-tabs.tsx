@@ -9,8 +9,8 @@ import { communityKeys } from './query-keys';
 
 /**
  * As abas da comunidade para o membro: Mural (a raiz), Para você (com o número
- * do que falta), Desafios e Conteúdo. A Agenda da prancha Cm-03 chega com a #397.
- * Mural e Desafios somem quando a comunidade os esconde (#413); só visual.
+ * do que falta), Agenda (#397, Cm-03), Desafios e Conteúdo. Mural, Agenda e
+ * Desafios somem quando a comunidade os esconde (#413); só visual.
  */
 export function CommunityTabs({ groupId }: { groupId: string }) {
   const pathname = usePathname() ?? '';

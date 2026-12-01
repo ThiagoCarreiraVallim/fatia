@@ -18,6 +18,13 @@ describe('avisos no celular (helpers)', () => {
     );
     expect(notificationTarget({ url: '/org/g1/members' })).toBe('/org/g1/members');
     expect(notificationTarget({ url: '/c/abc_DEF-123' })).toBe('/c/abc_DEF-123');
+    // A aula da agenda (#397): a chave da ocorrência leva pontos.
+    expect(notificationTarget({ url: '/community/g1/agenda/c.a1.2026-12-02' })).toBe(
+      '/community/g1/agenda/c.a1.2026-12-02',
+    );
+    expect(notificationTarget({ url: '/community/g1/agenda/e.a1' })).toBe(
+      '/community/g1/agenda/e.a1',
+    );
   });
 
   it('nunca leva para fora do app nem para rota inventada', () => {
@@ -27,6 +34,9 @@ describe('avisos no celular (helpers)', () => {
       'javascript:alert(1)',
       '/community/g1/feed?x=https://evil',
       '/community/../../etc',
+      '/community/g1/agenda/..',
+      '/community/g1/agenda/../../x',
+      '/community/g1/.hidden',
       '/nada/aqui',
       '/c/abc/def',
       '/\\evil.example',

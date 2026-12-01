@@ -53,6 +53,7 @@ import type { GetGroupPollTool } from '../../../sharing/mcp/get-group-poll.tool'
 import type { ListBlockedUsersTool } from '../../../sharing/mcp/list-blocked-users.tool';
 import type { ListGroupTipsTool } from '../../../sharing/mcp/list-group-tips.tool';
 import type { ListGroupBenefitsTool } from '../../../sharing/mcp/list-group-benefits.tool';
+import type { ListGroupAgendaTool } from '../../../sharing/agenda/mcp/list-group-agenda.tool';
 import type { GetMyChallengeProgressTool } from '../../../sharing/mcp/get-my-challenge-progress.tool';
 import type { ListGroupExerciseGuidesTool } from '../../../sharing/mcp/list-group-exercise-guides.tool';
 import type { ListMyGroupsTool } from '../../../sharing/mcp/list-my-groups.tool';
@@ -378,6 +379,31 @@ const pontosDeAgua = [
   { date: '2026-11-15', totalMl: 1500, goalReached: false },
   { date: '2026-11-16', totalMl: 2600, goalReached: true },
 ];
+
+const aulaDaAgenda = (id: string, title: string, date: string, startsAt: string) => ({
+  id,
+  kind: 'class' as const,
+  sourceId: 'cl1',
+  title,
+  modality: title,
+  date,
+  startMinute: 19 * 60,
+  startsAt,
+  endsAt: startsAt,
+  durationMin: 60,
+  hostName: 'Bruno',
+  room: 'Sala 2',
+  location: null,
+  online: false,
+  bookingUrl: null,
+  canceled: false,
+  canceledReason: null,
+  rescheduledTo: null,
+  edited: false,
+  interested: false,
+  going: { count: null, avatars: [] },
+  registeredSessionId: null,
+});
 
 export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
   // ------------------------------------------------------------------ metric
@@ -992,6 +1018,32 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
       },
     ],
     {},
+  ),
+  list_group_agenda: sample<ListGroupAgendaTool>(
+    {
+      groupId: 'gr1',
+      timezone: 'America/Sao_Paulo',
+      from: '2026-12-01',
+      to: '2026-12-07',
+      hasAgenda: true,
+      modalities: ['Funcional', 'Yoga'],
+      occurrences: [
+        aulaDaAgenda('c.cl1.2026-12-02', 'Funcional', '2026-12-02', '2026-12-02T22:00:00.000Z'),
+        {
+          ...aulaDaAgenda(
+            'c.cl1.2026-12-04',
+            'Funcional',
+            '2026-12-04',
+            '2026-12-04T22:00:00.000Z',
+          ),
+          canceled: true,
+          canceledReason: 'Feriado',
+        },
+      ],
+      upcomingEvents: [],
+      preferences: { showPhoto: false, remind1h: true, sheetSeen: true },
+    },
+    { groupId: 'gr1', from: '2026-12-01', to: '2026-12-07' },
   ),
   list_group_benefits: sample<ListGroupBenefitsTool>(
     [

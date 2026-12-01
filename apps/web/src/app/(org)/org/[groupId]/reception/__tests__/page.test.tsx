@@ -111,7 +111,9 @@ describe('painel › recepção e check-in (#390, Pn-20)', () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/nunca dados de treino, corpo ou alimentação/)).toBeInTheDocument();
     expect(await screen.findByRole('img', { name: 'QR de check-in' })).toBeInTheDocument();
-    expect(screen.getByText(/foto do QR não serve para fazer check-in de casa/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/foto do QR não serve para fazer check-in de casa/),
+    ).toBeInTheDocument();
 
     const regras = screen.getByRole('list', { name: 'Regras do check-in' });
     expect(regras).toHaveTextContent('Um QR novo a cada 30 s');
@@ -242,8 +244,8 @@ describe('painel › recepção e check-in (#390, Pn-20)', () => {
     vi.mocked(checkinApi.reception).mockRejectedValue(negado);
     vi.mocked(checkinApi.qr).mockRejectedValue(negado);
     renderWithClient(<OrgReceptionPage />);
-    expect((await screen.findAllByText('Sem permissão para ver a recepção')).length).toBeGreaterThan(
-      0,
-    );
+    expect(
+      (await screen.findAllByText('Sem permissão para ver a recepção')).length,
+    ).toBeGreaterThan(0);
   });
 });

@@ -95,7 +95,7 @@ export interface UpdateGroupInput {
   timezone?: string;
   postPolicy?: PostPolicy;
   /** Os posts automáticos ligados (#394). */
-  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE')[];
+  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE' | 'AGENDA')[];
   /** Vale para quem entrar dali em diante: quem já está dentro não passa a dever nada. */
   requiredSharingScopes?: ShareScope[];
   /** Profissionais veem só quem acompanham (#404). */

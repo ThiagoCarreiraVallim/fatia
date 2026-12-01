@@ -483,6 +483,12 @@ export const ROUTES: readonly RouteDef[] = [
     title: 'Benefícios',
     parent: '/community/:id/settings',
   },
+  { pattern: '/community/:id/agenda', title: 'Agenda', parent: '/community/:id' },
+  {
+    pattern: '/community/:id/agenda/:occurrenceId',
+    title: 'Aula ou evento',
+    parent: '/community/:id/agenda',
+  },
   { pattern: '/community/:id/challenges', title: 'Desafios', parent: '/community/:id' },
   {
     pattern: '/community/:id/challenges/:challengeId',
@@ -560,6 +566,7 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/org/:id/content/tips/:tipId', title: 'Dica', parent: '/org/:id/content' },
   { pattern: '/org/:id/exercises', title: 'Exercícios', parent: '/org/:id' },
   { pattern: '/org/:id/exercises/:exerciseId', title: 'Exercício', parent: '/org/:id/exercises' },
+  { pattern: '/org/:id/agenda', title: 'Agenda', parent: '/org/:id' },
   { pattern: '/org/:id/challenges', title: 'Desafios', parent: '/org/:id' },
   { pattern: '/org/:id/challenges/first', title: 'Primeiro desafio', parent: '/org/:id' },
   // Só no app (#372): as telas do guia que na web moram dentro de uma seção.

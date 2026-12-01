@@ -20,6 +20,7 @@ import {
   type ShareTarget,
   type TodaySummary,
 } from '@fatia/api-client';
+import { AgendaTodayCards } from '@/components/agenda/agenda-today';
 import { headerButtonClass } from '@/components/layout/tab-header';
 import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
@@ -215,6 +216,8 @@ export default function HomePage() {
           {data.receivedPlan && <ReceivedPlanBanner plan={data.receivedPlan} />}
           {data.todo.count > 0 && <TodoCard todo={data.todo} />}
           {data.nextEvent && <EventCard event={data.nextEvent} />}
+          {/* A aula de hoje com Vou e o registrar depois (Al-H1b, #397). */}
+          <AgendaTodayCards />
           <KcalCard nutrition={data.nutrition} />
           <NextWorkoutCard workout={data.workout} />
           <div className="grid grid-cols-2 gap-3">

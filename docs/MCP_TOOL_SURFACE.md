@@ -40,12 +40,12 @@ opções abaixo foram avaliadas com isso em mente.
 
 O que pesa no contexto não é a contagem de tools, é o payload. Medido no que o registry
 serve de fato — `name`, `title`, `description`, `annotations` e o JSON Schema do input das
-171 tools: **163,2 k caracteres**, enviados em toda sessão que lista as tools.
-O denominador importa. Contar só `name + description + inputSchema` dá 137,5 k e subestima o
+175 tools: **167,4 k caracteres**, enviados em toda sessão que lista as tools.
+O denominador importa. Contar só `name + description + inputSchema` dá 141,1 k e subestima o
 catálogo em ~20% — `title` e `annotations` também vão no fio, em toda tool.
 
-Dentro desse total, os exemplos de invocação que a #111 acrescentou às 92 tools de escrita
-valem **9.504 caracteres** — média de **90** caracteres por tool, algo em torno de 6% do
+Dentro desse total, os exemplos de invocação que a #111 acrescentou às 95 tools de escrita
+valem **9.991 caracteres** — média de **91** caracteres por tool, algo em torno de 6% do
 catálogo. Os dois números são medidos no código pelo `tool-catalog.spec.ts`, junto com a
 contagem: a versão anterior desta frase dizia "4.110 caracteres, média de 91" — estagnada na
 medição da #111, feita quando o catálogo tinha 45 delas, e ainda por cima incoerente, porque
@@ -61,7 +61,7 @@ e não em campo separado — estão na §Convenções de [`docs/MCP.md`](./MCP.m
 Além da contagem, cada tool declara `hostedInference` — se a execução dispara inferência **paga
 pela Fatia**. É recorte de custo, não de tamanho, e por isso mora aqui junto do resto.
 
-Hoje são **171** tools que só leem ou gravam dado — custo de IA para a Fatia igual a zero — e
+Hoje são **175** tools que só leem ou gravam dado — custo de IA para a Fatia igual a zero — e
 **0** tools com inferência hospedada.
 
 O segundo número é o ponto inteiro. Chamada vinda do cliente MCP do usuário roda no
@@ -91,7 +91,10 @@ três do conteúdo da comunidade (Fase 7): `list_group_plans`, `adopt_group_plan
 bloqueio (#394): `get_group_poll`, `vote_group_poll`, `list_blocked_users`, `block_user` e
 `unblock_user`, e os benefícios de parceiros (#393): `list_group_benefits`, e os guias de exercício da academia (#396):
 `list_group_exercise_guides`, e as três dos questionários da equipe (#391):
-`list_pending_questionnaires`, `get_questionnaire` e `answer_questionnaire`. Comunicar, criar enquete como equipe e moderar ficam só no painel. As outras duas são o painel do profissional da #157 — `list_my_students` e
+`list_pending_questionnaires`, `get_questionnaire` e `answer_questionnaire`. As quatro da
+agenda (#397) moram em `sharing/agenda/mcp/` e ficam fora da conta acima, todas do aluno:
+`list_group_agenda`, `set_agenda_interest`, `clear_agenda_interest` e
+`register_agenda_session`; montar a agenda fica no painel. Comunicar, criar enquete como equipe e moderar ficam só no painel. As outras duas são o painel do profissional da #157 — `list_my_students` e
 `get_student_progress` —, e as duas **só leem**. Publicar plano pronto e dica é da equipe e
 fica só em REST, como o resto do painel. Criar comunidade, editá-la ou apagá-la, aprovar
 entrada, remover membro, convidar, revogar convite, transferir a comunidade e comprar ou

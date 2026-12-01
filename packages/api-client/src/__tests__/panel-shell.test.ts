@@ -53,6 +53,7 @@ describe('menu do painel (#398)', () => {
     expect(comunidade.items.map((i) => i.label)).toEqual([
       'Mural e avisos',
       'Comunicados e enquetes',
+      'Agenda',
       'Desafios',
       'Boas-vindas',
       'Benefícios',

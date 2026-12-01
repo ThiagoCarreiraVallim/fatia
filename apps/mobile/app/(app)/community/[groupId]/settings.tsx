@@ -42,6 +42,7 @@ import {
   type MyGroup,
   type ShareScope,
 } from '@fatia/api-client';
+import { AgendaPreferencesSection } from '@/components/agenda/agenda-extras';
 import { GroupAvatar } from '@/components/community/group-avatar';
 import { WelcomePagesView } from '@/components/community/welcome-pages';
 import { Screen } from '@/components/layout/screen';
@@ -497,6 +498,9 @@ export default function CommunitySettingsScreen() {
           </SafeAreaView>
         </Modal>
 
+        {ativo && !g.hiddenSections?.includes('AGENDA') ? (
+          <AgendaPreferencesSection groupId={g.id} />
+        ) : null}
         {ativo ? <SharingSection g={g} /> : null}
         {ativo ? <TeamSection groupId={g.id} /> : null}
         {ativo ? <TeamNotesSection groupId={g.id} now={now} /> : null}

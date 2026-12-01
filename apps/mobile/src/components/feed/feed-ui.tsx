@@ -288,12 +288,18 @@ const AUTO_CTA: Record<AutoPostKind, string> = {
   TIP: 'Ver a dica',
   EXERCISE: 'Ver o exercício',
   CHALLENGE: 'Ver o desafio',
+  // "Publicar no mural também" (#397): abre o evento, onde o Vou é 1 toque.
+  AGENDA: 'Vou? Ver na agenda',
 };
 
 function autoHref(groupId: string, kind: AutoPostKind, refId: string): string {
   const base = `/community/${groupId}`;
   if (kind === 'PLAN') return `${base}/content/${refId}`;
   if (kind === 'CHALLENGE') return `${base}/challenges/${refId}`;
+  // Evento: o detalhe (`e.<id>`); aula fixa: a aba Agenda, onde a próxima aparece.
+  if (kind === 'AGENDA') {
+    return refId.startsWith('e.') ? `${base}/agenda/${refId}` : `${base}/agenda`;
+  }
   return `${base}/content?tab=${kind === 'TIP' ? 'tips' : 'exercises'}`;
 }
 

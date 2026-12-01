@@ -43,6 +43,7 @@ export type PanelSection =
   | 'questionnaires'
   | 'habits'
   | 'exercises'
+  | 'agenda'
   | 'challenges'
   | 'moderation'
   | 'announcements'
@@ -81,6 +82,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   // A biblioteca e o envio de hábitos (#390, Pn-34): `habit.send`.
   habits: { section: 'habits', label: 'Hábitos', path: '/habits' },
   exercises: { section: 'exercises', label: 'Exercícios', path: '/exercises' },
+  // Aulas fixas e eventos (#397, Pn-39): `agenda.manage`.
+  agenda: { section: 'agenda', label: 'Agenda', path: '/agenda' },
   challenges: { section: 'challenges', label: 'Desafios', path: '/challenges' },
   moderation: { section: 'moderation', label: 'Moderação', path: '/moderation' },
   announcements: {
@@ -128,6 +131,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.activation,
       SECTIONS.content,
       SECTIONS.exercises,
+      SECTIONS.agenda,
       SECTIONS.challenges,
       // Boas-vindas (#410): quem publica conteúdo (`content.publish`).
       SECTIONS.welcome,
@@ -140,11 +144,13 @@ export function panelSections(role: GroupRole): PanelLink[] {
     ];
   }
   if (role === 'RECEPTION') {
+    // A agenda (#397): a recepção avisa no balcão que a aula de hoje caiu.
     return [
       SECTIONS.overview,
       SECTIONS.members,
       SECTIONS.reception,
       SECTIONS.announcements,
+      SECTIONS.agenda,
       SECTIONS.updates,
     ];
   }
@@ -165,6 +171,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       // Hábitos (#390, `habit.send`): dono e profissional.
       SECTIONS.habits,
       SECTIONS.exercises,
+      SECTIONS.agenda,
       SECTIONS.challenges,
       SECTIONS.welcome,
       // Comunicar é do dono e do profissional (`announcement.publish`, #394).

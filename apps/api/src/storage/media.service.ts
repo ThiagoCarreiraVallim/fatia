@@ -51,6 +51,8 @@ export const MEDIA_PURPOSES = {
    * enviou.
    */
   challenge_checkin: { kinds: [MediaKind.IMAGE], action: 'challenge.join' },
+  /** A capa de um evento da agenda (#397, Pn-39e). */
+  agenda_cover: { kinds: [MediaKind.IMAGE], action: 'agenda.manage' },
 } as const satisfies Record<string, { kinds: readonly MediaKind[]; action: GroupAction }>;
 
 /**

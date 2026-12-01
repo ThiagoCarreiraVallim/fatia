@@ -38,11 +38,7 @@ const qrKey = (groupId: string) => [...orgKeys.all(groupId), 'checkin-qr'] as co
 
 const num = (n: number) => n.toLocaleString('pt-BR');
 const decimal = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
-const plain = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
-    .toLowerCase();
+const plain = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
 function apiMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
@@ -381,12 +377,18 @@ function Indicators({
       value: num(r.today),
       sub: r.peakHour == null ? 'sem pico ainda' : `pico entre ${r.peakHour}h e ${r.peakHour + 1}h`,
     },
-    { label: 'Agora na academia', value: `~${num(r.presentEstimate)}`, sub: 'estimado pelas últimas 2 h' },
+    {
+      label: 'Agora na academia',
+      value: `~${num(r.presentEstimate)}`,
+      sub: 'estimado pelas últimas 2 h',
+    },
     {
       label: 'Visitas no mês',
       value: num(r.month),
       sub:
-        r.perActiveMember == null ? 'por membro ativo: —' : `${decimal(r.perActiveMember)} por membro ativo`,
+        r.perActiveMember == null
+          ? 'por membro ativo: —'
+          : `${decimal(r.perActiveMember)} por membro ativo`,
     },
     {
       label: 'Pedidos para entrar',
@@ -477,7 +479,10 @@ function LastVisits({
   };
 
   return (
-    <section aria-labelledby="ultimas" className="min-w-0 rounded-2xl border border-subtle bg-card p-4">
+    <section
+      aria-labelledby="ultimas"
+      className="min-w-0 rounded-2xl border border-subtle bg-card p-4"
+    >
       <div className="flex flex-wrap items-baseline justify-between gap-x-2">
         <h2 id="ultimas" className="font-semibold">
           Últimas visitas
@@ -510,7 +515,12 @@ function LastVisits({
           }}
           onFocus={() => setAberto(true)}
         />
-        <Button type="submit" size="xs" className="h-11" disabled={!escolhido || registrar.isPending}>
+        <Button
+          type="submit"
+          size="xs"
+          className="h-11"
+          disabled={!escolhido || registrar.isPending}
+        >
           Registrar
         </Button>
         {aberto && sugestoes.length > 0 && (
@@ -562,7 +572,9 @@ function LastVisits({
                     primeira visita
                   </Badge>
                 )}
-                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{v.time}</span>
+                <span className="shrink-0 text-sm tabular-nums text-muted-foreground">
+                  {v.time}
+                </span>
               </li>
             );
           })}
@@ -578,16 +590,25 @@ function ByHour({ r }: { r: ReceptionView }) {
   const max = Math.max(1, ...horas.map((h) => h.count));
   const vazio = horas.every((h) => h.count === 0);
   return (
-    <section aria-labelledby="por-hora" className="space-y-2.5 rounded-2xl border border-subtle bg-card p-4">
+    <section
+      aria-labelledby="por-hora"
+      className="space-y-2.5 rounded-2xl border border-subtle bg-card p-4"
+    >
       <h2 id="por-hora" className="font-semibold">
         Por hora · hoje
       </h2>
       {vazio ? (
         <p className="py-6 text-center text-sm text-muted-foreground">Sem visitas hoje ainda.</p>
       ) : (
-        <ul aria-label="Visitas por hora hoje" className="flex h-[120px] items-end gap-[3px] sm:gap-[5px]">
+        <ul
+          aria-label="Visitas por hora hoje"
+          className="flex h-[120px] items-end gap-[3px] sm:gap-[5px]"
+        >
           {horas.map((h, i) => (
-            <li key={h.hour} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1">
+            <li
+              key={h.hour}
+              className="flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-1"
+            >
               <span className="sr-only">
                 {`${h.label}: ${h.count} ${h.count === 1 ? 'visita' : 'visitas'}${h.peak ? ', pico' : ''}`}
               </span>

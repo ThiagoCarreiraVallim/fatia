@@ -28,7 +28,8 @@ export type MediaPurpose =
   /** Foto de perfil (#387): pessoal, sem comunidade. */
   | 'user_avatar'
   /** Foto de prova do check-in de desafio (#395, ADR 044): só a pessoa e a equipe veem. */
-  | 'challenge_checkin';
+  | 'challenge_checkin'
+  | 'agenda_cover';
 
 export interface MediaView {
   id: string;

@@ -92,6 +92,8 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `post.read`            | sim   | sim   | sim          | sim     | sim       | sim    |
 | `post.create`          | sim   | sim   | sim          | sim     | sim       | sim    |
 | `announcement.publish` | sim   | sim   | sim          | não     | sim       | não    |
+| `agenda.read`          | sim   | sim   | sim          | sim     | sim       | sim    |
+| `agenda.manage`        | sim   | sim   | sim          | não     | sim       | não    |
 | `member.ban`           | sim   | sim   | não          | não     | não       | não    |
 | `insights.read`        | sim   | não   | não          | não     | não       | não    |
 | `panel.overview`       | sim   | sim   | sim          | não     | sim       | não    |
@@ -262,6 +264,14 @@ futura:
   `RECEPTION`). Reagir, comentar e denunciar são `post.read`. Quem modera remove, restaura e fixa e
   trata a fila de denúncias, sem saber quem denunciou; banir é mais forte que remover membro e fica
   com quem remove.
+- **Agenda (#397, ADR 042): `agenda.read` é de todos; `agenda.manage` é `OWNER`, `ADMIN`,
+  `PROFESSIONAL` e `RECEPTION`.** Ler a agenda, marcar "Vou" e registrar a aula são `agenda.read`;
+  rascunho só aparece para quem tem `agenda.manage`. Montar a grade (criar, editar, duplicar e
+  cancelar aulas e eventos) entra para a recepção, como a issue recomenda: é o balcão que avisa
+  que a aula caiu. O `CREATOR` fica de fora: publica conteúdo, não a grade da academia. "Vou" é
+  interesse, não reserva nem presença, e **ninguém da equipe vê quem marcou**: a contagem só
+  aparece com 5 ou mais (`MIN_CELL`), e as fotos só de quem ligou "Mostrar minha foto", também com
+  5 ou mais, para todos igual. O MCP não monta a agenda (PRD §3.5).
 - **Comunicados (#394): `announcement.publish` é `OWNER`, `ADMIN`, `PROFESSIONAL` e `RECEPTION`.**
   Comunicar é mandar notificação a todos (agora, agendado ou repetido) e fixar o aviso no topo;
   quem comunica também vê os agendados e cancela. Não é moderar: reordenar e desafixar avisos e
@@ -370,6 +380,8 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `post.read`            | não                  |
 | `post.create`          | não                  |
 | `announcement.publish` | não                  |
+| `agenda.read`          | não                  |
+| `agenda.manage`        | não                  |
 | `member.ban`           | não                  |
 | `insights.read`        | não                  |
 | `panel.overview`       | não                  |

@@ -29,6 +29,8 @@ import { AccessAuditService } from '../../sharing/access-audit.service';
 import { ConsentService } from '../../sharing/consent.service';
 import { BenefitService } from '../../sharing/benefit.service';
 import { WelcomeService } from '../../sharing/welcome.service';
+import { CommunityAgendaService } from '../../sharing/agenda/agenda.service';
+import { AgendaAdminService } from '../../sharing/agenda/agenda-admin.service';
 import { ContentService } from '../../sharing/content.service';
 import { GroupExerciseService } from '../../sharing/group-exercise.service';
 import { GroupService } from '../../sharing/group.service';
@@ -7059,6 +7061,130 @@ describe('isolamento entre usuários', () => {
       await expect(setup372.setStep(c.proA, c.grupoA, SetupStep.TEAM, true)).rejects.toBeInstanceOf(
         ForbiddenException,
       );
+    });
+  });
+
+  describe('agenda da comunidade: "Vou", preferências e aula registrada (#397)', () => {
+    const media397 = new MediaService(prisma, new MemoryObjectStore());
+    const agenda397 = new CommunityAgendaService(prisma, media397);
+    const admin397 = new AgendaAdminService(prisma, silentNotifications, media397);
+    const conta397 = new AccountService(
+      prisma,
+      { deleteUser: async () => true } as unknown as LogtoManagementService,
+      { apagarDoUsuario: async () => undefined } as unknown as CheckpointPurgeService,
+    );
+    // Quarta, 2 de dezembro de 2026, ao meio-dia em São Paulo.
+    const agora = new Date('2026-12-02T15:00:00Z');
+    agenda397.clock = () => agora;
+    admin397.clock = () => agora;
+    let aulaId = '';
+    let aulaDoPro = '';
+    const chave = () => `c.${aulaId}.2026-12-02`;
+
+    beforeAll(async () => {
+      // userB é dono da academia do user-A; o `pro` é profissional lá e dono do grupo dele.
+      aulaId = (
+        await admin397.createClass(owned.pro, owned.groupId, {
+          title: 'Funcional',
+          modality: 'Funcional',
+          weekdays: [3],
+          startMinute: 19 * 60,
+          durationMin: 60,
+          activeFrom: '2026-12-01',
+          publish: true,
+        })
+      ).id;
+      aulaDoPro = (
+        await admin397.createClass(owned.pro, owned.grupoDoProId, {
+          title: 'Yoga',
+          modality: 'Yoga',
+          weekdays: [3],
+          startMinute: 7 * 60,
+          durationMin: 60,
+          activeFrom: '2026-12-01',
+          publish: true,
+        })
+      ).id;
+    });
+
+    afterAll(async () => {
+      await prisma.workoutSession.deleteMany({
+        where: { agendaRef: { startsWith: 'c.' }, userId: { in: [owned.userA, owned.colega] } },
+      });
+      await prisma.groupClass.deleteMany({ where: { id: { in: [aulaId, aulaDoPro] } } });
+    });
+
+    it('agenda só para membro ativo; a aula de outra comunidade não abre por esta URL', async () => {
+      await expect(agenda397.list(owned.userA, owned.grupoDoProId, {})).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+      await expect(
+        agenda397.setInterest(owned.userB, owned.grupoDoProId, chave()),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      await expect(
+        agenda397.setInterest(owned.userA, owned.groupId, `c.${aulaDoPro}.2026-12-02`),
+      ).rejects.toBeInstanceOf(NotFoundException);
+      // Membro não monta a agenda; o dono do outro grupo também não monta esta.
+      await expect(
+        admin397.createClass(owned.userA, owned.groupId, {
+          title: 'X',
+          weekdays: [1],
+          startMinute: 0,
+          durationMin: 30,
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+      await expect(
+        admin397.cancelOccurrence(owned.userB, owned.grupoDoProId, `c.${aulaDoPro}.2026-12-02`, {
+          reason: 'x',
+        }),
+      ).rejects.toBeInstanceOf(ForbiddenException);
+    });
+
+    it('o "Vou" e as preferências são só do dono: o colega não vê nem desfaz', async () => {
+      await agenda397.setInterest(owned.userA, owned.groupId, chave());
+      await agenda397.setPreferences(owned.userA, owned.groupId, {
+        showPhoto: true,
+        remind1h: false,
+      });
+
+      expect((await agenda397.detail(owned.colega, owned.groupId, chave())).interested).toBe(false);
+      expect(await agenda397.preferences(owned.colega, owned.groupId)).toMatchObject({
+        showPhoto: false,
+        remind1h: true,
+      });
+      // Desmarcar do colega apaga só o dele (que não existe): o de A fica.
+      await agenda397.clearInterest(owned.colega, owned.groupId, chave());
+      expect((await agenda397.detail(owned.userA, owned.groupId, chave())).interested).toBe(true);
+      // Abaixo de 5, nem a equipe nem o colega sabem quem vai.
+      const equipe = await admin397.manage(owned.pro, owned.groupId, {
+        from: '2026-12-02',
+        to: '2026-12-02',
+      });
+      expect(equipe.occurrences[0]!.going).toBeNull();
+      expect((await agenda397.detail(owned.colega, owned.groupId, chave())).going).toEqual({
+        count: null,
+        avatars: [],
+      });
+    });
+
+    it('a aula registrada é treino de quem registrou, e entra no export dela', async () => {
+      const depois = new CommunityAgendaService(prisma, media397);
+      depois.clock = () => new Date('2026-12-02T23:30:00Z');
+      const r = await depois.registerSession(owned.userA, owned.groupId, chave());
+      expect(
+        (await depois.detail(owned.colega, owned.groupId, chave())).registeredSessionId,
+      ).toBeNull();
+      await expect(sessions.findById(owned.colega, r.sessionId)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+
+      const deA = await conta397.exportData(owned.userA);
+      const json = JSON.stringify(deA);
+      expect(json).toContain(chave());
+      expect(json).toContain('agendaInterests');
+      expect(json).toContain('"agendaShowPhoto":true');
+      const deColega = JSON.stringify(await conta397.exportData(owned.colega));
+      expect(deColega).not.toContain(chave());
     });
   });
 

@@ -110,7 +110,7 @@ export const NOTIFICATION_KIND_INFO: Record<
   },
   SCHEDULE: {
     label: 'Agenda da comunidade',
-    hint: 'Eventos novos e mudança de horário',
+    hint: 'Aula cancelada e mudança de horário',
     icon: 'cal',
     tone: 'brand',
   },
@@ -312,7 +312,9 @@ export function notificationTarget(data: unknown): string | null {
   if (!data || typeof data !== 'object') return null;
   const url = (data as { url?: unknown }).url;
   if (typeof url !== 'string' || url.length > 300) return null;
-  if (!/^\/(?!\/)[A-Za-z0-9/_-]*$/.test(url)) return null;
+  // Ponto só dentro de um segmento (a chave da aula da agenda, `c.<id>.<data>`,
+  // #397), nunca no começo dele: barra `..` e arquivo escondido.
+  if (!/^\/(?!\/)[A-Za-z0-9/_.-]*$/.test(url) || /(^|\/)\./.test(url)) return null;
   if (/^\/c\/[A-Za-z0-9_-]+$/.test(url)) return url;
   return isKnownRoute(url) ? url : null;
 }

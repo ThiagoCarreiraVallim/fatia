@@ -106,6 +106,7 @@ import { PlanOfferController } from './plan-offer.controller';
 import { ListPlanOffersTool } from './mcp/list-plan-offers.tool';
 import { AcceptPlanOfferTool } from './mcp/accept-plan-offer.tool';
 import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
+import { AgendaModule } from './agenda/agenda.module';
 import { QuestionnaireAnswerController } from './questionnaire-answer.controller';
 import { QuestionnaireAnswerService } from './questionnaire-answer.service';
 import { QuestionnaireController } from './questionnaire.controller';
@@ -163,6 +164,8 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     SocialModule,
     BillingModule,
     DemoSessionModule,
+    // A agenda (#397): módulo próprio, e as tools dela entram onde o SharingModule entra.
+    AgendaModule,
   ],
   controllers: [
     SetupController,
@@ -274,6 +277,7 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     AnswerQuestionnaireTool,
   ],
   exports: [
+    AgendaModule,
     ProfessionalAccessService,
     ProfessionalLinkService,
     ConsentService,

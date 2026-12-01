@@ -67,6 +67,7 @@ describe('quem abre o painel e com que seções', () => {
       // Hábitos (#390, Pn-34): depois de Programas.
       'habits',
       'exercises',
+      'agenda',
       'challenges',
       'moderation',
       'announcements',
@@ -93,6 +94,7 @@ describe('quem abre o painel e com que seções', () => {
       // Mandar hábito é `habit.send` (#390): dono, profissional e criador.
       'habits',
       'exercises',
+      'agenda',
       'challenges',
       'welcome',
       'announcements',
@@ -120,6 +122,7 @@ describe('quem abre o painel e com que seções', () => {
       'members',
       'reception',
       'announcements',
+      'agenda',
       'updates',
     ]);
     expect(panelSections('PROFESSIONAL').map((s) => s.section)).not.toContain('team');

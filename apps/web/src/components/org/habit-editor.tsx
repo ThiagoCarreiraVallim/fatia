@@ -208,7 +208,9 @@ export function HabitEditor({
             onClick={() => setStep('sent')}
             className="flex min-h-11 w-full items-center justify-between rounded-xl bg-muted px-3 text-sm font-semibold"
           >
-            {saved.sentCount === 1 ? 'Enviado para 1 aluno' : `Enviado para ${saved.sentCount} alunos`}
+            {saved.sentCount === 1
+              ? 'Enviado para 1 aluno'
+              : `Enviado para ${saved.sentCount} alunos`}
             <span className="text-primary-text">Ver envio</span>
           </button>
         )}
@@ -488,7 +490,11 @@ function RecipientsStep({
           Voltar
         </Button>
         <span className="flex-1" />
-        <Button size="xs" disabled={sel.length === 0 || enviar.isPending} onClick={() => enviar.mutate()}>
+        <Button
+          size="xs"
+          disabled={sel.length === 0 || enviar.isPending}
+          onClick={() => enviar.mutate()}
+        >
           {sel.length === 1 ? 'Enviar para 1 aluno' : `Enviar para ${sel.length} alunos`}
         </Button>
       </div>
@@ -548,9 +554,14 @@ function SentStep({
                 </thead>
                 <tbody>
                   {st.data.rows.map((r, i) => (
-                    <tr key={r.membershipId ?? `${r.name}-${i}`} className="border-b border-subtle last:border-0">
+                    <tr
+                      key={r.membershipId ?? `${r.name}-${i}`}
+                      className="border-b border-subtle last:border-0"
+                    >
                       <td className="p-2.5 font-semibold">{r.name}</td>
-                      <td className="p-2.5 text-muted-foreground">{HABIT_SEND_STATUS_LABEL[r.status]}</td>
+                      <td className="p-2.5 text-muted-foreground">
+                        {HABIT_SEND_STATUS_LABEL[r.status]}
+                      </td>
                       <td className="p-2.5 tabular-nums">{habitSendConsistency(r)}</td>
                     </tr>
                   ))}
@@ -559,8 +570,8 @@ function SentStep({
             </div>
             <ul className="space-y-1.5 text-xs text-muted-foreground">
               <li className="flex gap-2">
-                <ShieldCheck aria-hidden className="h-4 w-4 shrink-0" />
-                A constância só aparece de quem libera Hábitos para você.
+                <ShieldCheck aria-hidden className="h-4 w-4 shrink-0" />A constância só aparece de
+                quem libera Hábitos para você.
               </li>
               <li className="flex gap-2">
                 <ShieldCheck aria-hidden className="h-4 w-4 shrink-0" />

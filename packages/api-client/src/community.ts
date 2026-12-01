@@ -48,6 +48,8 @@ export type GroupAction =
   | 'post.read'
   | 'post.create'
   | 'announcement.publish'
+  | 'agenda.read'
+  | 'agenda.manage'
   | 'member.ban'
   | 'insights.read'
   | 'panel.overview'
@@ -111,7 +113,7 @@ export interface MyGroup {
   /** O que a comunidade exige que membros compartilhem (vale para quem entra como membro). */
   requiredSharingScopes: ShareScope[];
   /** Os posts automáticos ligados (#394). */
-  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE')[];
+  autoPosts?: ('PLAN' | 'TIP' | 'EXERCISE' | 'CHALLENGE' | 'AGENDA')[];
   visibility: Visibility;
   /** Fuso da comunidade (IANA). */
   timezone: string;
@@ -164,6 +166,8 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'post.read',
     'post.create',
     'announcement.publish',
+    'agenda.read',
+    'agenda.manage',
     'member.ban',
     'insights.read',
     'panel.overview',
@@ -197,6 +201,8 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'post.read',
     'post.create',
     'announcement.publish',
+    'agenda.read',
+    'agenda.manage',
     'member.ban',
     'panel.overview',
     'panel.search',
@@ -217,6 +223,8 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'post.read',
     'post.create',
     'announcement.publish',
+    'agenda.read',
+    'agenda.manage',
     'panel.overview',
     'panel.search',
     'member.file',
@@ -237,6 +245,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'challenge.review',
     'post.read',
     'post.create',
+    'agenda.read',
     'benefit.read',
     'habit.send',
   ],
@@ -249,6 +258,8 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'post.read',
     'post.create',
     'announcement.publish',
+    'agenda.read',
+    'agenda.manage',
     'panel.overview',
     'panel.search',
     'benefit.read',
@@ -261,6 +272,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'challenge.join',
     'post.read',
     'post.create',
+    'agenda.read',
     'benefit.read',
   ],
 };
