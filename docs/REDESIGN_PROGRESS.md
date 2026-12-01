@@ -1136,6 +1136,28 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - FAILs abertos do checker de consistência: Academias sem visual em `#calculadora` e item fora da tela no 320; Criadores sem visual em `#como`; Ajuda com cartões repetidos (`card-layout`) e perguntas do FAQ como títulos (`copy-headings`); no 1200, o cartão "Em risco" do herói de Academias corta o selo à direita.
   - Medição sem cookie (Umami), vídeos, página de status, telas dos artigos da ajuda (#345), fotos reais do produto e das academias no lugar dos mocks.
   - Preencher no deploy as envs de lojas, CNPJ e contatos.
+## Etapa 11: Aluno e equipe (em andamento)
+
+| Issue | Título           | Estado    | Superfícies                                 |
+| ----- | ---------------- | --------- | ------------------------------------------- |
+| #383  | Avaliação física | PR aberto | api, db, api-client, web, mobile, mcp, docs |
+
+#383 (branch `redesign/383-avaliacao-fisica`; migration `20261130100000_body_assessments`, só aditiva; nenhuma env nova; MCP: `list_assessments`, `get_assessment`, `log_assessment`, `compare_assessments`, `list_assessment_requests`, `submit_assessment_request`; permissão nova `member.assessments` (dono e profissional); sem ADR nova, segue a 010, a 014 e a 026):
+
+- **O que entrou:** tabelas `BodyAssessment`, `AssessmentCustomValue`, `AssessmentRequest`, `AssessmentCustomMetric` e `AssessmentPdfLink`. Aluno: `GET/POST /assessments`, `GET /assessments/:id`, confirmar e apagar, `GET /assessments/compare` e `compare/pdf`, `GET /assessments/requests[/:id]` e `POST .../submit`. Equipe: `POST/GET /groups/:groupId/assessments/requests`, `POST .../:id/remind`, `DELETE .../:id`, e `GET/POST /professional/students/:membershipId/assessments` (com `compare` e `compare/pdf`). Web e app: Avaliações (Al-G2), Nova avaliação (Al-G3), Avaliação pedida (Al-G3b), Comparar (Al-G4) e o detalhe; o cartão de gordura do Progresso (Al-G1) abre a lista e mostra os pedidos. Painel: Avaliações (Pn-17), Pedir avaliação no painel lateral (Pn-17c) e a aba Corpo e avaliações da ficha (Pn-05b, Pn-05c). "Para fazer" do Hoje traz o pedido (abre Al-G3b) e a avaliação registrada pela equipe que espera o aceite.
+- **Decisões:**
+  - **Avaliação é dado de Corpo** (`ShareScope.BODY` cobre peso, medidas, dobras, bioimpedância, pressão e testes, sem escopo novo). A equipe lê o resultado só com Corpo liberado, pela porta de leitura; cada leitura, comparação, link de PDF e baixa entra na trilha, inclusive a negada. O pedido e o prazo a equipe sempre vê ("feita em 11 nov"), sem número.
+  - **Registrar junto nasce a confirmar** (recomendação da issue): exige Corpo liberado, avisa a pessoa e só entra no histórico, no peso e na comparação quando ela aceita no app. Descartar apaga. Sem Corpo, só o pedido.
+  - **Seções como a prancha:** Básico, Circunferências, Dobras (Pollock 7, Jackson-Pollock e Siri, com sexo e idade do perfil), Bioimpedância e Pressão e FC (o contador N/5). Os testes (salto, flexões, prancha) ficam como sexta seção, fora do N/5, e entram em linha no bloco "Pedidas pela Helena" quando a equipe pede, como na Al-G3b. Campos digitáveis com a faixa conferida.
+  - **Peso da avaliação grava `WeightLog`** (apagar a avaliação tira o peso dela); a meta `body_fat` lê o % da avaliação mais recente (dobras, senão bioimpedância), e cai no valor reportado sem avaliação.
+  - **Comparar:** B é sempre a mais recente e a A sai dos chips (Al-G4); diferença com tom (verde na direção boa). PDF gerado na API sem dependência, a cada baixa, por um link de 10 minutos que guarda só o hash; o da equipe confere a porta de novo e cai na hora se o Corpo for revogado.
+  - **Repetição:** um job de hora em hora cria o próximo pedido 7 dias antes do prazo (feito + N dias), uma vez só, e avisa. "Lembrar" uma vez por dia. Um pedido em aberto por pessoa na comunidade.
+  - **Energia na ficha:** TMB pela Mifflin-St Jeor e gasto do dia pelo nível de atividade do perfil. A "meta de calorias" da prancha ficou de fora: é dado de Alimentação.
+  - **Demo (#412):** a Ana Exemplo ganha duas avaliações (72,7 e 70,2 kg, cintura 82 e 78 cm), e o cartão do painel da demo mostra "70,2 kg · cintura 78 cm".
+  - Nenhum agregado, ranking ou desafio lê medida corporal (`no-body-comparison`, `no-body-data` e um guarda novo dos agregados do painel). Fotos de progresso (#300) ficam fora, como a issue recomenda.
+- **Verificado:** api (jest, banco descartável `fatia_t383`), api-client, web e mobile (vitest), lint e typecheck. Integração no Postgres com o critério de pronto: Helena pede com métrica própria, Ana envia peso, medidas e salto, com Corpo Helena compara e baixa o PDF e tudo fica na trilha; sem Corpo, só "feita em".
+- **Passada visual (2026-11-30):** web 1440 e 390, escuro e claro, lado a lado com Al-G2, G3, G3b, G4, Pn-17, Pn-17c, Pn-05b e Pn-05c; prints em `~/.cache/fatia-vis/383/` (`board/`, `web/`). Corrigidos contra as pranchas recém-sincronizadas: seções e resumo da linha, bloco pedido em linhas, chips e barras da comparação, os quatro números e os status da tabela do painel, o painel lateral do pedido, a escala do gráfico de peso da ficha. App: não conferido em imagem (o emulador estava preso em outra sessão); coberto pelo typecheck e pelos testes de lógica do api-client.
+- **Fica para depois:** prints do app; "alvo" no gráfico de peso da ficha e a meta de calorias na energia; a tabela e o pedido de avaliação no painel do celular (#414, `assessments` em `MOBILE_MISSING_SECTIONS`); escolher a data B na comparação.
 
 ## Etapas seguintes
 
@@ -1151,6 +1173,8 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | 10 · Painel: IA, configuração e celular | #409 automações · #410 boas-vindas · #411 assistente · #412 demo · #413 configurações · #414 painel no celular · #372 onboarding da equipe | em andamento |
 | 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | em andamento |
 | 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | em andamento |
+| 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | em andamento |
+| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | a fazer      |
 
 A #418 ("Sobras das issues absorvidas") é revisada no fim da história.
 
