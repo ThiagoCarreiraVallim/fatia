@@ -73,6 +73,7 @@ jobs:
           pnpm --filter @fatia/api-client test
           pnpm --filter @fatia/web test
           pnpm --filter @fatia/mobile test
+          pnpm --filter @fatia/site test
 
   test:
     name: Test

@@ -88,3 +88,6 @@ e2e/screenshots/
 e2e/.auth/
 e2e/test-results/
 e2e/playwright-report/
+
+# Arquivos de trabalho da taste skill (#415): nunca comitar.
+.taste-skill/

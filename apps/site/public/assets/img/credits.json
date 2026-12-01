@@ -1,0 +1,20 @@
+{
+ "note": "Credits for the photographs in this folder: photos.mjs credits prints the footer block for the ones the pages use.",
+ "photos": [
+  {
+   "file": "photo-f64268272.webp",
+   "files": [
+    "photo-f64268272-500.webp",
+    "photo-f64268272-960.webp",
+    "photo-f64268272.webp"
+   ],
+   "id": "f64268272",
+   "alt": "Rice, beans and vegetables in Brazil",
+   "by": "Photograph by Mike Peel ( www.mikepeel.net ).",
+   "licence": "CC BY-SA 4.0",
+   "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+   "page": "https://commons.wikimedia.org/wiki/File:Rice,_beans_and_vegetables_in_Brazil.jpg",
+   "source": "Wikimedia Commons"
+  }
+ ]
+}

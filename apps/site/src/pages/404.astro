@@ -1,13 +1,43 @@
 ---
-import Base from '../layouts/Base.astro';
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import { site } from '../lib/site';
+
+/**
+ * 404 (#415, prancha Site-404), pela taste skill: herói collage sorteado, fechamento close-type,
+ * sem momento (uma tela só; o gate leva a dispensa com o motivo). Servida pelo nginx em qualquer
+ * endereço que não existe, inclusive convite expirado, por isso fora do sitemap e com `noindex`.
+ */
+const primary = { label: 'Criar conta grátis', href: site.signupUrl };
 ---
 
-<Base title="Página não encontrada — Fatia" description="O endereço não existe ou foi movido.">
-  <section class="mx-auto max-w-5xl px-6 py-32">
-    <h1 class="font-display text-4xl font-extrabold tracking-tight">Página não encontrada</h1>
-    <p class="mt-4 text-muted-foreground">O endereço não existe ou foi movido.</p>
-    <a href="/" class="mt-8 inline-block font-semibold text-primary underline underline-offset-4">
-      Voltar para a home
-    </a>
+<Site
+  title="Página não encontrada no Fatia"
+  description="O endereço não existe mais ou o convite expirou."
+  path="/404/"
+  primary={primary}
+  close={{ type: 'type', title: 'Comece a registrar refeições e treinos hoje', line: 'Grátis para sempre, no app e na web.' }}
+  noindex
+>
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="hero__text span-5">
+          <h1 id="hero-h">Essa página do app não existe</h1>
+          <p class="hero__lead">
+            O link mudou ou o convite da comunidade expirou (erro 404). Peça um link novo a quem
+            convidou, ou volte ao início.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href="/">Ir para o início<Arrow /></a>
+            <a class="btn btn--secondary" href="/ajuda/">Abrir a central de ajuda</a>
+          </div>
+        </div>
+        <div class="hero__art span-6 start-7" role="img" aria-label="A tela de convite da comunidade, com o link e o código">
+          <div class="ly-piece ly-piece--main" aria-hidden="true"><AppUI screen="invite" /></div>
+        </div>
+      </div>
+    </div>
   </section>
-</Base>
+</Site>

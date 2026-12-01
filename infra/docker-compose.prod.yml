@@ -39,6 +39,10 @@ services:
       LOGTO_ENDPOINT: https://auth.${DOMAIN}
       LOGTO_AUDIENCE: ${LOGTO_AUDIENCE:-https://api.${DOMAIN}}
       WEB_ORIGIN: https://app.${DOMAIN}
+      # O site manda o pedido de demonstração de /academias (#415); e-mail e webhook do CRM são opcionais.
+      SITE_ORIGIN: https://${DOMAIN}
+      DEMO_REQUEST_EMAIL_TO: ${DEMO_REQUEST_EMAIL_TO:-}
+      DEMO_REQUEST_WEBHOOK_URL: ${DEMO_REQUEST_WEBHOOK_URL:-}
       # Endereço público da API, para os links que ela entrega (exportação de dados, #387).
       API_PUBLIC_URL: ${API_PUBLIC_URL:-https://api.${DOMAIN}}
       LOGTO_MCP_APP_ID: ${LOGTO_MCP_APP_ID}
@@ -291,6 +295,15 @@ services:
         # Os preços da página /pro (Si-04, #386): os mesmos que a API cobra.
         PUBLIC_PRO_MONTHLY_CENTS: ${BILLING_PRO_MONTHLY_CENTS:-1990}
         PUBLIC_PRO_YEARLY_CENTS: ${BILLING_PRO_YEARLY_CENTS:-17900}
+        # Os outros preços e contatos do site (#415). Vazio = a página esconde o que depende deles.
+        PUBLIC_SEAT_MONTHLY_CENTS: ${BILLING_SEAT_MONTHLY_CENTS:-1490}
+        PUBLIC_PRO_TRIAL_DAYS: ${BILLING_PRO_TRIAL_DAYS:-7}
+        PUBLIC_APP_STORE_URL: ${SITE_APP_STORE_URL:-}
+        PUBLIC_PLAY_STORE_URL: ${SITE_PLAY_STORE_URL:-}
+        PUBLIC_SUPPORT_EMAIL: ${SITE_SUPPORT_EMAIL:-}
+        PUBLIC_SUPPORT_WHATSAPP_URL: ${SITE_SUPPORT_WHATSAPP_URL:-}
+        PUBLIC_COMPANY_NAME: ${SITE_COMPANY_NAME:-}
+        PUBLIC_COMPANY_CNPJ: ${SITE_COMPANY_CNPJ:-}
     restart: unless-stopped
     expose:
       - "80"

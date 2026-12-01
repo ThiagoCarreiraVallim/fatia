@@ -13,6 +13,13 @@ export const AppEnvSchema = z
     LOGTO_MCP_APP_ID: z.string().min(1),
     LOGTO_MCP_APP_SECRET: z.string().min(1),
     WEB_ORIGIN: z.string().url().default('http://localhost:3030'),
+    // O site estático (#415): a origem que pode mandar o pedido de demonstração (só /api/public/).
+    // Vazio = o formulário do site não chega à API (o CORS recusa).
+    SITE_ORIGIN: z.string().url().optional().or(z.literal('')),
+    // Para onde vai o aviso de cada pedido de demonstração do site (#415). Vazio = só grava.
+    DEMO_REQUEST_EMAIL_TO: z.string().email().optional().or(z.literal('')),
+    // Webhook do CRM para os pedidos de demonstração (#415), só https. Vazio = não chama.
+    DEMO_REQUEST_WEBHOOK_URL: z.string().url().optional().or(z.literal('')),
     // Endereço público da API, para os links que ela mesma entrega (exportação de dados, #387).
     // Vazio = `http://localhost:<API_PORT>`, o do dev.
     API_PUBLIC_URL: z.string().url().optional().or(z.literal('')),

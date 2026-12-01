@@ -1,0 +1,331 @@
+---
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import Faq from '../components/site/Faq.astro';
+import Shot from '../components/site/Shot.astro';
+import { site, prices } from '../lib/site';
+import { RECOVERED_SHARE } from '../lib/churn';
+
+/**
+ * Academias (#415, prancha Site-Academias), pela taste skill. Sorteio: herói triptych, momentos
+ * word-highlight (#retencao) e pinned-chapters (#comeco), ritmo space, fechamento close-type.
+ *
+ * O que a prancha pedia e mudou (REDESIGN_PROGRESS, #415): os números de evasão com fonte saíram
+ * (o repo não tem a fonte; a calculadora usa o número do próprio dono); "check-in pelo QR",
+ * "relatório todo dia 1º" e "automações" saíram até existirem; o antes/depois virou a lista do que
+ * o painel mostra.
+ */
+const primary = { label: 'Agendar demonstração', href: '#demo' };
+
+const FAQ = [
+  {
+    question: 'Vejo o peso e a dieta de todos os alunos?',
+    answer: 'Só de quem compartilha essas categorias com a academia. O aluno escolhe por categoria e muda quando quiser. Números de grupo só aparecem com 5 pessoas ou mais.',
+  },
+  {
+    question: 'Preciso trocar o sistema da academia?',
+    answer: 'Não. Matrícula, mensalidade, catraca e reserva de aula continuam onde estão. O Fatia cuida do treino, da comida e da comunidade.',
+  },
+  {
+    question: 'E se a academia atrasar o pagamento?',
+    answer: 'Os alunos continuam registrando e o histórico fica. Depois da carência, só a IA dos assentos pausa.',
+  },
+  {
+    question: 'O aluno precisa pagar alguma coisa?',
+    answer: `Não. Registrar é grátis. Com um assento de PRO da academia, ${prices.seatMonthly} por mês, ele tem a IA enquanto estiver na comunidade.`,
+  },
+  {
+    question: 'Como os alunos entram na academia do app?',
+    answer: 'Por link no WhatsApp, por QR impresso ou pelo código da comunidade. Ao entrar, cada um escolhe o que a equipe vê.',
+  },
+];
+---
+
+<Site
+  title="Fatia para academias: app de treino e retenção de alunos"
+  description="Veja quem sumiu, mande treino para o app do aluno e rode desafios de constância. Assento de PRO por aluno, sem mínimo."
+  path="/academias/"
+  current="equipes"
+  primary={primary}
+  close={{
+    type: 'type',
+    title: 'Veja a academia funcionando no Fatia',
+    line: 'Deixe o WhatsApp no formulário e a equipe do Fatia chama você.',
+  }}
+  share="/share/academias.jpg"
+  faq={FAQ}
+>
+  <!-- type: software · deal: hero triptych, nav nav-cards, close close-type, footer footer-dark,
+       rhythm space, buttons tonal · moments: word-highlight em #retencao, pinned-chapters em #comeco -->
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="span-3">
+          <h1 id="hero-h">App de retenção para academias</h1>
+          <p class="hero__lead">
+            Veja quem treinou e quem sumiu, mande treino para o app do aluno e rode desafios.
+            Assento de PRO a {prices.seatMonthly} por aluno.
+          </p>
+        </div>
+        <div class="ly-collage span-6 start-4" role="img" aria-label="O painel da academia: Para revisar, os alunos em risco e o ranking de um desafio">
+          <div class="ly-collage__set is-on" aria-hidden="true">
+            <div class="ly-piece ly-piece--ui" style="left: 2%; top: 4%; width: 56%; height: 92%"><AppUI screen="session" /></div>
+            <div class="ly-piece ly-piece--ui" style="left: 60%; top: 14%; width: 38%; height: 82%"><AppUI screen="risk" /></div>
+          </div>
+        </div>
+        <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="painel" aria-labelledby="painel-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="painel-h">O painel mostra o que cada aluno fez</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead muted">Treinos feitos, planos aceitos, check-ins de desafio e quem parou de aparecer, numa lista só, para a equipe agir no mesmo dia.</p>
+          <a class="link" href={site.createCommunityUrl}>Criar a academia e abrir a demonstração</a>
+        </div>
+      </div>
+      <div class="ui fu app fill">
+        <div class="app__pane app__pane--list"><AppUI screen="risk" /></div>
+        <div class="app__pane app__pane--open"><AppUI screen="session" /></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="retencao" data-moment="word-highlight" aria-labelledby="retencao-h">
+    <div class="wrap">
+      <h2 class="sr-only" id="retencao-h">Retenção na academia</h2>
+      <p class="mo-wh__text t-h2">
+        O aluno que treina <strong>duas vezes por semana</strong> e conhece a equipe fica mais na
+        academia. O Fatia mede essa constância, avisa quem está sumindo e dá à equipe o motivo para
+        chamar no WhatsApp.
+      </p>
+    </div>
+  </section>
+
+  <section class="section g2" id="recursos" aria-labelledby="recursos-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="recursos-h">O que a academia ganha no app. <span class="muted">Tudo no plano da comunidade.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Desafios de constância para os alunos</h3>
+            <p>Cada aluno corre atrás da própria meta de treinos por semana. Peso e foto nunca entram no ranking.</p>
+            <Shot screen="challenge" as="panel" w={400} />
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Treino enviado para o app do aluno</h3>
+            <p>O professor monta o plano A/B no editor e o aluno aceita no app, com a agenda da semana.</p>
+            <Shot screen="editor" as="panel" w={420} />
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Mural e enquetes da academia</h3>
+          <p>Comunicados fixados, posts dos alunos com reações e enquetes para decidir horários.</p>
+          <Shot screen="feed" as="panel" w={400} />
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Ficha do aluno com o que ele libera</h3>
+          <p>Planos enviados, treinos e peso de quem compartilha, e o WhatsApp dele a um toque.</p>
+          <Shot screen="ficha" as="panel" w={400} />
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="comeco" data-moment="pinned-chapters" aria-labelledby="comeco-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="comeco-h">Como a academia começa em 3 passos</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Crie a comunidade da academia</h3>
+            <p>Nome, cor da marca e o que o aluno precisa compartilhar para entrar.</p>
+            <figure class="mo-pc__visual"><AppUI screen="consent" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Convide os alunos por link ou CSV</h3>
+            <p>O link e o código vão pelo WhatsApp; a lista em CSV convida todos de uma vez.</p>
+            <figure class="mo-pc__visual"><AppUI screen="invite" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Acompanhe os alunos pelo painel</h3>
+            <p>Para revisar mostra o que cada aluno fez e quem está sumindo.</p>
+            <figure class="mo-pc__visual"><AppUI screen="review" /></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section" id="calculadora" aria-labelledby="calculadora-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="calculadora-h">Calculadora de evasão da academia</h2>
+          <p class="t-lead muted">
+            Coloque os números da sua academia. A conta mostra quanto de mensalidade sai por mês com
+            quem desiste e quanto volta se 1 em 5 desses alunos ficar.
+          </p>
+          <form class="calc" id="calc" aria-describedby="calc-nota">
+            <div class="field"><label for="c-alunos">Alunos ativos</label>
+              <input id="c-alunos" name="alunos" type="text" inputmode="numeric" value="300" autocomplete="off" /></div>
+            <div class="field"><label for="c-mensalidade">Mensalidade em reais</label>
+              <input id="c-mensalidade" name="mensalidade" type="text" inputmode="decimal" value="150" autocomplete="off" /></div>
+            <div class="field"><label for="c-saem">Alunos que saem por mês, em %</label>
+              <input id="c-saem" name="saem" type="text" inputmode="decimal" value="4" autocomplete="off" /></div>
+          </form>
+        </div>
+        <div class="span-6 start-7 stack-5">
+        <div class="card calc__out" aria-live="polite">
+          <div class="calc__rows">
+            <dl class="rows">
+              <div><dt>Saem por mês</dt><dd data-calc="leavingPerMonth">12 alunos</dd></div>
+              <div><dt>Saem em um ano</dt><dd data-calc="leavingPerYear">144 alunos</dd></div>
+              <div><dt>Mensalidade que sai por mês</dt><dd data-calc="lostPerMonthCents">R$ 1.800,00</dd></div>
+              <div><dt>Volta por mês se 1 em 5 ficar</dt><dd data-calc="recoveredPerMonthCents">R$ 300,00</dd></div>
+            </dl>
+            <p class="t-small" id="calc-nota">
+              Conta ilustrativa: cada aluno mantido vale uma mensalidade por mês. O “1 em 5”
+              ({Math.round(RECOVERED_SHARE * 100)}%) é uma suposição, não um resultado medido.
+            </p>
+            <a class="link" href="#preco">Ver o preço do assento</a>
+          </div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pricing" id="preco" aria-labelledby="preco-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="preco-h">Preço do assento de PRO por aluno</h2>
+          <p class="t-stat">{prices.seatMonthly} <span class="t-lead muted">por aluno por mês</span></p>
+          <ul class="rows">
+            <li><span class="rows__name">Sem mínimo de assentos</span></li>
+            <li><span class="rows__name">Pix, boleto ou cartão, numa fatura por mês</span></li>
+            <li><span class="rows__name">Aluno sem assento usa o plano grátis</span></li>
+            <li><span class="rows__name">Painel, mural, desafios e convites sem custo</span></li>
+          </ul>
+          <a class="link" href="/planos/">Ver todos os planos</a>
+        </div>
+        <Shot screen="seat" w={400} class="span-6 start-7 preco__shot" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="nao-fazemos" aria-labelledby="nao-fazemos-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="nao-fazemos-h">O que o app não faz na academia</h2>
+          <p class="t-lead muted">O Fatia complementa o sistema de gestão. Estes ficam onde já estão:</p>
+          <ul class="rows">
+            <li><span class="rows__name">Matrícula e cobrança da mensalidade</span></li>
+            <li><span class="rows__name">Catraca e controle de presença</span></li>
+            <li><span class="rows__name">Reserva de vaga e lista de espera</span></li>
+            <li><span class="rows__name">Chat dentro do app entre equipe e aluno: a conversa é no WhatsApp</span></li>
+            <li><span class="rows__name">Ranking de peso, medida ou foto</span></li>
+          </ul>
+        </div>
+        <Shot screen="contact" w={400} as="plain" class="span-6 start-7" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--contact" id="demo" aria-labelledby="demo-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="demo-h">Demonstração do painel para a academia</h2>
+          <p class="t-lead muted">A equipe do Fatia mostra o painel com uma comunidade de exemplo e tira as dúvidas pelo WhatsApp. Sem compromisso e sem cartão.</p>
+        </div>
+        <form
+          class="form card span-6 start-7"
+          action={site.demoRequestUrl}
+          method="post"
+          data-endpoint={site.demoRequestUrl}
+          data-sending="Enviando o pedido…"
+          data-sent="Recebemos seu pedido de demonstração. A equipe do Fatia chama você no WhatsApp que você deixou."
+          data-failed="Não deu para enviar: a conexão falhou. O que você escreveu continua aqui; tente de novo."
+          data-fix="Confira {n} campo(s) marcado(s)."
+          novalidate
+        >
+          <div class="field"><label for="f-name">Seu nome</label>
+            <input id="f-name" name="name" type="text" autocomplete="name" required maxlength="120" aria-describedby="f-name-err" />
+            <p class="field__error" id="f-name-err" hidden>Escreva o seu nome.</p></div>
+          <div class="field"><label for="f-whatsapp">WhatsApp com DDD</label>
+            <input id="f-whatsapp" name="whatsapp" type="tel" autocomplete="tel" inputmode="tel" required pattern="[0-9 ()+\-]{10,25}" aria-describedby="f-whatsapp-err" />
+            <p class="field__error" id="f-whatsapp-err" hidden>Escreva o WhatsApp com DDD, só números.</p></div>
+          <div class="field"><label for="f-gym">Academia</label>
+            <input id="f-gym" name="gym" type="text" autocomplete="organization" required maxlength="120" aria-describedby="f-gym-err" />
+            <p class="field__error" id="f-gym-err" hidden>Escreva o nome da academia.</p></div>
+          <div class="field"><label for="f-city">Cidade</label>
+            <input id="f-city" name="city" type="text" autocomplete="address-level2" required maxlength="80" aria-describedby="f-city-err" />
+            <p class="field__error" id="f-city-err" hidden>Escreva a cidade da academia.</p></div>
+          <div class="field"><label for="f-range">Alunos ativos</label>
+            <select id="f-range" name="studentRange" required aria-describedby="f-range-err">
+              <option value="">Escolha a faixa</option>
+              <option value="ate-150">Até 150</option>
+              <option value="150-500">150 a 500</option>
+              <option value="500-1500">500 a 1.500</option>
+              <option value="mais-1500">Mais de 1.500</option>
+            </select>
+            <p class="field__error" id="f-range-err" hidden>Escolha quantos alunos ativos a academia tem.</p></div>
+          <div class="field field--check">
+            <input id="f-consent" name="consent" type="checkbox" required aria-describedby="f-consent-err" />
+            <label for="f-consent">Aceito que o Fatia me chame sobre a demonstração. Os dados servem só para isso e saem quando eu pedir.</label>
+            <p class="field__error" id="f-consent-err" hidden>Marque o aceite para a equipe poder chamar você.</p></div>
+          <div class="sr-only" aria-hidden="true"><label for="f-website">Site</label><input id="f-website" name="website" type="text" tabindex="-1" autocomplete="off" /></div>
+          <div class="btn-row"><button class="btn btn--primary" type="submit">{primary.label}</button></div>
+          <p class="form__status" role="status" data-form-status></p>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <Faq title="Perguntas de quem tem academia" line="O que os donos perguntam antes da demonstração." items={FAQ}>
+    <Shot screen="ficha" w={340} as="plain" class="faq__visual" />
+  </Faq>
+</Site>
+
+<script>
+  import { churnEstimate } from '../lib/churn';
+  import { brl } from '../lib/pricing';
+
+  // A calculadora roda no navegador; sem script, a página mostra a conta do exemplo já pronta.
+  const form = document.getElementById('calc') as HTMLFormElement | null;
+  const num = (v: unknown) => Number(String(v ?? '').replace(/\./g, '').replace(',', '.'));
+  const people = (n: number) => (n === 1 ? '1 aluno' : `${n.toLocaleString('pt-BR')} alunos`);
+  const update = () => {
+    if (!form) return;
+    const d = new FormData(form);
+    const r = churnEstimate({
+      activeStudents: num(d.get('alunos')),
+      monthlyFeeCents: Math.round(num(d.get('mensalidade')) * 100),
+      monthlyChurnPercent: num(d.get('saem')),
+    });
+    const out: Record<string, string> = {
+      leavingPerMonth: people(r.leavingPerMonth),
+      leavingPerYear: people(r.leavingPerYear),
+      lostPerMonthCents: brl(r.lostPerMonthCents),
+      recoveredPerMonthCents: brl(r.recoveredPerMonthCents),
+    };
+    document.querySelectorAll<HTMLElement>('[data-calc]').forEach((el) => {
+      el.textContent = out[el.dataset.calc ?? ''] ?? '';
+    });
+  };
+  form?.addEventListener('input', update);
+  form?.addEventListener('submit', (e) => e.preventDefault());
+  update();
+</script>
