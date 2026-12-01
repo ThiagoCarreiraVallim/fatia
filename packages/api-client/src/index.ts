@@ -61,6 +61,7 @@ export * from './panel-shell';
 export * from './community-content';
 export * from './community-exercises';
 export * from './community-agent';
+export * from './staff-assistant';
 export * from './community-challenges';
 export * from './community-feed';
 export * from './community-home';

@@ -125,6 +125,7 @@ const ICONE: Record<PanelSection, LucideIcon> = {
   welcome: DoorOpen,
   offers: BadgeDollarSign,
   agent: Bot,
+  assistant: Sparkles,
   demo: Eye,
   updates: Sparkles,
   integrations: Plug,

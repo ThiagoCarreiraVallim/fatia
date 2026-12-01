@@ -952,6 +952,12 @@ export class MembershipService {
       ...releaseAccompaniedOps(this.prisma, membershipId),
       // As anotações da equipe sobre ela moram na comunidade e saem com ela (#402).
       this.prisma.memberNote.deleteMany({ where: { groupId, subjectUserId: userId } }),
+      // As conversas dela com o assistente da equipe (#411) falam de alunos desta
+      // comunidade: saem com ela, e os cartões que ela não decidiu também.
+      this.prisma.staffAssistantAction.deleteMany({ where: { groupId, userId } }),
+      this.prisma.conversation.deleteMany({
+        where: { userId, kind: 'STAFF', staffGroupId: groupId },
+      }),
       // Plano que esperava o aceite não se responde mais (#402); o aceito é dela.
       this.prisma.planOfferVersion.updateMany({
         where: { status: 'PENDING', offer: { groupId, userId } },

@@ -74,6 +74,7 @@ describe('quem abre o painel e com que seções', () => {
       'moderation',
       'announcements',
       'agent',
+      'assistant',
       'seats',
       'offers',
       'benefits',
@@ -102,6 +103,7 @@ describe('quem abre o painel e com que seções', () => {
       'welcome',
       'automations',
       'announcements',
+      'assistant',
       'updates',
     ]);
     expect(panelSections('CREATOR')).toEqual([]);

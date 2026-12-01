@@ -107,6 +107,8 @@ from .settings import (
     ai_unavailable_reason,
     endpoint_host,
 )
+from .staff import StaffToolClient, StaffTurn, run_staff_turn, staff_api_base
+from .staff.loop import StaffTurnInterrupted, summed_usage
 from .tracing import (
     NOOP_TRACE,
     TracedProvider,
@@ -350,6 +352,32 @@ _STATUS_BY_MCP_ERROR: dict[type[McpError], int] = {
 }
 
 
+class StaffGroup(BaseModel):
+    id: UUID4
+    name: str = Field(max_length=120)
+
+
+class StaffViewer(BaseModel):
+    name: str = Field(default="", max_length=120)
+    role: Literal["OWNER", "ADMIN", "PROFESSIONAL"]
+
+
+class StaffHistoryItem(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(max_length=20_000)
+
+
+class StaffChatRequest(BaseModel):
+    """O que o `apps/api` manda ao `/staff-chat` (#411)."""
+
+    conversation_id: UUID4 = Field(alias="conversationId")
+    group: StaffGroup
+    viewer: StaffViewer
+    timezone: str = Field(default="America/Sao_Paulo", max_length=64)
+    history: list[StaffHistoryItem] = Field(default_factory=list, max_length=40)
+    message: str = Field(min_length=1, max_length=2000)
+
+
 def create_app(settings: AgentSettings | None = None) -> FastAPI:
     resolved = settings if settings is not None else AgentSettings()
     checkpointer = Checkpointer(resolved.agent_checkpoint_database_url)
@@ -358,6 +386,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     # nunca é um que o outro lado acabou de fechar.
     provider_transport = SharedTransport(keepalive_expiry_s=30.0)
     mcp_transport = SharedTransport(keepalive_expiry_s=4.0)
+    staff_transport = SharedTransport(keepalive_expiry_s=4.0)
     grafos: list[GrafoDaConversa] = []
 
     async def compiled_graph() -> GrafoDaConversa:
@@ -373,6 +402,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         await checkpointer.close()
         await provider_transport.shutdown()
         await mcp_transport.shutdown()
+        await staff_transport.shutdown()
         shutdown_langfuse()
 
     app = FastAPI(title="Fatia Agent", version=__version__, lifespan=lifespan)
@@ -548,6 +578,71 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         finally:
             await provider.aclose()
         return {"label": medido.label.model_dump(), "usage": _usage_body(medido.usage)}
+
+    @app.post("/staff-chat", response_model=None)
+    async def staff_chat_route(
+        payload: StaffChatRequest,
+        x_fatia_agent_key: Annotated[str | None, Header()] = None,
+        authorization: Annotated[str | None, Header()] = None,
+    ) -> dict[str, object] | JSONResponse:
+        """Um turno do assistente da equipe (#411). Resposta inteira, sem SSE.
+
+        As mesmas duas credenciais do `/chat`: a chave diz que é o `apps/api`, o
+        Bearer diz em nome de quem as tools rodam. A comunidade e a conversa vêm
+        do corpo que a API montou; o modelo nunca as escolhe.
+        """
+        _exigir_credencial(resolved, x_fatia_agent_key)
+        bearer = _exigir_bearer(authorization)
+        base = staff_api_base(resolved)
+        if base is None:
+            raise HTTPException(status_code=503, detail="MCP_BASE_URL não está configurada.")
+        provider = build_provider(resolved, transport=provider_transport)
+        tools = StaffToolClient(
+            base_url=base,
+            bearer=bearer,
+            group_id=str(payload.group.id),
+            conversation_id=str(payload.conversation_id),
+            timeout_s=resolved.mcp_timeout_s,
+            transport=staff_transport,
+        )
+        try:
+            try:
+                feito = await run_staff_turn(
+                    provider,
+                    tools,
+                    StaffTurn(
+                        group_name=payload.group.name,
+                        viewer_name=payload.viewer.name,
+                        viewer_role=payload.viewer.role,
+                        timezone=payload.timezone,
+                        history=[m.model_dump() for m in payload.history],
+                        message=payload.message,
+                    ),
+                )
+            except StaffTurnInterrupted as erro:
+                # O erro do provedor, com o custo dos passos que já rodaram: o
+                # `apps/api` o lança na cota mesmo sem resposta (revisão do #513).
+                status = next(
+                    (c for kind, c in _STATUS_BY_ERROR.items() if isinstance(erro.cause, kind)),
+                    502,
+                )
+                return JSONResponse(
+                    status_code=status,
+                    content={
+                        "error": {"code": erro.cause.code, "message": erro.cause.message},
+                        "usage": _usage_body(summed_usage(erro.usage)),
+                    },
+                )
+        finally:
+            await tools.aclose()
+            await provider.aclose()
+        return {
+            "text": feito.text,
+            "steps": [
+                {"tool": p.tool, "label": p.label, "ok": p.ok, "card": p.card} for p in feito.steps
+            ],
+            "usage": [_usage_body(u) for u in feito.usage],
+        }
 
     @app.post("/title")
     async def title_route(

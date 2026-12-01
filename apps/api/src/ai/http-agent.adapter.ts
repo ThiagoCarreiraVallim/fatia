@@ -24,6 +24,9 @@ import {
   type AgentTitle,
   type AgentTranscription,
   type AgentUsage,
+  type StaffTurnInput,
+  type StaffTurnReply,
+  type StaffTurnStep,
   type TurnInput,
   withSpentUsage,
 } from './agent.adapter';
@@ -268,6 +271,30 @@ export class HttpAgentAdapter extends AgentAdapter {
       throw new BadGatewayException('O chat com IA devolveu uma resposta vazia.');
     }
     return this.wrap(http.body, aborter);
+  }
+
+  async staffTurn(input: StaffTurnInput): Promise<StaffTurnReply> {
+    const base = this.requireBase('chat');
+    const timeout = Number(this.config.get<string>('AGENT_TIMEOUT_MS', '')) || STAFF_TIMEOUT_MS;
+    const http = await this.send('chat', `${base}/staff-chat`, {
+      method: 'POST',
+      headers: {
+        ...this.keyHeader(),
+        'Content-Type': 'application/json',
+        // O Bearer de quem pergunta: é com ele que o agente chama as tools da equipe.
+        Authorization: `Bearer ${input.bearer}`,
+      },
+      body: JSON.stringify({
+        conversationId: input.conversationId,
+        group: input.group,
+        viewer: input.viewer,
+        timezone: input.timezone,
+        history: input.history,
+        message: input.message,
+      }),
+      signal: AbortSignal.timeout(timeout),
+    });
+    return readStaffReply(await http.json());
   }
 
   async transcribe(audio: Buffer, contentType: string): Promise<AgentTranscription> {
@@ -521,6 +548,37 @@ export class HttpAgentAdapter extends AgentAdapter {
  * Sem `model`, é `null`: custo não medido. Unidade que não é número fica
  * `undefined`, e não `0` — ausência e zero são coisas diferentes na cota.
  */
+/** O turno da equipe espera as tools, que leem o banco: o mesmo teto da foto. */
+const STAFF_TIMEOUT_MS = 120_000;
+
+/** A resposta do `/staff-chat`, só com o que tem a forma certa. */
+export function readStaffReply(raw: unknown): StaffTurnReply {
+  const body = (raw && typeof raw === 'object' ? raw : {}) as {
+    text?: unknown;
+    steps?: unknown;
+    usage?: unknown;
+  };
+  const steps = Array.isArray(body.steps)
+    ? body.steps.flatMap((s): StaffTurnStep[] => {
+        if (!s || typeof s !== 'object') return [];
+        const st = s as { tool?: unknown; label?: unknown; ok?: unknown; card?: unknown };
+        if (typeof st.tool !== 'string') return [];
+        return [
+          {
+            tool: st.tool,
+            label: typeof st.label === 'string' ? st.label : st.tool,
+            ok: st.ok === true,
+            ...(st.card !== undefined && st.card !== null ? { card: st.card } : {}),
+          },
+        ];
+      })
+    : [];
+  const usage = Array.isArray(body.usage)
+    ? body.usage.map(readUsage).filter((u): u is AgentUsage => u !== null)
+    : [];
+  return { text: typeof body.text === 'string' ? body.text : '', steps, usage };
+}
+
 function readUsage(raw: unknown): AgentUsage | null {
   if (!raw || typeof raw !== 'object') return null;
   const usage = raw as { model?: unknown; inputUnits?: unknown; outputUnits?: unknown };

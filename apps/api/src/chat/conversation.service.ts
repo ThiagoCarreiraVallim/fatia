@@ -1,6 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { MessageRole, Prisma } from '@prisma/client';
+import { ConversationKind, MessageRole, Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
+
+/** O chat do aluno só enxerga as conversas dele; as da equipe (#411) ficam no painel. */
+const MEMBER = ConversationKind.MEMBER;
 import type { ToolCallRecord, ToolResultRecord, TurnStatus } from './leitor-do-turno';
 
 /**
@@ -129,7 +132,7 @@ export class ConversationService {
    */
   async assertOwned(userId: string, conversationId: string) {
     const conversa = await this.prisma.conversation.findFirst({
-      where: { id: conversationId, userId },
+      where: { id: conversationId, userId, kind: MEMBER },
     });
     if (!conversa) throw new NotFoundException('Conversa não encontrada.');
     return conversa;
@@ -150,6 +153,7 @@ export class ConversationService {
     const conversas = await this.prisma.conversation.findMany({
       where: {
         userId,
+        kind: MEMBER,
         ...(termo ? { title: { contains: termo, mode: Prisma.QueryMode.insensitive } } : {}),
       },
       orderBy: { updatedAt: 'desc' },
@@ -220,7 +224,10 @@ export class ConversationService {
   async find(userId: string, conversationId: string) {
     const conversa = await this.prisma.conversation.findUnique({ where: { id: conversationId } });
     if (!conversa) return null;
-    if (conversa.userId !== userId) throw new NotFoundException('Conversa não encontrada.');
+    // A conversa da equipe (#411) não abre pelo chat do aluno, nem com o mesmo dono.
+    if (conversa.userId !== userId || conversa.kind !== MEMBER) {
+      throw new NotFoundException('Conversa não encontrada.');
+    }
     return conversa;
   }
 
@@ -236,7 +243,7 @@ export class ConversationService {
     title: string,
   ) {
     await this.prisma.conversation.updateMany({
-      where: { id: conversationId, userId, title: tituloDe(primeira) },
+      where: { id: conversationId, userId, kind: MEMBER, title: tituloDe(primeira) },
       data: { title },
     });
   }
@@ -244,7 +251,7 @@ export class ConversationService {
   async renomear(userId: string, conversationId: string, title: string) {
     await this.assertOwned(userId, conversationId);
     await this.prisma.conversation.updateMany({
-      where: { id: conversationId, userId },
+      where: { id: conversationId, userId, kind: MEMBER },
       data: { title },
     });
     return { id: conversationId, title };
@@ -276,7 +283,9 @@ export class ConversationService {
     // `deleteMany` com os dois campos, e não `delete({ where: { id } })`: entre a
     // checagem e a escrita existe uma janela, e repetir o `userId` fecha o
     // TOCTOU sem custo. As mensagens vão junto pelo `onDelete: Cascade`.
-    await this.prisma.conversation.deleteMany({ where: { id: conversationId, userId } });
+    await this.prisma.conversation.deleteMany({
+      where: { id: conversationId, userId, kind: MEMBER },
+    });
   }
 
   /**
@@ -417,7 +426,7 @@ export class ConversationService {
     // De novo pelo par, e não pelo id sozinho: este método é chamado com um id
     // que atravessou o streaming inteiro, e reconferir custa uma linha.
     const conversa = await this.prisma.conversation.findFirst({
-      where: { id: conversationId, userId },
+      where: { id: conversationId, userId, kind: MEMBER },
     });
     if (!conversa) return null;
 

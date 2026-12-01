@@ -201,7 +201,7 @@ export class AutoWriteService implements McpAutoWriter, OnModuleInit, OnModuleDe
 
     // Conversa alheia é 404 como qualquer recurso alheio (ADR 010): o id vem do header.
     const conversa = await this.prisma.conversation.findFirst({
-      where: { id: pedido.conversationId, userId },
+      where: { id: pedido.conversationId, userId, kind: 'MEMBER' },
       select: { id: true },
     });
     if (!conversa) throw new NotFoundException('Conversa não encontrada.');

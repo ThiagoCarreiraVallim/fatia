@@ -284,6 +284,12 @@ export const GROUP_PERMISSIONS = {
    * foto e hora) e o registro à mão. Nunca treino, corpo ou alimentação.
    */
   'checkin.manage': [GroupRole.OWNER, GroupRole.ADMIN, GroupRole.RECEPTION],
+  /**
+   * O assistente da equipe no painel (#411, Pn-36). Abre o chat; cada tool
+   * ainda exige a ação própria (`panel.review`, `member.plans`...) e o vínculo
+   * para dado de saúde. A recepção e o criador não usam (Pn-36 "sem acesso").
+   */
+  'assistant.use': [GroupRole.OWNER, GroupRole.ADMIN, GroupRole.PROFESSIONAL],
 } as const satisfies Record<string, readonly GroupRole[]>;
 
 /**
@@ -493,6 +499,12 @@ export const PERMISSION_SUMMARY: readonly {
   },
   { key: 'approve', label: 'Aprovar entradas', rule: 'actions', actions: ['member.approve'] },
   {
+    key: 'assistant',
+    label: 'Usar o assistente da equipe',
+    rule: 'actions',
+    actions: ['assistant.use'],
+  },
+  {
     key: 'checkin',
     label: 'Recepção e check-in',
     rule: 'actions',
@@ -590,6 +602,8 @@ export const DEMO_BLOCKED_ACTIONS = [
   'integration.manage',
   // A demo já vem pronta: não tem checklist de primeiros passos (#372).
   'group.setup',
+  // A demo não gasta IA de verdade (#411): o assistente da equipe fica de fora.
+  'assistant.use',
 ] as const satisfies readonly GroupAction[];
 
 export function blockedInDemo(action: GroupAction): boolean {

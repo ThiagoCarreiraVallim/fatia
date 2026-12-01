@@ -173,26 +173,31 @@ model User {
   /// Reações e comentários que a pessoa deixou em treinos de alunos (#399).
   sessionFeedbackAuthored SessionFeedback[]       @relation("SessionFeedbackAuthor")
 
-  conversations   Conversation[]
-  memories        UserMemory[]
-  aiConsents      AiConsent[]
+  conversations          Conversation[]
+  /// O aceite do assistente da equipe, por comunidade (#411).
+  staffAssistantConsents StaffAssistantConsent[]
+  staffAssistantActions  StaffAssistantAction[]
+  /// Quem registrou o aceite do agente da comunidade (#411, Pn-12b).
+  groupAgentsAccepted    GroupAgent[]            @relation("GroupAgentAcceptedBy")
+  memories               UserMemory[]
+  aiConsents             AiConsent[]
   /// O que a IA do chat faz sozinha, por categoria (ADR 039, #385). Sem linha = Perguntar antes.
-  aiWriteModes    AiWriteModeSetting[]
+  aiWriteModes           AiWriteModeSetting[]
   /// As gravações automáticas da IA, com o retrato para o Desfazer (ADR 039, #385).
-  aiAutoWrites    AiAutoWrite[]
-  aiUsage         AiUsage[]
-  subscriptions   UserSubscription[]
-  invitesCreated  GroupInvite[]         @relation("GroupInviteCreator")
+  aiAutoWrites           AiAutoWrite[]
+  aiUsage                AiUsage[]
+  subscriptions          UserSubscription[]
+  invitesCreated         GroupInvite[]           @relation("GroupInviteCreator")
   /// Convites por e-mail que a pessoa aceitou (#401).
-  invitesAccepted GroupInvite[]         @relation("GroupInviteAcceptedBy")
+  invitesAccepted        GroupInvite[]           @relation("GroupInviteAcceptedBy")
   /// Ações em massa que a pessoa fez num painel de comunidade (#401).
-  groupAuditLogs  GroupAuditLog[]
-  mediaFiles      MediaFile[]           @relation("MediaUploader")
-  planTemplates   GroupPlanTemplate[]   @relation("PlanTemplateAuthor")
-  tipsAuthored    GroupTip[]            @relation("TipAuthor")
+  groupAuditLogs         GroupAuditLog[]
+  mediaFiles             MediaFile[]             @relation("MediaUploader")
+  planTemplates          GroupPlanTemplate[]     @relation("PlanTemplateAuthor")
+  tipsAuthored           GroupTip[]              @relation("TipAuthor")
   /// Benefícios de parceiros que a pessoa cadastrou para uma comunidade (#393).
-  benefitsCreated GroupPartnerBenefit[] @relation("BenefitCreator")
-  guidesAuthored  GroupExerciseGuide[]  @relation("GuideAuthor")
+  benefitsCreated        GroupPartnerBenefit[]   @relation("BenefitCreator")
+  guidesAuthored         GroupExerciseGuide[]    @relation("GuideAuthor")
 
   // Avisos no celular (ADR 033).
   devices                 UserDevice[]
@@ -2267,6 +2272,10 @@ model Group {
   /// O agente da comunidade no chat (Fase 7c, ADR 031).
   agent                   GroupAgent?
   agentChats              Conversation[]          @relation("ConversationAgent")
+  /// As conversas do assistente da equipe (#411): cada uma de um usuário da equipe.
+  staffChats              Conversation[]          @relation("ConversationStaffGroup")
+  staffAssistantConsents  StaffAssistantConsent[]
+  staffAssistantActions   StaffAssistantAction[]
   /// Desafios da comunidade (Fase 8a, ADR 027).
   challenges              GroupChallenge[]
   /// Planos alimentares que a equipe mandou a alunos (#376).
@@ -2702,7 +2711,7 @@ model ProfessionalAccessLog {
 /// no agente: o `apps/agent` não tem credencial de Postgres e não vai ter
 /// (ADR 015), então quem guarda é quem já é dono do isolamento.
 model Conversation {
-  id           String  @id @default(uuid())
+  id           String           @id @default(uuid())
   userId       String
   /// Derivado da primeira mensagem, para a lista de conversas ter o que mostrar.
   /// Nulo até o primeiro turno completar.
@@ -2711,19 +2720,76 @@ model Conversation {
   /// conversa nasce. Nulo é o assistente da Fatia. `SetNull`: apagar a
   /// comunidade devolve a conversa ao assistente da Fatia sem apagar nada.
   agentGroupId String?
+  /// `STAFF` é o assistente da equipe no painel (#411): some do `/chat` do aluno,
+  /// vive 90 dias e é só de quem perguntou, na comunidade `staffGroupId`.
+  kind         ConversationKind @default(MEMBER)
+  staffGroupId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user       User          @relation(fields: [userId], references: [id], onDelete: Cascade)
-  agentGroup Group?        @relation("ConversationAgent", fields: [agentGroupId], references: [id], onDelete: SetNull)
-  messages   Message[]
+  user         User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  agentGroup   Group?                 @relation("ConversationAgent", fields: [agentGroupId], references: [id], onDelete: SetNull)
+  staffGroup   Group?                 @relation("ConversationStaffGroup", fields: [staffGroupId], references: [id], onDelete: Cascade)
+  staffActions StaffAssistantAction[]
+  messages     Message[]
   /// As gravações automáticas feitas nesta conversa (#385). Somem com ela.
-  autoWrites AiAutoWrite[]
+  autoWrites   AiAutoWrite[]
 
   /// A listagem é sempre "minhas conversas, mais recente primeiro".
   @@index([userId, updatedAt])
   @@index([agentGroupId])
+  @@index([userId, kind, staffGroupId, updatedAt])
+  @@index([kind, updatedAt])
+}
+
+enum ConversationKind {
+  MEMBER
+  STAFF
+}
+
+/// O aceite do assistente da equipe (#411, Pn-36b): uma vez por pessoa e comunidade.
+model StaffAssistantConsent {
+  id         String   @id @default(uuid())
+  userId     String
+  groupId    String
+  acceptedAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([groupId])
+}
+
+enum StaffActionStatus {
+  PENDING
+  CONFIRMED
+  REJECTED
+  FAILED
+}
+
+/// Uma ação que o assistente da equipe propôs (#411): só executa quando quem
+/// pediu confirma o cartão. A troca PENDING→CONFIRMED é o token de uso único.
+model StaffAssistantAction {
+  id             String            @id @default(uuid())
+  conversationId String
+  userId         String
+  groupId        String
+  /// `send_plan` por enquanto.
+  kind           String
+  payload        Json
+  status         StaffActionStatus @default(PENDING)
+  result         Json?
+  createdAt      DateTime          @default(now())
+  decidedAt      DateTime?
+
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  user         User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  group        Group        @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@index([conversationId])
+  @@index([userId, groupId])
 }
 
 /// Papel de quem falou. Minúsculo e com estes dois nomes de propósito: é o
@@ -3739,16 +3805,20 @@ model GroupExerciseGuidePhoto {
 /// entram cercadas no prompt, abaixo das regras fixas, e nunca mudam o que as
 /// tools enxergam — elas continuam com o login de quem conversa.
 model GroupAgent {
-  groupId      String   @id
+  groupId      String    @id
   name         String
   /// Até 2.000 caracteres, conferidos na API e no agente.
-  instructions String   @default("")
-  avatarFileId String?  @unique
-  enabled      Boolean  @default(false)
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
+  instructions String    @default("")
+  avatarFileId String?   @unique
+  enabled      Boolean   @default(false)
+  /// O aceite de Pn-12b (#411), registrado uma vez antes do primeiro "Ligado".
+  acceptedAt   DateTime?
+  acceptedById String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
 
   group      Group      @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  acceptedBy User?      @relation("GroupAgentAcceptedBy", fields: [acceptedById], references: [id], onDelete: SetNull)
   avatarFile MediaFile? @relation("AgentAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
 }
 

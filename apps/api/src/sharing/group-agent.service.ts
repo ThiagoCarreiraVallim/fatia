@@ -1,5 +1,6 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
 import { MembershipStatus, type GroupAgent, type MediaFile, type Prisma } from '@fatia/db';
+import { aiProcessorFromEnv } from '../chat/consent/ai-consent.service';
 import { PrismaService } from '../common/prisma.service';
 import { MediaService, type MediaView } from '../storage/media.service';
 import { requireContentRole } from './content-roles';
@@ -23,12 +24,19 @@ export interface GroupAgentView {
   enabled: boolean;
   avatar: MediaView | null;
   updatedAt: Date | null;
+  /** O aceite de Pn-12b (#411): quando e por quem. Nulo até o primeiro "Ligar". */
+  acceptedAt: Date | null;
+  acceptedBy: string | null;
+  /** Quem processa as mensagens, nomeado no aceite (o mesmo do chat do aluno). */
+  provider: string;
 }
 
 export interface GroupAgentInput {
   name: string;
   instructions: string;
   enabled: boolean;
+  /** "Li e vou informar meus alunos" (Pn-12b). Só conta enquanto não há aceite. */
+  accepted?: boolean;
   /** `undefined` mantém o avatar; `null` tira. */
   avatarFileId?: string | null;
 }
@@ -49,7 +57,10 @@ export interface ChatPersona {
   instructions: string;
 }
 
-type AgentRow = GroupAgent & { avatarFile: MediaFile | null };
+type AgentRow = GroupAgent & {
+  avatarFile: MediaFile | null;
+  acceptedBy?: { name: string | null } | null;
+};
 
 /**
  * O agente da comunidade (Fase 7c, ADR 031): nome, avatar e orientações por
@@ -76,7 +87,7 @@ export class GroupAgentService {
     );
     const agente = await this.prisma.groupAgent.findUnique({
       where: { groupId },
-      include: { avatarFile: true },
+      include: { avatarFile: true, acceptedBy: { select: { name: true } } },
     });
     return this.view(agente);
   }
@@ -91,8 +102,17 @@ export class GroupAgentService {
     );
     const atual = await this.prisma.groupAgent.findUnique({
       where: { groupId },
-      select: { avatarFileId: true },
+      select: { avatarFileId: true, acceptedAt: true },
     });
+    // O primeiro "Ligado" pede o aceite de Pn-12b (#411), registrado uma vez com
+    // quem e quando. Desligado salva sem ele: dá para escrever antes de ligar.
+    const aceitaAgora = !atual?.acceptedAt && input.enabled;
+    if (aceitaAgora && input.accepted !== true) {
+      throw new ConflictException({
+        code: 'AGENT_CONSENT_REQUIRED',
+        message: 'Confirme o aceite antes de ligar o agente.',
+      });
+    }
     const anterior = atual?.avatarFileId ?? null;
     let avatarFileId = anterior;
     if (input.avatarFileId !== undefined && input.avatarFileId !== anterior) {
@@ -107,12 +127,13 @@ export class GroupAgentService {
       instructions: input.instructions.trim(),
       enabled: input.enabled,
       avatarFileId,
+      ...(aceitaAgora ? { acceptedAt: new Date(), acceptedById: userId } : {}),
     };
     const salvo = await this.prisma.groupAgent.upsert({
       where: { groupId },
       create: { groupId, ...dados },
       update: dados,
-      include: { avatarFile: true },
+      include: { avatarFile: true, acceptedBy: { select: { name: true } } },
     });
     if (anterior && anterior !== avatarFileId) await this.media.discardById(anterior);
     return this.view(salvo);
@@ -215,6 +236,9 @@ export class GroupAgentService {
         enabled: false,
         avatar: null,
         updatedAt: null,
+        acceptedAt: null,
+        acceptedBy: null,
+        provider: aiProcessorFromEnv(process.env).provider,
       };
     }
     return {
@@ -224,6 +248,9 @@ export class GroupAgentService {
       enabled: a.enabled,
       avatar: await this.media.viewOrNull(a.avatarFile),
       updatedAt: a.updatedAt,
+      acceptedAt: a.acceptedAt,
+      acceptedBy: a.acceptedBy?.name ?? null,
+      provider: aiProcessorFromEnv(process.env).provider,
     };
   }
 }

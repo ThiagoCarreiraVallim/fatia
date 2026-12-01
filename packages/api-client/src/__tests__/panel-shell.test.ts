@@ -81,7 +81,7 @@ describe('menu do painel (#398)', () => {
     expect(panelBreadcrumb('/org/g1/habits')).toEqual({ group: 'Conteúdo', label: 'Hábitos' });
   });
 
-  it('profissional: sem assentos, moderação, benefícios, agente nem configurações; grupo vazio some', () => {
+  it('profissional: sem assentos, moderação, benefícios, agente da comunidade nem configurações; grupo vazio some', () => {
     const nav = panelNav('PROFESSIONAL', { ...contas, pendingRequests: null, openReports: null });
     const secoes = nav.flatMap((g) => g.items.map((i) => i.section));
     expect(secoes).not.toContain('seats');
@@ -90,7 +90,8 @@ describe('menu do painel (#398)', () => {
     // Relatório e origens são do dono por enquanto (#400; os outros papéis com a #404).
     expect(secoes).not.toContain('report');
     expect(secoes).not.toContain('origins');
-    expect(nav.map((g) => g.key)).not.toContain('ai');
+    // Da IA, o profissional só tem o assistente da equipe (#411).
+    expect(nav.find((g) => g.key === 'ai')!.items.map((i) => i.section)).toEqual(['assistant']);
     expect(nav.find((g) => g.key === 'people')!.items[0]!.count).toBeNull();
     // Boas-vindas é de quem publica conteúdo (#410, content.publish).
     expect(secoes).toContain('welcome');

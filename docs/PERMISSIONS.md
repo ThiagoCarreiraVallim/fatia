@@ -109,6 +109,7 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `benefit.manage`       | sim   | não   | não          | não     | não       | não    |
 | `habit.send`           | sim   | não   | sim          | sim     | não       | não    |
 | `checkin.manage`       | sim   | sim   | não          | não     | sim       | não    |
+| `assistant.use`        | sim   | sim   | sim          | não     | não       | não    |
 
 Quatro linhas merecem justificativa, porque são as que alguém tentaria "corrigir" numa revisão
 futura:
@@ -323,12 +324,19 @@ futura:
   vendidos**. Plano alimentar fica de fora de propósito: diz o que a pessoa come e encosta em dado
   de saúde, que nunca sai por chave. Cada consulta é amarrada ao `groupId` da chave; nada vem da
   URL nem do corpo.
+- **Assistente da equipe (#411): `assistant.use` é `OWNER`, `ADMIN` e `PROFESSIONAL`.** A ação só
+  abre o chat do painel. Cada tool que ele chama confere de novo a ação própria com a identidade de
+  quem pergunta (`panel.review` para "em risco", `member.plans` para achar e mandar plano,
+  `content.read` para a biblioteca, `invite.create` para convites), e dado de saúde segue o
+  vínculo, com `ProfessionalAccessLog`. A `RECEPTION` e o `CREATOR` não usam (Pn-36 "sem acesso").
+  O `groupId` vem da URL que a API montou, nunca do modelo; ação de escrita só vira cartão
+  (`StaffAssistantAction`) e executa no "Confirmar", que é de uso único.
 - **Comunidade de demonstração (#412): a dona manda, mas não convida, não cobra e não integra.**
   A demo (`Group.isDemo`, uma por dona, `demoOwnerId`) tem a dona como `OWNER` e a Ana Exemplo
   (`User.demoGroupId`) como única aluna. Dentro dela, `actionsOf(role, isDemo)` tira
   `DEMO_BLOCKED_ACTIONS` — `invite.create`, `member.grant_reader`, `member.approve`,
   `member.remove`, `member.role`, `member.ban`, `group.transfer`, `billing.manage`,
-  `integration.manage` e `group.setup` — e `assertAllowedInDemo` recusa com 403 em toda porta que confere ação: o
+  `integration.manage`, `group.setup` e `assistant.use` (#411: a demo não gasta IA) — e `assertAllowedInDemo` recusa com 403 em toda porta que confere ação: o
   `GroupRoleGuard` na rota e, nos services, `assertGroupAction` (papel e demo numa chamada só), que
   é o que usam o `requireContentRole`, o `assertAction` do `GroupService`, do `MembershipService` e
   do `TeamService`, o `assertCan` do `MemberAdminService`, o `assertManager` do `SeatPoolService`
@@ -422,6 +430,7 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `benefit.manage`       | não                  |
 | `habit.send`           | não                  |
 | `checkin.manage`       | não                  |
+| `assistant.use`        | não                  |
 
 `group.read` é "sim" porque o grupo pendente **já aparece** em `GET /groups` (o `STATUS_VIVOS` de
 `group.service.ts` inclui `INVITED`): é a tela "aguardando aprovação". Fechá-lo no guarda faria o

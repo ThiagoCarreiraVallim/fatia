@@ -40,6 +40,13 @@ export abstract class AgentAdapter {
   /** Foto JPEG já sem metadados da tabela nutricional → valores lidos (#375). */
   abstract readLabel(jpeg: Buffer): Promise<AgentLabelReading>;
 
+  /**
+   * Um turno do assistente da equipe (#411). Sem stream: a resposta volta
+   * inteira, com os passos que ele consultou e os cartões que as tools
+   * devolveram. As tools ele chama com o Bearer de quem pergunta.
+   */
+  abstract staffTurn(input: StaffTurnInput): Promise<StaffTurnReply>;
+
   /** O voto de uma resposta, para o trace do turno (ADR 034). **Nunca lança.** */
   abstract sendFeedback(
     runId: string,
@@ -110,6 +117,32 @@ export type TurnInput = {
       resume: { interruptId: string; value: unknown };
     }
 );
+
+/** O que o `apps/api` manda ao `/staff-chat` do agente (#411). */
+export interface StaffTurnInput {
+  bearer: string;
+  conversationId: string;
+  /** A comunidade vem da URL que a API conferiu; nunca do modelo. */
+  group: { id: string; name: string };
+  viewer: { name: string; role: string };
+  timezone: string;
+  history: { role: 'user' | 'assistant'; content: string }[];
+  message: string;
+}
+
+/** Um passo do turno: a tool chamada, como a tela a nomeia, e o cartão que ela devolveu. */
+export interface StaffTurnStep {
+  tool: string;
+  label: string;
+  ok: boolean;
+  card?: unknown;
+}
+
+export interface StaffTurnReply {
+  text: string;
+  steps: StaffTurnStep[];
+  usage: AgentUsage[];
+}
 
 /** O que uma chamada consumiu, como o agente reportou. Unidade ausente é custo não medido. */
 export type AgentUsage = { model: string; inputUnits?: number; outputUnits?: number };

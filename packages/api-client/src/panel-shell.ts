@@ -152,7 +152,14 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
       ['automations', 'Automações'],
     ],
   },
-  { key: 'ai', label: 'IA', items: [['agent', 'Agente da comunidade']] },
+  {
+    key: 'ai',
+    label: 'IA',
+    items: [
+      ['assistant', 'Assistente da equipe'],
+      ['agent', 'Agente da comunidade'],
+    ],
+  },
 ];
 
 /** Fora dos grupos: no rodapé do menu. */

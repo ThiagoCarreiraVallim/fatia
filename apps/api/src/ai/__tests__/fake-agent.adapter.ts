@@ -6,6 +6,8 @@ import {
   type AgentStream,
   type AgentTitle,
   type AgentTranscription,
+  type StaffTurnInput,
+  type StaffTurnReply,
   type TurnInput,
 } from '../agent.adapter';
 
@@ -50,6 +52,11 @@ export class FakeAgentAdapter extends AgentAdapter {
       note: null,
     },
     usage: { model: 'z-ai/glm-5.3-flash', inputUnits: 900, outputUnits: 60 },
+  }));
+  readonly staffTurn = jest.fn(async (_input: StaffTurnInput): Promise<StaffTurnReply> => ({
+    text: '',
+    steps: [],
+    usage: [],
   }));
   readonly sendFeedback = jest.fn(
     async (_runId: string, _review: 'like' | 'dislike' | null, _reasons: string[]) => undefined,

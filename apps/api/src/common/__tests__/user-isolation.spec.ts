@@ -7488,6 +7488,32 @@ describe('isolamento entre usuários', () => {
     });
   });
 
+  describe('assistente da equipe (#411)', () => {
+    it('a conversa da equipe do user-A não aparece no chat de ninguém, nem no dele', async () => {
+      const grupo = await prisma.group.create({
+        data: {
+          type: GroupType.SPONSORED,
+          name: 'Equipe iso',
+          slug: `iso-staff-${Date.now()}`,
+          ownerId: owned.userA,
+        },
+      });
+      const id = randomUUID();
+      await prisma.conversation.create({
+        data: { id, userId: owned.userA, kind: 'STAFF', staffGroupId: grupo.id, title: 'equipe' },
+      });
+      try {
+        for (const quem of [owned.userA, owned.userB]) {
+          expect((await conversas.list(quem)).map((c) => c.id)).not.toContain(id);
+          await expect(conversas.find(quem, id)).rejects.toThrow(NotFoundException);
+          await expect(conversas.obterComMensagens(quem, id)).rejects.toThrow(NotFoundException);
+        }
+      } finally {
+        await prisma.group.delete({ where: { id: grupo.id } });
+      }
+    });
+  });
+
   it('o dado do user-A continua intacto depois de todas as tentativas', async () => {
     // Fecha o ciclo: nenhuma das chamadas acima pode ter tido efeito colateral.
     const meal = await meals.findById(owned.userA, owned.mealId);

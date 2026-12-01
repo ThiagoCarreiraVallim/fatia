@@ -190,6 +190,8 @@ function montar(
             userId: 'user-a',
             title: 't',
             agentGroupId: opcoes.agentGroupId ?? null,
+            kind: 'MEMBER' as const,
+            staffGroupId: null,
             createdAt: new Date(0),
             updatedAt: new Date(0),
           },

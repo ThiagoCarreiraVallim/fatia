@@ -170,6 +170,8 @@ export class AccountService {
       inboxNotices,
       reminders,
       aiConsents,
+      staffAssistantConsents,
+      staffAssistantActions,
       aiWriteModes,
       aiAutoWrites,
       mcpConnections,
@@ -464,6 +466,9 @@ export class AccountService {
           title: true,
           // De qual comunidade era o agente da conversa (Fase 7c); nulo é o da Fatia.
           agentGroupId: true,
+          // `STAFF`: a conversa do assistente da equipe, e em qual comunidade (#411).
+          kind: true,
+          staffGroupId: true,
           createdAt: true,
           messages: {
             select: {
@@ -834,6 +839,24 @@ export class AccountService {
         select: { kind: true, version: true, acceptedAt: true },
         orderBy: { acceptedAt: 'asc' },
       }),
+      // O aceite do assistente da equipe e os cartões que ele propôs (#411).
+      this.prisma.staffAssistantConsent.findMany({
+        where: { userId },
+        select: { groupId: true, acceptedAt: true },
+      }),
+      this.prisma.staffAssistantAction.findMany({
+        where: { userId },
+        select: {
+          conversationId: true,
+          groupId: true,
+          kind: true,
+          payload: true,
+          status: true,
+          createdAt: true,
+          decidedAt: true,
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
       // Configurações da IA (#385): o modo de cada categoria (sem linha = Perguntar antes).
       this.prisma.aiWriteModeSetting.findMany({
         where: { userId },
@@ -1123,6 +1146,8 @@ export class AccountService {
       inboxNotices,
       reminders,
       aiConsents,
+      staffAssistantConsents,
+      staffAssistantActions,
       aiWriteModes,
       aiAutoWrites,
       mcpConnections: mcpConnections.map((c) => ({
@@ -1188,6 +1213,8 @@ export class AccountService {
         inboxNotices: inboxNotices.length,
         reminders: reminders.length,
         aiConsents: aiConsents.length,
+        staffAssistantConsents: staffAssistantConsents.length,
+        staffAssistantActions: staffAssistantActions.length,
         aiAutoWrites: aiAutoWrites.length,
         mcpConnections: mcpConnections.length,
         blocks: blocks.length,

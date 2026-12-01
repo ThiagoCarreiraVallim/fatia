@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { MCP_TOOL_METADATA, type McpToolDef } from '../../common/decorators/tool.decorator';
+import { STAFF_TOOL_FIELDS, STAFF_TOOL_NAMES } from '../../staff-assistant/staff-tools.service';
 
 /**
  * Guarda de escopo por usuário na superfície MCP (issue #92).
@@ -156,5 +157,29 @@ describe('escopo por usuário nos controllers REST', () => {
     }
 
     expect(offenders).toEqual([]);
+  });
+});
+
+/**
+ * As tools do assistente da equipe (#411) não são MCP: o agente Python as chama
+ * em `/groups/:groupId/assistant/tools/:name`. A mesma regra vale, e mais uma: a
+ * comunidade também não entra por argumento, vem da URL que a API montou.
+ */
+describe('escopo nas tools do assistente da equipe (#411)', () => {
+  it('nenhuma aceita identidade de usuário, comunidade ou conversa por argumento', () => {
+    for (const [name, fields] of Object.entries(STAFF_TOOL_FIELDS)) {
+      for (const f of fields) {
+        expect({
+          name,
+          f,
+          ok: !FORBIDDEN_FIELD.test(f) && !/^(group|conversation)_?id$/i.test(f),
+        }).toEqual({ name, f, ok: true });
+      }
+    }
+  });
+
+  it('nenhuma vira tool do MCP do aluno', () => {
+    const mcp = new Set(loaded.map((t) => t.def.name));
+    for (const name of STAFF_TOOL_NAMES) expect(mcp.has(name)).toBe(false);
   });
 });

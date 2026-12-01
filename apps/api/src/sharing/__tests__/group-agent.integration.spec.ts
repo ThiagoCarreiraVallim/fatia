@@ -1,4 +1,4 @@
-import { ForbiddenException, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../../common/prisma.service';
 import { MediaService, ORPHAN_AFTER_MS, type MediaPurpose } from '../../storage/media.service';
 import { MemoryObjectStore } from '../../storage/memory-object-store';
@@ -71,7 +71,12 @@ describe('agente da comunidade (integração)', () => {
     return r.fileId;
   }
 
-  const ligado = { name: 'Treinador', instructions: 'Fale de treino de força.', enabled: true };
+  const ligado = {
+    name: 'Treinador',
+    instructions: 'Fale de treino de força.',
+    enabled: true,
+    accepted: true,
+  };
 
   afterAll(async () => {
     await prisma.conversation.deleteMany({ where: { userId: { in: criados } } });
@@ -81,6 +86,31 @@ describe('agente da comunidade (integração)', () => {
   });
 
   describe('configuração', () => {
+    it('ligar pela primeira vez exige o aceite (Pn-12b), registrado uma vez com quem e quando', async () => {
+      const a = await comunidade();
+      const semAceite = { ...ligado, accepted: undefined };
+      await expect(agents.put(a.dono, a.groupId, semAceite)).rejects.toBeInstanceOf(
+        ConflictException,
+      );
+      expect(await prisma.groupAgent.findUnique({ where: { groupId: a.groupId } })).toBeNull();
+      // Desligado salva sem aceite: o dono pode escrever as orientações antes.
+      expect(await agents.put(a.dono, a.groupId, { ...semAceite, enabled: false })).toMatchObject({
+        enabled: false,
+        acceptedAt: null,
+      });
+
+      const ligadoAgora = await agents.put(a.dono, a.groupId, ligado);
+      expect(ligadoAgora.enabled).toBe(true);
+      expect(ligadoAgora.acceptedAt).toBeInstanceOf(Date);
+      expect(ligadoAgora.acceptedBy).toMatch(/^Dona/);
+      const primeiro = ligadoAgora.acceptedAt;
+
+      // Depois do aceite, desligar e ligar de novo não pede outro, e não troca a data.
+      await agents.put(a.dono, a.groupId, { ...semAceite, enabled: false });
+      const deNovo = await agents.put(a.dono, a.groupId, semAceite);
+      expect(deNovo).toMatchObject({ enabled: true, acceptedAt: primeiro });
+    });
+
     it('o dono salva e lê; profissional e membro não; quem é de fora nem vê a comunidade', async () => {
       const a = await comunidade();
       const estranho = await pessoa('Estranho');
