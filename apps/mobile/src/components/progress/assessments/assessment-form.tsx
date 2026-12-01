@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -6,16 +6,18 @@ import {
   ASSESSMENT_INPUT_FIELDS,
   ASSESSMENT_SECTIONS,
   ApiError,
-  SECTION_HINT,
+  BODY_SECTIONS,
   SECTION_LABEL,
   assessmentDay,
   assessmentInputFrom,
   assessmentKeys,
   assessmentsApi,
   filledFormSections,
+  initialsOf,
   measureError,
   requestedProgress,
-  type AssessmentField,
+  requestedRows,
+  sectionSummary,
   type AssessmentForm as FormValues,
   type AssessmentRequest,
   type AssessmentSection,
@@ -37,8 +39,9 @@ const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] ?? 'A eq
 
 /**
  * "Nova avaliação" (Al-G3) e a avaliação pedida (Al-G3b), #383 — réplica de
- * `apps/web/src/components/progress/assessments/assessment-form.tsx`. Campos
- * digitáveis com teclado numérico, a faixa conferida ao sair do campo.
+ * `apps/web/src/components/progress/assessments/assessment-form.tsx`: seções
+ * em acordeão, uma aberta por vez, com o resumo do preenchido na linha; no
+ * pedido, o bloco "Pedidas pela Helena" com os testes e as métricas em linha.
  */
 export function AssessmentFormScreen({ request }: { request?: AssessmentRequest }) {
   const router = useRouter();
@@ -50,12 +53,14 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
   const [notes, setNotes] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [tried, setTried] = useState(false);
-  const asked = useMemo(() => new Set<AssessmentSection>(request?.sections ?? []), [request]);
-  const [open, setOpen] = useState<Set<AssessmentSection>>(
-    () => new Set(request ? request.sections : ['WEIGHT_HEIGHT']),
+  const askedBody = (request?.sections ?? []).filter((s) => s !== 'TESTS');
+  const rows = request ? requestedRows(request) : [];
+  const [open, setOpen] = useState<AssessmentSection | null>(
+    request ? (askedBody[0] ?? null) : 'WEIGHT_HEIGHT',
   );
 
   const filled = filledFormSections(form);
+  const bodyFilled = filled.filter((s) => BODY_SECTIONS.includes(s)).length;
   const progress = request ? requestedProgress(request, form, custom) : null;
   const { input, errors, empty } = assessmentInputFrom(form, custom);
   const hasErrors = Object.keys(errors).length > 0;
@@ -74,84 +79,98 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
     },
   });
 
-  const toggle = (s: AssessmentSection) =>
-    setOpen((prev) => {
-      const next = new Set(prev);
-      if (next.has(s)) next.delete(s);
-      else next.add(s);
-      return next;
-    });
-
-  const field = (f: AssessmentField & { key: keyof FormValues }) => {
-    const err = touched[f.key] || tried ? measureError(f, form[f.key]) : null;
-    return (
-      <View key={f.key} className="w-[48%] gap-1.5">
-        <Text className="text-[13px] font-semibold text-muted-foreground">{f.label}</Text>
-        <View className="flex-row items-center rounded-field bg-muted pr-3">
-          <Input
-            accessibilityLabel={`${f.label}, em ${f.unit}`}
-            keyboardType={f.integer ? 'number-pad' : 'decimal-pad'}
-            value={form[f.key] ?? ''}
-            onChangeText={(t) => setForm((v) => ({ ...v, [f.key]: t }))}
-            onBlur={() => setTouched((t) => ({ ...t, [f.key]: true }))}
-            className={cn(
-              'h-11 flex-1 border-0 bg-transparent text-base tabular-nums',
-              err && 'text-danger',
-            )}
-          />
-          <Text className="text-[12px] text-muted-foreground">{f.unit}</Text>
-        </View>
-        {err ? <Text className="text-[12px] font-semibold text-danger">{err}</Text> : null}
-      </View>
-    );
-  };
-
   const section = (s: AssessmentSection) => {
-    const isOpen = open.has(s);
+    const isOpen = open === s;
     const done = filled.includes(s);
     return (
-      <View key={s} className="rounded-card bg-card">
+      <View
+        key={s}
+        className="rounded-card bg-card"
+        style={isOpen ? { borderWidth: 1.5, borderColor: colors.borderStrong } : undefined}
+      >
         <Pressable
           accessibilityRole="button"
           accessibilityState={{ expanded: isOpen }}
-          onPress={() => toggle(s)}
-          className="min-h-[52px] flex-row items-center gap-3 px-4"
+          onPress={() => setOpen(isOpen ? null : s)}
+          className="min-h-[68px] flex-row items-center gap-4 px-4"
         >
           <View
             className={cn(
-              'h-6 w-6 items-center justify-center rounded-full',
-              done ? 'bg-primary' : 'bg-muted',
+              'h-7 w-7 items-center justify-center rounded-full',
+              done ? 'bg-primary' : 'border-2 border-border-strong',
             )}
           >
-            <Icon
-              name={done ? 'check' : 'plus'}
-              size={14}
-              color={done ? colors.primaryForeground : colors.mutedForeground}
-            />
+            {done ? <Icon name="check" size={14} color={colors.primaryForeground} /> : null}
           </View>
-          <Text className="flex-1 font-sans-bold text-[15px] text-foreground">
-            {SECTION_LABEL[s]}
-          </Text>
-          {request && asked.has(s) ? (
-            <Text className="rounded-chip bg-warning/15 px-2 py-0.5 font-sans-bold text-[11px] text-warning">
-              pedida
+          <View className="min-w-0 flex-1">
+            <Text className="font-sans-bold text-[15px] text-foreground">{SECTION_LABEL[s]}</Text>
+            <Text numberOfLines={1} className="text-[13px] text-muted-foreground">
+              {sectionSummary(s, form)}
             </Text>
-          ) : null}
+          </View>
           <View style={isOpen ? { transform: [{ rotate: '180deg' }] } : undefined}>
             <Icon name="chevD" size={18} color={colors.mutedForeground} />
           </View>
         </Pressable>
         {isOpen ? (
-          <View className="gap-3 px-4 pb-4">
-            <Text className="text-[13px] text-muted-foreground">{SECTION_HINT[s]}</Text>
-            <View className="flex-row flex-wrap justify-between gap-y-3">
-              {ASSESSMENT_INPUT_FIELDS.filter((f) => f.section === s).map(field)}
-            </View>
+          <View className="flex-row flex-wrap justify-between gap-y-3 px-4 pb-4">
+            {ASSESSMENT_INPUT_FIELDS.filter((f) => f.section === s).map((f) => {
+              const err = touched[f.key] || tried ? measureError(f, form[f.key]) : null;
+              return (
+                <View key={f.key} className="w-[48%] gap-2">
+                  <Text className="text-[13px] font-semibold text-muted-foreground">
+                    {`${f.label} (${f.unit})`}
+                  </Text>
+                  <Input
+                    accessibilityLabel={`${f.label}, em ${f.unit}`}
+                    keyboardType={f.integer ? 'number-pad' : 'decimal-pad'}
+                    placeholder="—"
+                    value={form[f.key] ?? ''}
+                    onChangeText={(t) => setForm((v) => ({ ...v, [f.key]: t }))}
+                    onBlur={() => setTouched((t) => ({ ...t, [f.key]: true }))}
+                    className={cn(
+                      'h-[52px] rounded-field border-0 bg-muted px-4 text-base',
+                      err && 'border border-danger',
+                    )}
+                  />
+                  {err ? (
+                    <Text className="text-[12px] font-semibold text-danger">{err}</Text>
+                  ) : null}
+                </View>
+              );
+            })}
           </View>
         ) : null}
       </View>
     );
   };
+
+  const row = (p: {
+    id: string;
+    label: string;
+    hint?: string;
+    unit: string;
+    value: string;
+    onChange: (v: string) => void;
+    error: string | null;
+    integer?: boolean;
+  }) => (
+    <View key={p.id} className="flex-row items-center gap-3 border-t border-border py-2.5">
+      <View className="min-w-0 flex-1">
+        <Text className="font-sans-bold text-[15px] text-foreground">{p.label}</Text>
+        {p.hint ? <Text className="text-[12px] text-muted-foreground">{p.hint}</Text> : null}
+        {p.error ? <Text className="text-[12px] font-semibold text-danger">{p.error}</Text> : null}
+      </View>
+      <Input
+        accessibilityLabel={`${p.label}, em ${p.unit}`}
+        keyboardType={p.integer ? 'number-pad' : 'decimal-pad'}
+        placeholder={p.unit}
+        value={p.value}
+        onChangeText={p.onChange}
+        className="h-11 w-24 rounded-field border-0 bg-muted text-center text-base"
+      />
+    </View>
+  );
 
   const apiError =
     save.error instanceof ApiError
@@ -168,65 +187,84 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
   return (
     <Screen
       title={request ? request.title : undefined}
+      actions={
+        <Text
+          accessibilityLabel={`${bodyFilled} de 5 seções`}
+          className="px-1 font-sans-semibold text-[13px] text-muted-foreground"
+        >
+          {`${bodyFilled}/5`}
+        </Text>
+      }
       footer={
         <Button size="xl" loading={save.isPending} onPress={submit}>
-          {request ? `Enviar para ${who}` : 'Salvar avaliação'}
+          {request ? `Enviar para a ${who}` : 'Salvar avaliação'}
         </Button>
       }
     >
       <View className="gap-3 px-4 pb-8 pt-2">
         {request ? (
           <>
-            <View className="gap-1 rounded-card border border-warning/45 bg-warning/10 p-4">
-              <Text className="font-sans-bold text-[15px] text-foreground">
-                {`${who} pediu até ${assessmentDay(request.dueOn)}`}
-              </Text>
-              <Text className="text-[13px] text-muted-foreground">
-                {`${who} vê só o que você enviar aqui, e só enquanto você compartilhar Corpo com ${request.groupName}.`}
-              </Text>
-            </View>
-            <View className="flex-row items-center justify-between pt-1">
-              <Text className="font-display text-[17px] text-foreground">{`Pedidas por ${who}`}</Text>
-              <Text className="font-sans-bold text-[13px] text-muted-foreground">
-                {`${progress!.done}/${progress!.total}`}
-              </Text>
-            </View>
-            {request.customMetrics.length > 0 ? (
-              <View className="gap-3 rounded-card bg-card p-4">
-                {request.customMetrics.map((m) => (
-                  <View key={m.id} className="gap-1.5">
-                    <Text className="text-[13px] font-semibold text-muted-foreground">
-                      {m.name}
-                    </Text>
-                    <View className="flex-row items-center rounded-field bg-muted pr-3">
-                      <Input
-                        accessibilityLabel={`${m.name}, em ${m.unit}`}
-                        keyboardType="decimal-pad"
-                        value={custom[m.id] ?? ''}
-                        onChangeText={(t) => setCustom((c) => ({ ...c, [m.id]: t }))}
-                        className="h-11 flex-1 border-0 bg-transparent text-base"
-                      />
-                      <Text className="text-[12px] text-muted-foreground">{m.unit}</Text>
-                    </View>
-                    {errors[m.id] ? (
-                      <Text className="text-[12px] font-semibold text-danger">{errors[m.id]}</Text>
-                    ) : null}
-                  </View>
-                ))}
+            <View className="flex-row items-center gap-3 rounded-card bg-warning/15 px-4 py-3.5">
+              <View className="h-7 w-7 items-center justify-center rounded-full bg-info/25">
+                <Text className="font-sans-bold text-[11px] text-info">
+                  {initialsOf(request.requestedByName ?? 'Equipe')}
+                </Text>
               </View>
-            ) : null}
-            {ASSESSMENT_SECTIONS.filter((s) => asked.has(s)).map(section)}
-            <Text className="pt-2 font-display text-[17px] text-foreground">Opcionais</Text>
-            {ASSESSMENT_SECTIONS.filter((s) => !asked.has(s)).map(section)}
+              <View className="min-w-0 flex-1">
+                <Text className="font-sans-bold text-[15px] text-foreground">
+                  {`Pedida pela ${who} · até ${assessmentDay(request.dueOn)}`}
+                </Text>
+                <Text className="text-[13px] text-muted-foreground">
+                  Ela vê só o que você enviar aqui, enquanto você compartilhar Corpo.
+                </Text>
+              </View>
+            </View>
+            <View
+              className="gap-2 rounded-card p-4"
+              style={{ borderWidth: 1.5, borderColor: colors.warning }}
+            >
+              <View className="flex-row items-center justify-between pb-1">
+                <Text className="font-sans-bold text-[15px] text-foreground">{`Pedidas pela ${who}`}</Text>
+                <Text className="font-sans-semibold text-[13px] text-muted-foreground">
+                  {`${progress!.done}/${progress!.total}`}
+                </Text>
+              </View>
+              {rows.map((f) =>
+                row({
+                  id: f.key,
+                  label: f.label,
+                  hint: f.hint,
+                  unit: f.unit,
+                  integer: f.integer,
+                  value: form[f.key] ?? '',
+                  onChange: (v) => setForm((x) => ({ ...x, [f.key]: v })),
+                  error: tried ? measureError(f, form[f.key]) : null,
+                }),
+              )}
+              {request.customMetrics.map((m) =>
+                row({
+                  id: m.id,
+                  label: m.name,
+                  unit: m.unit,
+                  value: custom[m.id] ?? '',
+                  onChange: (v) => setCustom((c) => ({ ...c, [m.id]: v })),
+                  error: errors[m.id] ?? null,
+                }),
+              )}
+              {askedBody.length > 0 ? (
+                <View className="gap-2 pt-1">{askedBody.map(section)}</View>
+              ) : null}
+            </View>
+            <Text className="pt-1 text-[13px] text-muted-foreground">
+              Também pode enviar o resto, se quiser. Tudo opcional.
+            </Text>
+            {ASSESSMENT_SECTIONS.filter((s) => !request.sections.includes(s)).map(section)}
           </>
         ) : (
           <>
-            <View className="flex-row items-center justify-between">
-              <Text className="flex-1 text-[13px] text-muted-foreground">
-                Tudo é opcional. Preencha só o que mediu.
-              </Text>
-              <Text className="font-sans-bold text-[13px] text-muted-foreground">{`${filled.length}/5`}</Text>
-            </View>
+            <Text className="text-[13px] text-muted-foreground">
+              Tudo opcional. Toque numa seção para abrir.
+            </Text>
             {ASSESSMENT_SECTIONS.map(section)}
           </>
         )}

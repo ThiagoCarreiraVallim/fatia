@@ -1,39 +1,49 @@
 import { useMemo, useState } from 'react';
-import { Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
   assessmentDay,
   assessmentKeys,
+  assessmentMonth,
   assessmentsApi,
-  compareDiffLabel,
-  defaultComparePair,
+  compareDiffShort,
+  compareDiffTone,
   formatMeasure,
   measureSeries,
 } from '@fatia/api-client';
 import { Screen } from '@/components/layout/screen';
-import { MeasureChart } from '@/components/progress/assessments/measure-chart';
-import { Button, Chip, EmptyState, ErrorState, LoadingState, cn } from '@/components/ui';
+import { HeaderButton } from '@/components/layout/tab-header';
+import { Button, EmptyState, ErrorState, LoadingState, cn } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/theme/colors';
 
+const PILL = {
+  ok: { box: 'bg-success/15', text: 'text-success' },
+  warn: { box: 'bg-warning/15', text: 'text-warning' },
+  neutral: { box: 'bg-muted', text: 'text-muted-foreground' },
+} as const;
+
 /**
- * Comparar duas datas (prancha Al-G4, #383) — réplica de
- * `apps/web/src/components/progress/assessments/compare-screen.tsx`. O PDF
- * abre no navegador por um link de 10 minutos.
+ * Comparar (prancha Al-G4, #383) — réplica de
+ * `apps/web/src/components/progress/assessments/compare-screen.tsx`: a data A
+ * nos chips (a B é a mais recente), a tabela, as barras da medida tocada e o
+ * PDF por um link de 10 minutos, aberto no navegador.
  */
 export default function CompareAssessmentsScreen() {
   const list = useQuery({ queryKey: assessmentKeys.list(), queryFn: () => assessmentsApi.list() });
   const items = useMemo(() => list.data?.assessments ?? [], [list.data]);
-  const [picked, setPicked] = useState<{ a: string; b: string } | null>(null);
-  const [slot, setSlot] = useState<'a' | 'b'>('a');
+  const latest = items[0];
+  const older = items.slice(1);
+  const [fromId, setFromId] = useState<string | null>(null);
   const [key, setKey] = useState<string | null>(null);
-  const pair = picked ?? defaultComparePair(items);
+  const a = older.find((x) => x.id === fromId) ?? older[0];
+  const pair = latest && a ? { a: a.id, b: latest.id } : null;
 
   const cmp = useQuery({
     queryKey: assessmentKeys.compare(pair?.a ?? '', pair?.b ?? ''),
     queryFn: () => assessmentsApi.compare(pair!.a, pair!.b),
-    enabled: !!pair && pair.a !== pair.b,
+    enabled: !!pair,
   });
   const pdf = useMutation({
     mutationFn: async () => {
@@ -43,7 +53,7 @@ export default function CompareAssessmentsScreen() {
   });
   const current = cmp.data?.rows.find((r) => r.key === key) ?? cmp.data?.rows[0];
   const series = useMemo(
-    () => (current ? measureSeries(items, current.key) : []),
+    () => (current ? measureSeries(items, current.key).slice(-6) : []),
     [items, current],
   );
 
@@ -61,7 +71,7 @@ export default function CompareAssessmentsScreen() {
       </Screen>
     );
   }
-  if (!pair) {
+  if (!pair || !latest) {
     return (
       <Screen>
         <EmptyState
@@ -72,129 +82,166 @@ export default function CompareAssessmentsScreen() {
     );
   }
 
-  const choose = (id: string) => {
-    const other = slot === 'a' ? pair.b : pair.a;
-    if (id === other) return;
-    setPicked(slot === 'a' ? { a: id, b: pair.b } : { a: pair.a, b: id });
-  };
+  const values = series.map((p) => p.value);
+  const max = Math.max(...values);
+  const min = Math.min(...values);
 
   return (
     <Screen
-      footer={
-        <Button
-          variant="outline"
-          size="xl"
-          disabled={!cmp.data}
-          loading={pdf.isPending}
+      actions={
+        <HeaderButton
+          label="Baixar PDF da comparação"
+          disabled={!cmp.data || pdf.isPending}
           onPress={() => pdf.mutate()}
         >
-          <Icon name="download" size={16} color={colors.foreground} />
-          <Text className="font-sans-bold text-[15px] text-foreground">
-            Baixar PDF da comparação
-          </Text>
-        </Button>
+          <Icon name="download" color={colors.foreground} />
+        </HeaderButton>
       }
     >
-      <View className="gap-3 px-4 pb-8 pt-2">
-        <View className="flex-row gap-2">
-          {(['a', 'b'] as const).map((s) => {
-            const a = items.find((x) => x.id === pair[s]);
+      <View className="gap-3 pb-8 pt-2">
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerClassName="gap-2 px-4"
+          accessibilityRole="radiogroup"
+        >
+          {older.map((x) => {
+            const on = x.id === a!.id;
             return (
               <Pressable
-                key={s}
-                accessibilityRole="button"
-                accessibilityState={{ selected: slot === s }}
-                accessibilityLabel={`Data ${s.toUpperCase()}: ${a ? assessmentDay(a.takenOn) : ''}`}
-                onPress={() => setSlot(s)}
+                key={x.id}
+                accessibilityRole="radio"
+                accessibilityState={{ checked: on }}
+                onPress={() => setFromId(x.id)}
                 className={cn(
-                  'flex-1 gap-1 rounded-card border-2 bg-card p-3',
-                  slot === s ? 'border-primary' : 'border-transparent',
+                  'h-11 flex-row items-center gap-1.5 rounded-chip px-3.5',
+                  on ? 'bg-primary' : 'bg-card',
                 )}
               >
-                <Text className="font-sans-bold text-[12px] text-muted-foreground">
-                  {s.toUpperCase()}
-                </Text>
-                <Text className="font-display text-[18px] text-foreground">
-                  {a ? assessmentDay(a.takenOn) : '—'}
+                <Icon
+                  name="cal"
+                  size={16}
+                  color={on ? colors.primaryForeground : colors.mutedForeground}
+                />
+                <Text
+                  className={cn(
+                    'font-sans-semibold text-[15px]',
+                    on ? 'text-primary-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {on
+                    ? `${assessmentDay(x.takenOn)} → ${assessmentDay(latest.takenOn)}`
+                    : assessmentDay(x.takenOn)}
                 </Text>
               </Pressable>
             );
           })}
-        </View>
-        <View className="flex-row flex-wrap gap-2">
-          {items.map((a) => (
-            <Chip
-              key={a.id}
-              label={assessmentDay(a.takenOn)}
-              selected={pair[slot] === a.id}
-              onPress={() => choose(a.id)}
-            />
-          ))}
-        </View>
+        </ScrollView>
 
-        {cmp.isLoading ? <LoadingState label="Comparando…" /> : null}
-        {cmp.isError ? <ErrorState error={cmp.error} onRetry={() => void cmp.refetch()} /> : null}
-        {cmp.data ? (
-          <View className="overflow-hidden rounded-card bg-card">
-            <View className="flex-row gap-2 border-b border-border px-4 py-2.5">
-              <Text className="flex-[1.4] font-sans-bold text-[12px] text-muted-foreground">
-                Medida
-              </Text>
-              <Text className="flex-1 font-sans-bold text-[12px] text-muted-foreground">
-                {assessmentDay(cmp.data.a.takenOn)}
-              </Text>
-              <Text className="flex-1 font-sans-bold text-[12px] text-muted-foreground">
-                {assessmentDay(cmp.data.b.takenOn)}
-              </Text>
-              <Text className="flex-1 font-sans-bold text-[12px] text-muted-foreground">Dif.</Text>
+        <View className="gap-3 px-4">
+          {cmp.isLoading ? <LoadingState label="Comparando…" /> : null}
+          {cmp.isError ? <ErrorState error={cmp.error} onRetry={() => void cmp.refetch()} /> : null}
+          {cmp.data ? (
+            <View className="overflow-hidden rounded-card bg-card">
+              {cmp.data.rows.map((r) => {
+                const tone = PILL[compareDiffTone(r)];
+                return (
+                  <Pressable
+                    key={r.key}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: current?.key === r.key }}
+                    accessibilityLabel={`${r.label}: ${r.a === null ? 'sem' : formatMeasure(r.a)} para ${r.b === null ? 'sem' : formatMeasure(r.b)} ${r.unit}`}
+                    onPress={() => setKey(r.key)}
+                    className={cn(
+                      'min-h-[60px] flex-row items-center gap-3 border-b border-border px-4',
+                      current?.key === r.key && 'bg-muted',
+                    )}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      className="flex-1 font-sans-semibold text-[15px] text-foreground"
+                    >
+                      {r.label}
+                      <Text className="text-[12px] text-muted-foreground">{` ${r.unit}`}</Text>
+                    </Text>
+                    <Text className="w-12 text-right text-[13px] text-muted-foreground">
+                      {r.a === null ? '—' : formatMeasure(r.a)}
+                    </Text>
+                    <Text className="w-14 text-right font-sans-bold text-[16px] text-foreground">
+                      {r.b === null ? '—' : formatMeasure(r.b)}
+                    </Text>
+                    <View className={cn('w-16 items-center rounded-pill py-1', tone.box)}>
+                      <Text className={cn('font-sans-bold text-[13px]', tone.text)}>
+                        {compareDiffShort(r)}
+                      </Text>
+                    </View>
+                  </Pressable>
+                );
+              })}
             </View>
-            {cmp.data.rows.map((r) => (
-              <Pressable
-                key={r.key}
-                accessibilityRole="button"
-                accessibilityState={{ selected: current?.key === r.key }}
-                onPress={() => setKey(r.key)}
-                className={cn(
-                  'min-h-11 flex-row items-center gap-2 border-b border-border/60 px-4 py-2',
-                  current?.key === r.key && 'bg-primary/10',
-                )}
+          ) : null}
+
+          {current && series.length > 0 ? (
+            <View className="gap-3 rounded-card bg-card p-4">
+              <View className="flex-row items-baseline justify-between">
+                <Text className="font-sans-bold text-[15px] text-foreground">
+                  {`${current.label} · ${current.unit}`}
+                </Text>
+                <Text className="text-[13px] text-muted-foreground">
+                  {`${series.length} ${series.length === 1 ? 'avaliação' : 'avaliações'}`}
+                </Text>
+              </View>
+              <View
+                accessible
+                accessibilityLabel={series
+                  .map((p) => `${assessmentDay(p.takenOn)}: ${formatMeasure(p.value)}`)
+                  .join(', ')}
+                className="h-[120px] flex-row items-end gap-2"
               >
-                <Text
-                  numberOfLines={1}
-                  className="flex-[1.4] font-sans-semibold text-[14px] text-foreground"
-                >
-                  {r.label}
-                </Text>
-                <Text className="flex-1 text-[13px] text-muted-foreground">
-                  {r.a === null ? '—' : `${formatMeasure(r.a)} ${r.unit}`}
-                </Text>
-                <Text className="flex-1 text-[13px] text-foreground">
-                  {r.b === null ? '—' : `${formatMeasure(r.b)} ${r.unit}`}
-                </Text>
-                <Text className="flex-1 font-sans-bold text-[13px] text-foreground">
-                  {compareDiffLabel(r)}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-        ) : null}
-        {current ? (
-          <View className="gap-1 rounded-card bg-card p-4">
-            <Text className="font-sans-bold text-[15px] text-foreground">{current.label}</Text>
-            <Text className="text-[12px] text-muted-foreground">
-              Todas as suas avaliações com esta medida. Toque noutra linha para trocar.
+                {series.map((p, i) => (
+                  <View
+                    key={p.id}
+                    className={cn(
+                      'flex-1 rounded-[14px]',
+                      i === series.length - 1 ? 'bg-primary' : 'bg-muted',
+                    )}
+                    style={{
+                      height: `${40 + (max === min ? 60 : ((p.value - min) / (max - min)) * 60)}%`,
+                    }}
+                  />
+                ))}
+              </View>
+              <View className="flex-row gap-2">
+                {series.map((p) => (
+                  <Text key={p.id} className="flex-1 text-center text-[13px] text-muted-foreground">
+                    {assessmentMonth(p.takenOn)}
+                  </Text>
+                ))}
+              </View>
+            </View>
+          ) : null}
+
+          {pdf.isError ? (
+            <Text className="text-[13px] font-semibold text-danger">
+              Não deu para gerar o PDF. Tente de novo.
             </Text>
-            <MeasureChart points={series} unit={current.unit} marked={[pair.a, pair.b]} />
-          </View>
-        ) : null}
-        {pdf.isError ? (
-          <Text className="text-[13px] font-semibold text-danger">
-            Não deu para gerar o PDF. Tente de novo.
+          ) : null}
+          <Button
+            variant="secondary"
+            size="xl"
+            loading={pdf.isPending}
+            disabled={!cmp.data}
+            onPress={() => pdf.mutate()}
+          >
+            <Icon name="download" size={18} color={colors.foreground} />
+            <Text className="font-sans-bold text-[15px] text-foreground">
+              Baixar PDF da comparação
+            </Text>
+          </Button>
+          <Text className="text-center text-[12px] text-muted-foreground">
+            O PDF é feito na hora e o link vale 10 minutos. Nada fica guardado.
           </Text>
-        ) : null}
-        <Text className="text-center text-[12px] text-muted-foreground">
-          O PDF é feito na hora e o link vale 10 minutos. Nada fica guardado.
-        </Text>
+        </View>
       </View>
     </Screen>
   );
