@@ -159,3 +159,16 @@ describe('questionário: os modelos (#391, Pn-29)', () => {
     }
   });
 });
+
+describe('revisão do PR #503: recorrência mensal pela âncora', () => {
+  it('a recorrência mensal de 31 de janeiro volta ao dia 31 em março (não fica presa no 28)', () => {
+    const jan = new Date('2027-01-31T12:00:00Z');
+    const fev = nextOccurrence(jan, 'MONTHLY', jan)!;
+    expect(fev.toISOString()).toBe('2027-02-28T12:00:00.000Z');
+    // A próxima sai da âncora (31 jan), não do envio de fevereiro.
+    expect(nextOccurrence(fev, 'MONTHLY', jan)!.toISOString()).toBe('2027-03-31T12:00:00.000Z');
+    expect(nextOccurrence(new Date('2027-03-31T12:00:00Z'), 'MONTHLY', jan)!.toISOString()).toBe(
+      '2027-04-30T12:00:00.000Z',
+    );
+  });
+});

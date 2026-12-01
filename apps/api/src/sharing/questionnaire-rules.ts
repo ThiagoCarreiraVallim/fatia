@@ -271,18 +271,29 @@ export function dueAtFrom(sentAt: Date, dueDays: number): Date {
 
 /**
  * O próximo envio da recorrência. Mensal é o mesmo dia do mês seguinte (o
- * "próximo em 7 dez" de um envio de 7 nov, Al-S7c); 31 de janeiro vai para o
- * último dia de fevereiro. Calculado em UTC, mantendo a hora do envio.
+ * "próximo em 7 dez" de um envio de 7 nov, Al-S7c), contado da âncora (dia e
+ * hora do primeiro envio da série) e limitado ao fim do mês: 31 jan → 28 fev →
+ * 31 mar. Calculado em UTC.
  */
-export function nextOccurrence(from: Date, recurrence: Recurrence): Date | null {
+export function nextOccurrence(
+  from: Date,
+  recurrence: Recurrence,
+  anchor: Date = from,
+): Date | null {
   if (recurrence === 'WEEKLY') return new Date(from.getTime() + 7 * DIA_MS);
   if (recurrence !== 'MONTHLY') return null;
   const y = from.getUTCFullYear();
   const m = from.getUTCMonth() + 1;
   const ultimo = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
-  const next = new Date(from);
-  next.setUTCDate(1);
-  next.setUTCMonth(m);
-  next.setUTCDate(Math.min(from.getUTCDate(), ultimo));
-  return next;
+  return new Date(
+    Date.UTC(
+      y,
+      m,
+      Math.min(anchor.getUTCDate(), ultimo),
+      anchor.getUTCHours(),
+      anchor.getUTCMinutes(),
+      anchor.getUTCSeconds(),
+      anchor.getUTCMilliseconds(),
+    ),
+  );
 }

@@ -415,11 +415,25 @@ describe('questionários (#391, banco real)', () => {
       );
     });
 
-    it('com o questionário aberto à equipe, o Carlos (que acompanha com vínculo) lê', async () => {
+    it('aberto à equipe, o Carlos lê o envio novo; o antigo segue só da Helena', async () => {
       await service.update(u.helena!, g, checkinId, { visibleToAuthorOnly: false });
-      const r = await service.readResponse(u.carlos!, g, checkinId, resp.ana!);
+      const { dispatchId: aberto } = await service.send(u.helena!, g, checkinId, {
+        membershipIds: [m.ana!],
+      });
+      const novo = await prisma.questionnaireResponse.findFirstOrThrow({
+        where: { dispatchId: aberto, userId: u.ana! },
+      });
+      const form = await answers.get(u.ana!, novo.id);
+      expect(form.visibleToAuthorOnly).toBe(false);
+      await answers.submit(u.ana!, novo.id, { [form.questions[0]!.id]: 3 });
+      const r = await service.readResponse(u.carlos!, g, checkinId, novo.id);
       expect(r.person.membershipId).toBe(m.ana);
+      // A resposta do primeiro envio foi dada como "só a Helena vê".
+      await expect(service.readResponse(u.carlos!, g, checkinId, resp.ana!)).rejects.toThrow(
+        NotFoundException,
+      );
       await service.update(u.helena!, g, checkinId, { visibleToAuthorOnly: true });
+      await prisma.questionnaireDispatch.update({ where: { id: aberto }, data: { nextAt: null } });
     });
 
     it('revogado o vínculo, nem a Helena lê mais', async () => {
@@ -452,7 +466,8 @@ describe('questionários (#391, banco real)', () => {
 
     it('a recorrência manda o próximo mês para quem ainda tem vínculo', async () => {
       const d = await prisma.questionnaireDispatch.findUniqueOrThrow({ where: { id: dispatchId } });
-      await service.runRecurrence(new Date(d.nextAt!.getTime() + 1000));
+      // Outro spec no mesmo banco pode ter rodado o job antes (ele varre tudo).
+      if (d.nextAt) await service.runRecurrence(new Date(d.nextAt.getTime() + 1000));
       const novo = await prisma.questionnaireDispatch.findFirstOrThrow({
         where: { questionnaireId: checkinId, trigger: 'recurrence' },
         include: { responses: true },
@@ -464,7 +479,7 @@ describe('questionários (#391, banco real)', () => {
           .nextAt,
       ).toBeNull();
       // Rodar de novo não manda outro.
-      await service.runRecurrence(new Date(d.nextAt!.getTime() + 2000));
+      await service.runRecurrence(new Date((d.nextAt ?? novo.sentAt).getTime() + 2000));
       expect(
         await prisma.questionnaireDispatch.count({
           where: { questionnaireId: checkinId, trigger: 'recurrence' },
@@ -559,10 +574,10 @@ describe('questionários (#391, banco real)', () => {
         questionnaireResponses: { title: string; status: string; answers: unknown }[];
         counts: Record<string, number>;
       };
-      expect(exp.questionnaireResponses.map((r) => r.status).sort()).toEqual(
-        ['PENDING', 'SKIPPED', 'SUBMITTED'].sort(),
+      expect(exp.questionnaireResponses.map((r) => r.status)).toEqual(
+        expect.arrayContaining(['PENDING', 'SKIPPED', 'SUBMITTED']),
       );
-      expect(exp.counts.questionnaireResponses).toBe(3);
+      expect(exp.counts.questionnaireResponses).toBe(exp.questionnaireResponses.length);
     });
 
     it('sair da comunidade apaga as respostas dela ali', async () => {

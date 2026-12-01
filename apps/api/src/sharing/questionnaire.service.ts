@@ -201,8 +201,16 @@ const RESPONSE_GATE_SELECT = {
   answers: true,
   submittedAt: true,
   questionnaireId: true,
-  questionnaire: { select: { title: true, visibleToAuthorOnly: true } },
-  dispatch: { select: { authorId: true, sentAt: true, dueAt: true, questions: true } },
+  questionnaire: { select: { title: true } },
+  dispatch: {
+    select: {
+      authorId: true,
+      sentAt: true,
+      dueAt: true,
+      questions: true,
+      visibleToAuthorOnly: true,
+    },
+  },
 } satisfies Prisma.QuestionnaireResponseSelect;
 
 type GatedResponse = Prisma.QuestionnaireResponseGetPayload<{
@@ -448,7 +456,12 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     id: string,
     input: QuestionnaireInput,
   ): Promise<QuestionnaireView> {
-    await this.requireEditable(viewerId, groupId, id);
+    const autor = await this.requireEditable(viewerId, groupId, id);
+    // Quem vê as respostas é decisão de quem pede (revisão do #503): o dono
+    // edita o questionário da equipe, mas não abre o que outra pessoa pediu.
+    if (input.visibleToAuthorOnly !== undefined && autor !== viewerId) {
+      throw new ForbiddenException('Só quem montou muda quem vê as respostas');
+    }
     const data = await this.fields(groupId, input);
     const questions = input.questions ? normalizeQuestions(input.questions) : null;
     await this.prisma.$transaction([
@@ -545,6 +558,8 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
       trigger: 'manual' | 'recurrence' | 'automation';
       dueDays?: number;
       now?: Date;
+      /** A âncora da série (recorrência); sem ela, este envio começa uma. */
+      anchorAt?: Date;
     },
   ): Promise<DispatchResult> {
     const now = opts.now ?? new Date();
@@ -579,7 +594,8 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     });
     const userIds = [...new Set(linked.map((l) => l.subjectUserId))];
     const dueAt = dueAtFrom(now, opts.dueDays ?? q.dueDays);
-    const nextAt = nextOccurrence(now, q.recurrence);
+    const anchorAt = opts.anchorAt ?? now;
+    const nextAt = nextOccurrence(now, q.recurrence, anchorAt);
     const snapshot = buildSnapshot(q.questions);
 
     const dispatch = await this.prisma.$transaction(async (tx) => {
@@ -595,6 +611,8 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
           sentAt: now,
           dueAt,
           nextAt: userIds.length > 0 ? nextAt : null,
+          visibleToAuthorOnly: q.visibleToAuthorOnly,
+          anchorAt,
         },
         select: { id: true },
       });
@@ -622,7 +640,9 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
           {
             kind: NotificationKind.QUESTIONNAIRE,
             title: `${quem} mandou um questionário`,
-            body: `${q.title}. Só ${quem} vê as respostas.`,
+            body: q.visibleToAuthorOnly
+              ? `${q.title}. Só ${quem} vê as respostas.`
+              : `${q.title}. ${quem} e a equipe que acompanha você veem as respostas.`,
             url: `/questionnaires/${r.id}`,
           },
           q.group.name,
@@ -739,7 +759,7 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
         status: 'SUBMITTED',
         id: { not: r.id },
         submittedAt: { lt: r.submittedAt ?? new Date() },
-        dispatch: this.readableDispatchWhere(viewerId, r.questionnaire.visibleToAuthorOnly),
+        dispatch: this.readableDispatchWhere(viewerId),
       },
       orderBy: { submittedAt: 'desc' },
       take: HISTORY_LIMIT,
@@ -788,7 +808,7 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
       select: RESPONSE_GATE_SELECT,
     });
     const legiveis = rows.filter(
-      (r) => r.dispatch.authorId === viewerId || !r.questionnaire.visibleToAuthorOnly,
+      (r) => r.dispatch.authorId === viewerId || !r.dispatch.visibleToAuthorOnly,
     );
     // Uma conferência (e uma linha na trilha) por regra: o que quem olha pediu
     // e o que a equipe que acompanha pode ler. Quem não passa numa delas não
@@ -894,6 +914,9 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
         id: true,
         authorId: true,
         questionnaireId: true,
+        nextAt: true,
+        sentAt: true,
+        anchorAt: true,
         questionnaire: { select: { recurrence: true } },
         responses: { select: { userId: true } },
       },
@@ -908,15 +931,31 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
       if (claimed.count === 0) continue;
       if (d.questionnaire.recurrence === ('NONE' satisfies QuestionnaireRecurrence)) continue;
       try {
+        // O envio sai na hora marcada (`nextAt`), não na do job, e a série
+        // segue a âncora do primeiro envio.
         const r = await this.dispatchTo(
           d.questionnaireId,
           d.responses.map((x) => ({ userId: x.userId })),
-          { authorId: d.authorId!, trigger: 'recurrence', now },
+          {
+            authorId: d.authorId!,
+            trigger: 'recurrence',
+            now: d.nextAt!,
+            anchorAt: d.anchorAt ?? d.sentAt,
+          },
         );
         if (r.sent > 0) criados += 1;
       } catch (err) {
         // Quem pediu saiu da equipe: a recorrência para, sem erro.
-        if (!(err instanceof ForbiddenException || err instanceof NotFoundException)) throw err;
+        if (err instanceof ForbiddenException || err instanceof NotFoundException) continue;
+        // Erro inesperado: devolve o próximo envio, para a série não sumir.
+        await this.prisma.questionnaireDispatch.updateMany({
+          where: { id: d.id, nextAt: null },
+          data: { nextAt: d.nextAt },
+        });
+        this.logger.error(
+          `Recorrência do envio ${d.id} falhou: ${err instanceof Error ? err.message : String(err)}`,
+        );
+        throw err;
       }
     }
     return criados;
@@ -1021,7 +1060,7 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     ]);
     const pediu = r.dispatch.authorId === viewerId;
     const pode =
-      (pediu || !r.questionnaire.visibleToAuthorOnly) &&
+      (pediu || !r.dispatch.visibleToAuthorOnly) &&
       pessoa?.status === MembershipStatus.ACTIVE &&
       leitor?.status === MembershipStatus.ACTIVE &&
       canReceiveLink(leitor.role) &&
@@ -1052,19 +1091,21 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     return pessoa.id;
   }
 
-  /** As respostas antigas que quem olha também pode ler: só as que pediu, se o questionário é só do autor. */
-  private readableDispatchWhere(
-    viewerId: string,
-    authorOnly: boolean,
-  ): Prisma.QuestionnaireDispatchWhereInput {
-    return authorOnly ? { authorId: viewerId } : {};
+  /** As respostas antigas que quem olha também pode ler: as que pediu, ou as de envio aberto à equipe. */
+  private readableDispatchWhere(viewerId: string): Prisma.QuestionnaireDispatchWhereInput {
+    return { OR: [{ authorId: viewerId }, { visibleToAuthorOnly: false }] };
   }
 
   private requireManager(viewerId: string, groupId: string): Promise<GroupRole> {
     return requireContentRole(this.prisma, viewerId, groupId, 'questionnaire.manage', FORBIDDEN);
   }
 
-  private async requireEditable(viewerId: string, groupId: string, id: string): Promise<void> {
+  /** Confere que quem olha edita; devolve o autor do questionário. */
+  private async requireEditable(
+    viewerId: string,
+    groupId: string,
+    id: string,
+  ): Promise<string | null> {
     const role = await this.requireManager(viewerId, groupId);
     const q = await this.prisma.questionnaire.findFirst({
       where: { id, groupId },
@@ -1074,6 +1115,7 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
     if (q.authorId !== viewerId && role !== GroupRole.OWNER) {
       throw new ForbiddenException('Só quem montou, ou o dono, muda este questionário');
     }
+    return q.authorId;
   }
 
   private assertDueDays(n: number): void {

@@ -65,6 +65,8 @@ CREATE TABLE "QuestionnaireDispatch" (
     "sentAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "dueAt" TIMESTAMP(3),
     "nextAt" TIMESTAMP(3),
+    "visibleToAuthorOnly" BOOLEAN NOT NULL DEFAULT true,
+    "anchorAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
     CONSTRAINT "QuestionnaireDispatch_pkey" PRIMARY KEY ("id")

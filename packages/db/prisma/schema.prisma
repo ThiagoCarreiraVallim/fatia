@@ -4318,23 +4318,29 @@ model QuestionnaireQuestion {
 /// recorrência cria o envio seguinte em `nextAt`, para as mesmas pessoas que
 /// ainda podem receber. O pós-treino é um envio por treino respondido.
 model QuestionnaireDispatch {
-  id              String                    @id @default(uuid())
-  questionnaireId String
-  groupId         String
+  id                  String                    @id @default(uuid())
+  questionnaireId     String
+  groupId             String
   /// Quem pediu. Nulo quando apagou a conta (e aí ninguém mais lê as respostas).
-  authorId        String?
-  kind            QuestionnaireDispatchKind @default(DIRECT)
+  authorId            String?
+  kind                QuestionnaireDispatchKind @default(DIRECT)
   /// "manual" (painel), "recurrence" (o job), "post_workout" ou "automation" (#409).
-  trigger         String                    @default("manual")
-  title           String
+  trigger             String                    @default("manual")
+  title               String
   /// Retrato versionado das perguntas (`version: 1`): o que a pessoa responde.
-  questions       Json
-  sentAt          DateTime                  @default(now())
+  questions           Json
+  sentAt              DateTime                  @default(now())
   /// Nulo no pós-treino, que não tem prazo.
-  dueAt           DateTime?
+  dueAt               DateTime?
   /// Quando sai o próximo envio da recorrência; nulo = não repete (ou já repetiu).
-  nextAt          DateTime?
-  createdAt       DateTime                  @default(now())
+  nextAt              DateTime?
+  /// Quem vê as respostas DESTE envio, gravado na hora (revisão do #503): mudar o
+  /// questionário depois não abre à equipe o que foi respondido como "só quem pediu".
+  visibleToAuthorOnly Boolean                   @default(true)
+  /// O dia e a hora do primeiro envio da série (recorrência mensal de 31 volta ao
+  /// 31 depois de um mês curto). Nulo = o próprio `sentAt`.
+  anchorAt            DateTime?
+  createdAt           DateTime                  @default(now())
 
   questionnaire Questionnaire           @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
   group         Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)

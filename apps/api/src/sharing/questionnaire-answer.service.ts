@@ -4,7 +4,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { MembershipStatus, NotificationKind, type Prisma } from '@fatia/db';
+import { MembershipStatus, NotificationKind, Prisma } from '@fatia/db';
 import { PrismaService } from '../common/prisma.service';
 import { NotificationService } from '../notifications/notification.service';
 import { firstName } from './display-name';
@@ -73,6 +73,7 @@ const FORM_SELECT = {
       dueAt: true,
       nextAt: true,
       authorId: true,
+      visibleToAuthorOnly: true,
       author: { select: { name: true } },
     },
   },
@@ -191,7 +192,7 @@ export class QuestionnaireAnswerService {
     }
     const q = await this.prisma.questionnaire.findUniqueOrThrow({
       where: { id: vale.questionnaireId },
-      select: { id: true, groupId: true, authorId: true, title: true },
+      select: { id: true, groupId: true, authorId: true, title: true, visibleToAuthorOnly: true },
     });
     const data = {
       status: skipped ? ('SKIPPED' as const) : ('SUBMITTED' as const),
@@ -201,36 +202,54 @@ export class QuestionnaireAnswerService {
     };
     const existente = await this.prisma.questionnaireResponse.findUnique({
       where: { sessionId },
-      select: { id: true, userId: true },
+      select: { id: true, userId: true, questionnaireId: true, dispatchId: true },
     });
-    if (existente && existente.userId === userId) {
+    if (existente && existente.userId === userId && existente.questionnaireId === q.id) {
       await this.prisma.questionnaireResponse.update({ where: { id: existente.id }, data });
     } else {
-      await this.prisma.$transaction(async (tx) => {
-        const d = await tx.questionnaireDispatch.create({
-          data: {
-            questionnaireId: q.id,
-            groupId: q.groupId,
-            authorId: q.authorId,
-            kind: 'POST_WORKOUT',
-            trigger: 'post_workout',
-            title: q.title,
-            questions: snap as unknown as Prisma.InputJsonValue,
-            sentAt: session.completedAt!,
-          },
-          select: { id: true },
+      try {
+        await this.prisma.$transaction(async (tx) => {
+          // A sessão já tinha a resposta de outro questionário ligado ao plano
+          // (a equipe trocou): é uma resposta por treino, a do que vale agora.
+          if (existente && existente.userId === userId) {
+            await tx.questionnaireDispatch.delete({ where: { id: existente.dispatchId } });
+          }
+          const d = await tx.questionnaireDispatch.create({
+            data: {
+              questionnaireId: q.id,
+              groupId: q.groupId,
+              authorId: q.authorId,
+              kind: 'POST_WORKOUT',
+              trigger: 'post_workout',
+              title: q.title,
+              questions: snap as unknown as Prisma.InputJsonValue,
+              sentAt: session.completedAt!,
+              visibleToAuthorOnly: q.visibleToAuthorOnly,
+            },
+            select: { id: true },
+          });
+          await tx.questionnaireResponse.create({
+            data: {
+              dispatchId: d.id,
+              questionnaireId: q.id,
+              groupId: q.groupId,
+              userId,
+              sessionId,
+              ...data,
+            },
+          });
         });
-        await tx.questionnaireResponse.create({
-          data: {
-            dispatchId: d.id,
-            questionnaireId: q.id,
-            groupId: q.groupId,
-            userId,
-            sessionId,
-            ...data,
-          },
+      } catch (err) {
+        // Duas chamadas ao mesmo tempo (o replay offline): a outra já criou a
+        // linha deste treino; vale a resposta, sem 500.
+        if (!(err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002')) {
+          throw err;
+        }
+        await this.prisma.questionnaireResponse.updateMany({
+          where: { sessionId, userId, questionnaireId: q.id },
+          data,
         });
-      });
+      }
     }
     return (await findPostWorkoutQuestionnaire(this.prisma, userId, session))!;
   }
@@ -285,7 +304,7 @@ export class QuestionnaireAnswerService {
       status: r.status,
       late: r.late,
       submittedAt: r.submittedAt,
-      visibleToAuthorOnly: r.questionnaire.visibleToAuthorOnly,
+      visibleToAuthorOnly: r.dispatch.visibleToAuthorOnly,
       recurrence: r.questionnaire.recurrence,
       nextAt: r.dispatch.nextAt,
       questions: readSnapshot(r.dispatch.questions).questions,
