@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import type { Request } from 'express';
+import { clientIp } from './client-ip-throttler.guard';
 import type { CurrentUserPayload } from './decorators/current-user.decorator';
 
 /**
@@ -12,6 +13,8 @@ import type { CurrentUserPayload } from './decorators/current-user.decorator';
 export class UserThrottlerGuard extends ThrottlerGuard {
   protected override getTracker(req: Request): Promise<string> {
     const user = (req as Request & { user?: CurrentUserPayload }).user;
-    return Promise.resolve(user?.id ?? req.ip ?? 'anon');
+    // Sem login (a prévia do convite, #416): o IP do visitante, inclusive o que
+    // a web assina quando chama do SSR, e não o IP do servidor da web.
+    return Promise.resolve(user?.id ?? clientIp(req));
   }
 }

@@ -1,5 +1,13 @@
 import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
+import { readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import type { CheckpointPurgeService } from '../../chat/checkpoint-purge.service';
+import type { LogtoManagementService } from '../../auth/logto-management.service';
+import { silentNotifications } from '../../notifications/__tests__/silent-notifications';
+import { RESERVED_SLUGS } from '../../sharing/community-setup';
+import { MembershipService } from '../../sharing/membership.service';
+import { AccountService } from '../../users/account.service';
 import { PrismaService } from '../../common/prisma.service';
 import { CommunitySetupService } from '../../sharing/community-setup.service';
 import { GroupService } from '../../sharing/group.service';
@@ -16,6 +24,16 @@ describe('página pública da comunidade (integração)', () => {
   const groups = new GroupService(prisma, new ProfessionalLinkService(prisma), []);
   const page = new CommunityPageService(prisma);
   const setup = new CommunitySetupService(prisma);
+  const memberships = new MembershipService(
+    prisma,
+    new ProfessionalLinkService(prisma),
+    silentNotifications,
+  );
+  const account = new AccountService(
+    prisma,
+    {} as LogtoManagementService,
+    {} as CheckpointPurgeService,
+  );
 
   const stamp = `t416-${Date.now()}`;
   const users: string[] = [];
@@ -148,6 +166,32 @@ describe('página pública da comunidade (integração)', () => {
     });
   });
 
+  describe('visitas sem inflar (revisão #508)', () => {
+    it('o mesmo IP no mesmo dia conta uma vez, troque ou não o User-Agent', async () => {
+      const c = await comunidade({ visibility: 'PUBLIC' });
+      for (let i = 0; i < 25; i += 1) await page.recordVisit(c.slug, '203.0.113.9', `bot/${i}`);
+      const row = await prisma.groupPageVisitDay.findFirst({ where: { groupId: c.groupId } });
+      expect(row?.count).toBe(1);
+    });
+  });
+
+  describe('"aparecer na página" e LGPD (revisão #508)', () => {
+    it('sair da comunidade zera o publicProfile', async () => {
+      const c = await comunidade({ visibility: 'PUBLIC' });
+      await memberships.leave(c.helena, c.groupId);
+      const m = await prisma.groupMembership.findUniqueOrThrow({
+        where: { groupId_userId: { groupId: c.groupId, userId: c.helena } },
+      });
+      expect(m.publicProfile).toBe(false);
+    });
+
+    it('a exportação LGPD inclui o publicProfile', async () => {
+      const c = await comunidade({ visibility: 'PUBLIC' });
+      const dump = await account.exportData(c.helena);
+      expect(JSON.stringify(dump)).toContain('"publicProfile"');
+    });
+  });
+
   describe('faixa da equipe', () => {
     it('o dono e a profissional leem visitas e entradas; membro e quem é de fora, não', async () => {
       const c = await comunidade({ visibility: 'PUBLIC' });
@@ -237,6 +281,21 @@ describe('página pública da comunidade (integração)', () => {
       await expect(
         groups.create(dono, { type: 'SOCIAL', name: 'Planos', slug: 'planos' }),
       ).rejects.toBeInstanceOf(BadRequestException);
+    });
+
+    it('toda rota de primeiro nível da web está nos reservados (revisão #508)', () => {
+      const app = join(__dirname, '../../../../web/src/app');
+      const segs = new Set<string>();
+      const walk = (dir: string) => {
+        for (const e of readdirSync(dir)) {
+          const p = join(dir, e);
+          if (!statSync(p).isDirectory() || e.startsWith('__') || e.startsWith('[')) continue;
+          if (e.startsWith('(')) walk(p);
+          else segs.add(e.replace(/^\./, ''));
+        }
+      };
+      walk(app);
+      expect([...segs].filter((x) => !RESERVED_SLUGS.has(x)).sort()).toEqual([]);
     });
 
     it('a sugestão do slug pula os reservados', async () => {

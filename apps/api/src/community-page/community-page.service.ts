@@ -173,12 +173,13 @@ export class CommunityPageService {
 
   /**
    * Uma visita à página, somada no dia. O visitante não é guardado: o corte da
-   * repetição é um hash em memória (IP, navegador, slug e dia), que some no dia
+   * repetição é um hash em memória (IP, slug e dia), que some no dia
    * seguinte. Slug privado ou inexistente não conta e responde igual.
    */
-  async recordVisit(slug: string, ip: string, userAgent: string): Promise<void> {
+  // O User-Agent fica fora da chave (revisão #508): trocá-lo contava de novo.
+  async recordVisit(slug: string, ip: string, _userAgent?: string): Promise<void> {
     const now = new Date();
-    if (!this.dedupe.firstToday(now, `${ip}|${userAgent}|${slug.toLowerCase()}`)) return;
+    if (!this.dedupe.firstToday(now, ip, slug.toLowerCase())) return;
     const g = await this.prisma.group.findUnique({
       where: { slug: slug.toLowerCase() },
       select: { id: true, visibility: true, isDemo: true },

@@ -558,6 +558,8 @@ export class AccountService {
           },
           // A especialidade, quando é da equipe, e quem a acompanha (#404).
           specialty: true,
+          // Aparecer com nome e papel na página pública da comunidade (#416).
+          publicProfile: true,
           accompaniedBy: { select: { user: { select: { name: true } } } },
           // O assento de programa (#403) tem período e o nome do programa.
           seatAssignments: {

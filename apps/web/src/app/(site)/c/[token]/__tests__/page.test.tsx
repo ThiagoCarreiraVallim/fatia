@@ -3,6 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }));
 vi.mock('@/lib/auth-server', () => ({ getCurrentUser: async () => auth.user }));
+vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
 vi.mock('@/lib/social-targets', () => ({ loadSocialTargets: async () => [] }));
 vi.mock('@/components/community/invite', () => ({
   InviteAccept: () => <p>aceitar</p>,
@@ -75,6 +76,19 @@ describe('/c/[token] (#416, Si-02)', () => {
     expect(screen.queryByText(/Academia Demo/)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Este convite venceu' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver a página da comunidade' })).toBeNull();
+  });
+
+  it('429 da API vira erro temporário, nunca "inválido" (revisão #508)', async () => {
+    fetchMock.mockResolvedValue(new Response('{}', { status: 429 }));
+    await renderPage();
+    expect(screen.getByRole('heading', { name: 'Não deu para abrir agora' })).toBeInTheDocument();
+    expect(screen.queryByText(/inválido/)).toBeNull();
+  });
+
+  it('prévia barrada e estado válido também é erro temporário', async () => {
+    api(null, { state: 'valid', publicSlug: null, publicName: null });
+    await renderPage();
+    expect(screen.getByRole('heading', { name: 'Não deu para abrir agora' })).toBeInTheDocument();
   });
 
   it('válido e sem sessão: quem convidou, o papel e os dois caminhos', async () => {

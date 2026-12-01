@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { Apple, Dumbbell, Trophy, Zap } from 'lucide-react';
+import { AlertCircle, Apple, Dumbbell, Trophy, Zap } from 'lucide-react';
 import { COMMUNITY_SHORT_HOST, type PublicCommunity } from '@fatia/api-client';
 import { brandStyle } from '@/components/community/brand-cover';
 import { CommunityPageLive } from '@/components/site/community-staff-band';
@@ -8,13 +8,14 @@ import { SiteFooter, SiteHeader } from '@/components/site/site-shell';
 import { getCurrentUser } from '@/lib/auth-server';
 import {
   entryCopy,
-  fetchPublicCommunity,
   joinHref,
   membersLabel,
   ROLE_LABEL,
   SCOPE_LABEL,
+  UNAVAILABLE_COPY,
   visitUrl,
 } from '@/lib/community-page';
+import { fetchPublicCommunity } from '@/lib/community-page.server';
 import '../community-page.css';
 
 type Props = { params: Promise<{ slug: string }> };
@@ -70,6 +71,7 @@ function listPt(items: string[]): string {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const c = await fetchPublicCommunity(slug);
+  if (c === 'unavailable') return { title: 'Fatia', robots: { index: false } };
   if (!c) return { title: 'Comunidade não encontrada · Fatia', robots: { index: false } };
   const title = `${c.name} no Fatia`;
   const url = `${APP_URL}/${c.slug}`;
@@ -101,6 +103,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 export default async function CommunityPublicPage({ params }: Props) {
   const { slug } = await params;
   const [c, user] = await Promise.all([fetchPublicCommunity(slug), getCurrentUser()]);
+  if (c === 'unavailable') return <Unavailable signedIn={!!user} />;
   if (!c) notFound();
 
   const entry = entryCopy(c.entry);
@@ -267,6 +270,27 @@ export default async function CommunityPublicPage({ params }: Props) {
                 </div>
               </div>
             </div>
+          </div>
+        </div>
+      </main>
+      <SiteFooter close={null} />
+    </>
+  );
+}
+
+/** A API não respondeu (teto ou fora do ar): erro temporário, não "não encontrada". */
+function Unavailable({ signedIn }: { signedIn: boolean }) {
+  return (
+    <>
+      <SiteHeader signedIn={signedIn} />
+      <main id="top" className="cv">
+        <div className="cp-nf">
+          <div className="card pop">
+            <span className="chipic">
+              <AlertCircle size={20} aria-hidden />
+            </span>
+            <h1 className="h2">{UNAVAILABLE_COPY.title}</h1>
+            <span className="b2">{UNAVAILABLE_COPY.text}</span>
           </div>
         </div>
       </main>

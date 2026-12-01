@@ -1,9 +1,4 @@
-import type {
-  InviteLinkState,
-  InviteLinkStatus,
-  PublicCommunity,
-  PublishChecklistKey,
-} from '@fatia/api-client';
+import type { InviteLinkState, PublicCommunity, PublishChecklistKey } from '@fatia/api-client';
 import { signInHref } from './next-path';
 
 /**
@@ -11,43 +6,16 @@ import { signInHref } from './next-path';
  * convite (`/c/<token>`), #416. As leituras são do servidor e sem token: quem
  * abre ainda pode não ter conta. As rotas da API são públicas e têm teto por IP.
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
+export const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 /** O mesmo formato do slug da API (`SlugParamDto`): o resto nem vai à rede. */
 const SLUG = /^[a-z0-9][a-z0-9-]{1,58}[a-z0-9]$/;
-const TOKEN = /^[A-Za-z0-9_-]{43}$/;
+export const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 
 /** O site (`fat.ia.br`), dono do menu e do rodapé. */
 export const SITE_URL = (process.env.SITE_URL ?? 'https://fat.ia.br').replace(/\/$/, '');
 
 export function isCommunitySlug(raw: string): boolean {
   return SLUG.test(raw);
-}
-
-/** Slug privado, inexistente, de demo ou API fora: `null`, e a página responde igual. */
-export async function fetchPublicCommunity(slug: string): Promise<PublicCommunity | null> {
-  if (!isCommunitySlug(slug)) return null;
-  try {
-    const res = await fetch(`${API_BASE}/api/public/communities/${slug}`, {
-      next: { revalidate: 60 },
-    });
-    if (!res.ok) return null;
-    return (await res.json()) as PublicCommunity;
-  } catch {
-    return null;
-  }
-}
-
-/** API fora do ar conta como inválido: a tela não promete o que não sabe. */
-export async function fetchInviteState(token: string): Promise<InviteLinkStatus> {
-  const invalid: InviteLinkStatus = { state: 'invalid', publicSlug: null, publicName: null };
-  if (!TOKEN.test(token)) return invalid;
-  try {
-    const res = await fetch(`${API_BASE}/api/public/invites/${token}`, { cache: 'no-store' });
-    if (!res.ok) return invalid;
-    return (await res.json()) as InviteLinkStatus;
-  } catch {
-    return invalid;
-  }
 }
 
 /** A URL da API para o navegador mandar a visita (beacon). */
@@ -78,6 +46,12 @@ export function membersLabel(n: number | null): { value: string; label: string }
     ? { value: 'Nova', label: 'comunidade' }
     : { value: n.toLocaleString('pt-BR'), label: n === 1 ? 'membro' : 'membros' };
 }
+
+/** A API não respondeu (teto, fora do ar): erro temporário, nunca "inválido". */
+export const UNAVAILABLE_COPY = {
+  title: 'Não deu para abrir agora',
+  text: 'Tente de novo em alguns minutos.',
+};
 
 export function inviteStateCopy(s: Exclude<InviteLinkState, 'valid'>): {
   title: string;

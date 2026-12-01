@@ -1,6 +1,6 @@
 import { ImageResponse } from 'next/og';
 import { COMMUNITY_SHORT_HOST } from '@fatia/api-client';
-import { fetchPublicCommunity } from '@/lib/community-page';
+import { fetchPublicCommunity } from '@/lib/community-page.server';
 
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
@@ -13,7 +13,8 @@ export const alt = 'Comunidade no Fatia';
  */
 export default async function Image({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const c = await fetchPublicCommunity(slug);
+  const r = await fetchPublicCommunity(slug);
+  const c = r === 'unavailable' ? null : r;
   const brand = c?.brandColor ?? '#ff7a1a';
   const line = c
     ? `${c.members === null ? 'Comunidade nova' : `${c.members} membros`} · ${COMMUNITY_SHORT_HOST}/${c.slug}`

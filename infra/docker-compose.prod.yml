@@ -99,6 +99,8 @@ services:
       EMAIL_UNSUBSCRIBE_SECRET: ${EMAIL_UNSUBSCRIBE_SECRET:-}
       # Link de convite e QR copiáveis depois (#401). Vazio = o link só aparece na criação.
       INVITE_LINK_SECRET: ${INVITE_LINK_SECRET:-}
+      # A web assina o IP do visitante nas chamadas do SSR (#416); o mesmo valor na web.
+      CLIENT_IP_SECRET: ${CLIENT_IP_SECRET:-}
       # Comunicados com aviso por comunidade em 7 dias (#398).
       ANNOUNCEMENT_PUSH_WEEKLY_LIMIT: ${ANNOUNCEMENT_PUSH_WEEKLY_LIMIT:-3}
       # Avisos no celular pela Expo (ADR 033). A instância pública usa true.
@@ -246,6 +248,7 @@ services:
       LOGTO_BASE_URL: https://app.${DOMAIN}
       # O site (menu e rodapé da página pública da comunidade e do convite, #416).
       SITE_URL: https://${DOMAIN}
+      CLIENT_IP_SECRET: ${CLIENT_IP_SECRET:-}
       LOGTO_AUDIENCE: ${LOGTO_AUDIENCE:-https://api.${DOMAIN}}
       NEXT_PUBLIC_API_URL: https://api.${DOMAIN}
       # Link universal do convite no app (/.well-known/*). Vazio = 404, abre o PWA.

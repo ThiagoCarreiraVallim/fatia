@@ -199,7 +199,9 @@ export const SLUG_MAX = 40;
 /**
  * Endereços que a página pública `fat.ia.br/<slug>` (#416) não pode tomar: as
  * páginas do site, as rotas da web e nomes que vão virar página. A comunidade
- * já criada com um deles continua existindo, mas a rota do site vence.
+ * já criada com um deles continua existindo, mas a rota do site vence. O teste
+ * \`community-page.integration.spec.ts\` varre \`apps/web/src/app\` e falha se uma
+ * rota nova da web ficar de fora.
  */
 export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   // site (apps/site)
@@ -246,6 +248,10 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'chat',
   'onboarding',
   'org',
+  'checkin',
+  'habits',
+  'questionnaires',
+  'week',
   'students',
   'cartaz',
   'demo',

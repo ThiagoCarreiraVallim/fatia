@@ -6,7 +6,8 @@ import { brandStyle } from '@/components/community/brand-cover';
 import { InviteAccept, InviteSignedOut } from '@/components/community/invite';
 import { SiteFooter, SiteHeader } from '@/components/site/site-shell';
 import { getCurrentUser } from '@/lib/auth-server';
-import { fetchInviteState, inviteStateCopy, ROLE_LABEL } from '@/lib/community-page';
+import { inviteStateCopy, ROLE_LABEL, UNAVAILABLE_COPY } from '@/lib/community-page';
+import { fetchInviteState } from '@/lib/community-page.server';
 import { fetchInvitePreview } from '@/lib/invite-preview';
 import { signInHref } from '@/lib/next-path';
 import { loadSocialTargets } from '@/lib/social-targets';
@@ -69,12 +70,15 @@ export default async function InvitePage({ params, searchParams }: Props) {
   }
 
   const status = await fetchInviteState(token);
-  const copy = inviteStateCopy(status.state === 'valid' ? 'invalid' : status.state);
+  // Teto ou API fora, ou o estado diz válido mas a prévia não veio: erro
+  // temporário, nunca "inválido" (revisão #508).
+  const down = status.state === 'unavailable' || status.state === 'valid';
+  const copy = down ? UNAVAILABLE_COPY : inviteStateCopy(status.state as 'invalid');
   return (
     <Shell signedIn={!!user}>
       <section className="card iv-card" aria-labelledby="invite-h">
         <div className="iv-cover">
-          {status.publicName && (
+          {!down && status.publicName && (
             <div className="row">
               <span className="av" aria-hidden>
                 {initials(status.publicName)}
@@ -95,7 +99,7 @@ export default async function InvitePage({ params, searchParams }: Props) {
               <div className="b3">{copy.text}</div>
             </div>
           </div>
-          {status.publicSlug && (
+          {!down && status.publicSlug && (
             <Link className="btn out full" href={`/${status.publicSlug}`}>
               Ver a página da comunidade
             </Link>

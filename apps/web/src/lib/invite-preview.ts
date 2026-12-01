@@ -1,4 +1,5 @@
 import type { InvitePreview } from '@fatia/api-client';
+import { clientIpHeaders } from './client-ip';
 
 const API_BASE = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000';
 
@@ -16,7 +17,11 @@ const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 export async function fetchInvitePreview(token: string): Promise<InvitePreview | null> {
   if (!TOKEN.test(token)) return null;
   try {
-    const res = await fetch(`${API_BASE}/api/groups/invites/${token}`, { cache: 'no-store' });
+    // O IP do visitante assinado: o teto da prévia é por pessoa (#416, revisão #508).
+    const res = await fetch(`${API_BASE}/api/groups/invites/${token}`, {
+      cache: 'no-store',
+      headers: await clientIpHeaders(),
+    });
     if (!res.ok) return null;
     return (await res.json()) as InvitePreview;
   } catch {
