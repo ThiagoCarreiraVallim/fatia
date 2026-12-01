@@ -27,6 +27,23 @@ de senha por código. Em dev o SMTP é o Mailpit do compose: todo e-mail aparece
 `pnpm logto:bootstrap` de novo. A página de login do PWA abre direto em cada tela do Logto:
 `/api/logto/sign-in` (entrar), `?tela=cadastro` e `?tela=senha`.
 
+**E-mail do código de senha (Ex-05, #417).** Quem envia é o Logto: o código nasce e é conferido lá,
+não na API. O modelo sai de `apps/api/src/notifications/password-code-email.ts` e fica pronto para
+colar em `infra/logto/email/forgot-password.html` (e `.txt`, a versão em texto). Para aplicar:
+
+- com acesso M2M, `pnpm logto:bootstrap` grava o modelo no conector SMTP (tipo `ForgotPassword`);
+- pelo console do Logto: Conectores › E-mail › SMTP › Templates, no item de `"usageType": "ForgotPassword"`,
+  troque `subject` por `Seu código para trocar a senha do Fatia`, `contentType` por `text/html` e
+  `content` pelo HTML do arquivo (em JSON, com as aspas escapadas). Salve e mande um teste.
+
+Depois de mudar o modelo, rode `pnpm logto:email` para regravar os arquivos; o teste
+`password-code-email.spec.ts` falha se eles ficarem velhos. O que o Logto 1.36 garante, conferido
+no Mailpit: código de 6 dígitos, válido por 10 minutos, de uso único; um código novo invalida o
+anterior; depois de 10 erros a verificação trava (o limite é fixo no Logto, não dá para pôr 5); a
+resposta é a mesma para e-mail com e sem conta, e o código não aparece no log da API (ela nem o vê).
+Limites do conector SMTP: ele manda um corpo só (HTML **ou** texto, sem multipart) e troca `{{code}}`
+pelo código inteiro, por isso o código sai com espaço entre os dígitos e não em dois grupos de três.
+
 **Login dentro do app (ADR 050).** No app, criar conta, entrar e "esqueci minha senha" são telas
 do próprio app: ele fala com a Experience API do Logto (`packages/api-client/src/auth-experience.ts`)
 e nunca abre a tela do Logto. O cadastro precisa do conector de e-mail (o Mailpit no dev): o código
