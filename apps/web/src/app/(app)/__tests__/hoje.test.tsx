@@ -93,6 +93,16 @@ describe('Hoje (#373)', () => {
     expect(api.push).toHaveBeenCalledWith('/workout/history');
   });
 
+  it('"Compartilhar meu dia" abre o card do dia (#392)', async () => {
+    api.today.mockResolvedValue(todaySummary());
+    renderPage();
+    const user = userEvent.setup();
+
+    await user.click(await screen.findByRole('button', { name: 'Metas do dia: 2 de 5' }));
+    await user.click(within(screen.getByRole('dialog')).getByRole('button', { name: /Compartilhar meu dia/ }));
+    expect(api.push).toHaveBeenCalledWith('/share?card=day');
+  });
+
   it('a linha de água de "Metas de hoje" abre a folha de água', async () => {
     api.today.mockResolvedValue(todaySummary());
     renderPage();

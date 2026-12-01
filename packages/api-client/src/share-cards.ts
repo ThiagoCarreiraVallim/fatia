@@ -819,6 +819,40 @@ export function buildShareCardSvg(
   }
 }
 
+/**
+ * Os dados da tela "Criar card", todos de rotas que já existem e que só leem
+ * a conta de quem está logado: Hoje, a semana (`?date=`), o resumo do treino
+ * (o da `session`, ou o último concluído) e os recordes.
+ */
+export async function fetchShareCardData(
+  api: {
+    today: () => Promise<TodaySummary>;
+    week: (date?: string) => Promise<WeekSummary>;
+    lastSessions: () => Promise<{ id: string; completedAt: string | null }[]>;
+    summary: (id: string) => Promise<WorkoutSessionSummary>;
+    records: () => Promise<{ achievedAt: string | null }[]>;
+  },
+  opts: { session?: string | null; date?: string | null },
+): Promise<ShareCardData> {
+  const [today, week, records] = await Promise.all([
+    api.today().catch(() => null),
+    api.week(opts.date ?? undefined).catch(() => null),
+    api.records().catch(() => []),
+  ]);
+  let sessionId = opts.session ?? null;
+  if (!sessionId) {
+    const list = await api.lastSessions().catch(() => []);
+    sessionId = list.find((s) => s.completedAt)?.id ?? null;
+  }
+  const workout = sessionId ? await api.summary(sessionId).catch(() => null) : null;
+  return {
+    today,
+    week,
+    workout: workout?.completedAt ? workout : null,
+    weekRecords: week ? recordsInWeek(records, week) : 0,
+  };
+}
+
 /** O nome do arquivo do card: `fatia-semana-2026-11-23.png`. */
 export function shareCardFileName(kind: ShareCardKind, date: string): string {
   const slug: Record<ShareCardKind, string> = {

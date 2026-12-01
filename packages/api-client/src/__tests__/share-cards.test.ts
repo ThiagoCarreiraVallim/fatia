@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   SHARE_CARDS,
   availableShareCards,
@@ -9,6 +9,7 @@ import {
   cardLiters,
   cardVolume,
   ellipsize,
+  fetchShareCardData,
   kgDelta,
   recordsInWeek,
   shareCardHref,
@@ -297,6 +298,40 @@ describe('cards do Instagram (#392)', () => {
     expect(stepShareCard(kinds, 'week', -1)).toBe('day');
     expect(stepShareCard(kinds, 'day', 1)).toBe('week');
     expect(shareCardHref('workout', { session: 's1' })).toBe('/share?card=workout&session=s1');
+  });
+
+  it('busca os dados só pelas rotas da própria conta; sem sessão, usa o último treino concluído', async () => {
+    const summary = vi.fn(async () => workout);
+    const got = await fetchShareCardData(
+      {
+        today: async () => today,
+        week: async () => week,
+        lastSessions: async () => [
+          { id: 'aberta', completedAt: null },
+          { id: 's1', completedAt: '2026-11-23T21:52:00Z' },
+        ],
+        summary,
+        records: async () => [{ achievedAt: '2026-11-24T10:00:00Z' }],
+      },
+      {},
+    );
+    expect(summary).toHaveBeenCalledWith('s1');
+    expect(got.workout?.sessionId).toBe('s1');
+    expect(got.weekRecords).toBe(1);
+  });
+
+  it('treino ainda aberto não vira card', async () => {
+    const got = await fetchShareCardData(
+      {
+        today: async () => today,
+        week: async () => week,
+        lastSessions: async () => [],
+        summary: async () => ({ ...workout, completedAt: null }),
+        records: async () => [],
+      },
+      { session: 's1' },
+    );
+    expect(got.workout).toBeNull();
   });
 
   it('recordes da semana pelo dia em que foram batidos', () => {

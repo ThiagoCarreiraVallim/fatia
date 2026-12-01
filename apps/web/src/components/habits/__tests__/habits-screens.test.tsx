@@ -246,7 +246,7 @@ const WEEK: WeekSummary = {
 };
 
 describe('Sua semana na web (#390, Al-S1)', () => {
-  it('mostra os dias ativos, os cartões, anda para trás e o card fica desligado até a #392', async () => {
+  it('mostra os dias ativos, os cartões, anda para trás e abre o card da semana (#392)', async () => {
     api.week.mockImplementation(async (date?: string) =>
       date ? { ...WEEK, weekStart: '2026-11-23', weekEnd: '2026-11-29', isCurrent: false } : WEEK,
     );
@@ -257,8 +257,11 @@ describe('Sua semana na web (#390, Al-S1)', () => {
     expect(screen.getByText('treino')).toBeInTheDocument();
     expect(screen.getByText('dias seguidos')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeDisabled();
-    expect(screen.getByRole('button', { name: /Criar card para o Instagram/ })).toBeDisabled();
-    expect(screen.getByText('em breve')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Criar card para o Instagram/ })).toHaveAttribute(
+      'href',
+      `/share?card=week&date=${WEEK.weekStart}`,
+    );
+    expect(screen.queryByText('em breve')).toBeNull();
     expect(container.textContent).not.toMatch(/kcal|1800|70 kg/);
     await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
     expect(api.week).toHaveBeenLastCalledWith('2026-11-23');

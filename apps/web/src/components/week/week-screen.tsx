@@ -1,12 +1,13 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import {
   shiftWeek,
   weekActiveLine,
   weekApi,
-  weekCardAction,
+  shareCardHref,
   weekRangeLabel,
   weekStats,
   weekStrip,
@@ -27,7 +28,7 @@ const navButton =
 /**
  * "Sua semana" (prancha Al-S1, #390): a semana anda para trás e volta até a
  * de hoje; "6/7" dias ativos comparados com a anterior, os 7 dias, quatro
- * cartões e o card para o Instagram (desligado até a #392). Só frequência:
+ * cartões e o card para o Instagram (#392). Só frequência:
  * nunca peso nem o que a pessoa comeu.
  */
 export function WeekScreen() {
@@ -38,7 +39,6 @@ export function WeekScreen() {
     placeholderData: keepPreviousData,
   });
   const w = query.data;
-  const card = weekCardAction();
 
   return (
     <div className="flex flex-col gap-4 bg-[linear-gradient(180deg,#152313_0%,hsl(var(--background))_45%)] px-4 pb-8 pt-2">
@@ -137,19 +137,13 @@ export function WeekScreen() {
             ))}
           </div>
 
-          {/* O card para o Instagram (Al-S6) é da #392: até lá o botão fica desligado. */}
-          <Button size="xl" full disabled={card.disabled} aria-describedby="week-card-caption">
-            <Icon name="share" size={18} />
-            {card.label}
+          {/* O card para o Instagram (Al-S6, #392), aberto na semana que está na tela. */}
+          <Button size="xl" full asChild>
+            <Link href={shareCardHref('week', { date: w.weekStart })}>
+              <Icon name="share" size={18} />
+              Criar card para o Instagram
+            </Link>
           </Button>
-          {card.caption && (
-            <span
-              id="week-card-caption"
-              className="-mt-2 text-center text-xs text-muted-foreground"
-            >
-              {card.caption}
-            </span>
-          )}
         </>
       )}
     </div>

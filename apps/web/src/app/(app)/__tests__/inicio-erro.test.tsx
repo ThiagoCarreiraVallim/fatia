@@ -44,7 +44,7 @@ vi.mock('@/components/today/water-sheet', () => ({ WaterSheet: () => null }));
 vi.mock('@/components/today/weight-sheet', () => ({ WeightSheet: () => null }));
 vi.mock('@/components/today/inbox-sheet', () => ({ InboxSheet: () => null }));
 vi.mock('@/components/progress/body-log-sheet', () => ({ BodyLogSheet: () => null }));
-vi.mock('@/components/sharing/share-sheet', () => ({ ShareSheet: () => null }));
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
 
 describe('Início com falha no resumo', () => {
   it('mostra o erro e recarrega pelo "Tentar de novo"', async () => {
