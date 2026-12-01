@@ -1180,11 +1180,11 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 
 ## Etapa 12: Site e fora de tela (em andamento)
 
-| Issue | Título                               | Estado    | Superfícies         |
-| ----- | ------------------------------------ | --------- | ------------------- |
-| #415  | Site: home, públicos, planos e ajuda | PR aberto | site, api, db, docs |
-| #416  | Página pública e convite             | PR aberto | web, api, db, infra |
-| #417  | E-mail e lojas                       | a fazer   |                     |
+| Issue | Título                               | Estado    | Superfícies               |
+| ----- | ------------------------------------ | --------- | ------------------------- |
+| #415  | Site: home, públicos, planos e ajuda | PR aberto | site, api, db, docs       |
+| #416  | Página pública e convite             | PR aberto | web, api, db, infra       |
+| #417  | E-mail e lojas                       | PR aberto | api, scripts, infra, docs |
 
 #415 (primeira versão, PR #507: branch `redesign/415-site`, migration `20261130100000_demo_requests`, só aditiva; envs na API `SITE_ORIGIN`, `DEMO_REQUEST_EMAIL_TO` e `DEMO_REQUEST_WEBHOOK_URL`, e no build do site `PUBLIC_SEAT_MONTHLY_CENTS`, `PUBLIC_PRO_TRIAL_DAYS`, `PUBLIC_APP_STORE_URL`, `PUBLIC_PLAY_STORE_URL`, `PUBLIC_SUPPORT_EMAIL`, `PUBLIC_SUPPORT_WHATSAPP_URL`, `PUBLIC_COMPANY_NAME` e `PUBLIC_COMPANY_CNPJ`. Refeito na branch `redesign/415-site-canvas`: nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1240,6 +1240,19 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - Fila de aprovação dos pedidos no painel (a página já manda o pedido; conferir com #400/#413).
   - Convite "sem prazo" e revogação com motivo visível (dado novo, junto com #401); código curto em `/c/<código>`.
   - Print da faixa da equipe logado.
+
+#417 (branch `t3/email-codigo-capturas-lojas`; nenhuma migration, env nova ou API nova; MCP: nada muda, como a issue pede; sem ADR nova, segue a 050):
+
+- **O que entrou:** o modelo do e-mail de código de senha no desenho Ex-05 (`apps/api/src/notifications/password-code-email.ts`): cabeçalho branco com a marca, "Seu código", o código, "Use no app para trocar a senha. Vale por 10 minutos.", "Não pediu? Ignore: sua senha continua a mesma." e o rodapé do motivo; preheader com o código e versão em texto puro. Os arquivos prontos para colar no Logto (`infra/logto/email/forgot-password.{html,txt}`, `pnpm logto:email` regrava) e o `logto:bootstrap` grava o modelo no conector SMTP. Como aplicar em `docs/LOCAL_AUTH.md`. As capturas das lojas (`scripts/store-screenshots.mjs`, que monta os prints reais com os títulos do Ex-07) e a ficha com tamanhos, roteiro para refazer e as conferências antes do envio em `docs/LOJAS.md`. As imagens ficam fora do git, em `~/Documentos/pessoal/fatia-loja/capturas/`.
+- **Decisões:**
+  - **O e-mail é do Logto, não da API** (ADR 050): o fluxo atual já é por código digitado no app (`forgot-password.tsx`), sem link. Fica assim, como a issue recomenda; a API não ganha envio próprio.
+  - **Limites do Logto 1.36 aceitos e registrados:** o conector SMTP manda um corpo só (HTML, sem multipart; o texto puro fica no repo para quem trocar de conector) e troca `{{code}}` pelo código inteiro, então o código sai com espaço entre os dígitos e não em "482 913". As tentativas travam em 10, fixo no Logto (a issue sugeria 5).
+  - **Sem imagem nem link no e-mail:** a marca é uma célula da tabela (um "F" verde no quadrado escuro), para não carregar imagem remota. O rodapé usa `#666` no lugar do `#777` da prancha, para passar 4,5:1 no branco.
+  - **Capturas = print real + título da prancha.** O Ex-07 serviu de roteiro de ordem e texto, como a issue recomenda. Tamanhos: iPhone 6,9" e 6,5", Android telefone e tablets 7" e 10". Sem iPad (`supportsTablet: false`). Os números batem com o app, que mostra o restante ("1.066 restam" de 934 comidas) e a água em ml ("800 / 2,5 L"); o nome do treino aparece como "Legs".
+- **Verificado:** o teste novo (`password-code-email.spec.ts`, 4 casos, vermelho antes por falta do módulo). Envio de verdade pelo Logto local e o Mailpit, com o modelo aplicado e depois restaurado: o e-mail chega igual ao Ex-05 (print em `~/.cache/fatia-vis/417/email/`, 640 e 375 de largura); o Mailpit dá 91,7% de suporte nos clientes (o que falta é `border-radius` no Outlook, que vira canto reto). Na Experience API: mesma resposta para e-mail com e sem conta; o código antigo dá `code_mismatch` depois de pedir outro; troca a senha e entra com a nova; o 11º erro dá `exceed_max_try` e o código certo não vale mais.
+- **Passada visual:** prancha, e-mail e prints do app em `~/.cache/fatia-vis/417/` (`board/`, `email/`, `app/`); capturas finais em `~/Documentos/pessoal/fatia-loja/capturas/`.
+- **Achados fora do escopo:** em Hoje, abaixo de água e passos, aparecem dois topos de cartão vazios atrás de Hábitos (a captura corta antes deles). Na primeira tentativa, "Sair da conta" no Expo Go ficou com a folha aberta e não saiu; na segunda saiu.
+- **Fica para depois:** refazer as capturas de dia ("Boa madrugada" vem do relógio do aparelho); "Fale e a IA registra" mostra a conversa digitada (a voz cai no mesmo cartão); e-mail multipart e o código em dois grupos pedem o conector HTTP do Logto com a API mandando o e-mail; os outros modelos do Logto (cadastro, entrar, genérico) seguem no desenho escuro antigo; o envio às lojas e as conferências são da produção (#358, #354).
 
 ## Etapas seguintes
 

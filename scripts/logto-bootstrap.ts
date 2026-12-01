@@ -24,6 +24,7 @@
 import { randomBytes } from 'node:crypto';
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { passwordCodeEmail } from '../apps/api/src/notifications/password-code-email';
 
 const ROOT = resolve(__dirname, '..');
 const ENV_PATH = resolve(ROOT, '.env');
@@ -244,19 +245,21 @@ const EMAIL_TEMPLATES = [
     'Bem-vindo ao Fatia',
     'Use este código para confirmar seu e-mail e terminar o cadastro.',
   ],
-  [
-    'ForgotPassword',
-    'Redefinir sua senha do Fatia',
-    'Redefinir senha',
-    'Recebemos um pedido para redefinir sua senha. Use este código para criar uma nova.',
-  ],
   ['Generic', 'Seu código do Fatia', 'Código de verificação', 'Use este código para continuar.'],
-].map(([usageType, subject, title, lead]) => ({
-  usageType,
-  subject,
-  contentType: 'text/html',
-  content: emailHtml(title!, lead!),
-}));
+]
+  .map(([usageType, subject, title, lead]) => ({
+    usageType: usageType!,
+    subject: subject!,
+    contentType: 'text/html',
+    content: emailHtml(title!, lead!),
+  }))
+  // Código de senha no desenho Ex-05 (#417), o mesmo de infra/logto/email/.
+  .concat({
+    usageType: 'ForgotPassword',
+    subject: passwordCodeEmail().subject,
+    contentType: 'text/html',
+    content: passwordCodeEmail().html,
+  });
 
 /** Cria ou atualiza o conector SMTP. Devolve `false` quando não há SMTP configurado. */
 async function ensureEmailConnector(api: Api): Promise<boolean> {
