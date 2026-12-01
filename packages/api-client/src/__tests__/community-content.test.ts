@@ -306,6 +306,7 @@ describe('regras do conteúdo', () => {
       'agenda',
       'challenges',
       'welcome',
+      'automations',
       'announcements',
       'updates',
     ]);
