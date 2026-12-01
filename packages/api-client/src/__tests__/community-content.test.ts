@@ -308,6 +308,7 @@ describe('regras do conteúdo', () => {
       'welcome',
       'automations',
       'announcements',
+      'assistant',
       'updates',
     ]);
     expect(panelSections('OWNER').map((s) => s.section)).toContain('content');

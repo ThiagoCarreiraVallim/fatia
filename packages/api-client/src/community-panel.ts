@@ -50,6 +50,7 @@ export type PanelSection =
   | 'moderation'
   | 'announcements'
   | 'agent'
+  | 'assistant'
   | 'seats'
   | 'offers'
   | 'benefits'
@@ -97,6 +98,8 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
     path: '/announcements',
   },
   agent: { section: 'agent', label: 'Agente', path: '/agent' },
+  // O assistente da equipe (#411, Pn-36): `assistant.use`.
+  assistant: { section: 'assistant', label: 'Assistente da equipe', path: '/assistant' },
   seats: { section: 'seats', label: 'Assentos', path: '/seats' },
   offers: { section: 'offers', label: 'Ofertas', path: '/offers' },
   benefits: { section: 'benefits', label: 'Benefícios', path: '/benefits' },
@@ -143,6 +146,7 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.moderation,
       SECTIONS.announcements,
       SECTIONS.agent,
+      SECTIONS.assistant,
       // Novidades do painel (#413): toda a equipe. Integrações é só do dono.
       SECTIONS.updates,
       SECTIONS.settings,
@@ -184,6 +188,8 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.automations,
       // Comunicar é do dono e do profissional (`announcement.publish`, #394).
       SECTIONS.announcements,
+      // O assistente da equipe (#411, `assistant.use`).
+      SECTIONS.assistant,
       SECTIONS.updates,
     ];
   }

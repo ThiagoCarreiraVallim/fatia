@@ -21,12 +21,19 @@ export interface GroupAgent {
   enabled: boolean;
   avatar: MediaView | null;
   updatedAt: string | null;
+  /** O aceite de Pn-12b (#411), registrado no primeiro "Ligar". */
+  acceptedAt: string | null;
+  acceptedBy: string | null;
+  /** Quem processa as mensagens (o provedor do modelo). */
+  provider: string;
 }
 
 export interface GroupAgentInput {
   name: string;
   instructions: string;
   enabled: boolean;
+  /** "Li e vou informar meus alunos" (Pn-12b): pedido só no primeiro "Ligado". */
+  accepted?: boolean;
   /** Ausente mantém o avatar; `null` tira. */
   avatarFileId?: string | null;
 }
