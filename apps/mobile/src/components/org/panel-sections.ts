@@ -41,6 +41,9 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   // web; no celular, com a #414. O aluno marca hábitos e lê o QR no app.
   'habits',
   'reception',
+  // Avaliações (#383, Pn-17): pedir e ver a tabela ficam no painel da web; no celular,
+  // com a #414. O aluno faz a avaliação no app.
+  'assessments',
 ];
 
 /** As abas do painel no app: as do papel, menos as que não têm tela aqui. */

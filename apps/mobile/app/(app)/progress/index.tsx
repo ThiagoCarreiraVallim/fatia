@@ -5,10 +5,13 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   OVERVIEW_RANGES,
   achievementTally,
+  assessmentKeys,
+  assessmentsApi,
   averagePace,
   bucketize,
   formatDecimal,
   formatInteger,
+  formatMeasure,
   formatPace,
   progressApi,
   signedDelta,
@@ -36,6 +39,16 @@ export default function ProgressScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const days = Number(range);
 
+  const assessments = useQuery({
+    queryKey: assessmentKeys.list(),
+    queryFn: () => assessmentsApi.list(),
+  });
+  const requests = useQuery({
+    queryKey: assessmentKeys.requests(),
+    queryFn: () => assessmentsApi.requests(),
+  });
+  const fat =
+    assessments.data?.assessments.find((a) => a.bodyFatPercent !== null)?.bodyFatPercent ?? null;
   const weight = useQuery({
     queryKey: ['progress', 'weight', days],
     queryFn: () => progressApi.weight(days),
@@ -75,6 +88,7 @@ export default function ProgressScreen() {
       qc.invalidateQueries({ queryKey: ['progress'] }),
       qc.invalidateQueries({ queryKey: ['workout', 'records', 'overview'] }),
       qc.invalidateQueries({ queryKey: ['achievements', 'list'] }),
+      qc.invalidateQueries({ queryKey: assessmentKeys.all }),
     ]);
     setRefreshing(false);
   };
@@ -244,9 +258,15 @@ export default function ProgressScreen() {
         </Pressable>
 
         <View className="flex-row gap-2">
-          {/* % de gordura vem da avaliação física (Al-G2), que chega com a #383. Até lá o
-              cartão fica, sem link e sem número: é o ponto de extensão da tela. */}
-          <SmallCard icon="ruler" color={colors.steps} value="—" label="gordura" />
+          {/* % de gordura da avaliação mais recente (Al-G2, #383); no canto, os pedidos em aberto. */}
+          <SmallCard
+            onPress={() => go('/progress/assessments')}
+            icon="ruler"
+            color={colors.steps}
+            value={fat === null ? '—' : `${formatMeasure(fat)}%`}
+            label="gordura"
+            badge={requests.data?.length || null}
+          />
           <SmallCard
             onPress={() => go('/progress/records')}
             icon="trophy"
@@ -273,16 +293,29 @@ function SmallCard({
   color,
   value,
   label,
+  badge = null,
 }: {
   onPress?: () => void;
   icon: IconName;
   color: string;
   value: string;
   label: string;
+  /** Pedidos em aberto (Al-G1: o "1" no canto da gordura). */
+  badge?: number | null;
 }) {
   const body = (
     <>
-      <Icon name={icon} color={color} />
+      <View className="flex-row items-start justify-between">
+        <Icon name={icon} color={color} />
+        {badge ? (
+          <View
+            accessibilityLabel={`${badge} ${badge === 1 ? 'avaliação pedida' : 'avaliações pedidas'}`}
+            className="h-6 min-w-6 items-center justify-center rounded-full bg-warning/20 px-1.5"
+          >
+            <Text className="font-sans-bold text-[12px] text-warning">{badge}</Text>
+          </View>
+        ) : null}
+      </View>
       <Text className="font-display text-[22px] leading-[28px] text-foreground">{value}</Text>
       <Text className="text-[13px] text-muted-foreground">{label}</Text>
     </>
