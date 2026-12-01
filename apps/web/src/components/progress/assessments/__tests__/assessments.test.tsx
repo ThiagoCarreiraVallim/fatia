@@ -205,7 +205,7 @@ describe('Comparar (Al-G4)', () => {
       ],
     });
     api.comparePdf.mockResolvedValue({ url: 'https://api/x.pdf', expiresAt: '' });
-    const janela = { location: { href: '' } };
+    const janela = { location: { assign: vi.fn() } };
     vi.spyOn(window, 'open').mockReturnValue(janela as unknown as Window);
     const user = userEvent.setup();
     wrap(<CompareScreen />);
@@ -219,6 +219,6 @@ describe('Comparar (Al-G4)', () => {
     expect(screen.getByText('2 avaliações')).toBeInTheDocument();
     await user.click(screen.getAllByRole('button', { name: /Baixar PDF da comparação/ })[1]!);
     expect(api.comparePdf).toHaveBeenCalledWith('set', 'nov');
-    expect(janela.location.href).toBe('https://api/x.pdf');
+    expect(janela.location.assign).toHaveBeenCalledWith('https://api/x.pdf');
   });
 });
