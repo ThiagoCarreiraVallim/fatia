@@ -7452,7 +7452,11 @@ describe('isolamento entre usuários', () => {
     it('a comunidade privada não aparece na vitrine nem pelo convite revogado', async () => {
       await expect(page416.findPublic(c.slug)).rejects.toBeInstanceOf(NotFoundException);
       // Revogado e privado: só o motivo, sem slug nem nome.
-      expect(await page416.inviteState(c.token)).toEqual({ state: 'revoked', publicSlug: null });
+      expect(await page416.inviteState(c.token)).toEqual({
+        state: 'revoked',
+        publicSlug: null,
+        publicName: null,
+      });
     });
 
     it('ninguém liga o "aparecer na página" de outra pessoa nem fora da equipe', async () => {

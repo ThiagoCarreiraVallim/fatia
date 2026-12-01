@@ -1,9 +1,8 @@
 /*
   Casca das páginas públicas da web que moram em fat.ia.br (#416): a página da comunidade
-  (`/<slug>`) e o link de convite (`/c/<token>`). Mesma família do site (#415, apps/site):
-  Schibsted Grotesk, a paleta que a taste skill tirou da marca nos dois temas (escuro #131313
-  com ação #2ce500; claro #f4f5f2 com ação na tinta), o cabeçalho `nav-cards` e o rodapé escuro.
-  Tudo preso em `.site`, para não vazar no app.
+  (`/<slug>`) e o link de convite (`/c/<token>`). Daqui só vale o estilo do cabeçalho e do
+  rodapé do site (#415, apps/site: Schibsted Grotesk e a paleta dos dois temas); o miolo segue
+  as pranchas Si-01 e Si-02 (`community-page.css`). Tudo preso em `.site`.
 */
 .site {
   --p-bg: #131313;
@@ -55,10 +54,6 @@
 }
 .site main {
   flex: 1;
-  padding-top: calc(72px + env(safe-area-inset-top));
-}
-.site main:has(> .cp-hero:first-child) {
-  padding-top: 0;
 }
 .site a {
   color: inherit;
@@ -95,9 +90,7 @@
 }
 
 /* ------------------------------------------------------------------ tipo */
-.site h1,
-.site h2,
-.site h3 {
+.site :is(.nav, .footer) :is(h1, h2, h3) {
   font-family: var(--font-site);
   font-weight: 500;
   letter-spacing: -0.035em;
@@ -137,7 +130,7 @@
 }
 
 /* ------------------------------------------------------------------ botões */
-.site .btn {
+.site :is(.nav, .footer) .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -153,33 +146,33 @@
     background-color 0.18s var(--ease),
     box-shadow 0.18s var(--ease);
 }
-.site .btn:hover {
+.site :is(.nav, .footer) .btn:hover {
   transform: translateY(-1px);
 }
-.site .btn:active {
+.site :is(.nav, .footer) .btn:active {
   transform: translateY(1px) scale(0.98);
 }
-.site .btn--primary {
+.site :is(.nav, .footer) .btn--primary {
   background: var(--p-action);
   color: var(--p-action-ink);
 }
-.site .btn--primary:hover {
+.site :is(.nav, .footer) .btn--primary:hover {
   box-shadow: 0 8px 24px -10px var(--p-action);
 }
-.site .btn--quiet {
+.site :is(.nav, .footer) .btn--quiet {
   background: transparent;
   color: var(--p-ink);
   border-color: var(--p-line);
 }
-.site .btn--quiet:hover {
+.site :is(.nav, .footer) .btn--quiet:hover {
   background: var(--p-surface-2);
 }
-.site .btn--sm {
+.site :is(.nav, .footer) .btn--sm {
   min-height: 44px;
   padding: 0 16px;
   font-size: 15px;
 }
-.site .btn--wide {
+.site :is(.nav, .footer) .btn--wide {
   width: 100%;
 }
 .site .link {
@@ -194,10 +187,9 @@
 }
 
 /* ------------------------------------------------------------------ cabeçalho */
-/* Fixo por cima, como o nav do kit: as seções contam a tela inteira e começam no grid. */
 .site .nav {
-  position: fixed;
-  inset: 0 0 auto 0;
+  position: sticky;
+  top: 0;
   z-index: 50;
   background: var(--p-bg);
   border-bottom: 1px solid var(--p-line);
@@ -249,8 +241,10 @@
 .site .nav__link:hover {
   color: var(--p-ink);
 }
-.site .nav__actions {
+.site .nav__links--end {
   margin-left: auto;
+}
+.site .nav__actions {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -297,70 +291,9 @@
     border-bottom: 1px solid var(--p-line);
   }
 }
-@media (max-width: 420px) {
-  .site .nav__actions .btn {
-    display: none;
-  }
-}
-
-/* ------------------------------------------------------------------ cartões */
-.site .card {
-  background: var(--p-surface);
-  border: 1px solid var(--p-line);
-  border-radius: var(--r-card);
-  padding: 24px;
-}
-.site a.card,
-.site .card--lift {
-  transition:
-    transform 0.2s var(--ease),
-    border-color 0.2s var(--ease);
-}
-.site a.card:hover,
-.site .card--lift:hover {
-  transform: translateY(-2px);
-  border-color: color-mix(in srgb, var(--p-ink) 24%, transparent);
-}
-.site .chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  font-size: 14px;
-  font-weight: 600;
-  background: var(--p-surface-2);
-  color: var(--p-ink);
-}
-.site .chip--ok {
-  background: color-mix(in srgb, var(--p-accent) 16%, transparent);
-  color: var(--p-accent);
-}
-.site .chip--todo {
-  background: color-mix(in srgb, var(--p-warn) 16%, transparent);
-  color: var(--p-warn);
-}
-
-/* ------------------------------------------------------------------ entrada do herói */
-@media (prefers-reduced-motion: no-preference) {
-  .site [data-enter] > * {
-    animation: site-enter 0.7s var(--ease) both;
-  }
-  .site [data-enter] > *:nth-child(2) {
-    animation-delay: 0.08s;
-  }
-  .site [data-enter] > *:nth-child(3) {
-    animation-delay: 0.16s;
-  }
-  .site [data-enter] > *:nth-child(4) {
-    animation-delay: 0.24s;
-  }
-}
-@keyframes site-enter {
-  from {
-    opacity: 0;
-    transform: translateY(14px);
+@media (max-width: 860px) {
+  .site .nav__actions {
+    margin-left: auto;
   }
 }
 
@@ -369,31 +302,6 @@
   background: var(--p-inv-bg);
   color: var(--p-inv-ink);
   margin-top: 0;
-}
-@media (min-width: 861px) {
-  .site .footer:has(.footer__close) {
-    min-height: 100svh;
-    display: flex;
-    flex-direction: column;
-  }
-  .site .footer:has(.footer__close) > .wrap {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-  }
-  .site .footer:has(.footer__close) .footer__close {
-    flex: 1;
-  }
-}
-@media (prefers-color-scheme: light) {
-  .site .footer .logo__name {
-    color: #2ce500;
-  }
-}
-@media (prefers-color-scheme: dark) {
-  .site .footer .logo__name {
-    color: #1a7f00;
-  }
 }
 .site .footer :focus-visible {
   outline-color: var(--p-inv-ink);

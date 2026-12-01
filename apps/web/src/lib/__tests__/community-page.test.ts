@@ -11,11 +11,14 @@ describe('página pública da comunidade (#416)', () => {
   it('o botão segue o tipo de entrada', () => {
     expect(entryCopy('open')).toEqual({
       cta: 'Entrar na comunidade',
-      line: 'Você entra na hora com a sua conta Fatia.',
+      line: 'Entra na hora com sua conta Fatia',
     });
     expect(entryCopy('approval').cta).toBe('Pedir para entrar');
-    expect(entryCopy('approval').line).toBe('O dono aprova o seu pedido.');
-    expect(entryCopy('invite').cta).toBeNull();
+    expect(entryCopy('approval').line).toBe('O dono aprova o seu pedido');
+    expect(entryCopy('invite')).toEqual({
+      cta: null,
+      line: 'Código ou link inválido. Peça um novo à equipe.',
+    });
   });
 
   it('quem está fora cria a conta e volta para a folha de entrar', () => {

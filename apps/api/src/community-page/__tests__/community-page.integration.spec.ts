@@ -201,24 +201,33 @@ describe('página pública da comunidade (integração)', () => {
       expect(await page.inviteState(await convite(pub.groupId))).toEqual({
         state: 'valid',
         publicSlug: pub.slug,
+        publicName: 'Academia Demo',
       });
       expect(await page.inviteState(await convite(pub.groupId, { expiresAt: ontem }))).toEqual({
         state: 'expired',
         publicSlug: pub.slug,
+        publicName: 'Academia Demo',
       });
       expect(await page.inviteState(await convite(priv.groupId, { revokedAt: ontem }))).toEqual({
         state: 'revoked',
         publicSlug: null,
+        publicName: null,
       });
       expect(await page.inviteState(await convite(priv.groupId, { maxUses: 1, uses: 1 }))).toEqual({
         state: 'used',
         publicSlug: null,
+        publicName: null,
       });
       expect(await page.inviteState(randomBytes(32).toString('base64url'))).toEqual({
         state: 'invalid',
         publicSlug: null,
+        publicName: null,
       });
-      expect(await page.inviteState('curto')).toEqual({ state: 'invalid', publicSlug: null });
+      expect(await page.inviteState('curto')).toEqual({
+        state: 'invalid',
+        publicSlug: null,
+        publicName: null,
+      });
     });
   });
 

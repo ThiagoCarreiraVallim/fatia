@@ -39,7 +39,7 @@ export async function fetchPublicCommunity(slug: string): Promise<PublicCommunit
 
 /** API fora do ar conta como inválido: a tela não promete o que não sabe. */
 export async function fetchInviteState(token: string): Promise<InviteLinkStatus> {
-  const invalid: InviteLinkStatus = { state: 'invalid', publicSlug: null };
+  const invalid: InviteLinkStatus = { state: 'invalid', publicSlug: null, publicName: null };
   if (!TOKEN.test(token)) return invalid;
   try {
     const res = await fetch(`${API_BASE}/api/public/invites/${token}`, { cache: 'no-store' });
@@ -56,11 +56,11 @@ export function visitUrl(slug: string): string {
 }
 
 export function entryCopy(e: PublicCommunity['entry']): { cta: string | null; line: string } {
-  if (e === 'open') {
-    return { cta: 'Entrar na comunidade', line: 'Você entra na hora com a sua conta Fatia.' };
-  }
-  if (e === 'approval') return { cta: 'Pedir para entrar', line: 'O dono aprova o seu pedido.' };
-  return { cta: null, line: 'Esta comunidade só recebe por convite. Peça o link à equipe.' };
+  // Os textos da prancha (Si-01, "Ver como").
+  if (e === 'open')
+    return { cta: 'Entrar na comunidade', line: 'Entra na hora com sua conta Fatia' };
+  if (e === 'approval') return { cta: 'Pedir para entrar', line: 'O dono aprova o seu pedido' };
+  return { cta: null, line: 'Código ou link inválido. Peça um novo à equipe.' };
 }
 
 /**
@@ -102,7 +102,7 @@ export function inviteStateCopy(s: Exclude<InviteLinkState, 'valid'>): {
     default:
       return {
         title: 'Código ou link inválido',
-        text: 'Confira se o link chegou inteiro ou peça um novo à equipe.',
+        text: 'Peça um novo à equipe.',
       };
   }
 }
@@ -115,7 +115,7 @@ export function inviteStateCopy(s: Exclude<InviteLinkState, 'valid'>): {
 export const CHECKLIST_LABEL: Record<PublishChecklistKey, string> = {
   cover: 'Capa',
   description: 'Descrição',
-  public: 'Visível ao público',
+  public: 'Pública',
   entry: 'Entrada aberta ou com aprovação',
   content: '1 plano ou desafio',
 };

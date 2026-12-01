@@ -11,13 +11,7 @@ function renderBand() {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <CommunityStaffBand
-        slug="academia-demo"
-        userId="u1"
-        shareTitle="Academia Demo no Fatia"
-        shareLine="124 membros · fat.ia.br/academia-demo"
-        coverUrl={null}
-      />
+      <CommunityStaffBand slug="academia-demo" userId="u1" />
     </QueryClientProvider>,
   );
 }

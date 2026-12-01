@@ -8,11 +8,10 @@ import { signInHref } from '@/lib/next-path';
  */
 export type SiteAction = { label: string; href: string };
 
+/** Os links do cabeçalho das pranchas Si-01 e Si-02; o PRO é a página do site (Si-04, #386). */
 const NAV = [
-  { href: `${SITE_URL}/`, label: 'App' },
-  { href: `${SITE_URL}/#equipes`, label: 'Equipes' },
-  { href: `${SITE_URL}/planos/`, label: 'Planos' },
-  { href: `${SITE_URL}/ajuda/`, label: 'Ajuda' },
+  { href: `${SITE_URL}/academias/`, label: 'Para academias' },
+  { href: `${SITE_URL}/pro/`, label: 'PRO' },
 ];
 
 function Logo() {
@@ -27,13 +26,7 @@ function Logo() {
   );
 }
 
-export function SiteHeader({
-  primary,
-  signedIn,
-}: {
-  primary: SiteAction | null;
-  signedIn: boolean;
-}) {
+export function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="nav">
       <div className="wrap nav__bar">
@@ -41,7 +34,7 @@ export function SiteHeader({
           Pular para o conteúdo
         </a>
         <Logo />
-        <nav className="nav__links" aria-label="Principal">
+        <nav className="nav__links nav__links--end" aria-label="Principal">
           {NAV.map((l) => (
             <a key={l.label} className="nav__link" href={l.href}>
               {l.label}
@@ -49,20 +42,9 @@ export function SiteHeader({
           ))}
         </nav>
         <div className="nav__actions">
-          {signedIn ? (
-            <a className="nav__link" href="/">
-              Abrir o app
-            </a>
-          ) : (
-            <a className="nav__link" href={signInHref(null)}>
-              Entrar
-            </a>
-          )}
-          {primary && (
-            <a className="btn btn--primary btn--sm" href={primary.href}>
-              {primary.label}
-            </a>
-          )}
+          <a className="btn btn--quiet btn--sm" href={signedIn ? '/' : signInHref(null)}>
+            {signedIn ? 'Abrir o app' : 'Entrar'}
+          </a>
           <details className="nav__menu">
             <summary aria-label="Abrir o menu">
               <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden>

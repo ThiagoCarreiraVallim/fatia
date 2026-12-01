@@ -1,21 +1,26 @@
+import { Link2 } from 'lucide-react';
 import { SiteFooter, SiteHeader } from '@/components/site/site-shell';
 import '../community-page.css';
 
 /**
- * Slug que não existe, comunidade privada e demo (#416): a mesma tela, sem
- * dizer se a comunidade existe. A prancha (Si-01, "Privada") usa esta frase.
+ * Slug que não existe, comunidade privada e demo (#416): o cartão do estado
+ * "Privada" da Si-01, sem a capa nem o nome, para não dizer se a comunidade
+ * existe.
  */
 export default function CommunityNotFound() {
   return (
     <>
-      <SiteHeader primary={null} signedIn={false} />
-      <main id="top" className="wrap invite-main">
-        <section className="invite-card card" aria-labelledby="nf-h" data-enter>
-          <h1 id="nf-h" className="t-card">
-            Código ou link inválido
-          </h1>
-          <p className="muted">Peça um novo à equipe.</p>
-        </section>
+      <SiteHeader signedIn={false} />
+      <main id="top" className="cv">
+        <div className="cp-nf">
+          <div className="card pop">
+            <span className="chipic">
+              <Link2 size={20} aria-hidden />
+            </span>
+            <h1 className="h2">Código ou link inválido</h1>
+            <span className="b2">Peça um novo à equipe.</span>
+          </div>
+        </div>
       </main>
       <SiteFooter close={null} />
     </>

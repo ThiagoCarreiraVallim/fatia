@@ -45,6 +45,8 @@ export interface InviteLinkStatus {
   state: InviteLinkState;
   /** O slug da página, só quando a comunidade é pública. */
   publicSlug: string | null;
+  /** O nome, só quando a comunidade é pública (Si-02 mostra o cartão dela). */
+  publicName: string | null;
 }
 
 export const communityPageApi = {

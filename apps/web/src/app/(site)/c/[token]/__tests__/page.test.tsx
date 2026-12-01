@@ -58,20 +58,21 @@ describe('/c/[token] (#416, Si-02)', () => {
     expect(screen.queryByRole('link', { name: 'Ver a página da comunidade' })).toBeNull();
   });
 
-  it('revogado de comunidade pública diz o motivo e leva à página, sem o nome', async () => {
-    api(null, { state: 'revoked', publicSlug: 'academia-demo' });
+  it('revogado de comunidade pública diz o motivo, mostra o nome dela e leva à página', async () => {
+    api(null, { state: 'revoked', publicSlug: 'academia-demo', publicName: 'Academia Demo' });
     await renderPage();
     expect(screen.getByRole('heading', { name: 'Este convite foi cancelado' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ver a página da comunidade' })).toHaveAttribute(
       'href',
       '/academia-demo',
     );
-    expect(screen.queryByText(/Academia Demo/)).toBeNull();
+    expect(screen.getByText('Academia Demo')).toBeInTheDocument();
   });
 
-  it('vencido de comunidade privada não oferece a página', async () => {
-    api(null, { state: 'expired', publicSlug: null });
+  it('vencido de comunidade privada não diz o nome nem oferece a página', async () => {
+    api(null, { state: 'expired', publicSlug: null, publicName: null });
     await renderPage();
+    expect(screen.queryByText(/Academia Demo/)).toBeNull();
     expect(screen.getByRole('heading', { name: 'Este convite venceu' })).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Ver a página da comunidade' })).toBeNull();
   });

@@ -274,20 +274,29 @@ export class CommunityPageService {
 
   /**
    * O estado do link `/c/<token>` (Si-02). Fora o válido, só o motivo e, se a
-   * comunidade for pública, o slug da página dela, que já é público. Token
+   * comunidade for pública, o nome e o slug da página dela, que já são públicos. Token
    * desconhecido, demo ou recusado: `invalid`, sem nada.
    */
-  async inviteState(token: string): Promise<{ state: InviteLinkState; publicSlug: string | null }> {
-    const invalid = { state: 'invalid' as const, publicSlug: null };
+  async inviteState(token: string): Promise<{
+    state: InviteLinkState;
+    publicSlug: string | null;
+    publicName: string | null;
+  }> {
+    const invalid = { state: 'invalid' as const, publicSlug: null, publicName: null };
     if (!TOKEN.test(token)) return invalid;
     const i = await this.prisma.groupInvite.findUnique({
       where: { tokenHash: hashInviteToken(token) },
-      include: { group: { select: { slug: true, visibility: true, isDemo: true } } },
+      include: { group: { select: { slug: true, name: true, visibility: true, isDemo: true } } },
     });
     if (!i || i.group.isDemo) return invalid;
     const status = inviteStatus(i);
     if (status === 'declined') return invalid;
-    const publicSlug = i.group.visibility === GroupVisibility.PUBLIC ? i.group.slug : null;
-    return { state: status === 'active' ? 'valid' : status, publicSlug };
+    // Nome e slug só da comunidade pública: já estão na página dela (Si-02 mostra o nome).
+    const pub = i.group.visibility === GroupVisibility.PUBLIC;
+    return {
+      state: status === 'active' ? 'valid' : status,
+      publicSlug: pub ? i.group.slug : null,
+      publicName: pub ? i.group.name : null,
+    };
   }
 }
