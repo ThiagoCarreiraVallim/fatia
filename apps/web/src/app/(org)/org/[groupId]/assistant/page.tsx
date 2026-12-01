@@ -124,7 +124,7 @@ function Assistant({ state }: { state: StaffAssistantState }) {
   };
 
   return (
-    <div className="flex h-[calc(100dvh-7.5rem)] min-h-[560px] overflow-hidden rounded-card bg-card">
+    <div className="flex h-[calc(100dvh-17rem)] min-h-[420px] md:h-[calc(100dvh-7.5rem)] md:min-h-[560px] overflow-hidden rounded-card bg-card">
       <aside
         aria-label="Conversas"
         className={cn(
@@ -494,13 +494,28 @@ function Bubble({ message }: { message: StaffMessage }) {
       <div className="min-w-0 flex-1 space-y-3">
         {message.steps.length > 0 ? <Steps steps={message.steps} /> : null}
         {message.content ? (
-          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">{message.content}</p>
+          <p className="whitespace-pre-wrap text-[14px] leading-relaxed">
+            <Rich text={message.content} />
+          </p>
         ) : null}
         {message.cards.map((c, i) => (
           <CardView key={i} card={c} />
         ))}
       </div>
     </div>
+  );
+}
+
+/** Só o negrito do modelo (`**x**`), como texto: nada de HTML vindo da resposta. */
+function Rich({ text }: { text: string }) {
+  return (
+    <>
+      {text
+        .split(/(\*\*[^*\n]+\*\*)/g)
+        .map((parte, i) =>
+          /^\*\*[^*\n]+\*\*$/.test(parte) ? <b key={i}>{parte.slice(2, -2)}</b> : parte,
+        )}
+    </>
   );
 }
 

@@ -175,30 +175,33 @@ function AgentForm({ atual }: { atual: GroupAgent }) {
           </span>
         </label>
 
-        <div className="flex items-start gap-4">
-          <ImageField
-            groupId={g.id}
-            purpose="agent_avatar"
-            label="Avatar do agente"
-            aspect="aspect-square w-16"
-            value={avatar}
-            onChange={setAvatar}
+        <div className="space-y-1">
+          <Label htmlFor="agente-nome">Nome</Label>
+          <Input
+            id="agente-nome"
+            maxLength={AGENT_NAME_MAX}
+            value={nome}
+            onChange={(e) => setNome(e.target.value)}
+            aria-describedby="agente-nome-ajuda"
           />
-          <div className="min-w-0 flex-1 space-y-1">
-            <Label htmlFor="agente-nome">Nome</Label>
-            <Input
-              id="agente-nome"
-              maxLength={AGENT_NAME_MAX}
-              value={nome}
-              onChange={(e) => setNome(e.target.value)}
-              aria-describedby="agente-nome-ajuda"
-            />
-            <p id="agente-nome-ajuda" className="text-xs text-muted-foreground">
-              {`Até ${AGENT_NAME_MAX} caracteres, numa linha.`}
-              {!avatar && g.avatarUrl ? ' Sem avatar próprio, usa o da comunidade.' : ''}
-            </p>
-          </div>
+          <p id="agente-nome-ajuda" className="text-xs text-muted-foreground">
+            {`Até ${AGENT_NAME_MAX} caracteres, numa linha.`}
+          </p>
         </div>
+
+        <ImageField
+          groupId={g.id}
+          purpose="agent_avatar"
+          label="Avatar do agente"
+          aspect="aspect-square max-w-32"
+          value={avatar}
+          onChange={setAvatar}
+        />
+        {!avatar && g.avatarUrl ? (
+          <p className="-mt-2 text-xs text-muted-foreground">
+            Sem avatar próprio, o agente usa o da comunidade.
+          </p>
+        ) : null}
 
         <div className="space-y-1">
           <Label htmlFor="agente-orientacoes">
@@ -369,8 +372,17 @@ function AgentConsent({
               {`Eles passam a ver "${agentName} · ${g.name}" no chat, com um aviso na primeira conversa. Quem preferir pode voltar ao assistente do Fatia.`}
             </p>
           </section>
-          <div className="rounded-xl border border-subtle p-3.5">
+          <div className="flex items-center gap-3 rounded-xl border border-subtle p-3.5">
             <Checkbox checked={li} onCheckedChange={setLi} label="Li e vou informar meus alunos" />
+            <button
+              type="button"
+              tabIndex={-1}
+              aria-hidden
+              className="text-left font-semibold"
+              onClick={() => setLi(!li)}
+            >
+              Li e vou informar meus alunos
+            </button>
           </div>
         </div>
         <DrawerFooter className="flex-row justify-end gap-2">
