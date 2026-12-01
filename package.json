@@ -13,6 +13,7 @@
     "mcp:smoke": "bash scripts/mcp-smoke.sh",
     "logto:seed-m2m": "bash scripts/logto-seed-m2m.sh",
     "logto:bootstrap": "dotenv -e .env -- tsx scripts/logto-bootstrap.ts",
+    "logto:email": "tsx scripts/logto-email-export.ts",
     "ui:snap": "bash e2e/scripts/snap.sh",
     "ui:compare": "tsx e2e/scripts/compare.ts",
     "billing:dry-run": "dotenv -e .env -- tsx apps/api/src/billing/billing-dry-run.ts",
