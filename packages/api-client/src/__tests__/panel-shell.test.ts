@@ -63,6 +63,7 @@ describe('menu do painel (#398)', () => {
       'Enviar para alunos',
       'Planos e dicas',
       'Programas',
+      'Questionários',
       'Exercícios',
     ]);
   });

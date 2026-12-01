@@ -193,12 +193,9 @@ export const SEND_KINDS: Array<{ key: SendKind; label: string; enabled: boolean;
       enabled: false,
       soon: 'Chega junto com os hábitos da semana.',
     },
-    {
-      key: 'QUESTIONNAIRE',
-      label: 'Questionário',
-      enabled: false,
-      soon: 'Chega junto com os questionários.',
-    },
+    // O questionário (#391) tem o construtor e o envio próprios (Pn-29):
+    // a opção leva para lá.
+    { key: 'QUESTIONNAIRE', label: 'Questionário', enabled: true },
     {
       key: 'RECOMMENDATION',
       label: 'Recomendação',

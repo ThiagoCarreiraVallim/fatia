@@ -38,6 +38,7 @@ type MockPrisma = {
   nutrientTarget: { findMany: jest.Mock };
   inboxNotice: { count: jest.Mock };
   planOffer: { findMany: jest.Mock };
+  questionnaireResponse: { findMany: jest.Mock };
   professionalLink: { findMany: jest.Mock };
 };
 
@@ -80,6 +81,7 @@ const makePrisma = (): MockPrisma => ({
   nutrientTarget: { findMany: jest.fn().mockResolvedValue([]) },
   inboxNotice: { count: jest.fn().mockResolvedValue(0) },
   planOffer: { findMany: jest.fn().mockResolvedValue([]) },
+  questionnaireResponse: { findMany: jest.fn().mockResolvedValue([]) },
   professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
 });
 

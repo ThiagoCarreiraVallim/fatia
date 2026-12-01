@@ -10,6 +10,7 @@ import { addDaysIso, dateInTz, dayBoundsInTz, todayInTz, weekStartInTz } from '.
 import { ITENS_EM_ORDEM } from '../nutrition/itens-em-ordem';
 import { computeDailyGoals } from './helpers/daily-goals';
 import { activeLinksOf, linkedOffersWhere } from '../sharing/plan-offer-links';
+import { openQuestionnaires, type OpenQuestionnaire } from '../sharing/questionnaire-shared';
 import type { NextEvent, ReceivedPlan, TodoItem, TodoSummary } from './today-contracts';
 import { PLAN_ORDER } from '../workout/workout-plan.service';
 
@@ -78,6 +79,7 @@ export class DashboardService {
       unreadInbox,
       firstWeightInWindow,
       pendingOffers,
+      openQuestions,
     ] = await Promise.all([
       this.prisma.meal.findMany({
         // `lt`, não `lte`: o `end` do `dayBoundsInTz` é a meia-noite do dia SEGUINTE, então
@@ -148,6 +150,8 @@ export class DashboardService {
       // Planos de treino da equipe esperando resposta (#379), só de quem ainda
       // tem vínculo ativo com a pessoa.
       this.pendingOffers(ctx.userId),
+      // Questionários pedidos pela equipe (#391), com a mesma regra do vínculo.
+      openQuestionnaires(this.prisma, ctx.userId, { take: TODO_LIMIT }),
     ]);
 
     const plannedToday =
@@ -222,7 +226,10 @@ export class DashboardService {
     // "Para fazer" — o mesmo plano não aparece duas vezes.
     const offers = pendingOffers.filter((o) => o.versions.length > 0);
     const receivedPlan: ReceivedPlan | null = offers[0] ? receivedPlanOf(offers[0]) : null;
-    const todoItems = offers.slice(1, TODO_LIMIT + 1).map(planOfferTodo);
+    const todoItems = [
+      ...openQuestions.map((q) => questionnaireTodo(q, ctx.timezone)),
+      ...offers.slice(1).map(planOfferTodo),
+    ].slice(0, TODO_LIMIT);
     const todo: TodoSummary = { count: todoItems.length, items: todoItems };
     const nextEvent: NextEvent | null = null;
 
@@ -468,6 +475,25 @@ function receivedPlanOf(offer: PendingOfferRow): ReceivedPlan {
     subtitle: offerLine(offer.versions[0]!),
     fromName: offer.author?.name ?? 'Equipe',
     href: `/workout/offers/${offer.id}`,
+  };
+}
+
+/** "Check-in mensal · pedido pela Helena · até 10 nov" (Al-H1, #391). */
+function questionnaireTodo(q: OpenQuestionnaire, timezone: string): TodoItem {
+  const ate = q.dueAt
+    ? new Intl.DateTimeFormat('pt-BR', { timeZone: timezone, day: 'numeric', month: 'short' })
+        .format(q.dueAt)
+        .replace('.', '')
+    : null;
+  const prazo = !ate ? null : q.overdue ? `prazo encerrado em ${ate}` : `até ${ate}`;
+  return {
+    kind: 'questionnaire',
+    id: q.responseId,
+    title: q.title,
+    subtitle: [`pedido por ${firstNameOf(q.fromName ?? undefined)}`, prazo]
+      .filter(Boolean)
+      .join(' · '),
+    href: `/questionnaires/${q.responseId}`,
   };
 }
 

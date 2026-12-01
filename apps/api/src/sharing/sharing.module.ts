@@ -101,6 +101,13 @@ import { ListPlanOffersTool } from './mcp/list-plan-offers.tool';
 import { AcceptPlanOfferTool } from './mcp/accept-plan-offer.tool';
 import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
 import { AgendaModule } from './agenda/agenda.module';
+import { QuestionnaireAnswerController } from './questionnaire-answer.controller';
+import { QuestionnaireAnswerService } from './questionnaire-answer.service';
+import { QuestionnaireController } from './questionnaire.controller';
+import { QuestionnaireService } from './questionnaire.service';
+import { AnswerQuestionnaireTool } from './mcp/answer-questionnaire.tool';
+import { GetQuestionnaireTool } from './mcp/get-questionnaire.tool';
+import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires.tool';
 
 /**
  * Toda a lógica de grupo e vínculo profissional do produto (ADR 014).
@@ -179,6 +186,8 @@ import { AgendaModule } from './agenda/agenda.module';
     MyMemberNotesController,
     ReviewController,
     ReportController,
+    QuestionnaireController,
+    QuestionnaireAnswerController,
   ],
   providers: [
     CommunitySetupService,
@@ -216,6 +225,8 @@ import { AgendaModule } from './agenda/agenda.module';
     ForYouService,
     BenefitService,
     WelcomeService,
+    QuestionnaireService,
+    QuestionnaireAnswerService,
     GroupRoleGuard,
     ListMyGroupsTool,
     JoinGroupTool,
@@ -249,6 +260,9 @@ import { AgendaModule } from './agenda/agenda.module';
     ListPlanOffersTool,
     AcceptPlanOfferTool,
     DeclinePlanOfferTool,
+    ListPendingQuestionnairesTool,
+    GetQuestionnaireTool,
+    AnswerQuestionnaireTool,
   ],
   exports: [
     AgendaModule,
@@ -266,6 +280,7 @@ import { AgendaModule } from './agenda/agenda.module';
     GroupAgentService,
     ChallengeService,
     PlanOfferService,
+    QuestionnaireService,
   ],
 })
 export class SharingModule {}

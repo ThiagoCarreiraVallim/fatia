@@ -24,6 +24,13 @@ export interface ReviewItem {
   seenAt: Date | null;
   /** Quem olha já reagiu ou comentou (só treino). */
   myFeedback: boolean;
+  /**
+   * Questionário (#391): um sim/não de alerta (a dor) veio "Sim". A fila
+   * mostra "Atenção"; o que foi respondido só abre na resposta.
+   */
+  alert?: boolean;
+  /** Questionário (#391): respondido depois do prazo. */
+  late?: boolean;
 }
 
 export interface ReviewQueue {

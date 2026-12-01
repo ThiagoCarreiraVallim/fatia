@@ -511,6 +511,16 @@ export class PreviaDaAcaoService {
         if (!versao) return null;
         return versao.version > 1 ? `${versao.title} v${versao.version}` : versao.title;
       }
+      // Questionário da equipe (#391): sempre pela pessoa que responde.
+      case 'questionarioPedido': {
+        const resposta = await this.prisma.questionnaireResponse.findFirst({
+          where: { id, userId },
+          select: { dispatch: { select: { title: true, author: { select: { name: true } } } } },
+        });
+        if (!resposta) return null;
+        const { title, author } = resposta.dispatch;
+        return author?.name ? `${title}, de ${author.name}` : title;
+      }
       case 'sessaoDaAgenda': {
         const sessao = await this.prisma.plannedSession.findFirst({
           where: { id, userId },

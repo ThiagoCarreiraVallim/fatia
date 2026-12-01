@@ -11,7 +11,8 @@ import type { WorkoutCheckin, WorkoutSessionSummary } from './workout';
  */
 
 /** `PLAN_ENDED`: plano com fim que terminou (#403, Pn-30). */
-export type ReviewKind = 'WORKOUT' | 'GOAL' | 'PLAN_RESPONSE' | 'PLAN_ENDED';
+/** `QUESTIONNAIRE`: resposta a um questionário que quem olha pediu (#391). */
+export type ReviewKind = 'WORKOUT' | 'GOAL' | 'PLAN_RESPONSE' | 'PLAN_ENDED' | 'QUESTIONNAIRE';
 
 export interface PanelReviewItem {
   kind: ReviewKind;
@@ -28,6 +29,10 @@ export interface PanelReviewItem {
   whatsapp: string | null;
   seenAt: string | null;
   myFeedback: boolean;
+  /** Questionário (#391): a dor (um sim/não de alerta) veio "Sim": "Atenção". */
+  alert?: boolean;
+  /** Questionário (#391): chegou depois do prazo. */
+  late?: boolean;
 }
 
 export interface PanelReviewQueue {
@@ -96,6 +101,7 @@ const KIND_PARAM: Record<ReviewKind, string> = {
   GOAL: 'goal',
   PLAN_RESPONSE: 'plan',
   PLAN_ENDED: 'plan-ended',
+  QUESTIONNAIRE: 'questionnaire',
 };
 
 const base = (groupId: string) => `/api/groups/${groupId}`;
@@ -138,6 +144,7 @@ const KIND_LABEL: Record<ReviewKind, string> = {
   GOAL: 'meta',
   PLAN_RESPONSE: 'plano',
   PLAN_ENDED: 'plano',
+  QUESTIONNAIRE: 'questionário',
 };
 
 /** A etiqueta "Tipo" da linha. */
@@ -152,6 +159,15 @@ export function reviewLine(item: PanelReviewItem): string {
     return `${item.answer === 'ACCEPTED' ? 'Aceitou' : 'Recusou'} “${item.title ?? ''}”`;
   }
   if (item.kind === 'PLAN_ENDED') return `Terminou “${item.title ?? ''}”`;
+  if (item.kind === 'QUESTIONNAIRE') {
+    return [
+      `Respondeu “${item.title ?? ''}”`,
+      item.alert ? 'sentiu dor' : null,
+      item.late ? 'atrasado' : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+  }
   return [
     item.title ?? 'Treino livre',
     item.durationMinutes !== null ? `${item.durationMinutes} min` : null,
@@ -188,16 +204,17 @@ export function splitReview(items: readonly PanelReviewItem[]): {
   };
 }
 
-export type ReviewFilter = 'all' | 'workouts' | 'plans';
+export type ReviewFilter = 'all' | 'workouts' | 'questionnaires' | 'plans';
 
 /**
  * Os filtros da prancha que já têm o que mostrar. Avaliações (#383),
- * questionários (#391), alimentação e desafios entram com as issues deles.
+ * alimentação e desafios entram com as issues deles.
  */
 export function reviewFiltersFor(): { key: ReviewFilter; label: string }[] {
   return [
     { key: 'all', label: 'Tudo' },
     { key: 'workouts', label: 'Treinos' },
+    { key: 'questionnaires', label: 'Questionários' },
     { key: 'plans', label: 'Respostas e planos' },
   ];
 }
@@ -207,6 +224,7 @@ export function filterReview(
   filter: ReviewFilter,
 ): PanelReviewItem[] {
   if (filter === 'workouts') return items.filter((i) => i.kind === 'WORKOUT' || i.kind === 'GOAL');
+  if (filter === 'questionnaires') return items.filter((i) => i.kind === 'QUESTIONNAIRE');
   if (filter === 'plans') {
     return items.filter((i) => i.kind === 'PLAN_RESPONSE' || i.kind === 'PLAN_ENDED');
   }
@@ -220,6 +238,12 @@ export function reviewAction(
 ): { label: string; href: string } {
   if (item.kind === 'WORKOUT') {
     return { label: 'Ver sessão', href: `${panelHref(groupId, 'review')}/sessions/${item.refId}` };
+  }
+  if (item.kind === 'QUESTIONNAIRE') {
+    return {
+      label: 'Ver resposta',
+      href: `${panelHref(groupId, 'members')}/${item.membershipId}?resposta=${item.refId}`,
+    };
   }
   return { label: 'Abrir ficha', href: `${panelHref(groupId, 'members')}/${item.membershipId}` };
 }
@@ -245,6 +269,9 @@ export function reviewWhatsappText(item: PanelReviewItem): string {
   }
   if (item.kind === 'PLAN_ENDED') {
     return `${oi} Você terminou “${item.title ?? ''}”! Vamos montar o próximo? `;
+  }
+  if (item.kind === 'QUESTIONNAIRE') {
+    return `${oi} Obrigada por responder “${item.title ?? ''}”. `;
   }
   return `${oi} Vi seu treino no Fatia. `;
 }

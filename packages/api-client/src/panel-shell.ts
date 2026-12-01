@@ -131,6 +131,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
       ['send', 'Enviar para alunos'],
       ['content', 'Planos e dicas'],
       ['programs', 'Programas'],
+      ['questionnaires', 'Questionários'],
       ['exercises', 'Exercícios'],
     ],
   },

@@ -39,6 +39,7 @@ export type PanelSection =
   | 'send'
   | 'content'
   | 'programs'
+  | 'questionnaires'
   | 'exercises'
   | 'agenda'
   | 'challenges'
@@ -73,6 +74,7 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   send: { section: 'send', label: 'Enviar para alunos', path: '/send' },
   content: { section: 'content', label: 'Planos e dicas', path: '/content' },
   programs: { section: 'programs', label: 'Programas', path: '/programs' },
+  questionnaires: { section: 'questionnaires', label: 'Questionários', path: '/questionnaires' },
   exercises: { section: 'exercises', label: 'Exercícios', path: '/exercises' },
   // Aulas fixas e eventos (#397, Pn-39): `agenda.manage`.
   agenda: { section: 'agenda', label: 'Agenda', path: '/agenda' },
@@ -154,6 +156,8 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.content,
       // Os planos com começo e fim, por aluno (#403, `member.file`).
       SECTIONS.programs,
+      // Questionários (#391, `questionnaire.manage`): dono e profissional.
+      SECTIONS.questionnaires,
       SECTIONS.exercises,
       SECTIONS.agenda,
       SECTIONS.challenges,

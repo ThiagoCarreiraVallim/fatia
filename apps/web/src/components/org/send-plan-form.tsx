@@ -1,6 +1,7 @@
 'use client';
 
 import { useId, useMemo, useState, type ReactNode } from 'react';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Search } from 'lucide-react';
 import { toast } from 'sonner';
@@ -70,6 +71,7 @@ export function SendPlanForm({
   aside?: ReactNode;
 }) {
   const qc = useQueryClient();
+  const router = useRouter();
   const ids = { search: useId(), change: useId(), note: useId(), end: useId(), start: useId() };
   const page = !template;
   const [kind, setKind] = useState<TemplateKind>(template?.kind ?? 'WORKOUT');
@@ -192,6 +194,11 @@ export function SendPlanForm({
                 kind={k}
                 checked={k.key === kind}
                 onSelect={() => {
+                  // O questionário (#391) tem construtor e envio próprios (Pn-29).
+                  if (k.key === 'QUESTIONNAIRE') {
+                    router.push(`/org/${groupId}/questionnaires`);
+                    return;
+                  }
                   setKind(k.key as TemplateKind);
                   setTemplateId('');
                 }}

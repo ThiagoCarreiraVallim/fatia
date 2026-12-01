@@ -26,6 +26,7 @@ import {
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { fileKeys } from './keys';
+import { FileQuestionnaires } from './file-questionnaires';
 
 const TONE: Record<string, string> = {
   active: 'bg-primary/15 text-primary',
@@ -43,10 +44,13 @@ export function FilePlans({
   file,
   firstName,
   onAdd,
+  openResponseId,
 }: {
   file: MemberFile;
   firstName: string;
   onAdd: () => void;
+  /** A resposta de questionário para abrir já expandida (vinda de Pn-29b ou da fila). */
+  openResponseId?: string | null;
 }) {
   const qc = useQueryClient();
   const [mostrarTerminados, setMostrarTerminados] = useState(false);
@@ -279,10 +283,17 @@ export function FilePlans({
         </p>
       </section>
 
+      <FileQuestionnaires
+        groupId={file.groupId}
+        membershipId={file.membershipId}
+        firstName={firstName}
+        openResponseId={openResponseId}
+      />
+
       <section className="rounded-2xl border border-dashed border-border bg-card/30 p-4">
         <h3 className="text-sm font-bold text-foreground">Outros envios</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          Questionários, hábitos e avaliações aparecem aqui quando existirem no painel.
+          Hábitos e avaliações aparecem aqui quando existirem no painel.
         </p>
       </section>
 

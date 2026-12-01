@@ -56,6 +56,7 @@ export type GroupAction =
   | 'panel.search'
   | 'member.file'
   | 'member.plans'
+  | 'questionnaire.manage'
   | 'member.note'
   | 'panel.review'
   | 'benefit.read'
@@ -171,6 +172,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'panel.search',
     'member.file',
     'member.plans',
+    'questionnaire.manage',
     'member.note',
     'panel.review',
     'benefit.read',
@@ -222,6 +224,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'panel.search',
     'member.file',
     'member.plans',
+    'questionnaire.manage',
     'member.note',
     'panel.review',
     'benefit.read',

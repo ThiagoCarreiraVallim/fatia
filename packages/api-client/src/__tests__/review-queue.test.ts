@@ -91,6 +91,7 @@ describe('fila "Para revisar" (#399, Pn-02)', () => {
     expect(reviewFiltersFor().map((f) => f.label)).toEqual([
       'Tudo',
       'Treinos',
+      'Questionários',
       'Respostas e planos',
     ]);
     expect(filterReview(lista, 'all')).toHaveLength(3);

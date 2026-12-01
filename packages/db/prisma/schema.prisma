@@ -118,49 +118,54 @@ model User {
   goals                   UserGoals?
   /// As metas do dia anteriores a cada troca (#396). É dado da pessoa.
   goalsHistory            UserGoalsHistory[]
-  authoredChallenges      GroupChallenge[]     @relation("ChallengeAuthor")
+  authoredChallenges      GroupChallenge[]        @relation("ChallengeAuthor")
   /// Check-ins de desafio que a pessoa revisou como equipe (#395).
-  reviewedCheckins        ChallengeCheckin[]   @relation("CheckinReviewer")
+  reviewedCheckins        ChallengeCheckin[]      @relation("CheckinReviewer")
   personalGoals           Goal[]
   meals                   Meal[]
   workoutPlans            WorkoutPlan[]
   workoutSessions         WorkoutSession[]
   workoutCheckins         WorkoutCheckin[]
+  /// Questionários que a pessoa, como equipe, montou e enviou (#391).
+  questionnairesAuthored  Questionnaire[]         @relation("QuestionnaireAuthor")
+  questionnaireDispatches QuestionnaireDispatch[] @relation("QuestionnaireDispatchAuthor")
+  /// As respostas dela aos questionários da equipe (#391): dado de saúde.
+  questionnaireResponses  QuestionnaireResponse[]
   weightLogs              WeightLog[]
   stepLogs                StepLog[]
   waterLogs               WaterLog[]
-  customFoods             Food[]               @relation("UserCustomFoods")
+  customFoods             Food[]                  @relation("UserCustomFoods")
   favoriteFoods           FavoriteFood[]
   foodPortions            FoodPortion[]
   mealTemplates           MealTemplate[]
-  customExercises         Exercise[]           @relation("UserCustomExercises")
+  customExercises         Exercise[]              @relation("UserCustomExercises")
   favoriteExercises       FavoriteExercise[]
   nutrientTargets         NutrientTarget[]
   achievements            UserAchievement[]
   trainingBlocks          TrainingBlock[]
   /// Planos de treino que a equipe mandou para a pessoa (#379). É dado dela.
-  planOffers              PlanOffer[]          @relation("PlanOfferSubject")
+  planOffers              PlanOffer[]             @relation("PlanOfferSubject")
   /// Compras de ofertas de comunidades (#403). Ficam ao apagar a conta (nota fiscal).
   offerPurchases          GroupOfferPurchase[]
   /// Ofertas que a pessoa, como profissional, mandou para alunos (#379).
-  planOffersAuthored      PlanOffer[]          @relation("PlanOfferAuthor")
+  planOffersAuthored      PlanOffer[]             @relation("PlanOfferAuthor")
   /// A agenda de treinos (#379): as sessões dos planos de calendário.
   plannedSessions         PlannedSession[]
   /// Plano alimentar que a equipe mandou para a pessoa (#376). É dado dela.
-  nutritionPlans          NutritionPlan[]      @relation("NutritionPlanSubject")
+  nutritionPlans          NutritionPlan[]         @relation("NutritionPlanSubject")
   /// Planos que a pessoa, como profissional, escreveu para alunos (#376, #407).
-  nutritionPlansAuthored  NutritionPlan[]      @relation("NutritionPlanAuthor")
+  nutritionPlansAuthored  NutritionPlan[]         @relation("NutritionPlanAuthor")
   /// Versões de plano alimentar que a pessoa salvou na cópia de um aluno (#407).
-  nutritionPlansEdited    NutritionPlan[]      @relation("NutritionPlanEditor")
+  nutritionPlansEdited    NutritionPlan[]         @relation("NutritionPlanEditor")
   /// Anotações da equipe sobre a pessoa (#402). Ela vê, só leitura.
-  memberNotes             MemberNote[]         @relation("MemberNoteSubject")
+  memberNotes             MemberNote[]            @relation("MemberNoteSubject")
   /// Anotações que a pessoa, como equipe, escreveu sobre membros (#402).
-  memberNotesAuthored     MemberNote[]         @relation("MemberNoteAuthor")
+  memberNotesAuthored     MemberNote[]            @relation("MemberNoteAuthor")
   /// O que a equipe já viu em "Para revisar" (#399): o de quem viu e o sobre quem é.
-  reviewSeen              ReviewSeen[]         @relation("ReviewSeenBy")
-  reviewSeenAbout         ReviewSeen[]         @relation("ReviewSeenSubject")
+  reviewSeen              ReviewSeen[]            @relation("ReviewSeenBy")
+  reviewSeenAbout         ReviewSeen[]            @relation("ReviewSeenSubject")
   /// Reações e comentários que a pessoa deixou em treinos de alunos (#399).
-  sessionFeedbackAuthored SessionFeedback[]    @relation("SessionFeedbackAuthor")
+  sessionFeedbackAuthored SessionFeedback[]       @relation("SessionFeedbackAuthor")
 
   conversations   Conversation[]
   memories        UserMemory[]
@@ -1279,15 +1284,17 @@ model WorkoutSession {
   /// Treino de aula em grupo (#397): sem séries, com o nome e a duração da aula.
   groupClass Boolean @default(false)
 
-  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
-  plan              WorkoutPlan?       @relation("SessionPlan", fields: [planId], references: [id])
-  sets              SessionSet[]
-  checkin           WorkoutCheckin?
-  savedPlans        WorkoutPlan[]      @relation("PlanFromSession")
+  user                  User                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  plan                  WorkoutPlan?           @relation("SessionPlan", fields: [planId], references: [id])
+  sets                  SessionSet[]
+  checkin               WorkoutCheckin?
+  savedPlans            WorkoutPlan[]          @relation("PlanFromSession")
   /// Check-ins de desafio ligados a este treino (#395).
-  challengeCheckins ChallengeCheckin[]
+  challengeCheckins     ChallengeCheckin[]
   /// Reação e comentário da equipe nesta sessão (#399).
-  feedback          SessionFeedback[]
+  feedback              SessionFeedback[]
+  /// A resposta ao questionário ligado ao plano, no fim deste treino (#391).
+  questionnaireResponse QuestionnaireResponse?
   // E um índice único PARCIAL em (userId) onde completedAt é nulo — uma sessão
   // aberta por pessoa (#350). O Prisma não o descreve: está na migration
   // 20261026120000_one_open_workout_session.
@@ -1533,6 +1540,8 @@ enum ReviewKind {
   GOAL
   /// Resposta a um plano que a equipe mandou (aceitou ou recusou).
   PLAN_RESPONSE
+  /// Resposta a um questionário (#391): só de quem pediu, sem categoria.
+  QUESTIONNAIRE
   /// Plano com datas que terminou (#403, Pn-30): revisar e mandar o próximo.
   PLAN_ENDED
 }
@@ -1949,132 +1958,136 @@ model Group {
   // Apagar a conta do dono apaga grupo, memberships e vínculos, e **nenhum dado
   // de aluno é tocado**, porque nunca esteve sob o grupo. Fatura em aberto é
   // problema da #158, não deste FK.
-  owner                  User                    @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  memberships            GroupMembership[]
-  links                  ProfessionalLink[]
-  aiUsage                AiUsage[]
-  invites                GroupInvite[]
-  auditLogs              GroupAuditLog[]
-  seatPool               GroupSeatPool?
+  owner                   User                    @relation("GroupOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  memberships             GroupMembership[]
+  links                   ProfessionalLink[]
+  aiUsage                 AiUsage[]
+  invites                 GroupInvite[]
+  auditLogs               GroupAuditLog[]
+  seatPool                GroupSeatPool?
   /// PRO por período para uma turma ou um desafio (#403).
-  programs               GroupProgram[]
+  programs                GroupProgram[]
   /// Programas vendidos pela comunidade (#403, Pn-37).
-  offers                 GroupOffer[]
+  offers                  GroupOffer[]
   /// Avatar da comunidade (ADR 028).
-  avatarFileId           String?                 @unique
-  avatarFile             MediaFile?              @relation("GroupAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
-  mediaFiles             MediaFile[]             @relation("GroupMedia")
-  planTemplates          GroupPlanTemplate[]
-  tips                   GroupTip[]
+  avatarFileId            String?                 @unique
+  avatarFile              MediaFile?              @relation("GroupAvatar", fields: [avatarFileId], references: [id], onDelete: SetNull)
+  mediaFiles              MediaFile[]             @relation("GroupMedia")
+  planTemplates           GroupPlanTemplate[]
+  tips                    GroupTip[]
   /// Equipamentos que a academia tem (Fase 7b), da lista do catálogo. Serve
   /// ao filtro "Na minha academia".
-  equipment              String[]                @default([])
+  equipment               String[]                @default([])
   /// Equipamentos que a academia nomeou por conta própria ("Hack 45° da casa"),
   /// fora da lista. Valem no filtro "Na minha academia" contra o equipamento
   /// gravado no exercício, e aparecem no editor de exercício.
-  customEquipment        String[]                @default([])
-  exercises              Exercise[]              @relation("GroupExercises")
-  exerciseGuides         GroupExerciseGuide[]
-  exerciseFavorites      GroupExerciseFavorite[]
+  customEquipment         String[]                @default([])
+  exercises               Exercise[]              @relation("GroupExercises")
+  exerciseGuides          GroupExerciseGuide[]
+  exerciseFavorites       GroupExerciseFavorite[]
   /// O agente da comunidade no chat (Fase 7c, ADR 031).
-  agent                  GroupAgent?
-  agentChats             Conversation[]          @relation("ConversationAgent")
+  agent                   GroupAgent?
+  agentChats              Conversation[]          @relation("ConversationAgent")
   /// Desafios da comunidade (Fase 8a, ADR 027).
-  challenges             GroupChallenge[]
+  challenges              GroupChallenge[]
   /// Planos alimentares que a equipe mandou a alunos (#376).
-  nutritionPlans         NutritionPlan[]
+  nutritionPlans          NutritionPlan[]
   /// Planos de treino que a equipe mandou a alunos (#379).
-  planOffers             PlanOffer[]
+  planOffers              PlanOffer[]
   /// Anotações da equipe sobre os membros (#402).
-  memberNotes            MemberNote[]
+  memberNotes             MemberNote[]
   /// Quem publica no mural (Fase 8b, ADR 032).
-  postPolicy             PostPolicy              @default(ALL_MEMBERS)
-  posts                  GroupPost[]
+  postPolicy              PostPolicy              @default(ALL_MEMBERS)
+  posts                   GroupPost[]
   /// Comunicados agendados ou repetidos (#394).
-  announcements          GroupAnnouncement[]
-  announcementDispatches AnnouncementDispatch[]
+  announcements           GroupAnnouncement[]
+  announcementDispatches  AnnouncementDispatch[]
   /// Que conteúdo novo vira post automático no mural (#394, prancha Pn-14).
   /// Liga por padrão só nas comunidades criadas depois da 20261118100100; as
   /// que já existiam começam desligadas (opt-in na tela de mural).
-  autoPosts              AutoPostKind[]          @default([PLAN, TIP, EXERCISE, CHALLENGE])
-  blocksFrom             UserBlock[]
+  autoPosts               AutoPostKind[]          @default([PLAN, TIP, EXERCISE, CHALLENGE])
+  blocksFrom              UserBlock[]
   /// Descontos de parceiros para os membros (#393).
-  partnerBenefits        GroupPartnerBenefit[]
+  partnerBenefits         GroupPartnerBenefit[]
   /// O que quem entra como membro precisa compartilhar com a equipe. Cobrado
   /// na entrada (código ou convite) e ao tirar um escopo já compartilhado;
   /// quem entrou antes de o dono mudar a lista não deve o que nunca compartilhou.
-  requiredSharingScopes  ShareScope[]            @default([])
+  requiredSharingScopes   ShareScope[]            @default([])
   /// "Em risco" (#399): dias sem registrar que põem a pessoa na lista; o
   /// dobro vira "sumiu". Entre 3 e 60 (CHECK na migration).
-  riskDays               Int                     @default(7)
+  riskDays                Int                     @default(7)
   /// Meta da equipe de sessões de treino por semana (#400), a linha do gráfico
   /// do relatório. Nula = sem meta. Entre 1 e 100.000 (CHECK na migration).
-  weeklySessionsGoal     Int?
+  weeklySessionsGoal      Int?
   /// O e-mail mensal do relatório (#400) sai no 1º dia útil. O dono desliga aqui.
-  reportEmailEnabled     Boolean                 @default(true)
+  reportEmailEnabled      Boolean                 @default(true)
   /// O último mês (YYYY-MM) cujo relatório saiu por e-mail: gravado só depois
   /// do envio. Na migration, as comunidades que já existiam começam no mês
   /// anterior ao deploy (o 1º e-mail é o do mês do deploy).
-  reportEmailMonth       String?
+  reportEmailMonth        String?
   /// Lease do envio do mês (#400): quem reivindica grava a hora; outra
   /// instância só tenta depois que o lease vence. Falha solta o lease.
-  reportEmailClaimedAt   DateTime?
+  reportEmailClaimedAt    DateTime?
   /// "Profissionais veem só quem acompanham" (#404): o profissional só lê e só
   /// lista quem tem `accompaniedById` apontando para ele. Dono e criador, não.
-  proSeeOnlyAssigned     Boolean                 @default(false)
-  reviewSeen             ReviewSeen[]
-  sessionFeedback        SessionFeedback[]
-  monthReports           MonthReportSnapshot[]
+  proSeeOnlyAssigned      Boolean                 @default(false)
+  reviewSeen              ReviewSeen[]
+  sessionFeedback         SessionFeedback[]
+  monthReports            MonthReportSnapshot[]
   /// Páginas de boas-vindas que o aluno vê ao entrar (#410, Pn-23). Até 3.
-  welcomePages           GroupWelcomePage[]
+  welcomePages            GroupWelcomePage[]
+  /// Questionários da equipe (#391, Pn-29).
+  questionnaires          Questionnaire[]
+  questionnaireDispatches QuestionnaireDispatch[]
+  questionnaireResponses  QuestionnaireResponse[]
   /// Nulo = rascunho (ou sem páginas): quem entra vê só as boas-vindas do Fatia.
   /// Vale para o conjunto de páginas, não por página.
-  welcomePublishedAt     DateTime?
+  welcomePublishedAt      DateTime?
   /// "Mostrar ao entrar na comunidade": desligado, as páginas publicadas ficam
   /// só em Comunidade → Sobre.
-  welcomeShowOnJoin      Boolean                 @default(true)
+  welcomeShowOnJoin       Boolean                 @default(true)
   /// Cor de destaque da comunidade (#413), em hex minúsculo. Nula = a cor
   /// padrão. Só entra cor com 4,5:1 contra texto branco ou escuro
   /// (`checkBrandColor`, ADR 041); o CHECK da migration fecha o formato.
-  brandColor             String?
+  brandColor              String?
   /// Capa da comunidade (#413): a imagem no alto do topo, no convite e na
   /// página pública. O avatar (`avatarFileId`) segue sendo o logo.
-  coverFileId            String?                 @unique
-  coverFile              MediaFile?              @relation("GroupCover", fields: [coverFileId], references: [id], onDelete: SetNull)
+  coverFileId             String?                 @unique
+  coverFile               MediaFile?              @relation("GroupCover", fields: [coverFileId], references: [id], onDelete: SetNull)
   /// Seções escondidas para os membros (#413, Pn-15). Só visual: nunca apaga
   /// dado nem desliga o registro, os planos adotados ou o histórico do aluno.
-  hiddenSections         CommunitySection[]      @default([])
+  hiddenSections          CommunitySection[]      @default([])
   /// Chaves de API da comunidade (#413, Pn-38).
-  apiKeys                GroupApiKey[]
-  apiMonthUsage          GroupApiMonthUsage[]
-  apiCalls               GroupApiCall[]
+  apiKeys                 GroupApiKey[]
+  apiMonthUsage           GroupApiMonthUsage[]
+  apiCalls                GroupApiCall[]
   /// Comunidade de demonstração (#412, Pn-21): a "Academia Exemplo" com a aluna
   /// fictícia. Não aparece em `GET /groups`, preview, código, convite, página
   /// pública, métricas, relatório, assentos nem cota de API; nada sai dela por
   /// e-mail, push ou WhatsApp. O CHECK da migration amarra `isDemo` ao
   /// `demoOwnerId` e o `demoOwnerId` ao `ownerId`.
-  isDemo                 Boolean                 @default(false)
+  isDemo                  Boolean                 @default(false)
   /// O dono que criou a demo. Único: uma demo por dono. Nulo nas reais.
-  demoOwnerId            String?                 @unique
-  demoOwner              User?                   @relation("DemoCommunityOwner", fields: [demoOwnerId], references: [id], onDelete: Cascade)
+  demoOwnerId             String?                 @unique
+  demoOwner               User?                   @relation("DemoCommunityOwner", fields: [demoOwnerId], references: [id], onDelete: Cascade)
   /// A aluna fictícia (a conta sai junto com a demo).
-  demoStudent            User?                   @relation("DemoStudent")
-  demoSessions           DemoSession[]
+  demoStudent             User?                   @relation("DemoStudent")
+  demoSessions            DemoSession[]
   /// Academia ou personal/nutri (#372, Onb-C1). Só nas patrocinadas: a social é
   /// "influencer ou grupo" e fica nula. Decide se o passo "Equipamentos" aparece
   /// no checklist; nula numa patrocinada conta como academia (as de antes).
-  kind                   GroupKind?
+  kind                    GroupKind?
   /// Passos do checklist do dono (#372) marcados pela ação (salvar a marca, o
   /// acesso, as categorias) ou à mão. Os que o dado já mostra (convites,
   /// desafios, planos, equipamentos) são derivados na leitura e não ficam aqui.
-  setupSteps             SetupStep[]             @default([])
+  setupSteps              SetupStep[]             @default([])
   /// O dono fechou o guia (ou a comunidade é anterior a ele). "Repetir o guia" limpa.
-  setupHiddenAt          DateTime?
+  setupHiddenAt           DateTime?
   /// "Repetir o guia": mostra o checklist mesmo completo, até o dono fechar.
-  setupRepeatedAt        DateTime?
+  setupRepeatedAt         DateTime?
   /// Agenda da comunidade (#397): aulas fixas e eventos.
-  agendaClasses          GroupClass[]
-  agendaEvents           GroupEvent[]
+  agendaClasses           GroupClass[]
+  agendaEvents            GroupEvent[]
 
   @@index([ownerId])
   @@index([type])
@@ -3254,6 +3267,8 @@ model GroupPlanTemplate {
   groupOffers    GroupOffer[]
   /// Planos alimentares enviados a uma pessoa a partir deste modelo (#405).
   nutritionPlans NutritionPlan[]    @relation("NutritionPlanFromTemplate")
+  /// Questionários ligados a este plano (#391): aparecem no fim de cada treino dele.
+  questionnaires Questionnaire[]
 
   @@index([groupId, publishedAt])
 }
@@ -4359,6 +4374,182 @@ model MonthReportSnapshot {
   createdAt DateTime @default(now())
 
   @@unique([groupId, month])
+}
+
+// ============================================================
+// QUESTIONÁRIOS (#391)
+// ============================================================
+
+/// Com que frequência o questionário volta (#391, Pn-29). Mensal é o mesmo dia
+/// do mês seguinte (o "próximo em 7 dez" da Al-S7c), não 30 dias fixos.
+enum QuestionnaireRecurrence {
+  NONE
+  WEEKLY
+  MONTHLY
+}
+
+/// Os tipos de pergunta (Al-S7).
+enum QuestionType {
+  TEXT
+  CHOICE
+  SCALE
+  NUMBER
+  YES_NO
+}
+
+/// Como o envio chegou: a pessoas escolhidas (Pn-29 e Pn-18) ou no fim de um
+/// treino do plano ligado (Al-T5b).
+enum QuestionnaireDispatchKind {
+  DIRECT
+  POST_WORKOUT
+}
+
+enum QuestionnaireResponseStatus {
+  /// Chegou e ainda não tem resposta ("não abriu" no Pn-29b).
+  PENDING
+  /// Rascunho salvo no servidor.
+  DRAFT
+  SUBMITTED
+  /// "Pular" do fim do treino: a equipe vê só que a pessoa pulou.
+  SKIPPED
+}
+
+/// Um questionário da equipe (#391, Pn-29). É da comunidade: o autor apagar a
+/// conta deixa o questionário sem nome. As perguntas daqui são as atuais; cada
+/// envio leva o seu retrato (`QuestionnaireDispatch.questions`), para editar
+/// não mudar o que já chegou.
+model Questionnaire {
+  id                  String                  @id @default(uuid())
+  groupId             String
+  authorId            String?
+  title               String
+  /// Texto de abertura opcional.
+  intro               String?
+  /// Modelo de onde saiu ("anamnese", "par-q", "checkin", "post-workout"); só proveniência.
+  templateKey         String?
+  recurrence          QuestionnaireRecurrence @default(NONE)
+  /// Plano da biblioteca ligado: o questionário aparece no fim de cada treino
+  /// que veio dele, com "Pular". Apagar o plano desliga.
+  linkedPlanId        String?
+  /// "Quem vê as respostas" (Pn-29): só quem pediu (o padrão) ou também quem da
+  /// equipe acompanha a pessoa com vínculo ativo.
+  visibleToAuthorOnly Boolean                 @default(true)
+  /// Prazo de cada envio, em dias (Al-S7d): o envio de 7 nov fecha em 10 nov.
+  dueDays             Int                     @default(3)
+  createdAt           DateTime                @default(now())
+  updatedAt           DateTime                @updatedAt
+
+  group      Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author     User?                   @relation("QuestionnaireAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  linkedPlan GroupPlanTemplate?      @relation(fields: [linkedPlanId], references: [id], onDelete: SetNull)
+  questions  QuestionnaireQuestion[]
+  dispatches QuestionnaireDispatch[]
+  responses  QuestionnaireResponse[]
+
+  @@index([groupId, createdAt])
+  @@index([linkedPlanId])
+  @@index([authorId])
+}
+
+/// Uma pergunta do questionário, na ordem (`position`, de 0).
+model QuestionnaireQuestion {
+  id              String       @id @default(uuid())
+  questionnaireId String
+  position        Int
+  type            QuestionType
+  text            String
+  /// As opções da escolha (CHOICE), de 2 a 8.
+  options         String[]     @default([])
+  required        Boolean      @default(false)
+  /// Rótulos das pontas da escala de 1 a 5 ("muito mal", "muito bem").
+  minLabel        String?
+  maxLabel        String?
+  /// Unidade do número ("kg", "h").
+  unit            String?
+  /// Sim/não que avisa a equipe quando a resposta é "Sim" (a dor do pós-treino, #304).
+  alertOnYes      Boolean      @default(false)
+
+  questionnaire Questionnaire @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+
+  @@unique([questionnaireId, position])
+}
+
+/// Um envio (#391): quem pediu, com que prazo e o retrato das perguntas. Cada
+/// pessoa do envio ganha uma `QuestionnaireResponse` em PENDING na hora. A
+/// recorrência cria o envio seguinte em `nextAt`, para as mesmas pessoas que
+/// ainda podem receber. O pós-treino é um envio por treino respondido.
+model QuestionnaireDispatch {
+  id                  String                    @id @default(uuid())
+  questionnaireId     String
+  groupId             String
+  /// Quem pediu. Nulo quando apagou a conta (e aí ninguém mais lê as respostas).
+  authorId            String?
+  kind                QuestionnaireDispatchKind @default(DIRECT)
+  /// "manual" (painel), "recurrence" (o job), "post_workout" ou "automation" (#409).
+  trigger             String                    @default("manual")
+  title               String
+  /// Retrato versionado das perguntas (`version: 1`): o que a pessoa responde.
+  questions           Json
+  sentAt              DateTime                  @default(now())
+  /// Nulo no pós-treino, que não tem prazo.
+  dueAt               DateTime?
+  /// Quando sai o próximo envio da recorrência; nulo = não repete (ou já repetiu).
+  nextAt              DateTime?
+  /// Quem vê as respostas DESTE envio, gravado na hora (revisão do #503): mudar o
+  /// questionário depois não abre à equipe o que foi respondido como "só quem pediu".
+  visibleToAuthorOnly Boolean                   @default(true)
+  /// O dia e a hora do primeiro envio da série (recorrência mensal de 31 volta ao
+  /// 31 depois de um mês curto). Nulo = o próprio `sentAt`.
+  anchorAt            DateTime?
+  createdAt           DateTime                  @default(now())
+
+  questionnaire Questionnaire           @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  group         Group                   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  author        User?                   @relation("QuestionnaireDispatchAuthor", fields: [authorId], references: [id], onDelete: SetNull)
+  responses     QuestionnaireResponse[]
+
+  @@index([questionnaireId, sentAt])
+  @@index([nextAt])
+  @@index([groupId])
+  @@index([authorId])
+}
+
+/// A resposta de uma pessoa a um envio (#391): dado de saúde. Só quem pediu lê
+/// (ou a equipe com vínculo, se o questionário abrir), cada leitura entra na
+/// trilha (`ProfessionalAccessLog`) e nada daqui entra em agregado ou
+/// relatório. Sai com a conta, com a comunidade, quando a pessoa sai dela e
+/// quando o questionário é apagado.
+model QuestionnaireResponse {
+  id              String                      @id @default(uuid())
+  dispatchId      String
+  questionnaireId String
+  groupId         String
+  userId          String
+  status          QuestionnaireResponseStatus @default(PENDING)
+  /// `{ [questionId]: valor }`: texto, número, opção escolhida, 1 a 5 ou true/false.
+  answers         Json                        @default("{}")
+  submittedAt     DateTime?
+  /// Enviada depois do prazo (Al-S7d): a equipe vê "atrasado".
+  late            Boolean                     @default(false)
+  /// Um sim/não de alerta respondido "Sim" (a dor): "Atenção" em Para revisar.
+  alert           Boolean                     @default(false)
+  /// O lembrete de 2 dias sem resposta já saiu.
+  remindedAt      DateTime?
+  /// O treino em que o pós-treino foi respondido (POST_WORKOUT).
+  sessionId       String?                     @unique
+  createdAt       DateTime                    @default(now())
+  updatedAt       DateTime                    @updatedAt
+
+  dispatch      QuestionnaireDispatch @relation(fields: [dispatchId], references: [id], onDelete: Cascade)
+  questionnaire Questionnaire         @relation(fields: [questionnaireId], references: [id], onDelete: Cascade)
+  group         Group                 @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user          User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session       WorkoutSession?       @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@unique([dispatchId, userId])
+  @@index([userId, status])
+  @@index([groupId, userId])
+  @@index([questionnaireId])
 }
 
 /// Pedido de demonstração do site (#415, /academias): quem a equipe do Fatia chama no WhatsApp.

@@ -57,6 +57,8 @@ import type { ListGroupExerciseGuidesTool } from '../../../sharing/mcp/list-grou
 import type { ListMyGroupsTool } from '../../../sharing/mcp/list-my-groups.tool';
 import type { ListMyStudentsTool } from '../../../sharing/mcp/list-my-students.tool';
 import type { ListPlanOffersTool } from '../../../sharing/mcp/list-plan-offers.tool';
+import type { GetQuestionnaireTool } from '../../../sharing/mcp/get-questionnaire.tool';
+import type { ListPendingQuestionnairesTool } from '../../../sharing/mcp/list-pending-questionnaires.tool';
 import type { ExplainFormTool } from '../../../workout/mcp/explain-form.tool';
 import type { GetActiveWorkoutSessionTool } from '../../../workout/mcp/get-active-workout-session.tool';
 import type { GetExerciseDetailsTool } from '../../../workout/mcp/get-exercise-details.tool';
@@ -1150,6 +1152,57 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
       avatarUrl: null,
     },
   ]),
+  list_pending_questionnaires: sample<ListPendingQuestionnairesTool>({
+    pending: [
+      {
+        responseId: 'qr1',
+        questionnaireId: 'qq1',
+        title: 'Check-in mensal',
+        intro: null,
+        groupId: 'gr1',
+        groupName: 'Academia Centro',
+        fromName: 'Helena Prado',
+        sentAt: dia('2026-11-07T12:00:00Z'),
+        dueAt: dia('2026-11-10T12:00:00Z'),
+        overdue: false,
+        status: 'DRAFT',
+        questionCount: 7,
+        answeredCount: 2,
+      },
+    ],
+  }),
+  get_questionnaire: sample<GetQuestionnaireTool>({
+    responseId: 'qr1',
+    questionnaireId: 'qq1',
+    title: 'Check-in mensal',
+    intro: null,
+    groupId: 'gr1',
+    groupName: 'Academia Centro',
+    fromName: 'Helena Prado',
+    sentAt: dia('2026-11-07T12:00:00Z'),
+    dueAt: dia('2026-11-10T12:00:00Z'),
+    overdue: false,
+    status: 'DRAFT',
+    late: false,
+    submittedAt: null,
+    visibleToAuthorOnly: true,
+    recurrence: 'MONTHLY',
+    nextAt: dia('2026-12-07T12:00:00Z'),
+    questions: [
+      {
+        id: 'p1',
+        type: 'SCALE',
+        text: 'Como você se sentiu este mês?',
+        required: true,
+        options: [],
+        minLabel: 'muito mal',
+        maxLabel: 'muito bem',
+        unit: null,
+        alertOnYes: false,
+      },
+    ],
+    answers: { p1: 4 },
+  }),
   list_plan_offers: sample<ListPlanOffersTool>({
     pending: [
       {

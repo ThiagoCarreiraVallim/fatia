@@ -112,7 +112,7 @@ ausente nem chega ao teste — não compila, porque `McpToolDef` o exige.
 ### Inferência hospedada
 
 Toda tool declara também `hostedInference: boolean` — se a execução dispara inferência **paga
-pela Fatia** (visão, LLM, embedding). Hoje as **166 tools** declaram `false`, e é a resposta que
+pela Fatia** (visão, LLM, embedding). Hoje as **169 tools** declaram `false`, e é a resposta que
 se quer manter.
 
 O motivo é de custo, não de protocolo. Quem chama o `/mcp` é o modelo do usuário, na assinatura
@@ -193,12 +193,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 166 tools): **157,9 k caracteres**
-hoje, dos quais **9.408 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
+`description`, `annotations` e o JSON Schema do input das 169 tools): **161,1 k caracteres**
+hoje, dos quais **9.599 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (132,9 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (135,5 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -386,6 +386,9 @@ Listagens com potencial de crescer usam cursor-based:
 | **Plano recebido**         | `list_plan_offers`             | R        |
 |                            | `accept_plan_offer`            | U        |
 |                            | `decline_plan_offer`           | U        |
+| **Questionários**          | `list_pending_questionnaires`  | R        |
+|                            | `get_questionnaire`            | R        |
+|                            | `answer_questionnaire`         | U        |
 | **Desafios da comunidade** | `list_group_challenges`        | R        |
 |                            | `get_challenge_leaderboard`    | R        |
 |                            | `get_my_challenge_progress`    | R        |
@@ -420,7 +423,7 @@ Listagens com potencial de crescer usam cursor-based:
 |                            | `get_notification_settings`    | R        |
 |                            | `update_notification_settings` | U        |
 
-Total: **166 tools**. Cada uma documentada abaixo.
+Total: **169 tools**. Cada uma documentada abaixo.
 
 > Este catálogo é verificado automaticamente contra o código por
 > `apps/api/src/mcp/__tests__/tool-catalog.spec.ts`: adicionar, renomear ou remover uma tool sem
@@ -3470,6 +3473,107 @@ e o consentimento não mudam. A equipe é avisada.
 ```
 
 **Output:** a oferta, como em `list_plan_offers`.
+
+## Questionários da equipe
+
+Os questionários que a equipe pediu ao usuário (#391): anamnese, PAR-Q, check-in mensal ou o
+que a equipe montou. Montar e enviar são da equipe e ficam em REST (administração da
+comunidade, fora do MCP). A resposta é dado de saúde: **só quem pediu lê** (ou, se o
+questionário abrir, quem da equipe acompanha a pessoa com vínculo ativo), cada leitura entra em
+`list_data_access_log`, e nada entra em relatório de grupo. O pedido só aparece enquanto quem
+pediu tem vínculo ativo com o usuário; `responseId` de outra pessoa, ou de pedido sem vínculo,
+responde `NOT_FOUND`. O questionário ligado a um plano aparece no fim do treino, no app; pelo
+MCP, as respostas rápidas do fim do treino seguem em `finish_workout_session`.
+
+### `list_pending_questionnaires`
+
+**Input:** `{}`
+
+**Output:**
+
+```typescript
+{
+  pending: Array<{
+    responseId: string;
+    questionnaireId: string;
+    title: string;
+    intro: string | null;
+    groupId: string;
+    groupName: string;
+    fromName: string | null; // quem pediu
+    sentAt: string;
+    dueAt: string | null;
+    overdue: boolean; // passou do prazo; ainda dá para responder (fica "atrasado")
+    status: 'PENDING' | 'DRAFT';
+    questionCount: number;
+    answeredCount: number;
+  }>;
+}
+```
+
+### `get_questionnaire`
+
+**Input:**
+
+```typescript
+{
+  responseId: string;
+}
+```
+
+**Output:**
+
+```typescript
+{
+  responseId: string;
+  questionnaireId: string;
+  title: string;
+  intro: string | null;
+  groupId: string;
+  groupName: string;
+  fromName: string | null;
+  sentAt: string;
+  dueAt: string | null;
+  overdue: boolean;
+  status: 'PENDING' | 'DRAFT' | 'SUBMITTED' | 'SKIPPED';
+  late: boolean;
+  submittedAt: string | null;
+  visibleToAuthorOnly: boolean;
+  recurrence: 'NONE' | 'WEEKLY' | 'MONTHLY';
+  nextAt: string | null; // o próximo envio da recorrência
+  questions: Array<{
+    id: string;
+    type: 'TEXT' | 'CHOICE' | 'SCALE' | 'NUMBER' | 'YES_NO';
+    text: string;
+    required: boolean;
+    options: string[]; // CHOICE
+    minLabel: string | null; // SCALE, de 1 a 5
+    maxLabel: string | null;
+    unit: string | null; // NUMBER
+    alertOnYes: boolean;
+  }>;
+  answers: Record<string, string | number | boolean>; // por id da pergunta
+}
+```
+
+### `answer_questionnaire`
+
+Salva o rascunho (substitui o anterior inteiro) ou envia. Enviar exige as obrigatórias; as
+opcionais podem ficar de fora. Depois do prazo ainda envia, marcado como atrasado. Enviado não
+muda mais (`CONFLICT`). Tipo errado na resposta (texto na escala, opção que não existe) é
+`BAD_REQUEST`. Sem categoria do modo da IA: mandar dado de saúde para a equipe sempre pede o OK.
+
+**Input:**
+
+```typescript
+{
+  responseId: string;
+  answers: Record<string, string | number | boolean>;
+  submit?: boolean; // true envia; false (padrão) só salva o rascunho
+}
+```
+
+**Output:** o questionário, como em `get_questionnaire`.
 
 ## Desafios da comunidade (Fase 8a, ADR 027)
 

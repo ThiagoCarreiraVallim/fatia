@@ -366,6 +366,20 @@ export const CAMPOS: Record<string, Campo> = {
   fatigue: { rotulo: 'Cansaço (1 a 5)', formato: semUnidade },
   motivation: { rotulo: 'Motivação (1 a 5)', formato: semUnidade },
   pain: { rotulo: 'Sentiu dor', formato: simOuNao },
+  // Questionário da equipe (#391): as respostas vão por id da pergunta; o cartão diz quantas.
+  answers: {
+    rotulo: 'Respostas',
+    formato: (valor) => {
+      if (typeof valor !== 'object' || valor === null || Array.isArray(valor)) return null;
+      const n = Object.keys(valor).length;
+      return n === 1 ? '1 resposta' : `${n} respostas`;
+    },
+  },
+  submit: {
+    rotulo: 'O que fazer',
+    formato: (valor) =>
+      typeof valor === 'boolean' ? (valor ? 'Enviar para a equipe' : 'Salvar o rascunho') : null,
+  },
   painLocation: { rotulo: 'Onde doeu', formato: texto },
   foodName: { rotulo: 'Alimento', formato: texto },
   favorite: { rotulo: 'Favorito', formato: simOuNao },
@@ -640,6 +654,7 @@ export type TipoDeRegistro =
   | 'trocaDoPlano'
   | 'planoRecebido'
   | 'versaoDoPlanoRecebido'
+  | 'questionarioPedido'
   | 'sessaoDaAgenda'
   // O que só a própria pessoa apaga (#481): o do catálogo não ganha nome no cartão.
   | 'fotoDaRefeicao'
@@ -674,6 +689,8 @@ export const CAMPO_POR_TOOL: Record<string, Record<string, TipoDeRegistro>> = {
   // Plano de treino recebido da equipe (#379).
   accept_plan_offer: { offerId: 'planoRecebido', versionId: 'versaoDoPlanoRecebido' },
   decline_plan_offer: { offerId: 'planoRecebido', versionId: 'versaoDoPlanoRecebido' },
+  // Questionário da equipe (#391).
+  answer_questionnaire: { responseId: 'questionarioPedido' },
   // Apagar com cartão (#481).
   delete_training_block: { blockId: 'bloco' },
   // `nutrientKey` é oculto no resto (o rótulo ao lado diz o nome); aqui é o próprio registro.
@@ -734,6 +751,7 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistro, string> = {
   trocaDoPlano: 'Troca',
   planoRecebido: 'Plano recebido',
   versaoDoPlanoRecebido: 'Versão',
+  questionarioPedido: 'Questionário',
   sessaoDaAgenda: 'Sessão da agenda',
   fotoDaRefeicao: 'Foto da refeição',
   alimentoProprio: 'Alimento',

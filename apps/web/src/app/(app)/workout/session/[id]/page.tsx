@@ -41,6 +41,7 @@ import { FeelingPicker } from '@/components/workout/set-chips';
 import { groupTone } from '@/components/workout/group-tone';
 import { useUnitPrefs } from '@/components/you/use-unit-prefs';
 import { CircuitResultBlocks } from '@/components/workout/circuit/circuit-result';
+import { TeamQuestionnaireCard } from '@/components/questionnaires/team-questionnaire-card';
 import { cn } from '@/lib/utils';
 
 const card = 'rounded-card bg-card p-4';
@@ -294,7 +295,13 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
         </section>
       )}
 
-      {questionsSent ? (
+      {summary.teamQuestionnaire ? (
+        <TeamQuestionnaireCard
+          sessionId={summary.sessionId}
+          questionnaire={summary.teamQuestionnaire}
+          className={cn(card, 'space-y-4')}
+        />
+      ) : questionsSent ? (
         <p
           role="status"
           className="rounded-3xl bg-muted/50 px-4 py-3 text-center text-sm text-foreground"

@@ -87,12 +87,14 @@ import {
  * A #481 mudou as anotações de 22 tools (as exclusões de nutrição e treino ficam confirmáveis;
  * compartilhar, consentir, bloquear e exportar ficam restritas, e `export_my_data` deixa de ser
  * leitura) e a de `stop_sharing` (restrita): mudam os dois braços.
+ * A #391 acrescentou as três tools de questionário do aluno (`list_pending_questionnaires`,
+ * `get_questionnaire` e `answer_questionnaire`, nenhuma de intenção): muda o braço A.
  * A #397 acrescentou as quatro tools da agenda da comunidade (`list_group_agenda`,
  * `set_agenda_interest`, `clear_agenda_interest` e `register_agenda_session`; nenhuma
  * destrutiva nem de intenção): muda o braço A.
  */
 
-const SHA_ENTIDADE = 'f6a318c9eb82cfba753c218659055b4c70b252d88f269a663ad6310f5949a8d0';
+const SHA_ENTIDADE = '718775339c5a5ef8457ad10cc4aaf733afef0111eaf7ecd50cfd9ad402efa921';
 const SHA_INTENCAO = 'f1b385fa61fbeac6781a3b90d58d90545958271495bd0268e4a3d9cb198a8e64';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */

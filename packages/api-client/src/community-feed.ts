@@ -223,13 +223,16 @@ export interface BlockedUser {
 }
 
 export interface ForYouItem {
-  kind: 'PLAN_OFFER' | 'NUTRITION_PLAN';
+  kind: 'PLAN_OFFER' | 'NUTRITION_PLAN' | 'QUESTIONNAIRE';
   id: string;
   title: string;
   note: string | null;
   from: string | null;
   at: string;
   href: string;
+  /** Questionário (#391): o prazo, e se já passou (ainda dá para responder). */
+  dueAt?: string | null;
+  overdue?: boolean;
 }
 
 export interface ForYou {

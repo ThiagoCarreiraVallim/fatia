@@ -13,6 +13,7 @@ import { colors } from '@/theme/colors';
 const KIND_LABEL: Record<ForYouItem['kind'], string> = {
   PLAN_OFFER: 'Plano de treino',
   NUTRITION_PLAN: 'Plano alimentar',
+  QUESTIONNAIRE: 'Questionário',
 };
 
 function Titulo({ children, count }: { children: string; count?: number }) {

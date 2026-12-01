@@ -11,6 +11,10 @@ import {
 import { Prisma, ShareScope, type SessionReaction, type WorkoutCheckin } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
 import { SharedWithService } from '../sharing/shared-with.service';
+import {
+  findPostWorkoutQuestionnaire,
+  type PostWorkoutQuestionnaire,
+} from '../sharing/questionnaire-shared';
 import type {
   FinishSessionDto,
   HistoryQueryDto,
@@ -74,7 +78,16 @@ export interface PostWorkoutQuestions {
 
 export type SessionSummaryView = SessionSummary & {
   checkin: Omit<WorkoutCheckin, 'userId'> | null;
+  /**
+   * As perguntas fixas da equipe (#377). Nulas quando a equipe ligou um
+   * questionário ao plano (`teamQuestionnaire`, #391): ele toma o lugar delas.
+   */
   questions: PostWorkoutQuestions | null;
+  /**
+   * O questionário que a equipe ligou ao plano desta sessão (#391, Al-T5b):
+   * "Perguntas da Helena", pulável, respondido aqui mesmo.
+   */
+  teamQuestionnaire: PostWorkoutQuestionnaire | null;
   /** Circuito (#380): rounds, tempo por round, tempo final e a comparação. Nulo em treino de séries. */
   circuit: CircuitSummaryView | null;
   /**
@@ -617,47 +630,51 @@ export class WorkoutSessionService {
     if (!session) throw new NotFoundException('Session not found');
 
     const exerciseIds = [...new Set(session.sets.map((s) => s.exerciseId))];
-    const [previous, priorSets, questions, savedPlan, feedback] = await Promise.all([
-      session.planId
-        ? this.prisma.workoutSession.findFirst({
-            where: {
-              userId,
-              planId: session.planId,
-              id: { not: session.id },
-              completedAt: { not: null },
-              startedAt: { lt: session.startedAt },
-            },
-            orderBy: { startedAt: 'desc' },
-            select: {
-              id: true,
-              startedAt: true,
-              completedAt: true,
-              sets: { select: { weightKg: true, reps: true } },
-            },
-          })
-        : null,
-      exerciseIds.length
-        ? this.prisma.sessionSet.findMany({
-            where: {
-              exerciseId: { in: exerciseIds },
-              session: { userId, startedAt: { lt: session.startedAt } },
-            },
-            select: {
-              exerciseId: true,
-              sessionId: true,
-              weightKg: true,
-              reps: true,
-              distanceMeters: true,
-            },
-          })
-        : [],
-      this.postWorkoutQuestions(userId),
-      this.prisma.workoutPlan.findFirst({
-        where: { userId, fromSessionId: session.id },
-        select: { id: true },
-      }),
-      this.feedbackFor(session.id),
-    ]);
+    const [previous, priorSets, questions, savedPlan, feedback, teamQuestionnaire] =
+      await Promise.all([
+        session.planId
+          ? this.prisma.workoutSession.findFirst({
+              where: {
+                userId,
+                planId: session.planId,
+                id: { not: session.id },
+                completedAt: { not: null },
+                startedAt: { lt: session.startedAt },
+              },
+              orderBy: { startedAt: 'desc' },
+              select: {
+                id: true,
+                startedAt: true,
+                completedAt: true,
+                sets: { select: { weightKg: true, reps: true } },
+              },
+            })
+          : null,
+        exerciseIds.length
+          ? this.prisma.sessionSet.findMany({
+              where: {
+                exerciseId: { in: exerciseIds },
+                session: { userId, startedAt: { lt: session.startedAt } },
+              },
+              select: {
+                exerciseId: true,
+                sessionId: true,
+                weightKg: true,
+                reps: true,
+                distanceMeters: true,
+              },
+            })
+          : [],
+        this.postWorkoutQuestions(userId),
+        this.prisma.workoutPlan.findFirst({
+          where: { userId, fromSessionId: session.id },
+          select: { id: true },
+        }),
+        this.feedbackFor(session.id),
+        session.completedAt
+          ? findPostWorkoutQuestionnaire(this.prisma, userId, session)
+          : Promise.resolve(null),
+      ]);
 
     const summary = summarizeSession({
       session: {
@@ -688,7 +705,8 @@ export class WorkoutSessionService {
     return {
       ...summary,
       checkin,
-      questions,
+      questions: teamQuestionnaire ? null : questions,
+      teamQuestionnaire,
       circuit,
       savedPlanId: savedPlan?.id ?? null,
       feedback,
