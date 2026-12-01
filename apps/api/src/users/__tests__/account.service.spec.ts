@@ -65,6 +65,8 @@ const makePrisma = () => ({
   userBlock: { findMany: jest.fn().mockResolvedValue([]) },
   inboxNotice: { findMany: jest.fn().mockResolvedValue([]) },
   reminder: { findMany: jest.fn().mockResolvedValue([]) },
+  habit: { findMany: jest.fn().mockResolvedValue([]) },
+  gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
   aiConsent: { findMany: jest.fn().mockResolvedValue([]) },
   aiWriteModeSetting: { findMany: jest.fn().mockResolvedValue([]) },
   aiAutoWrite: { findMany: jest.fn().mockResolvedValue([]) },
@@ -85,6 +87,10 @@ const SCHEMA = resolve(__dirname, '../../../../../packages/db/prisma/schema.pris
 const CHAVE_NO_EXPORT: Record<string, string> = {
   // A demo que a pessoa criou (#412): o nome e a aluna fictícia, sem o conteúdo inventado.
   demoCommunity: 'demoCommunity',
+  // Hábitos e visitas à academia (#390): os da pessoa, com as marcações dentro do hábito.
+  habits: 'habits',
+  habitLogs: 'habits',
+  gymVisits: 'gymVisits',
   goals: 'nutritionGoals',
   // As metas de antes de cada troca (#396), inclusive a troca por um plano da comunidade.
   goalsHistory: 'nutritionGoalsHistory',
@@ -223,6 +229,15 @@ const FORA_DO_EXPORT: Record<string, string> = {
   apiKeysCreated:
     'Chaves de API que a pessoa criou como dona da comunidade (#413): credencial B2B do ' +
     'grupo (nome, hash e 4 últimos caracteres), nada do titular. Apagar a conta só zera o autor.',
+  habitsAssigned:
+    'Hábitos que a pessoa, como equipe, mandou a alunos (#390): são dos alunos e saem no ' +
+    'export deles. Apagar a conta só zera quem mandou.',
+  habitTemplates:
+    'Modelos de hábito da biblioteca da comunidade (#390): conteúdo do grupo, sem dado do ' +
+    'titular. Apagar a conta só zera o autor.',
+  gymVisitsRegistered:
+    'Visitas que a pessoa, na recepção, registrou à mão para outros (#390): são de quem ' +
+    'visitou e saem no export dele. Apagar a conta só zera quem registrou.',
 };
 
 /** Nomes de model do schema, para separar campo de relação de campo escalar. */

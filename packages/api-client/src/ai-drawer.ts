@@ -43,16 +43,23 @@ const HABITS: AiDrawerManualItem[] = [
 ];
 
 /**
- * Hábito e Check-in só existem com a #390 (etapa 11). Até lá não aparecem, nem
- * desativados: um botão que não faz nada no meio do registro é pior que nenhum.
+ * Hábito e Check-in voltaram com a #390: abrem a lista de hábitos e a leitura
+ * do QR. Desligar aqui tira os dois da grade, nunca deixa um botão sem tela.
  */
-export const HABITS_IN_AI_DRAWER = false;
+export const HABITS_IN_AI_DRAWER = true;
 
 export function aiDrawerManualItems(opts: { habits?: boolean } = {}): AiDrawerManualItem[] {
   return (opts.habits ?? HABITS_IN_AI_DRAWER) ? [...MANUAL, ...HABITS] : [...MANUAL];
 }
 
-/** O registro manual como o menu mostra hoje. */
+/** Os botões do registro manual que abrem uma tela; os outros abrem folha ou o treino. */
+export function manualItemRoute(key: AiDrawerManualKey): '/habits' | '/checkin' | null {
+  if (key === 'habit') return '/habits';
+  if (key === 'checkin') return '/checkin';
+  return null;
+}
+
+/** O registro manual como o menu mostra hoje: a grade de 7 da prancha (#390). */
 export const AI_DRAWER_MANUAL_ITEMS: readonly AiDrawerManualItem[] = aiDrawerManualItems();
 
 /**

@@ -105,6 +105,8 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
 | `benefit.read`         | sim   | sim   | sim          | sim     | sim       | sim    |
 | `benefit.manage`       | sim   | não   | não          | não     | não       | não    |
+| `habit.send`           | sim   | não   | sim          | sim     | não       | não    |
+| `checkin.manage`       | sim   | sim   | não          | não     | sim       | não    |
 
 Quatro linhas merecem justificativa, porque são as que alguém tentaria "corrigir" numa revisão
 futura:
@@ -391,6 +393,8 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `panel.review`         | não                  |
 | `benefit.read`         | não                  |
 | `benefit.manage`       | não                  |
+| `habit.send`           | não                  |
+| `checkin.manage`       | não                  |
 
 `group.read` é "sim" porque o grupo pendente **já aparece** em `GET /groups` (o `STATUS_VIVOS` de
 `group.service.ts` inclui `INVITED`): é a tela "aguardando aprovação". Fechá-lo no guarda faria o
@@ -486,8 +490,18 @@ trilha como qualquer outra.
 `ADMIN` e `RECEPTION` estão nas tabelas de cima, e o nutricionista é o `PROFESSIONAL` com
 especialidade nutrição (ver "Leitura de dado de titular"). O que a ADR 043 previa e ainda não está
 no código: o consentimento **por papel** na entrada (o aluno escolher o que profissionais de
-treino, nutricionista e dono/criador veem, #372) e o check-in da recepção (#390). Até lá, o aluno
-consente para a equipe que recebe, e a especialidade só estreita.
+treino, nutricionista e dono/criador veem, #372). Até lá, o aluno consente para a equipe que
+recebe, e a especialidade só estreita.
+
+**Hábitos e check-in (#390).** `habit.send` é da equipe que recebe vínculo (dono, profissional e
+criador): montar a biblioteca de hábitos da comunidade e mandar hábitos para quem ela acompanha,
+com `ProfessionalLink` ativo com cada pessoa do lote (um id sem vínculo barra o lote e responde como
+inexistente). A pessoa aceita, ajusta ou recusa sem motivo; a equipe vê só o estado ("aceitou",
+"recusou", "não abriu") e a constância da semana só com Hábitos liberado, pela porta de leitura,
+com linha em `ProfessionalAccessLog`; a média só com 5 ou mais pessoas. `checkin.manage` é do
+dono, do admin e da recepção: o QR de check-in, as visitas de hoje (só nome, foto e hora) e o
+registro à mão de quem é membro ativo da comunidade da URL. A visita é registro da academia e não
+depende de compartilhamento ([ADR 052](./ADR/052-visita-a-academia-e-registro-da-academia.md)).
 
 **Plano alimentar do profissional (#376, [ADR 045](./ADR/045-plano-alimentar-autoral.md)).**
 Quem escreve é a equipe (OWNER/PROFESSIONAL/CREATOR ativo na comunidade do aluno); o plano é

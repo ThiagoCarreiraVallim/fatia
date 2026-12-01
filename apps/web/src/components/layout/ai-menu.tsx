@@ -32,6 +32,7 @@ import {
   nutritionApi,
   suggestionIcon,
   workoutApi,
+  manualItemRoute,
   workoutQuickLabel,
   type AiDrawerManualKey,
   type MealType,
@@ -521,6 +522,8 @@ function AiMenuPanel({
       return;
     }
     if (key === 'water' || key === 'weight' || key === 'steps') pick(key);
+    const route = manualItemRoute(key);
+    if (route) go(route);
   };
 
   const send = (text: string) => {
@@ -662,7 +665,7 @@ function AiMenuPanel({
                 <h3 id="ai-menu-manual" className={sectionLabel}>
                   Registrar manual
                 </h3>
-                {/* Grade de 7 da prancha; sem Hábito e Check-in (#390), sobram 5 do mesmo tamanho. */}
+                {/* Grade de 7 da prancha, com Hábito e Check-in (#390). */}
                 <ul className="grid grid-cols-7 gap-[3px]">{manualButtons(false)}</ul>
                 {start.error && (
                   <p role="alert" className="px-2 text-sm text-danger">

@@ -32,6 +32,8 @@ const IMPORTS_PERMITIDOS = [
   '../nutrition/daily-adherence.service',
   // Os tipos do banco (`StepSource`), só tipo: os desafios do redesign (#395).
   '@fatia/db',
+  // "Feito" de um hábito (#390), função pura: `HABIT_DAYS` conta dias, sem inferência.
+  '../habits/habit-rules',
 ];
 
 /**

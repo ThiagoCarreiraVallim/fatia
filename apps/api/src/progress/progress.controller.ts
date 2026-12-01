@@ -19,7 +19,7 @@ import { ConsistencyService } from './consistency.service';
 import { AchievementService } from './achievement.service';
 import { CreateWeightLogDto, ListWeightLogsDto, UpdateWeightLogDto } from './dto/weight-log.dto';
 import { CreateStepLogDto, ListStepLogsDto, UpdateStepLogDto } from './dto/step-log.dto';
-import { ConsistencyQueryDto } from './dto/consistency.dto';
+import { ConsistencyQueryDto, WeekQueryDto } from './dto/consistency.dto';
 import { CreateWaterLogDto, ListWaterLogsDto, UpdateWaterLogDto } from './dto/water-log.dto';
 import { DemoReadable } from '../common/decorators/demo-readable.decorator';
 
@@ -197,9 +197,10 @@ export class ProgressController {
     return this.dashboard.today({ userId: user.id, timezone: user.timezone });
   }
 
+  /** "Sua semana" (#390, Al-S1): `?date=` escolhe a semana; a futura vira a atual. */
   @Get('dashboard/week')
-  week(@CurrentUser() user: CurrentUserPayload) {
-    return this.dashboard.week({ userId: user.id, timezone: user.timezone });
+  week(@CurrentUser() user: CurrentUserPayload, @Query() q: WeekQueryDto) {
+    return this.dashboard.week({ userId: user.id, timezone: user.timezone }, undefined, q.date);
   }
 
   // -------- Engajamento --------

@@ -173,6 +173,8 @@ export class AccountService {
       mcpConnections,
       blocks,
       offerPurchases,
+      habits,
+      gymVisits,
     ] = await Promise.all([
       this.prisma.userGoals.findUnique({ where: { userId } }),
       // As metas de antes de cada troca (#396): de onde a pessoa partiu, e se a
@@ -857,6 +859,33 @@ export class AccountService {
         },
         orderBy: { createdAt: 'asc' },
       }),
+      // Hábitos (#390): os da pessoa (próprios, aceitos, recusados e esperando
+      // resposta), com as marcações. De quem mandou, só o nome da comunidade.
+      this.prisma.habit.findMany({
+        where: { userId },
+        select: {
+          name: true,
+          emoji: true,
+          kind: true,
+          target: true,
+          unit: true,
+          frequency: true,
+          weekdays: true,
+          timesPerWeek: true,
+          status: true,
+          createdAt: true,
+          respondedAt: true,
+          group: { select: { name: true } },
+          logs: { select: { date: true, value: true }, orderBy: { date: 'asc' } },
+        },
+        orderBy: { createdAt: 'asc' },
+      }),
+      // Visitas à academia (#390): onde, quando e se foi pelo QR ou à mão.
+      this.prisma.gymVisit.findMany({
+        where: { userId },
+        select: { at: true, localDate: true, source: true, group: { select: { name: true } } },
+        orderBy: { at: 'asc' },
+      }),
     ]);
 
     // `ProfessionalAccessLog.professionalId` é string pura, sem FK — é o que faz
@@ -1018,8 +1047,13 @@ export class AccountService {
         ...linha,
         professionalName: nomesDeProfissional.get(professionalId) ?? null,
       })),
+      habits: habits.map(({ group, ...h }) => ({ ...h, community: group?.name ?? null })),
+      gymVisits: gymVisits.map(({ group, ...v }) => ({ ...v, community: group.name })),
       demoCommunity: await this.exportDemoCommunity(userId),
       counts: {
+        habits: habits.length,
+        habitLogs: habits.reduce((n, h) => n + h.logs.length, 0),
+        gymVisits: gymVisits.length,
         achievements: achievements.length,
         conversations: conversations.length,
         memories: memories.length,

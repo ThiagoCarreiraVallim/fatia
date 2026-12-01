@@ -135,6 +135,13 @@ describe('comunidade de demonstração (integração, #412)', () => {
     expect(d!.weight?.kg).toBe(70.2);
     expect(d!.weight?.deltaKg).toBe(-2.5);
     expect(d!.today).toEqual({ kcal: 1066, kcalGoal: 1840, waterMl: 1500, waterGoalMl: 2000 });
+    // O 4º cartão voltou a Hábitos (#390): Alongar feito hoje, Ler não.
+    expect(d!.habits).toEqual({
+      doneToday: 1,
+      dueToday: 2,
+      weekDone: expect.any(Number),
+      weekGoal: 14,
+    });
     expect(d!.challenge?.title).toBe('Constância 30 dias');
 
     const g = await prisma.group.findUniqueOrThrow({ where: { id: d!.groupId } });

@@ -1,3 +1,4 @@
+import type { HabitService } from '../../habits/habit.service';
 import { DashboardService } from '../dashboard.service';
 import type { PrismaService } from '../../common/prisma.service';
 import type { StepLogService } from '../step-log.service';
@@ -40,6 +41,7 @@ type MockPrisma = {
   planOffer: { findMany: jest.Mock };
   questionnaireResponse: { findMany: jest.Mock };
   professionalLink: { findMany: jest.Mock };
+  gymVisit: { findMany: jest.Mock };
 };
 
 /**
@@ -83,6 +85,7 @@ const makePrisma = (): MockPrisma => ({
   planOffer: { findMany: jest.fn().mockResolvedValue([]) },
   questionnaireResponse: { findMany: jest.fn().mockResolvedValue([]) },
   professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
+  gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
 });
 
 const makeStepLogs = (): MockStepLogs => ({ getStepsForDate: jest.fn() });
@@ -122,7 +125,8 @@ describe('DashboardService', () => {
   let stepLogs: MockStepLogs;
   let weightLogs: MockWeightLogs;
   let waterLogs: MockWaterLogs;
-  let streaks: { streak: jest.Mock };
+  let streaks: { streak: jest.Mock; days: jest.Mock; streakAt: jest.Mock };
+  let habits: { weekSummary: jest.Mock };
   let achievements: { evaluate: jest.Mock; list: jest.Mock };
   let trainingBlocks: { getActive: jest.Mock };
   let service: DashboardService;
@@ -135,7 +139,14 @@ describe('DashboardService', () => {
     waterLogs = makeWaterLogs();
     // Default: zero água logada — testes que precisam override fazem manualmente.
     waterLogs.getForDate.mockResolvedValue({ date: '2026-01-15', totalMl: 0, logCount: 0 });
-    streaks = { streak: jest.fn().mockResolvedValue(RESUMO_DE_STREAK) };
+    streaks = {
+      streak: jest.fn().mockResolvedValue(RESUMO_DE_STREAK),
+      days: jest.fn().mockResolvedValue([]),
+      streakAt: jest.fn().mockResolvedValue({ periodos: 0 }),
+    };
+    habits = {
+      weekSummary: jest.fn().mockResolvedValue({ done: 0, goal: 0, daysWithHabit: [], items: [] }),
+    };
     achievements = {
       evaluate: jest.fn().mockResolvedValue([]),
       list: jest.fn().mockResolvedValue([]),
@@ -149,6 +160,7 @@ describe('DashboardService', () => {
       streaks as unknown as ConsistencyService,
       achievements as unknown as AchievementService,
       trainingBlocks as unknown as TrainingBlockService,
+      habits as unknown as HabitService,
     );
   });
 

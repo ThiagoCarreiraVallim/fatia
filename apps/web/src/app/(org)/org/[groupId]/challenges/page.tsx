@@ -52,8 +52,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
 /**
- * As escolhas de "O que conta" (Pn-13). O tipo `METRIC` de antes aparece como
- * três cartões (treinos, dias ativos, sequência); os outros são um tipo cada.
+ * As escolhas de "O que conta" (Pn-13). O tipo `METRIC` aparece como um cartão
+ * por métrica (treinos, dias ativos, sequência, hábitos e visitas, #390); os
+ * outros são um tipo cada.
  */
 const FORM_KINDS = [
   'PHOTO',
@@ -63,6 +64,9 @@ const FORM_KINDS = [
   'NUTRITION',
   'ACTIVE_DAYS',
   'STREAK_DAYS',
+  // #390: dias com hábito feito e visitas pelo QR da recepção.
+  'HABIT_DAYS',
+  'GYM_VISITS',
   'POINTS',
 ] as const;
 type FormKind = (typeof FORM_KINDS)[number];
@@ -78,6 +82,12 @@ const FORM_KIND_INFO: Record<
   NUTRITION: { label: 'Nutrição', explain: 'dias na proteína ou na faixa', kind: 'NUTRITION' },
   ACTIVE_DAYS: { label: 'Dias ativos', explain: 'treino, passos ou água', kind: 'METRIC' },
   STREAK_DAYS: { label: 'Sequência', explain: 'dias seguidos com registro', kind: 'METRIC' },
+  HABIT_DAYS: { label: 'Dias com hábito', explain: 'algum hábito feito no dia', kind: 'METRIC' },
+  GYM_VISITS: {
+    label: 'Visitas à academia',
+    explain: 'QR da recepção ou registro à mão',
+    kind: 'METRIC',
+  },
   POINTS: { label: 'Pontos (misto)', explain: 'soma vários hábitos', kind: 'POINTS' },
 };
 
@@ -133,6 +143,16 @@ const ANTI_CHEAT: Record<FormKind, [string, string][]> = {
     ['Só o registro do próprio dia', 'pode corrigir até as 3h'],
     ['Peso e medidas nunca contam', 'conta refeição, treino, passos ou água'],
   ],
+  HABIT_DAYS: [
+    ['Só o registro do próprio dia', 'pode corrigir até as 3h'],
+    ['Conta o dia, não quantos hábitos', 'um hábito feito já vale o dia'],
+    ['Ranking mostra só os dias', 'nunca quais hábitos'],
+  ],
+  GYM_VISITS: [
+    ['QR novo a cada 30 s', 'foto do QR não serve para fazer check-in de casa'],
+    ['1 visita por dia', 'ler duas vezes não conta em dobro'],
+    ['Ranking mostra só as visitas', 'nunca o horário de ninguém'],
+  ],
   POINTS: [
     ['Treino só vale com check-in', 'mesmas regras do check-in com foto'],
     ['Passos à mão não contam', 'só celular ou relógio'],
@@ -164,7 +184,13 @@ function whoSeesWhat(kind: FormKind, points: Record<PointItem, number>): [string
 
 function formKindOf(c: Pick<Challenge, 'kind' | 'metric'>): FormKind {
   if (c.kind !== 'METRIC') return c.kind;
-  return c.metric === 'WORKOUT_SESSIONS' || c.metric === 'STREAK_DAYS' ? c.metric : 'ACTIVE_DAYS';
+  const own: readonly ChallengeMetric[] = [
+    'WORKOUT_SESSIONS',
+    'STREAK_DAYS',
+    'HABIT_DAYS',
+    'GYM_VISITS',
+  ];
+  return own.includes(c.metric) ? (c.metric as FormKind) : 'ACTIVE_DAYS';
 }
 
 /** "1,5" ou "1.5" → 1500 ml; vazio ou inválido → NaN. */

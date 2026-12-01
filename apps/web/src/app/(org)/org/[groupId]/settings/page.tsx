@@ -690,6 +690,21 @@ function TeamCard() {
           </Link>
         )}
       </div>
+      {groupCan(g, 'checkin.manage') && (
+        <Link
+          href={panelHref(g.id, 'reception')}
+          className="flex min-h-12 items-center gap-3 rounded-xl py-1.5 hover:text-foreground"
+        >
+          <Icon name="qr" size={16} className="shrink-0 text-muted-foreground" />
+          <span className="min-w-0 flex-1">
+            <b className="block text-sm">Recepção e check-in</b>
+            <span className="block text-[13px] text-muted-foreground">
+              QR da entrada, visitas do dia e pedidos para entrar
+            </span>
+          </span>
+          <ChevronRight size={16} aria-hidden className="text-faint" />
+        </Link>
+      )}
 
       {ehDono && (
         <>

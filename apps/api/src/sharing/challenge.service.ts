@@ -869,7 +869,13 @@ export class ChallengeService implements OnModuleInit, OnModuleDestroy {
     }));
     if (row.kind === 'METRIC') {
       const pontos = await this.scoreboard.recompute(
-        { metric: row.metric, startsAt: row.startsAt, endsAt: row.endsAt, timezone: row.timezone },
+        {
+          metric: row.metric,
+          startsAt: row.startsAt,
+          endsAt: row.endsAt,
+          timezone: row.timezone,
+          groupId: row.groupId,
+        },
         pessoas,
       );
       const porMembro = new Map(pontos.map((p) => [p.membershipId, p.score]));

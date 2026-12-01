@@ -259,6 +259,17 @@ export const GROUP_PERMISSIONS = {
    * comercial da comunidade, como a cobrança.
    */
   'benefit.manage': [GroupRole.OWNER],
+  /**
+   * Montar a biblioteca de hábitos da comunidade e mandar hábitos (#390,
+   * Pn-34). É a equipe que recebe vínculo: mandar é falar com quem ela
+   * acompanha, e a constância da tabela segue o vínculo (Hábitos).
+   */
+  'habit.send': [GroupRole.OWNER, GroupRole.PROFESSIONAL, GroupRole.CREATOR],
+  /**
+   * A recepção (#390, Pn-20): o QR de check-in, as visitas de hoje (só nome,
+   * foto e hora) e o registro à mão. Nunca treino, corpo ou alimentação.
+   */
+  'checkin.manage': [GroupRole.OWNER, GroupRole.ADMIN, GroupRole.RECEPTION],
 } as const satisfies Record<string, readonly GroupRole[]>;
 
 /**
@@ -445,6 +456,7 @@ export const PERMISSION_SUMMARY: readonly {
     rule: 'actions',
     actions: ['content.publish'],
   },
+  { key: 'habits', label: 'Mandar hábitos', rule: 'actions', actions: ['habit.send'] },
   { key: 'posts', label: 'Postar no mural', rule: 'actions', actions: ['post.create'] },
   {
     key: 'announcements',
@@ -466,6 +478,12 @@ export const PERMISSION_SUMMARY: readonly {
     actions: ['challenge.manage', 'challenge.review'],
   },
   { key: 'approve', label: 'Aprovar entradas', rule: 'actions', actions: ['member.approve'] },
+  {
+    key: 'checkin',
+    label: 'Recepção e check-in',
+    rule: 'actions',
+    actions: ['checkin.manage'],
+  },
   {
     key: 'invite',
     label: 'Convidar pessoas',

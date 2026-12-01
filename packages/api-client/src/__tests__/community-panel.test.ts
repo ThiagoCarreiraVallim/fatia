@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { InviteView, PanelMember, SeatsOverview } from '../community-admin';
+import { ROLE_ACTIONS } from '../community';
 import {
   activePanelSection,
   batchResultMessage,
@@ -10,6 +11,7 @@ import {
   hasFreeSeat,
   inviteSummary,
   MAX_BATCH_INVITES,
+  PANEL_ROLES,
   panelHref,
   panelSections,
   parseInviteEmails,
@@ -53,6 +55,8 @@ describe('quem abre o painel e com que seções', () => {
       'report',
       'members',
       'team',
+      // Recepção e check-in (#390, Pn-20): depois de Equipe, como no menu.
+      'reception',
       'invites',
       'activation',
       'origins',
@@ -60,6 +64,8 @@ describe('quem abre o painel e com que seções', () => {
       'content',
       'programs',
       'questionnaires',
+      // Hábitos (#390, Pn-34): depois de Programas.
+      'habits',
       'exercises',
       'agenda',
       'challenges',
@@ -85,6 +91,8 @@ describe('quem abre o painel e com que seções', () => {
       'content',
       'programs',
       'questionnaires',
+      // Mandar hábito é `habit.send` (#390): dono, profissional e criador.
+      'habits',
       'exercises',
       'agenda',
       'challenges',
@@ -102,17 +110,36 @@ describe('quem abre o painel e com que seções', () => {
       expect.arrayContaining(['members', 'team', 'invites', 'moderation', 'settings']),
     );
     // Enviar para alunos é `member.plans` (#405): o admin não manda plano.
-    for (const fora of ['seats', 'report', 'origins', 'benefits', 'review', 'send']) {
+    // Hábitos é `habit.send` (#390): o admin não manda hábito.
+    for (const fora of ['seats', 'report', 'origins', 'benefits', 'review', 'send', 'habits']) {
       expect(admin).not.toContain(fora);
     }
+    // A recepção do QR é `checkin.manage` (#390): dono, admin e recepção.
+    expect(admin).toContain('reception');
+    expect(panelSections('PROFESSIONAL').map((s) => s.section)).not.toContain('reception');
     expect(panelSections('RECEPTION').map((s) => s.section)).toEqual([
       'overview',
       'members',
+      'reception',
       'announcements',
       'agenda',
       'updates',
     ]);
     expect(panelSections('PROFESSIONAL').map((s) => s.section)).not.toContain('team');
+  });
+
+  it('Recepção e Hábitos seguem as ações do papel (#390)', () => {
+    for (const role of PANEL_ROLES) {
+      const secoes = panelSections(role).map((s) => s.section);
+      expect(secoes.includes('reception'), role).toBe(
+        ROLE_ACTIONS[role].includes('checkin.manage'),
+      );
+      expect(secoes.includes('habits'), role).toBe(ROLE_ACTIONS[role].includes('habit.send'));
+    }
+    expect(panelHref('g1', 'reception')).toBe('/org/g1/reception');
+    expect(panelHref('g1', 'habits')).toBe('/org/g1/habits');
+    expect(activePanelSection('/org/g1/habits')).toBe('habits');
+    expect(activePanelSection('/org/g1/reception')).toBe('reception');
   });
 
   it('só equipe ativa abre o painel', () => {

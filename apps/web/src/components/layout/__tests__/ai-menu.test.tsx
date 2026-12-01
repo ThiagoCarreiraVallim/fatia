@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AiMenuProvider, AiMenuStage, useAiMenu } from '../ai-menu';
@@ -118,7 +118,7 @@ describe('menu da IA', () => {
 
   afterEach(() => vi.clearAllMocks());
 
-  it('o registro manual vem primeiro, com os cinco itens e sem Hábito e Check-in (#390)', async () => {
+  it('o registro manual vem primeiro, com a grade de 7 da prancha (#390)', async () => {
     const { menu } = await openDrawer();
     const manual = within(menu)
       .getByRole('heading', { name: 'Registrar manual' })
@@ -127,9 +127,18 @@ describe('menu da IA', () => {
       within(manual)
         .getAllByRole('button')
         .map((b) => b.getAttribute('aria-label')),
-    ).toEqual(['Refeição', 'Água', 'Peso', 'Passos', 'Começar treino livre']);
-    expect(within(menu).queryByText('Hábito')).toBeNull();
-    expect(within(menu).queryByText('Check-in')).toBeNull();
+    ).toEqual(['Refeição', 'Água', 'Peso', 'Passos', 'Começar treino livre', 'Hábito', 'Check-in']);
+  });
+
+  it('Hábito abre a lista de hábitos e Check-in abre a leitura do QR (#390)', async () => {
+    const { user, menu } = await openDrawer();
+    await user.click(within(menu).getByRole('button', { name: 'Hábito' }));
+    const destinos = () => [...nav.push.mock.calls, ...nav.replace.mock.calls].map((c) => c[0]);
+    expect(destinos()).toContain('/habits');
+    cleanup();
+    const again = await openDrawer();
+    await again.user.click(within(again.menu).getByRole('button', { name: 'Check-in' }));
+    expect(destinos()).toContain('/checkin');
   });
 
   it('cada registro manual abre a folha certa e fecha o menu', async () => {

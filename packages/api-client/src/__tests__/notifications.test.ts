@@ -75,11 +75,12 @@ describe('tela de Notificações (prancha Al-V4, #389)', () => {
     NOTIFICATION_KINDS.map((k) => [k, true]),
   ) as NotificationPreferences;
 
-  it('três grupos, na ordem da prancha; "Da sua equipe" só com equipe', () => {
+  it('os grupos da prancha, com "Você" (resumo da semana, #390); "Da sua equipe" só com equipe', () => {
     const com = notificationGroups({ team: { name: 'Helena' } });
     expect(com.map((g) => [g.title, g.detail])).toEqual([
       ['Da sua equipe', 'Helena'],
       ['Comunidade', null],
+      ['Você', null],
       ['Opcional', null],
     ]);
     expect(com[0]!.items.map((i) => i.kind)).toEqual([
@@ -97,9 +98,11 @@ describe('tela de Notificações (prancha Al-V4, #389)', () => {
       'MODERATION',
       'CHAT',
     ]);
-    expect(com[2]!.items.map((i) => i.label)).toEqual(['Aniversário']);
+    expect(com[2]!.items.map((i) => i.label)).toEqual(['Resumo da semana']);
+    expect(com[3]!.items.map((i) => i.label)).toEqual(['Aniversário']);
     expect(notificationGroups({ team: null }).map((g) => g.title)).toEqual([
       'Comunidade',
+      'Você',
       'Opcional',
     ]);
   });

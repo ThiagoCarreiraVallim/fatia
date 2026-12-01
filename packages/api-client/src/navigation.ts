@@ -444,6 +444,13 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/progress/achievements', title: 'Conquistas', parent: '/progress' },
   { pattern: '/progress/consistency', title: 'Constância', parent: '/progress' },
   { pattern: '/goals', title: 'Metas', parent: '/you' },
+  // Sua semana, hábitos e check-in (#390, Al-S1, S2 e S5).
+  { pattern: '/week', title: 'Sua semana', parent: '/' },
+  { pattern: '/habits', title: 'Hábitos', parent: '/' },
+  { pattern: '/habits/new', title: 'Novo hábito', parent: '/habits', dismiss: true },
+  { pattern: '/habits/:id', title: 'Hábito', parent: '/habits', dismiss: true },
+  { pattern: '/checkin', title: 'Check-in', parent: '/', dismiss: true },
+  { pattern: '/checkin/:id', title: 'Check-in', parent: '/', dismiss: true },
   // O perfil virou Você (#387): `/profile` só redireciona para lá.
   { pattern: '/profile', title: 'Perfil', parent: '/you' },
   { pattern: '/profile/connect', title: 'Conectar sua IA', parent: '/you' },
@@ -575,6 +582,8 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/org/:id/integrations', title: 'Integrações', parent: '/org/:id/settings' },
   { pattern: '/org/:id/updates', title: 'Novidades', parent: '/org/:id' },
   { pattern: '/org/:id/demo', title: 'Demonstração', parent: '/org/:id' },
+  { pattern: '/org/:id/habits', title: 'Hábitos', parent: '/org/:id' },
+  { pattern: '/org/:id/reception', title: 'Recepção e check-in', parent: '/org/:id' },
   { pattern: '/students', title: 'Membros', parent: '/' },
   { pattern: '/students/:id', title: 'Membro', parent: '/students' },
 ];

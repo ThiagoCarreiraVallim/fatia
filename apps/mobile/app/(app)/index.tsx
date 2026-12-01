@@ -42,6 +42,7 @@ import {
 } from '@/components/today/today-cards';
 import { FirstStepsCard } from '@/components/today/first-steps-card';
 import { AgendaTodayCards } from '@/components/agenda/agenda-extras';
+import { HabitsTodayCard } from '@/components/habits/habits-today-card';
 import { GoalsSheet } from '@/components/today/goals-sheet';
 import { InboxSheet } from '@/components/today/inbox-sheet';
 import { WaterSheet } from '@/components/today/water-sheet';
@@ -239,6 +240,7 @@ export default function TodayScreen() {
                 <WeightTile weight={data.weight} onOpen={() => setSheet('weight')} />
                 <StreakTile streak={data.streak} />
               </View>
+              <HabitsTodayCard />
               <PersonalGoalsCard goals={personal.data} loading={personal.isLoading} />
             </>
           ) : today.isLoading ? null : (

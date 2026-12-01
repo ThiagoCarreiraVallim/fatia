@@ -75,6 +75,8 @@ const config: ExpoConfig = {
             { scheme: 'https', host: APP_LINKS_HOST, pathPrefix: '/c/' },
             // "Abrir no app como Ana Exemplo" (#412).
             { scheme: 'https', host: APP_LINKS_HOST, pathPrefix: '/demo/' },
+            // O QR da recepção lido pela câmera do celular (#390): abre o check-in no app.
+            { scheme: 'https', host: APP_LINKS_HOST, pathPrefix: '/checkin/' },
           ],
           category: ['BROWSABLE', 'DEFAULT'],
         },

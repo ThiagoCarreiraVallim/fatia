@@ -118,6 +118,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
     items: [
       ['members', 'Membros'],
       ['team', 'Equipe e permissões'],
+      ['reception', 'Recepção e check-in'],
       ['invites', 'Convites'],
       ['activation', 'Ativação pendente'],
       ['origins', 'Origem dos convites'],
@@ -132,6 +133,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
       ['content', 'Planos e dicas'],
       ['programs', 'Programas'],
       ['questionnaires', 'Questionários'],
+      ['habits', 'Hábitos'],
       ['exercises', 'Exercícios'],
     ],
   },

@@ -172,6 +172,17 @@ const TIPO_DE_LEMBRETE: Record<string, string> = {
   WORKOUT: 'Treino',
   STEPS: 'Passos',
 };
+/** Os tipos de hábito (#390), como a Al-S2b os chama. */
+const TIPO_DE_HABITO: Record<string, string> = {
+  BOOLEAN: 'Sim ou não',
+  COUNT: 'Número',
+  DURATION: 'Duração',
+};
+const FREQUENCIA_DO_HABITO: Record<string, string> = {
+  DAILY: 'Todo dia',
+  WEEKDAYS: 'Dias da semana',
+  TIMES_PER_WEEK: 'Vezes por semana',
+};
 const DIA_DA_SEMANA: Record<number, string> = {
   1: 'Seg',
   2: 'Ter',
@@ -529,7 +540,11 @@ export const CAMPOS: Record<string, Campo> = {
     rotulo: 'Tipo',
     formato: (valor) =>
       typeof valor === 'string'
-        ? (FOCO_DO_BLOCO[valor] ?? TIPO_DE_META[valor] ?? TIPO_DE_LEMBRETE[valor] ?? valor)
+        ? (FOCO_DO_BLOCO[valor] ??
+          TIPO_DE_META[valor] ??
+          TIPO_DE_LEMBRETE[valor] ??
+          TIPO_DE_HABITO[valor] ??
+          valor)
         : null,
   },
   sessionsPerWeek: { rotulo: 'Treinos por semana', formato: semUnidade },
@@ -584,6 +599,13 @@ export const CAMPOS: Record<string, Campo> = {
         : null,
   },
   stepsBelow: { rotulo: 'Só se abaixo de', formato: comUnidade('passos', 0) },
+  // Hábitos (#390).
+  emoji: { rotulo: 'Emoji', formato: texto },
+  target: { rotulo: 'Meta do dia', formato: semUnidade },
+  frequency: { rotulo: 'Frequência', formato: deMapa(FREQUENCIA_DO_HABITO) },
+  timesPerWeek: { rotulo: 'Vezes por semana', formato: semUnidade },
+  reminderTime: { rotulo: 'Lembrete', formato: texto },
+  value: { rotulo: 'Marcação', formato: semUnidade },
   enabled: { rotulo: 'Ligado', formato: simOuNao },
   // Preferências de aviso (#389).
   preferences: {
@@ -646,6 +668,7 @@ export type TipoDeRegistro =
   | 'postDaComunidade'
   | 'opcaoDaEnquete'
   | 'lembrete'
+  | 'habito'
   | 'planoAlimentar'
   | 'refeicaoDoPlano'
   | 'opcaoDoPlano'
@@ -706,6 +729,8 @@ export const ID_POR_TOOL: Record<string, TipoDeRegistro> = {
   set_exercise_favorite: 'exercicio',
   update_water_log: 'agua',
   update_reminder: 'lembrete',
+  update_habit: 'habito',
+  log_habit: 'habito',
   clone_exercise: 'exercicio',
   update_custom_exercise: 'exercicio',
   reschedule_planned_session: 'sessaoDaAgenda',
@@ -743,6 +768,7 @@ export const ROTULO_DO_REGISTRO: Record<TipoDeRegistro, string> = {
   postDaComunidade: 'Post',
   opcaoDaEnquete: 'Opção',
   lembrete: 'Lembrete',
+  habito: 'Hábito',
   planoAlimentar: 'Plano alimentar',
   refeicaoDoPlano: 'Refeição do plano',
   opcaoDoPlano: 'Opção',

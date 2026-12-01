@@ -1,3 +1,4 @@
+import type { HabitService } from '../../habits/habit.service';
 import { DashboardService } from '../dashboard.service';
 import { dayBoundsInTz } from '../helpers/date-tz';
 import type { PrismaService } from '../../common/prisma.service';
@@ -41,6 +42,7 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       inboxNotice: { count: jest.fn().mockResolvedValue(0) },
       planOffer: { findMany: jest.fn().mockResolvedValue([]) },
       professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
+      gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const stepLogs = { getStepsForDate: jest.fn().mockResolvedValue({ steps: 0 }) };
     const weightLogs = { getLatest: jest.fn().mockResolvedValue(null) };
@@ -55,7 +57,14 @@ describe('DashboardService — fronteiras de dia e semana', () => {
     const resumo: StreakSummary = {
       activeDays: vazio,
     };
-    const streaks = { streak: jest.fn().mockResolvedValue(resumo) };
+    const streaks = {
+      streak: jest.fn().mockResolvedValue(resumo),
+      days: jest.fn().mockResolvedValue([]),
+      streakAt: jest.fn().mockResolvedValue({ periodos: 0 }),
+    };
+    const habits = {
+      weekSummary: jest.fn().mockResolvedValue({ done: 0, goal: 0, daysWithHabit: [], items: [] }),
+    };
     const achievements = { evaluate: jest.fn().mockResolvedValue([]) };
     const trainingBlocks = { getActive: jest.fn().mockResolvedValue(null) };
 
@@ -67,6 +76,7 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       streaks as unknown as ConsistencyService,
       achievements as unknown as AchievementService,
       trainingBlocks as unknown as TrainingBlockService,
+      habits as unknown as HabitService,
     );
 
     return { service, prisma };
@@ -121,7 +131,8 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       await service.week({ userId: 'user-A', timezone: TOKYO });
 
       for (const call of [prisma.meal.findMany, prisma.weightLog.findMany]) {
-        const range = Object.values(call.mock.calls[0][0].where).find(
+        // A última chamada é a da semana; a de refeição antes dela é a semana anterior.
+        const range = Object.values(call.mock.calls.at(-1)[0].where).find(
           (v) => v && typeof v === 'object' && 'gte' in v,
         ) as { gte: Date; lt: Date };
         expect(range.gte.toISOString()).toBe('2026-01-11T15:00:00.000Z');

@@ -34,13 +34,14 @@ describe('menu do painel (#398)', () => {
     expect(pessoas.items.map((i) => i.label)).toEqual([
       'Membros',
       'Equipe e permissões',
+      'Recepção e check-in',
       'Convites',
       'Ativação pendente',
       'Origem dos convites',
       'Assentos e faturas',
     ]);
     // Os convites sem aceite contam em Ativação pendente (#401), como na Pn-04.
-    expect(pessoas.items.map((i) => i.count)).toEqual([2, null, null, 7, null, null]);
+    expect(pessoas.items.map((i) => i.count)).toEqual([2, null, null, null, 7, null, null]);
     // O relatório do mês (#400) fica em Acompanhar, depois de Para revisar.
     expect(nav.find((g) => g.key === 'track')!.items.map((i) => i.label)).toEqual([
       'Visão geral',
@@ -64,8 +65,18 @@ describe('menu do painel (#398)', () => {
       'Planos e dicas',
       'Programas',
       'Questionários',
+      'Hábitos',
       'Exercícios',
     ]);
+    // A recepção (#390) vê Recepção e check-in; o profissional, Hábitos.
+    const rec = panelNav('RECEPTION').flatMap((g) => g.items.map((i) => i.section));
+    expect(rec).toContain('reception');
+    expect(rec).not.toContain('habits');
+    expect(panelBreadcrumb('/org/g1/reception')).toEqual({
+      group: 'Pessoas',
+      label: 'Recepção e check-in',
+    });
+    expect(panelBreadcrumb('/org/g1/habits')).toEqual({ group: 'Conteúdo', label: 'Hábitos' });
   });
 
   it('profissional: sem assentos, moderação, benefícios, agente nem configurações; grupo vazio some', () => {
@@ -139,7 +150,11 @@ describe('busca ⌘K', () => {
         { membershipId: 'm1', name: 'Ana Dias', role: 'MEMBER', status: 'ACTIVE' },
         { membershipId: 'm2', name: 'Ana Clara', role: 'MEMBER', status: 'INVITED' },
       ],
-      screens: [{ key: 'seats', label: 'Assentos e faturas', group: 'Pessoas' }],
+      screens: [
+        { key: 'seats', label: 'Assentos e faturas', group: 'Pessoas' },
+        { key: 'reception', label: 'Recepção e check-in', group: 'Pessoas' },
+        { key: 'habits', label: 'Hábitos', group: 'Conteúdo' },
+      ],
       plans: [{ id: 't1', title: 'Hipertrofia A/B', kind: 'WORKOUT', published: true }],
     });
     expect(g.map((x) => x.group)).toEqual(['Membros', 'Telas', 'Planos']);
@@ -160,6 +175,12 @@ describe('busca ⌘K', () => {
       },
     ]);
     expect(g[1]!.items[0]).toMatchObject({ href: '/org/g1/seats', subtitle: 'Pessoas' });
+    // As telas da #390 entram na busca.
+    expect(g[1]!.items.map((i) => i.href)).toEqual([
+      '/org/g1/seats',
+      '/org/g1/reception',
+      '/org/g1/habits',
+    ]);
     expect(g[2]!.items[0]).toMatchObject({
       href: '/org/g1/content/plans/t1',
       subtitle: 'plano de treino',

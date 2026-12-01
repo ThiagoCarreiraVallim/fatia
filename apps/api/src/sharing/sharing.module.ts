@@ -4,6 +4,12 @@ import { ReportController } from './report.controller';
 import { ReportService } from './report.service';
 import { ReportEmailService } from './report-email.service';
 import { Module } from '@nestjs/common';
+import { CheckinController } from './checkin.controller';
+import { CheckinService } from './checkin.service';
+import { GroupHabitsController } from './group-habit.controller';
+import { GroupHabitService } from './group-habit.service';
+import { ListGymVisitsTool } from './mcp/list-gym-visits.tool';
+import { MyVisitsController } from './visits.controller';
 import { DemoSessionModule } from '../auth/demo-session.module';
 import { CommunitySetupService } from './community-setup.service';
 import { DemoController } from './demo.controller';
@@ -188,9 +194,15 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     ReportController,
     QuestionnaireController,
     QuestionnaireAnswerController,
+    GroupHabitsController,
+    CheckinController,
+    MyVisitsController,
   ],
   providers: [
     CommunitySetupService,
+    GroupHabitService,
+    CheckinService,
+    ListGymVisitsTool,
     ProfessionalAccessService,
     ProfessionalLinkService,
     StudentViewService,
@@ -281,6 +293,7 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     ChallengeService,
     PlanOfferService,
     QuestionnaireService,
+    CheckinService,
   ],
 })
 export class SharingModule {}

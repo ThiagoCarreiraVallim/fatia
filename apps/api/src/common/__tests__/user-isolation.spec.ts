@@ -1,3 +1,5 @@
+import { HabitService } from '../../habits/habit.service';
+import { CheckinService } from '../../sharing/checkin.service';
 import type { IdentitySyncService } from '../../auth/identity-sync.service';
 import { ChatRunRegistry } from '../../chat/chat-run.registry';
 import { AutoWriteService } from '../../chat/auto-write/auto-write.service';
@@ -1144,6 +1146,9 @@ describe('isolamento entre usuários', () => {
           { streak: async () => ({}) } as never,
           { list: async () => [] } as never,
           { getActive: async () => null } as never,
+          {
+            weekSummary: async () => ({ done: 0, goal: 0, daysWithHabit: [], items: [] }),
+          } as never,
         ).today({ userId, timezone: TZ });
       expect((await dashboard(owned.userA)).inbox.unread).toBeGreaterThan(0);
       expect((await dashboard(owned.userB)).inbox.unread).toBe(0);
@@ -7180,6 +7185,70 @@ describe('isolamento entre usuários', () => {
       expect(json).toContain('"agendaShowPhoto":true');
       const deColega = JSON.stringify(await conta397.exportData(owned.colega));
       expect(deColega).not.toContain(chave());
+    });
+  });
+
+  describe('hábitos e visitas à academia (#390)', () => {
+    const habits = new HabitService(prisma);
+    const checkins = new CheckinService(
+      prisma,
+      { viewOrNull: async () => null } as never,
+      { get: () => undefined } as never,
+    );
+    let habitId = '';
+    let visitId = '';
+
+    beforeAll(async () => {
+      habitId = (
+        await prisma.habit.create({
+          data: { userId: owned.userA, name: 'Alongar', kind: 'BOOLEAN', frequency: 'DAILY' },
+        })
+      ).id;
+      await prisma.habitLog.create({
+        data: { habitId, userId: owned.userA, date: todayInTz(TZ), value: 1 },
+      });
+      visitId = (
+        await prisma.gymVisit.create({
+          data: {
+            groupId: owned.groupId,
+            userId: owned.userA,
+            localDate: todayInTz(TZ),
+            source: 'MANUAL',
+          },
+        })
+      ).id;
+    });
+
+    afterAll(async () => {
+      await prisma.habit.deleteMany({ where: { id: habitId } });
+      await prisma.gymVisit.deleteMany({ where: { id: visitId } });
+    });
+
+    it('list_habits e list_gym_visits: o vizinho não vê nada do user-A', async () => {
+      expect((await habits.today({ userId: owned.userA, timezone: TZ })).items).toHaveLength(1);
+      const dele = await habits.today({ userId: owned.userB, timezone: TZ });
+      expect(dele.items.map((h) => h.id)).not.toContain(habitId);
+      expect((await checkins.mine(owned.userB)).map((v) => v.id)).not.toContain(visitId);
+      expect((await checkins.mine(owned.userA)).map((v) => v.id)).toContain(visitId);
+    });
+
+    it('get, log, update, accept, decline e delete com o id do user-A recusam e não mexem', async () => {
+      const b = { userId: owned.userB, timezone: TZ };
+      await expect(habits.get(b, habitId)).rejects.toThrow(NotFoundException);
+      await expect(habits.log(b, habitId, todayInTz(TZ), 0)).rejects.toThrow(NotFoundException);
+      await expect(habits.update(b, habitId, { name: 'x' })).rejects.toThrow(NotFoundException);
+      await expect(habits.accept(b, habitId)).rejects.toThrow(NotFoundException);
+      await expect(habits.decline(b, habitId)).rejects.toThrow(NotFoundException);
+      await expect(habits.remove(b, habitId)).rejects.toThrow(NotFoundException);
+      const h = await prisma.habit.findUnique({ where: { id: habitId }, include: { logs: true } });
+      expect(h).toMatchObject({ userId: owned.userA, name: 'Alongar' });
+      expect(h?.logs).toHaveLength(1);
+    });
+
+    it('a semana do vizinho não soma o hábito nem a visita do user-A', async () => {
+      const semana = Array.from({ length: 7 }, (_, i) => addDaysIso(todayInTz(TZ), i - 6));
+      expect((await habits.weekSummary(owned.userB, semana)).daysWithHabit).toEqual([]);
+      expect((await habits.weekSummary(owned.userA, semana)).daysWithHabit).toHaveLength(1);
     });
   });
 
