@@ -176,6 +176,8 @@ def test_a_superficie_e_so_diagnostico_mais_as_rotas_de_inferencia(settings_fact
         "/recognize-meal",
         "/read-label",
         "/chat",
+        # O assistente da equipe (#411): mesmas duas credenciais do /chat.
+        "/staff-chat",
         "/title",
         "/transcribe",
         "/feedback",
