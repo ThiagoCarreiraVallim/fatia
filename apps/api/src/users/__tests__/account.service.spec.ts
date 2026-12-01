@@ -70,6 +70,8 @@ const makePrisma = () => ({
   bodyAssessment: { findMany: jest.fn().mockResolvedValue([]) },
   assessmentRequest: { findMany: jest.fn().mockResolvedValue([]) },
   aiConsent: { findMany: jest.fn().mockResolvedValue([]) },
+  staffAssistantConsent: { findMany: jest.fn().mockResolvedValue([]) },
+  staffAssistantAction: { findMany: jest.fn().mockResolvedValue([]) },
   aiWriteModeSetting: { findMany: jest.fn().mockResolvedValue([]) },
   aiAutoWrite: { findMany: jest.fn().mockResolvedValue([]) },
   groupOfferPurchase: { findMany: jest.fn().mockResolvedValue([]) },
@@ -168,6 +170,8 @@ const CHAVE_NO_EXPORT: Record<string, string> = {
   feedbackIdeas: 'ideas',
   dataExports: 'dataExports',
   aiConsents: 'aiConsents',
+  staffAssistantConsents: 'staffAssistantConsents',
+  staffAssistantActions: 'staffAssistantActions',
   // Configurações da IA (#385): o modo de cada categoria e as gravações automáticas com o
   // retrato do Desfazer — dado de saúde da pessoa, então dela no export.
   aiWriteModes: 'aiWriteModes',
@@ -187,6 +191,8 @@ const CHAVE_NO_EXPORT: Record<string, string> = {
  * legítima; ficar de fora em silêncio não é.
  */
 const FORA_DO_EXPORT: Record<string, string> = {
+  groupAgentsAccepted:
+    'Quem registrou o aceite do agente (#411): é dado da comunidade, não do titular; vira nulo com a conta.',
   demoGroup:
     'Só a aluna fictícia da demo (#412) tem: ela não exporta, e a dona leva a demo em `demoCommunity`.',
   demoSessions:

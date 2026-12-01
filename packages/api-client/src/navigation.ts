@@ -622,6 +622,7 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/org/:id/moderation', title: 'Moderação', parent: '/org/:id' },
   { pattern: '/org/:id/announcements', title: 'Comunicados e enquetes', parent: '/org/:id' },
   { pattern: '/org/:id/agent', title: 'Agente', parent: '/org/:id' },
+  { pattern: '/org/:id/assistant', title: 'Assistente da equipe', parent: '/org/:id' },
   { pattern: '/org/:id/benefits', title: 'Benefícios', parent: '/org/:id' },
   { pattern: '/org/:id/welcome', title: 'Boas-vindas', parent: '/org/:id' },
   // Integrações sai de Configurações; Novidades, do rodapé do menu (#413).

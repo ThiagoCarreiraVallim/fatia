@@ -304,7 +304,11 @@ describe('todo método de controller de sharing declara a camada em que vive', (
     // comunidade (só o dono, `integration.manage`), e o módulo não tem caminho
     // até a leitura de dado de saúde — a chave nunca o lê.
     const API_SRC = resolve(SHARING_SRC, '..');
-    const PERMITIDOS = ['sharing/', 'billing/', 'insights/', 'integrations/'];
+    //
+    // `staff-assistant/` entra com a #411: o assistente da equipe é ferramenta do
+    // painel, e toda leitura de dado de titular passa pelos services de
+    // `sharing/` (`ReviewService`, `PlanSendService`), com a porta do vínculo.
+    const PERMITIDOS = ['sharing/', 'billing/', 'insights/', 'integrations/', 'staff-assistant/'];
     const fora = readdirSync(API_SRC, { recursive: true, encoding: 'utf8' })
       .filter((entry) => entry.endsWith('.ts'))
       .filter((entry) => !PERMITIDOS.some((prefixo) => entry.startsWith(prefixo)))
