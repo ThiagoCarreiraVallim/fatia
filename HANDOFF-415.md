@@ -36,4 +36,19 @@
 - Memória (3b): vitest/jest com --maxWorkers=2; build, tsc, suíte inteira e Chrome da skill dentro de flock /tmp/fatia-heavy.lock, um de cada vez.
 
 ## Pausa (2026-11-30)
+
 O Kiro atingiu o limite mensal de uso e o agente parou no meio. O orquestrador fez um commit wip do que estava na árvore (pode estar incompleto ou com teste vermelho). Retome lendo este HANDOFF, git log e git diff do último commit; as regras de memória da seção 3b de ~/.cache/fatia-briefs/kiro-redesign.md valem.
+
+## Pranchas vistas (2026-11-30, depois da sincronização do canvas)
+
+Prints e vídeos: `~/.cache/fatia-vis/415/board/` (`<Prancha>.fold-NN.png` a cada 900/844 px, `.full.png`, `.sheet.jpg`, `.webm`, `.start.jpg` com os 4 s iniciais a 2 qps). Site: `~/.cache/fatia-vis/415/web/` (mesmo script, `scripts/_shoot415.mjs`). Lado a lado: `~/.cache/fatia-vis/415/compare/`.
+
+Movimento comum a todas (CSS da prancha): palavras do h1 sobem (`wUp` .9 s, 70 ms entre palavras), o resto entra em fade (`wFade` .8 s, 90 ms em escada), celular com chips que pulam (`wPop` .9 s mola) e flutuam (`wBob` 6 s, loop), anel das calorias fecha (1,8 s), barras enchem (1,4 s), fatia girando no fundo (40 s, loop), faixa que corre (32 s, loop, pausa no hover) e outra ligada à rolagem, barra de progresso no topo (scroll()), revelar ao rolar em títulos e cartões (view()), texto que acende (Nosso jeito), rolagem lateral fixa (Um dia), recorte que abre, cartões de preço que inclinam, rodapé com "fatia" gigante que sobe, FAQ em acordeão, aviso de cookies.
+
+- **Home:** herói texto à esquerda (eyebrow, h1 enorme em 3 linhas, lojas, 3 checks) e celular com o Hoje e 4 chips; 2 faixas; "Nosso jeito" (texto que acende); Registrar em 3 cartões (scan da foto em loop 2,6 s, onda de voz, texto digitando); Um dia com o Fatia (4 horários em rolagem lateral fixa); MCP (hub com ChatGPT, Claude, outra IA, linhas tracejadas animadas); comunidade (interruptores de consentimento que ligam um a um + 4 itens); privacidade (3 cartões); para equipes (lista 01–03 com hover); planos (3 cartões: Free, PRO, Pago pela equipe); FAQ acordeão; CTA com QR; rodapé com wordmark.
+- **Academias:** herói com painel (Em risco, 3 números, assistente) e chip "Check-in pelo QR"; 3 números com fonte (ACAD Brasil); antes/depois com alternância sem/com; bento de 9 recursos; como começa em 4 passos com linha que enche; calculadora com −/+ (mensal); preço do assento; "Para ficar claro" com chips; formulário com faixas em chips e estado enviado; FAQ.
+- **Personais:** herói com editor de treino e celular com plano recebido; "o que sai da rotina" (4 cartões com risco que corta o nome antigo); ferramentas em cartões que empilham (sticky + escala); WhatsApp; preço em 3 cartões; FAQ; CTA.
+- **Criadores (Influencers):** acento laranja; herói com celular da comunidade (ranking, enquete, programa); 2 faixas; 7 recursos; página pública; como funciona em 4 passos; FAQ; CTA.
+- **Planos:** herói centrado, alternância mensal/anual; 4 cartões; quem paga a IA (4); tabela comparativa; 4 garantias; FAQ; CTA com QR.
+- **Ajuda:** herói centrado com busca e termos; 6 categorias com contagem; mais lidos; vídeos; WhatsApp, e-mail e status.
+- **404:** h1 "Essa fatia não existe." com anel da marca girando; dois botões.
