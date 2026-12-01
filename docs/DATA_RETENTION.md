@@ -135,6 +135,30 @@ Cada linha entra nesta página, no export e na exclusão no PR da issue dona.
 | Onboarding salvo a cada passo (`onboardingStep`, rascunho `onboardingDraft`) e o cartão "Primeiros passos" (`firstStepsSince`, `firstStepsDoneAt`) | Colunas de `User`: o rascunho (metas ainda não aceitas) é apagado ao concluir as metas ou o onboarding; tudo vai embora com a conta e sai no export                  | #371                                                                                                   |
 | Link de exportação (`DataExport`)                                                                                                                  | Só o hash do token, com validade de 24 h; os vencidos da pessoa saem no pedido seguinte e todos vão com a conta. O arquivo é montado no download e não fica guardado | #387                                                                                                   |
 
+### Avaliação física (#383)
+
+- **Avaliação (`BodyAssessment`, com as métricas próprias em `AssessmentCustomValue`):** peso,
+  altura, circunferências, dobras (com o % do Pollock 7 calculado), bioimpedância, testes, PA e FC
+  de repouso e observações. É dado de Corpo da pessoa, guardado enquanto ela não apagar a
+  avaliação ou a conta (cascata). Quem registrou fica como `authorId` e vira nulo se essa conta
+  sumir. O peso da avaliação também grava um `WeightLog`, que sai junto quando a avaliação é
+  apagada. A que a equipe registra junto nasce **a confirmar**: fica fora do histórico, da
+  comparação e do peso até a pessoa aceitar, e descartar a apaga de vez.
+- **Pedido da equipe (`AssessmentRequest`, `AssessmentCustomMetric`):** seções, métricas
+  próprias, prazo, repetição, quem faz e status, sem medida nenhuma. Some com a comunidade
+  (cascata) ou com a conta da pessoa; quem pediu vira nulo se a conta dele sumir. A repetição cria
+  o próximo pedido 7 dias antes do prazo, só enquanto a pessoa continua na comunidade.
+- **PDF da comparação:** montado a cada baixa e nunca guardado. O link (`AssessmentPdfLink`)
+  guarda só o sha256 do token e os ids das duas avaliações, vale 10 minutos, e os vencidos da
+  pessoa saem no link seguinte e com a conta. O link gerado pela equipe confere de novo a porta
+  de leitura na baixa: revogar Corpo corta o link na hora, e a baixa entra na trilha.
+- **Export LGPD:** `bodyAssessments` (medidas, quem registrou pelo nome, métricas próprias, a
+  confirmar ou não) e `assessmentRequests` (comunidade, quem pediu, prazo, repetição, status). O
+  que a pessoa registrou ou pediu **como equipe** é dado do aluno e sai no export dele.
+- **Leitura pela equipe:** só com Corpo liberado, e cada leitura, comparação, link de PDF e baixa
+  entra em `ProfessionalAccessLog`, inclusive a negada. Nenhum agregado, ranking ou desafio usa
+  medida corporal.
+
 ### Comunidade de demonstração (#412)
 
 A demo é da dona e de mais ninguém. A comunidade (`Group.isDemo`, `demoOwnerId`) e a aluna fictícia
