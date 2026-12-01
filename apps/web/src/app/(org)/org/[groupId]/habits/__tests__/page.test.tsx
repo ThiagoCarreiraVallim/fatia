@@ -147,10 +147,7 @@ describe('painel › hábitos (#390, Pn-34 e Pn-34b)', () => {
 
     const nome = screen.getByLabelText('Nome');
     expect(nome).toHaveValue('Alongar');
-    expect(screen.getByRole('radio', { name: 'Vezes por semana' })).toHaveAttribute(
-      'aria-checked',
-      'true',
-    );
+    expect(screen.getByRole('radio', { name: 'Semanal' })).toHaveAttribute('aria-checked', 'true');
     await userEvent.clear(nome);
     await userEvent.type(nome, 'Alongar 10 min');
     const vezes = screen.getByLabelText('vezes por semana');

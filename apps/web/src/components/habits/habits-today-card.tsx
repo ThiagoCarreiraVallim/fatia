@@ -52,9 +52,9 @@ export function HabitsTodayCard() {
       ) : shown.length === 0 ? (
         <p className="text-sm text-muted-foreground">{data.message}</p>
       ) : (
-        <ul className="-mx-3 flex flex-col">
+        <ul className="flex flex-col gap-1.5">
           {shown.map((h) => (
-            <HabitRow key={h.id} h={h} onToggle={(x) => toggle.mutate(x)} />
+            <HabitRow key={h.id} h={h} compact onToggle={(x) => toggle.mutate(x)} />
           ))}
         </ul>
       )}

@@ -11,20 +11,27 @@ import {
   HABIT_KIND_OPTIONS,
   HABIT_LIMITS,
   WEEKDAY_SHORT,
+  habitAmountLabel,
   habitFormMode,
   habitInputError,
   habitInputForSave,
+  habitInputFromLibrary,
+  habitTargetStep,
   habitsApi,
   initialHabitInput,
   parseTargetText,
   toggleWeekday,
   withHabitKind,
+  type Habit,
   type HabitFormMode,
   type HabitInput,
+  type LibraryHabit,
 } from '@fatia/api-client';
+import { useTopBarTitle } from '@/components/layout/app-top-bar';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { ErrorState } from '@/components/ui/error-state';
+import { Icon } from '@/components/ui/icon';
 import { Input } from '@/components/ui/input';
 import { Segmented, Switch } from '@/components/ui/selection';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -33,15 +40,26 @@ import { WEEK_KEY } from '@/components/week/week-screen';
 import { HABITS_KEY, HABIT_LIBRARY_KEY } from './habits-screen';
 
 const WEEKDAY_NAME = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+const label = 'text-sm font-semibold text-muted-foreground';
 
 function apiMessage(err: unknown, fallback: string): string {
   return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
 }
 
+const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;
+const initials = (name: string) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((p) => p[0]?.toUpperCase() ?? '')
+    .join('');
+
 /**
  * Criar, editar ou aceitar com ajuste um hábito (pranchas Al-S2b, S2c e S2d,
- * #390): nome, tipo, meta digitável, frequência e lembrete. Da biblioteca
- * (`?from=<chave>`) o formulário já vem preenchido.
+ * #390): a biblioteca em chips, nome, tipo, meta com − e + (e digitável),
+ * frequência e lembrete. O da equipe mostra de quem veio, "Aceitar hábito" e
+ * "Recusar".
  */
 export function HabitFormScreen({
   id,
@@ -61,9 +79,17 @@ export function HabitFormScreen({
   const library = useQuery({
     queryKey: HABIT_LIBRARY_KEY,
     queryFn: habitsApi.library,
-    enabled: !id && Boolean(from),
+    enabled: !id,
   });
-  const ready = id ? Boolean(habit.data) : !from || Boolean(library.data) || library.isError;
+  const ready = id ? Boolean(habit.data) : Boolean(library.data) || library.isError;
+  const pendingFromTeam = mode === 'accept' || habit.data?.status === 'PENDING';
+  useTopBarTitle(
+    habit.data?.from && pendingFromTeam
+      ? `Hábito da ${firstName(habit.data.from.name)}`
+      : id
+        ? 'Hábito'
+        : 'Novo hábito',
+  );
 
   if (id && habit.isError) {
     return (
@@ -75,15 +101,16 @@ export function HabitFormScreen({
   if (!ready) {
     return (
       <div className="px-4 pt-2">
-        <Skeleton className="h-[420px] rounded-card" />
+        <Skeleton className="h-[520px] rounded-card" />
       </div>
     );
   }
   return (
     <HabitForm
       id={id}
-      mode={mode}
-      fromTeam={Boolean(habit.data?.from)}
+      mode={pendingFromTeam && id ? 'accept' : mode}
+      habit={habit.data ?? null}
+      library={id ? [] : (library.data ?? [])}
       initial={initialHabitInput({ habit: habit.data, library: library.data, from })}
     />
   );
@@ -92,12 +119,14 @@ export function HabitFormScreen({
 function HabitForm({
   id,
   mode,
-  fromTeam,
+  habit,
+  library,
   initial,
 }: {
   id?: string;
   mode: HabitFormMode;
-  fromTeam: boolean;
+  habit: Habit | null;
+  library: readonly LibraryHabit[];
   initial: HabitInput;
 }) {
   const ids = useId();
@@ -110,6 +139,7 @@ function HabitForm({
   const [timesText, setTimesText] = useState(String(initial.timesPerWeek ?? 3));
   const [tried, setTried] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [declining, setDeclining] = useState(false);
 
   const done = () => {
     void qc.invalidateQueries({ queryKey: HABITS_KEY });
@@ -141,11 +171,20 @@ function HabitForm({
     },
     onError: (err) => toast(apiMessage(err, 'Não deu para apagar agora.')),
   });
+  const decline = useMutation({
+    mutationFn: () => habitsApi.decline(id!),
+    onSuccess: () => {
+      toast('Hábito recusado');
+      done();
+    },
+    onError: (err) => toast(apiMessage(err, 'Não deu para recusar agora.')),
+  });
 
   const set = (patch: Partial<HabitInput>) => setInput({ ...input, ...patch });
+  const target = parseTargetText(targetText);
   const current: HabitInput = {
     ...input,
-    target: input.kind === 'BOOLEAN' ? null : parseTargetText(targetText),
+    target: input.kind === 'BOOLEAN' ? null : target,
     timesPerWeek: input.frequency === 'TIMES_PER_WEEK' ? parseTargetText(timesText) : null,
   };
   const problem = habitInputError(current);
@@ -153,6 +192,22 @@ function HabitForm({
     setTried(true);
     if (!problem) save.mutate(current);
   };
+  const pick = (l: LibraryHabit) => {
+    const next = habitInputFromLibrary(l);
+    setInput(next);
+    setTargetText(next.target == null ? '' : String(next.target));
+    setTimesText(String(next.timesPerWeek ?? 3));
+  };
+  const step = habitTargetStep(
+    input.kind,
+    input.kind === 'DURATION' ? 'min' : (input.unit ?? null),
+  );
+  const bump = (dir: 1 | -1) => {
+    const base = target ?? 0;
+    const next = Math.max(step, Math.min(HABIT_LIMITS.target, base + dir * step));
+    setTargetText(String(next));
+  };
+  const unit = input.kind === 'DURATION' ? 'min' : (input.unit ?? null);
 
   return (
     <form
@@ -162,46 +217,66 @@ function HabitForm({
         submit();
       }}
     >
-      {mode === 'accept' && fromTeam && (
-        <p className="rounded-card bg-brand/15 p-3 text-[13px] text-brand">
-          Hábito enviado pela equipe. Ajuste o que quiser antes de aceitar.
+      {mode === 'accept' && habit?.from && (
+        <p className="flex items-center gap-3 rounded-card bg-[#33200f] px-3 py-3 text-sm">
+          <span
+            aria-hidden
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-info/30 text-[11px] font-bold"
+          >
+            {initials(habit.from.name)}
+          </span>
+          Da {firstName(habit.from.name)} · você pode ajustar ou recusar
         </p>
       )}
 
-      <div className="flex gap-2">
-        <div className="w-20 space-y-1.5">
-          <label htmlFor={`${ids}-emoji`} className="text-sm font-semibold">
-            Emoji
-          </label>
-          <Input
-            id={`${ids}-emoji`}
-            value={input.emoji ?? ''}
-            maxLength={8}
-            onChange={(e) => set({ emoji: e.target.value || null })}
-          />
-        </div>
-        <div className="min-w-0 flex-1 space-y-1.5">
-          <label htmlFor={`${ids}-nome`} className="text-sm font-semibold">
-            Nome
-          </label>
-          <Input
-            id={`${ids}-nome`}
-            value={input.name}
-            maxLength={HABIT_LIMITS.name}
-            placeholder="Ex.: Alongar"
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </div>
+      {library.length > 0 && (
+        <section aria-label="Biblioteca" className="flex flex-col gap-2">
+          <span className="text-xs font-bold uppercase tracking-[0.08em] text-muted-foreground">
+            Biblioteca
+          </span>
+          <div className="flex flex-wrap gap-1.5">
+            {library.map((l) => {
+              const on = input.libraryKey === l.key;
+              return (
+                <button
+                  key={l.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => pick(l)}
+                  className={cn(
+                    'h-10 rounded-chip px-3.5 text-sm font-semibold',
+                    on ? 'bg-foreground text-background' : 'bg-card text-muted-foreground',
+                  )}
+                >
+                  {l.name}
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div className="space-y-1.5">
+        <label htmlFor={`${ids}-nome`} className={label}>
+          Nome
+        </label>
+        <Input
+          id={`${ids}-nome`}
+          value={input.name}
+          maxLength={HABIT_LIMITS.name}
+          placeholder="Ex.: Alongar 10 min"
+          onChange={(e) => set({ name: e.target.value, libraryKey: null })}
+        />
       </div>
 
       <div className="space-y-1.5">
-        <span className="text-sm font-semibold">Tipo</span>
+        <span className={label}>Tipo</span>
         <Segmented
           label="Tipo"
           options={HABIT_KIND_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           value={input.kind}
           onChange={(k) => {
-            const next = withHabitKind({ ...input, target: parseTargetText(targetText) }, k);
+            const next = withHabitKind({ ...input, target }, k);
             setInput(next);
             setTargetText(next.target == null ? '' : String(next.target));
           }}
@@ -212,39 +287,58 @@ function HabitForm({
       </div>
 
       {input.kind !== 'BOOLEAN' && (
-        <div className="flex gap-2">
-          <div className="w-32 space-y-1.5">
-            <label htmlFor={`${ids}-meta`} className="text-sm font-semibold">
-              Meta do dia
-            </label>
-            <Input
+        <div className="flex items-center justify-between gap-3">
+          <label htmlFor={`${ids}-meta`} className={label}>
+            Meta do dia
+          </label>
+          <div className="flex h-12 w-[188px] items-center rounded-card bg-card px-1">
+            <button
+              type="button"
+              aria-label="Diminuir a meta"
+              onClick={() => bump(-1)}
+              className="flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold"
+            >
+              −
+            </button>
+            <input
               id={`${ids}-meta`}
               inputMode="numeric"
+              aria-describedby={`${ids}-meta-unidade`}
               value={targetText}
               onChange={(e) => setTargetText(e.target.value.replace(/\D/g, '').slice(0, 5))}
+              className="w-full min-w-0 bg-transparent text-center text-[15px] font-bold tabular-nums outline-none"
             />
+            <button
+              type="button"
+              aria-label="Aumentar a meta"
+              onClick={() => bump(1)}
+              className="flex h-10 w-10 items-center justify-center rounded-full"
+            >
+              <Icon name="plus" size={16} />
+            </button>
           </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <label htmlFor={`${ids}-unidade`} className="text-sm font-semibold">
-              Unidade
-            </label>
-            {input.kind === 'DURATION' ? (
-              <Input id={`${ids}-unidade`} value="minutos" disabled />
-            ) : (
-              <Input
-                id={`${ids}-unidade`}
-                value={input.unit ?? ''}
-                maxLength={HABIT_LIMITS.unit}
-                placeholder="copos, páginas..."
-                onChange={(e) => set({ unit: e.target.value || null })}
-              />
-            )}
-          </div>
+        </div>
+      )}
+      {input.kind !== 'BOOLEAN' && (
+        <div className="-mt-3 flex items-center justify-end gap-2 text-xs text-muted-foreground">
+          <span id={`${ids}-meta-unidade`}>
+            {target ? habitAmountLabel(target, unit) : 'digite a meta'}
+          </span>
+          {input.kind === 'COUNT' && (
+            <Input
+              aria-label="Unidade"
+              className="h-8 w-28 text-xs"
+              value={input.unit ?? ''}
+              maxLength={HABIT_LIMITS.unit}
+              placeholder="unidade"
+              onChange={(e) => set({ unit: e.target.value || null })}
+            />
+          )}
         </div>
       )}
 
       <div className="space-y-2">
-        <span className="text-sm font-semibold">Frequência</span>
+        <span className={label}>Frequência</span>
         <Segmented
           label="Frequência"
           options={HABIT_FREQUENCY_OPTIONS}
@@ -252,7 +346,7 @@ function HabitForm({
           onChange={(f) => set({ frequency: f })}
         />
         {input.frequency === 'WEEKDAYS' && (
-          <div className="flex gap-1.5" role="group" aria-label="Dias da semana">
+          <div className="flex justify-between gap-1.5" role="group" aria-label="Dias da semana">
             {WEEKDAY_SHORT.map((d) => {
               const on = (input.weekdays ?? []).includes(d.value);
               return (
@@ -264,9 +358,7 @@ function HabitForm({
                   onClick={() => set({ weekdays: toggleWeekday(input.weekdays ?? [], d.value) })}
                   className={cn(
                     'h-10 w-10 rounded-full text-sm font-bold',
-                    on
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-surface-3 text-muted-foreground',
+                    on ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground',
                   )}
                 >
                   {d.label}
@@ -280,7 +372,7 @@ function HabitForm({
             <Input
               aria-label="vezes por semana"
               inputMode="numeric"
-              className="w-20"
+              className="w-16 text-center"
               value={timesText}
               onChange={(e) => setTimesText(e.target.value.replace(/\D/g, '').slice(0, 1))}
             />
@@ -289,11 +381,14 @@ function HabitForm({
         )}
       </div>
 
-      <div className="flex items-center gap-3 rounded-card bg-card p-3">
+      <div className="flex items-center gap-3 rounded-card bg-card px-4 py-3.5">
+        <Icon name="bell" size={20} className="shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">
-          <b className="block text-sm">Lembrete</b>
+          <b className="block text-[15px]">Lembrete</b>
           <span className="text-xs text-muted-foreground">
-            Um aviso no horário, só se ainda não estiver feito.
+            {input.reminderTime
+              ? `${input.reminderTime} · aparece o sino na lista`
+              : 'Um aviso no horário, só se ainda não estiver feito'}
           </span>
         </span>
         {input.reminderTime && (
@@ -301,7 +396,7 @@ function HabitForm({
             type="time"
             step={300}
             aria-label="Hora do lembrete"
-            className="w-28"
+            className="w-[104px]"
             value={input.reminderTime}
             onChange={(e) => set({ reminderTime: e.target.value || DEFAULT_REMINDER_TIME })}
           />
@@ -320,8 +415,13 @@ function HabitForm({
       )}
 
       <Button type="submit" size="xl" full disabled={save.isPending}>
-        {mode === 'accept' ? 'Aceitar' : mode === 'edit' ? 'Salvar' : 'Criar hábito'}
+        {mode === 'accept' ? 'Aceitar hábito' : mode === 'edit' ? 'Salvar' : 'Criar hábito'}
       </Button>
+      {mode === 'accept' && (
+        <Button type="button" variant="text" full onClick={() => setDeclining(true)}>
+          Recusar
+        </Button>
+      )}
       {mode === 'edit' && (
         <Button type="button" variant="danger" full onClick={() => setDeleting(true)}>
           Apagar hábito
@@ -337,6 +437,16 @@ function HabitForm({
         pendingLabel="Apagando..."
         pending={remove.isPending}
         onConfirm={() => remove.mutate()}
+      />
+      <ConfirmDialog
+        open={declining}
+        onOpenChange={setDeclining}
+        title="Recusar este hábito?"
+        description="Ele sai da sua lista. A equipe vê só que você recusou."
+        confirmLabel="Recusar"
+        pendingLabel="Recusando..."
+        pending={decline.isPending}
+        onConfirm={() => decline.mutate()}
       />
     </form>
   );

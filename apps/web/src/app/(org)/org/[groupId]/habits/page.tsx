@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { ListChecks, Plus } from 'lucide-react';
-import { groupCan, groupHabitsApi, type HabitTemplate } from '@fatia/api-client';
+import { groupCan, groupHabitsApi, habitKindLabel, type HabitTemplate } from '@fatia/api-client';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { HabitEditor, groupHabitsKey } from '@/components/org/habit-editor';
 import { CountTabs, PanelPageHead } from '@/components/org/panel-bits';
@@ -116,14 +116,19 @@ export default function OrgHabitsPage() {
               >
                 <span
                   aria-hidden
-                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-lg"
+                  className="flex size-8 shrink-0 items-center justify-center rounded-[9px] bg-primary/15 text-base"
                 >
                   {t.emoji ?? '✓'}
                 </span>
                 <span className="min-w-0 flex-1">
                   <b className="block truncate text-sm">{t.name}</b>
-                  <span className="block truncate text-xs text-muted-foreground">
-                    {[t.targetLabel, t.frequencyLabel].filter(Boolean).join(' · ')}
+                  <span className="mt-1 flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+                    <span className="shrink-0 rounded-md px-1.5 py-px shadow-[inset_0_0_0_1px_hsl(var(--border-strong))]">
+                      {habitKindLabel(t.kind)}
+                    </span>
+                    <span className="truncate">
+                      {[t.targetLabel, t.frequencyLabel].filter(Boolean).join(' · ')}
+                    </span>
                   </span>
                 </span>
                 {t.source === 'community' && t.sentCount > 0 && (

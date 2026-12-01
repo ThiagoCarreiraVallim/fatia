@@ -60,13 +60,15 @@ const H = (over: Partial<Habit>): Habit => ({
   timesPerWeek: null,
   status: 'ACTIVE',
   targetLabel: null,
-  frequencyLabel: 'Todo dia',
+  frequencyLabel: 'todo dia',
   libraryKey: null,
   from: null,
   reminder: null,
   suggestedReminderTime: null,
   today: { date: '2026-11-30', value: 0, done: false, due: true },
   week: { done: 1, goal: 7 },
+  streak: 12,
+  progressLabel: null,
   ...over,
 });
 
@@ -111,11 +113,20 @@ describe('hábitos na web (#390, Al-S2)', () => {
     api.log.mockReturnValue(new Promise<Habit>((r) => (resolve = r)));
     renderIt(<HabitsScreen />);
 
-    expect(await screen.findByText('0 de 2')).toBeInTheDocument();
+    const contador = () => screen.getByText('de 2').parentElement!;
+    await screen.findByText('de 2');
+    expect(contador()).toHaveTextContent('0de 2');
     expect(screen.getByLabelText('Lembrete às 19:00')).toBeInTheDocument();
+    // A linha da Al-S2: o selo do tipo, a frequência e a sequência.
+    const linha = screen
+      .getByRole('checkbox', { name: 'Alongar: marcar como feito' })
+      .closest('li')!;
+    expect(linha).toHaveTextContent('sim ou não');
+    expect(linha).toHaveTextContent('todo dia');
+    expect(linha).toHaveTextContent('12 dias');
     await userEvent.click(screen.getByRole('checkbox', { name: 'Alongar: marcar como feito' }));
     expect(api.log).toHaveBeenCalledWith('h1', '2026-11-30', 1);
-    expect(screen.getByText('1 de 2')).toBeInTheDocument();
+    expect(contador()).toHaveTextContent('1de 2');
     resolve({ ...h, today: { ...h.today, value: 1, done: true } });
     await waitFor(() =>
       expect(screen.getByRole('checkbox', { name: 'Alongar: feito' })).toBeInTheDocument(),
@@ -134,7 +145,7 @@ describe('hábitos na web (#390, Al-S2)', () => {
     renderIt(<HabitsScreen />);
 
     expect(
-      await screen.findByText('Da Helena · Academia Demo, você pode ajustar ou recusar'),
+      await screen.findByText('Da Helena · Academia Demo · você pode ajustar ou recusar'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ajustar' })).toHaveAttribute(
       'href',
@@ -153,8 +164,12 @@ describe('hábitos na web (#390, Al-S2)', () => {
     renderIt(<HabitFormScreen from="alongar" />);
 
     expect(await screen.findByLabelText('Nome')).toHaveValue('Alongar');
+    expect(screen.getByRole('button', { name: 'Alongar' })).toHaveAttribute('aria-pressed', 'true');
     const meta = screen.getByLabelText('Meta do dia');
     expect(meta).toHaveValue('10');
+    // O + anda de 5 em 5 minutos; digitar também vale.
+    await userEvent.click(screen.getByRole('button', { name: 'Aumentar a meta' }));
+    expect(meta).toHaveValue('15');
     await userEvent.clear(meta);
     await userEvent.type(meta, '15');
     expect(screen.getByLabelText('Hora do lembrete')).toHaveValue('19:00');
@@ -174,6 +189,7 @@ describe('hábitos na web (#390, Al-S2)', () => {
   });
 
   it('do zero: sem nome não salva, e dias da semana pedem ao menos um dia', async () => {
+    api.library.mockResolvedValue(LIB);
     renderIt(<HabitFormScreen />);
     await userEvent.click(await screen.findByRole('button', { name: 'Criar hábito' }));
     expect(screen.getByRole('alert')).toHaveTextContent('Dê um nome ao hábito');
@@ -196,6 +212,8 @@ describe('hábitos na web (#390, Al-S2)', () => {
 const WEEK: WeekSummary = {
   weekStart: '2026-11-30',
   weekEnd: '2026-12-06',
+  isCurrent: true,
+  streak: 4,
   activeDays: 1,
   totalDays: 7,
   days: Array.from({ length: 7 }, (_, i) => ({
@@ -215,6 +233,7 @@ const WEEK: WeekSummary = {
     activeDays: 0,
     workouts: 0,
     habitsDone: 0,
+    daysOnTrack: 0,
   },
   habits: { done: 1, goal: 7, items: [] },
   visits: { count: 1 },
@@ -227,19 +246,24 @@ const WEEK: WeekSummary = {
 };
 
 describe('Sua semana na web (#390, Al-S1)', () => {
-  it('mostra dias ativos, a frase, os temas e o card desligado até a #392; nunca kcal nem peso', async () => {
-    api.week.mockResolvedValue(WEEK);
+  it('mostra os dias ativos, os cartões, anda para trás e o card fica desligado até a #392', async () => {
+    api.week.mockImplementation(async (date?: string) =>
+      date ? { ...WEEK, weekStart: '2026-11-23', weekEnd: '2026-11-29', isCurrent: false } : WEEK,
+    );
     const { container } = renderIt(<WeekScreen />);
-    expect(await screen.findByText('1/7 dias ativos')).toBeInTheDocument();
-    expect(screen.getByText('30 nov a 6 dez')).toBeInTheDocument();
+    expect(await screen.findByText('dia ativo · melhor que a anterior')).toBeInTheDocument();
+    expect(screen.getByText('30 nov – 6 dez')).toBeInTheDocument();
     expect(screen.getByText(WEEK.summary)).toBeInTheDocument();
-    expect(
-      within(screen.getByRole('region', { name: 'Por tema' })).getByText('Hábitos'),
-    ).toBeInTheDocument();
-    expect(screen.getByText('Academia')).toBeInTheDocument();
+    expect(screen.getByText('treino')).toBeInTheDocument();
+    expect(screen.getByText('dias seguidos')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /Criar card para o Instagram/ })).toBeDisabled();
     expect(screen.getByText('em breve')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/kcal|1800|70 kg/);
+    await userEvent.click(screen.getByRole('button', { name: 'Semana anterior' }));
+    expect(api.week).toHaveBeenLastCalledWith('2026-11-23');
+    expect(await screen.findByText('23 – 29 nov')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Próxima semana' })).toBeEnabled();
   });
 });
 

@@ -31,6 +31,10 @@ export interface Habit {
   suggestedReminderTime: string | null;
   today: { date: string; value: number; done: boolean; due: boolean };
   week: { done: number; goal: number };
+  /** Dias seguidos; nulo no "N vezes por semana". */
+  streak: number | null;
+  /** "12/20 min"; nulo no sim/não. */
+  progressLabel: string | null;
 }
 
 export interface HabitsToday {
@@ -73,17 +77,68 @@ export interface HabitInput {
 /** Os mesmos limites da API (`habit-rules.ts`). */
 export const HABIT_LIMITS = { name: 60, unit: 20, target: 10_000, max: 20 } as const;
 
+/** O tipo como a Al-S2b e a Pn-34b escrevem. */
 export const HABIT_KIND_OPTIONS: { value: HabitKind; label: string; hint: string }[] = [
-  { value: 'BOOLEAN', label: 'Sim ou não', hint: 'um toque marca' },
-  { value: 'COUNT', label: 'Número', hint: 'ex.: 8 copos' },
-  { value: 'DURATION', label: 'Duração', hint: 'em minutos' },
+  { value: 'BOOLEAN', label: 'Feito', hint: 'Marca sim ou não, em um toque.' },
+  { value: 'COUNT', label: 'Meta numérica', hint: 'Ex.: 2,5 L de água, 10 mil passos.' },
+  { value: 'DURATION', label: 'Duração', hint: 'Ex.: 10 min, 7 h de sono.' },
 ];
 
+/**
+ * "Diário" e "Semanal · 3×" da prancha, mais "Dias da semana", que a issue
+ * pede (ex.: seg, qua e sex).
+ */
 export const HABIT_FREQUENCY_OPTIONS: { value: HabitFrequency; label: string }[] = [
-  { value: 'DAILY', label: 'Todo dia' },
+  { value: 'DAILY', label: 'Diário' },
   { value: 'WEEKDAYS', label: 'Dias da semana' },
-  { value: 'TIMES_PER_WEEK', label: 'Vezes por semana' },
+  { value: 'TIMES_PER_WEEK', label: 'Semanal' },
 ];
+
+/** O selo do tipo na lista do aluno (Al-S2). */
+export function habitKindChip(h: Pick<Habit, 'kind' | 'frequency'>): string {
+  if (h.frequency === 'TIMES_PER_WEEK') return 'frequência';
+  return h.kind === 'BOOLEAN' ? 'sim ou não' : 'quantidade';
+}
+
+/** O selo do tipo no painel (Pn-34). */
+export function habitKindLabel(kind: HabitKind): string {
+  return kind === 'BOOLEAN' ? 'feito' : kind === 'COUNT' ? 'meta numérica' : 'duração';
+}
+
+/**
+ * A linha de baixo de cada hábito (Al-S2): "todo dia", "12/20 min",
+ * "3× na semana · 2/3".
+ */
+export function habitSubline(
+  h: Pick<Habit, 'frequency' | 'frequencyLabel' | 'progressLabel' | 'week'>,
+): string {
+  if (h.frequency === 'TIMES_PER_WEEK')
+    return `${h.frequencyLabel} · ${h.week.done}/${h.week.goal}`;
+  return h.progressLabel ?? h.frequencyLabel;
+}
+
+/** "13 dias" à direita da linha; nada sem sequência. */
+export function habitStreakLabel(h: Pick<Habit, 'streak'>): string | null {
+  if (!h.streak) return null;
+  return h.streak === 1 ? '1 dia' : `${h.streak} dias`;
+}
+
+/** O passo do − e + da meta: 5 min, 250 ml, mil passos, ou 1. */
+export function habitTargetStep(kind: HabitKind, unit: string | null): number {
+  if (kind === 'DURATION') return 5;
+  if (unit === 'ml') return 250;
+  if (unit === 'passos') return 1000;
+  return 1;
+}
+
+/** A meta como o stepper mostra: "10 min", "7 h", "2,5 L". */
+export function habitAmountLabel(value: number, unit: string | null): string {
+  const dec = (n: number) => n.toLocaleString('pt-BR', { maximumFractionDigits: 1 });
+  if (unit === 'min' && value >= 60 && value % 30 === 0) return `${dec(value / 60)} h`;
+  if (unit === 'ml' && value >= 1000) return `${dec(value / 1000)} L`;
+  const n = value.toLocaleString('pt-BR');
+  return unit ? `${n} ${unit}` : n;
+}
 
 /** Segunda primeiro, como a API (ISO 1..7). */
 export const WEEKDAY_SHORT: { value: number; label: string }[] = [

@@ -20,6 +20,10 @@ export interface WeekDay {
 export interface WeekSummary {
   weekStart: string;
   weekEnd: string;
+  /** A semana de hoje: "Próxima semana" fica desligado. */
+  isCurrent: boolean;
+  /** Dias ativos seguidos até o último dia da semana que já chegou. */
+  streak: number;
   activeDays: number;
   totalDays: number;
   days: WeekDay[];
@@ -29,6 +33,7 @@ export interface WeekSummary {
     activeDays: number;
     workouts: number;
     habitsDone: number;
+    daysOnTrack: number;
   };
   habits: {
     done: number;
@@ -54,18 +59,20 @@ export interface WeekSummary {
 }
 
 export const weekApi = {
-  get: () => apiFetch<WeekSummary>('/api/dashboard/week'),
+  /** `date` (YYYY-MM-DD) escolhe a semana; sem ela, a de hoje. */
+  get: (date?: string) =>
+    apiFetch<WeekSummary>(`/api/dashboard/week${date ? `?date=${encodeURIComponent(date)}` : ''}`),
 };
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
-/** "24 a 30 nov", "28 nov a 4 dez". */
+/** "21 – 27 out", "28 out – 3 nov" (Al-S1). */
 export function weekRangeLabel(from: string, to: string): string {
   const [, m1, d1] = from.split('-').map(Number);
   const [, m2, d2] = to.split('-').map(Number);
   return m1 === m2
-    ? `${d1} a ${d2} ${MONTHS[m2! - 1]}`
-    : `${d1} ${MONTHS[m1! - 1]} a ${d2} ${MONTHS[m2! - 1]}`;
+    ? `${d1} – ${d2} ${MONTHS[m2! - 1]}`
+    : `${d1} ${MONTHS[m1! - 1]} – ${d2} ${MONTHS[m2! - 1]}`;
 }
 
 /** A letra do dia na faixa (segunda primeiro). */
@@ -216,4 +223,56 @@ export function weekCardAction(enabled: boolean = WEEK_CARD_ENABLED): {
     disabled: !enabled,
     caption: enabled ? null : 'em breve',
   };
+}
+
+/** "dias ativos · melhor que a anterior" (Al-S1). */
+export function weekActiveLine(w: Pick<WeekSummary, 'activeDays' | 'previous'>): string {
+  const base = w.activeDays === 1 ? 'dia ativo' : 'dias ativos';
+  if (w.activeDays > w.previous.activeDays) return `${base} · melhor que a anterior`;
+  if (w.activeDays === w.previous.activeDays && w.activeDays > 0)
+    return `${base} · igual à anterior`;
+  return base;
+}
+
+export interface WeekStat {
+  key: 'workouts' | 'on_track' | 'streak' | 'habits';
+  value: string;
+  label: string;
+  /** "+2" em relação à semana anterior; nulo sem melhora. */
+  delta: string | null;
+}
+
+/**
+ * Os quatro cartões da Al-S1: treinos e dias na meta com a diferença para a
+ * semana anterior, dias seguidos e hábitos. O 4º da prancha ("2º semana
+ * ativa") não tem regra clara: no lugar vão os hábitos da semana (#390).
+ */
+export function weekStats(w: WeekSummary): WeekStat[] {
+  const delta = (now: number, before: number) => (now > before ? `+${now - before}` : null);
+  return [
+    {
+      key: 'workouts',
+      value: String(w.workouts.completed),
+      label: w.workouts.completed === 1 ? 'treino' : 'treinos',
+      delta: delta(w.workouts.completed, w.previous.workouts),
+    },
+    {
+      key: 'on_track',
+      value: String(w.nutrition.daysOnTrack),
+      label: w.nutrition.daysOnTrack === 1 ? 'dia na meta' : 'dias na meta',
+      delta: delta(w.nutrition.daysOnTrack, w.previous.daysOnTrack),
+    },
+    {
+      key: 'streak',
+      value: String(w.streak),
+      label: w.streak === 1 ? 'dia seguido' : 'dias seguidos',
+      delta: null,
+    },
+    {
+      key: 'habits',
+      value: w.habits.goal > 0 ? `${w.habits.done}/${w.habits.goal}` : '—',
+      label: 'hábitos na semana',
+      delta: delta(w.habits.done, w.previous.habitsDone),
+    },
+  ];
 }
