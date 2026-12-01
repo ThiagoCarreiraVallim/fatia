@@ -464,6 +464,9 @@ export class AccountService {
           title: true,
           // De qual comunidade era o agente da conversa (Fase 7c); nulo é o da Fatia.
           agentGroupId: true,
+          // `STAFF`: a conversa do assistente da equipe, e em qual comunidade (#411).
+          kind: true,
+          staffGroupId: true,
           createdAt: true,
           messages: {
             select: {

@@ -314,6 +314,9 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     PlanOfferService,
     QuestionnaireService,
     CheckinService,
+    // O assistente da equipe (#411) lê e envia pelos mesmos services do painel.
+    ReviewService,
+    PlanSendService,
   ],
 })
 export class SharingModule {}

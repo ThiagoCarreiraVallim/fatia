@@ -21,6 +21,7 @@ import { WorkoutHooksModule } from './workout-hooks.module';
 import { StorageModule } from './storage/storage.module';
 import { InsightsModule } from './insights/insights.module';
 import { ChatModule } from './chat/chat.module';
+import { StaffAssistantModule } from './staff-assistant/staff-assistant.module';
 import { McpModule } from './mcp/mcp.module';
 import { IntegrationsModule } from './integrations/integrations.module';
 import { CommunityPageModule } from './community-page/community-page.module';
@@ -68,6 +69,7 @@ import { AssessmentsModule } from './assessments/assessments.module';
     StorageModule,
     InsightsModule,
     ChatModule,
+    StaffAssistantModule,
     McpModule,
     IntegrationsModule,
     DemoRequestsModule,

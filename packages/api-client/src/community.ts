@@ -64,7 +64,8 @@ export type GroupAction =
   | 'benefit.read'
   | 'benefit.manage'
   | 'habit.send'
-  | 'checkin.manage';
+  | 'checkin.manage'
+  | 'assistant.use';
 export type MembershipStatus = 'INVITED' | 'ACTIVE' | 'LEFT' | 'REMOVED' | 'BANNED';
 export type JoinPolicy = 'OPEN' | 'APPROVAL' | 'INVITE_ONLY';
 /** Igual a `GroupVisibility` do painel (`community-admin.ts`). */
@@ -185,6 +186,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'benefit.manage',
     'habit.send',
     'checkin.manage',
+    'assistant.use',
   ],
   ADMIN: [
     'group.read',
@@ -212,6 +214,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'panel.search',
     'benefit.read',
     'checkin.manage',
+    'assistant.use',
   ],
   PROFESSIONAL: [
     'group.read',
@@ -240,6 +243,7 @@ export const ROLE_ACTIONS: Record<GroupRole, readonly GroupAction[]> = {
     'panel.review',
     'benefit.read',
     'habit.send',
+    'assistant.use',
   ],
   CREATOR: [
     'group.read',

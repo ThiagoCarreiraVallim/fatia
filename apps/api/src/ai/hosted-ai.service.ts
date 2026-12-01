@@ -1,4 +1,5 @@
 import { GatewayTimeoutException, Injectable, Logger } from '@nestjs/common';
+import { AiPaidBy } from '@prisma/client';
 import { AiAccessService, type Pagador } from './ai-access.service';
 import { AiUsageService } from './ai-usage.service';
 import { AiConsentService } from '../chat/consent/ai-consent.service';
@@ -12,13 +13,24 @@ import {
   type AgentStream,
   type AgentTranscription,
   type AgentUsage,
+  type StaffTurnInput,
+  type StaffTurnReply,
   type TurnInput,
   spentUsage,
 } from './agent.adapter';
 
 /** O que vai em `AiUsage.feature`. */
 type AiFeature =
-  'chat' | 'chat_title' | 'transcription' | 'meal_photo' | 'label_photo' | 'web_search';
+  | 'chat'
+  | 'chat_title'
+  | 'transcription'
+  | 'meal_photo'
+  | 'label_photo'
+  | 'web_search'
+  | 'staff_assistant';
+
+/** O nome do lançamento do assistente da equipe no `AiUsage` (#411). */
+export const STAFF_ASSISTANT_FEATURE = 'staff_assistant' satisfies AiFeature;
 
 /**
  * O nome da busca na web do chat no `AI_PRICE_TABLE`: o preço de **uma** busca vai
@@ -86,6 +98,26 @@ export class HostedAiService {
       (feature, model, units) => this.record(userId, payer, feature, model, units),
       (text) => this.titleFor(userId, payer, text),
     );
+  }
+
+  /**
+   * Um turno do assistente da equipe (#411). Quem paga é a comunidade
+   * (`paidBy=GROUP`), e não o plano de quem pergunta: o aceite e a cota do mês
+   * da equipe são conferidos antes, pelo `StaffAssistantService`. Aqui vale a
+   * cota do dia de sempre (pessoa e instância), e o custo vai ao livro-caixa
+   * mesmo quando o turno falha depois de chegar ao provedor.
+   */
+  async staffTurn(userId: string, groupId: string, input: StaffTurnInput): Promise<StaffTurnReply> {
+    await this.usage.assertDentroDaCota(userId);
+    const payer: Pagador = { paidBy: AiPaidBy.GROUP, groupId };
+    const reply = await this.agent.staffTurn(input);
+    if (reply.usage.length === 0) {
+      await this.record(userId, payer, STAFF_ASSISTANT_FEATURE, null, {});
+    }
+    for (const u of reply.usage) {
+      await this.record(userId, payer, STAFF_ASSISTANT_FEATURE, ...modelAndUnits(u));
+    }
+    return reply;
   }
 
   /**
