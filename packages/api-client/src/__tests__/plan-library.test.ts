@@ -151,12 +151,12 @@ describe('biblioteca (#405, Pn-08)', () => {
 });
 
 describe('enviar para alunos (#405, Pn-18 e Pn-08b)', () => {
-  it('hábito, questionário e recomendação ainda não se enviam, e dizem por quê', () => {
+  it('hábito e recomendação ainda não se enviam, e dizem por quê; questionário leva ao construtor (#391)', () => {
     expect(SEND_KINDS.map((k) => [k.key, k.enabled])).toEqual([
       ['WORKOUT', true],
       ['NUTRITION', true],
       ['HABIT', false],
-      ['QUESTIONNAIRE', false],
+      ['QUESTIONNAIRE', true],
       ['RECOMMENDATION', false],
     ]);
     expect(SEND_KINDS.find((k) => k.key === 'HABIT')!.soon).toMatch(/hábitos/i);

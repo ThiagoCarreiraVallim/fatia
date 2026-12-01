@@ -4,6 +4,7 @@ import {
   Injectable,
   Logger,
   NotFoundException,
+  Optional,
   type OnModuleDestroy,
   type OnModuleInit,
 } from '@nestjs/common';
@@ -28,6 +29,8 @@ import { can, TEAM_ROLES } from './permissions';
 import { offerState } from './plan-offer-state';
 import { accompaniedOnly } from './team-reach';
 import { ProfessionalAccessService } from './professional-access.service';
+import { AccessAuditService } from './access-audit.service';
+import { QuestionnaireService } from './questionnaire.service';
 import type {
   AtRiskRow,
   AtRiskView,
@@ -107,7 +110,15 @@ export class ReviewService implements OnModuleInit, OnModuleDestroy {
     private readonly access: ProfessionalAccessService,
     private readonly sessions: WorkoutSessionService,
     private readonly notifications: NotificationService,
-  ) {}
+    @Optional() questionnaires?: QuestionnaireService,
+  ) {
+    // Quem monta à mão (specs antigos) não precisa montar os questionários.
+    this.questionnaires =
+      questionnaires ??
+      new QuestionnaireService(prisma, new AccessAuditService(prisma), notifications);
+  }
+
+  private readonly questionnaires: QuestionnaireService;
 
   onModuleInit(): void {
     // `unref`: o timer não segura o processo (nem o jest) só por existir.
@@ -243,6 +254,38 @@ export class ReviewService implements OnModuleInit, OnModuleDestroy {
 
     items.push(...(await this.endedPlans(viewerId, groupId, since, now)));
 
+    // As respostas aos questionários que QUEM OLHA pediu (#391): sem categoria,
+    // cada uma pela porta de leitura dos questionários, com linha na trilha.
+    const respostas = await this.questionnaires.reviewItems(viewerId, groupId, since, now);
+    if (respostas.length > 0) {
+      const people = await this.members(
+        groupId,
+        respostas.map((r) => r.userId),
+      );
+      const scopesOf = new Map(linked.map((m) => [m.userId, m.scopes]));
+      for (const r of respostas) {
+        const p = people.get(r.userId);
+        if (!p) continue;
+        items.push({
+          kind: ReviewKind.QUESTIONNAIRE,
+          refId: r.refId,
+          membershipId: p.membershipId,
+          name: p.name,
+          shares: scopesOf.get(r.userId) ?? [],
+          whatsapp: p.whatsapp,
+          at: r.at,
+          title: r.title,
+          durationMinutes: null,
+          sets: null,
+          answer: null,
+          seenAt: null,
+          myFeedback: false,
+          alert: r.alert,
+          late: r.late,
+        });
+      }
+    }
+
     if (items.length > 0) {
       const refs = items.map((i) => i.refId);
       const workoutRefs = items.filter((i) => i.kind === ReviewKind.WORKOUT).map((i) => i.refId);
@@ -282,7 +325,10 @@ export class ReviewService implements OnModuleInit, OnModuleDestroy {
     refId: string,
   ): Promise<{ seenAt: Date }> {
     await this.requireTeam(viewerId, groupId);
-    const subjectId = await this.subjectOf(groupId, kind, refId);
+    const subjectId =
+      kind === ReviewKind.QUESTIONNAIRE
+        ? await this.questionnaires.reviewSubject(viewerId, groupId, refId)
+        : await this.subjectOf(groupId, kind, refId);
     const member = subjectId ? (await this.members(groupId, [subjectId])).get(subjectId) : null;
     if (!member) throw new NotFoundException('Item not found');
     if (kind === ReviewKind.WORKOUT || kind === ReviewKind.GOAL) {

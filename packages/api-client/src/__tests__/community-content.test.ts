@@ -299,6 +299,7 @@ describe('regras do conteúdo', () => {
       'send',
       'content',
       'programs',
+      'questionnaires',
       'exercises',
       'challenges',
       'welcome',

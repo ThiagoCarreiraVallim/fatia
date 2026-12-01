@@ -14,7 +14,7 @@
 ┌─────────────────┐      ┌──────────────────┐
 │  Claude (app)   │      │   PWA (Next.js)  │
 │   via MCP       │      │   navegador      │
-│   162 tools      │      │  visualização    │└────────┬────────┘      └─────────┬────────┘
+│   165 tools      │      │  visualização    │└────────┬────────┘      └─────────┬────────┘
          │                         │
          │ OAuth 2.1 + DCR + PKCE  │ OAuth code flow + PKCE
          │ (JWT do Logto)          │ (cookie de sessão)

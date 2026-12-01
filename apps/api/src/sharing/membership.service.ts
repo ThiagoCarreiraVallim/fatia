@@ -936,6 +936,9 @@ export class MembershipService {
       }),
       // Reação e comentário da equipe nos treinos dela moram na comunidade (#399).
       this.prisma.sessionFeedback.deleteMany({ where: { groupId, session: { userId } } }),
+      // As respostas aos questionários (#391) eram para quem pediu, nesta
+      // comunidade: saem com ela (rascunhos e pedidos em aberto também).
+      this.prisma.questionnaireResponse.deleteMany({ where: { groupId, userId } }),
       // O "Visto" sobre ela, e o que ela viu se era da equipe (#399).
       this.prisma.reviewSeen.deleteMany({
         where: { groupId, OR: [{ subjectUserId: userId }, { userId }] },

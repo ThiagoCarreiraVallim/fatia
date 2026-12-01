@@ -12,8 +12,9 @@ import { PrismaService } from '../common/prisma.service';
 import { blockedUserIds } from './block.service';
 import { COMMUNITY_NAME_USER_SELECT, communityName } from './display-name';
 import { requireContentRole } from './content-roles';
+import { openQuestionnaires } from './questionnaire-shared';
 
-export type ForYouKind = 'PLAN_OFFER' | 'NUTRITION_PLAN';
+export type ForYouKind = 'PLAN_OFFER' | 'NUTRITION_PLAN' | 'QUESTIONNAIRE';
 
 export interface ForYouItem {
   kind: ForYouKind;
@@ -25,6 +26,9 @@ export interface ForYouItem {
   at: Date;
   /** A tela que já existe para resolver (aceitar, ver o que mudou). */
   href: string;
+  /** Questionário (#391): o prazo, e se já passou (ainda dá para responder). */
+  dueAt?: Date | null;
+  overdue?: boolean;
 }
 
 export interface ForYouNotice {
@@ -62,9 +66,10 @@ const NOTICE_DAYS = 30;
  * visita ao mural e de outra pessoa; os ocultados ficam de fora), o conteúdo
  * publicado mais novo e o que já foi resolvido.
  *
- * Tudo é da própria pessoa (`userId`) e da comunidade da URL. Avaliação
- * pedida (#383) e questionário (#391) entram quando as issues deles criarem os
- * dados; os itens levam às telas que já existem.
+ * Tudo é da própria pessoa (`userId`) e da comunidade da URL. Os
+ * questionários pedidos (#391) entram em "Para fazer" e, respondidos, em
+ * "Feito". Avaliação pedida (#383) entra quando a issue dela criar os dados;
+ * os itens levam às telas que já existem.
  */
 @Injectable()
 export class ForYouService {
@@ -86,7 +91,7 @@ export class ForYouService {
     const escondidos = await blockedUserIds(this.prisma, userId);
     const escondidas = m.group.hiddenSections;
 
-    const [ofertas, planos, comunicados, modelos, dicas] = await Promise.all([
+    const [ofertas, planos, comunicados, modelos, dicas, pedidos, respondidos] = await Promise.all([
       this.prisma.planOffer.findMany({
         // A oferta que a equipe apagou pela ficha (#402) some daqui também.
         where: { userId, groupId, removedAt: null },
@@ -161,6 +166,17 @@ export class ForYouService {
         orderBy: { publishedAt: 'desc' },
         take: 1,
       }),
+      openQuestionnaires(this.prisma, userId, { groupId, take: 20 }),
+      this.prisma.questionnaireResponse.findMany({
+        where: { userId, groupId, status: 'SUBMITTED', dispatch: { kind: 'DIRECT' } },
+        select: {
+          id: true,
+          submittedAt: true,
+          dispatch: { select: { title: true, author: { select: { name: true } } } },
+        },
+        orderBy: { submittedAt: 'desc' },
+        take: DONE_LIMIT,
+      }),
     ]);
 
     const firstWord = (n: string | null | undefined) => (n ? n.split(/\s+/)[0]! : null);
@@ -194,6 +210,31 @@ export class ForYouService {
       };
       if (p.status === NutritionPlanStatus.SENT) todo.push(item);
       else done.push(item);
+    }
+
+    for (const q of pedidos) {
+      todo.push({
+        kind: 'QUESTIONNAIRE',
+        id: q.responseId,
+        title: q.title,
+        note: q.intro ?? (q.questionCount === 1 ? '1 pergunta' : `${q.questionCount} perguntas`),
+        from: q.fromName,
+        at: q.sentAt,
+        href: `/questionnaires/${q.responseId}`,
+        dueAt: q.dueAt,
+        overdue: q.overdue,
+      });
+    }
+    for (const r of respondidos) {
+      done.push({
+        kind: 'QUESTIONNAIRE',
+        id: r.id,
+        title: r.dispatch.title,
+        note: null,
+        from: r.dispatch.author?.name ?? null,
+        at: r.submittedAt!,
+        href: `/questionnaires/${r.id}`,
+      });
     }
 
     const fromTeam = comunicados.map((c) => ({

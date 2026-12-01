@@ -116,6 +116,13 @@ export const PANEL_SCREENS: readonly (SearchScreen & { action: GroupAction })[] 
   { key: 'content', label: 'Planos e dicas', group: 'Conteúdo', action: 'content.publish' },
   // Os planos com começo e fim, por aluno (#403, Pn-30).
   { key: 'programs', label: 'Programas', group: 'Conteúdo', action: 'member.file' },
+  // Montar, enviar e ver quem respondeu (#391, Pn-29).
+  {
+    key: 'questionnaires',
+    label: 'Questionários',
+    group: 'Conteúdo',
+    action: 'questionnaire.manage',
+  },
   { key: 'exercises', label: 'Exercícios', group: 'Conteúdo', action: 'content.publish' },
   { key: 'moderation', label: 'Mural e avisos', group: 'Comunidade', action: 'content.moderate' },
   {

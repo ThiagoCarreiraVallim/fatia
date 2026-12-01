@@ -91,7 +91,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
     // Contagem do domínio Sharing, que fica fora do MCP na parte administrativa
     // (#154). Declarada como recorte, e não isenta: se uma tool de grupo nascer
     // ou morrer, a frase que explica a decisão tem de acompanhar.
-    text: 'entra com **32 tools**',
+    text: 'entra com **35 tools**',
     count: () => tools.filter(({ file }) => file.includes('/sharing/mcp/')).length,
   },
   {
@@ -104,7 +104,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '87 tools de escrita',
+    text: '88 tools de escrita',
     // As de escrita que ganharam exemplo na #111 — `delete_my_account` é isenta,
     // e é por isso que o número não é o total de tools de escrita.
     count: () =>
@@ -314,6 +314,11 @@ function deepStrict(schema: ZodTypeAny, path: string): ZodTypeAny {
     // A chave do record é livre por definição (`nutrients`); o valor não é.
     return z.record(deepStrict(schema.valueSchema as ZodTypeAny, `${path}[*]`));
   }
+  if (schema instanceof z.ZodUnion) {
+    // A resposta de questionário (#391): texto, número ou sim/não. Cada opção passa pela mesma regra.
+    const options = (schema.options as ZodTypeAny[]).map((o, i) => deepStrict(o, `${path}|${i}`));
+    return z.union(options as [ZodTypeAny, ZodTypeAny, ...ZodTypeAny[]]);
+  }
   if (LEAF_SCHEMAS.some((leaf) => schema instanceof leaf)) return schema;
 
   const typeName = (schema._def as { typeName?: string }).typeName ?? schema.constructor.name;
@@ -382,22 +387,22 @@ const payload = tools.reduce(
  * número; o caso abaixo confere as duas pontas, então nem o texto some nem o número derrapa.
  */
 const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => string }> = [
-  { file: 'docs/MCP.md', text: '**153,6 k caracteres**', medido: () => emK(payload.cheio) },
-  { file: 'docs/MCP.md', text: '(129,3 k)', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP.md', text: '**156,8 k caracteres**', medido: () => emK(payload.cheio) },
+  { file: 'docs/MCP.md', text: '(131,9 k)', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP.md',
-    text: '**8.921 são os exemplos**',
+    text: '**9.112 são os exemplos**',
     medido: () => emMilhar(payload.exemplos),
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**153,6 k caracteres**',
+    text: '**156,8 k caracteres**',
     medido: () => emK(payload.cheio),
   },
-  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 129,3 k', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 131,9 k', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**8.921 caracteres**',
+    text: '**9.112 caracteres**',
     medido: () => emMilhar(payload.exemplos),
   },
 ];

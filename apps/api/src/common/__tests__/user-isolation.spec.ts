@@ -63,6 +63,8 @@ import { WorkoutSessionService } from '../../workout/workout-session.service';
 import { CircuitSessionService } from '../../workout/circuit-session.service';
 import { MuscleSummaryService } from '../../workout/muscle-summary.service';
 import { silentNotifications } from '../../notifications/__tests__/silent-notifications';
+import { QuestionnaireAnswerService } from '../../sharing/questionnaire-answer.service';
+import { QuestionnaireService } from '../../sharing/questionnaire.service';
 import { MediaService } from '../../storage/media.service';
 import { MemoryObjectStore } from '../../storage/memory-object-store';
 import { ProfileService } from '../../users/profile.service';
@@ -4920,6 +4922,144 @@ describe('isolamento entre usuários', () => {
       expect(JSON.stringify(deA)).not.toContain('pay_do_A'); // link de cobrança não sai
       const deB = await conta.exportData(owned.userB);
       expect(JSON.stringify(deB)).not.toContain('GRACE_5_LEFT');
+    });
+  });
+
+  describe('questionários da equipe (#391)', () => {
+    const questionnaires = new QuestionnaireService(
+      prisma,
+      new AccessAuditService(prisma),
+      silentNotifications,
+    );
+    const answers = new QuestionnaireAnswerService(prisma, silentNotifications);
+    let questionnaireId = '';
+    let respostaA = '';
+    let respostaColega = '';
+    let membershipColega = '';
+
+    beforeAll(async () => {
+      membershipColega = (
+        await prisma.groupMembership.findUniqueOrThrow({
+          where: { groupId_userId: { groupId: owned.groupId, userId: owned.colega } },
+        })
+      ).id;
+      await prisma.professionalLink.createMany({
+        data: [
+          {
+            subjectUserId: owned.userA,
+            professionalId: owned.pro,
+            groupId: owned.groupId,
+            scopes: [],
+          },
+          {
+            subjectUserId: owned.colega,
+            professionalId: owned.pro,
+            groupId: owned.groupId,
+            scopes: [],
+          },
+          // O pro2 e o dono também acompanham o user-A, com vínculo: não pediram, não leem.
+          {
+            subjectUserId: owned.userA,
+            professionalId: owned.pro2,
+            groupId: owned.groupId,
+            scopes: ['WORKOUT'],
+          },
+          {
+            subjectUserId: owned.userA,
+            professionalId: owned.userB,
+            groupId: owned.groupId,
+            scopes: ['WORKOUT'],
+          },
+        ],
+      });
+      questionnaireId = (
+        await questionnaires.create(owned.pro, owned.groupId, { templateKey: 'par-q' })
+      ).id;
+      const envio = await questionnaires.send(owned.pro, owned.groupId, questionnaireId, {
+        membershipIds: [owned.membershipA, membershipColega],
+      });
+      const rows = await prisma.questionnaireResponse.findMany({
+        where: { dispatchId: envio.dispatchId },
+      });
+      respostaA = rows.find((r) => r.userId === owned.userA)!.id;
+      respostaColega = rows.find((r) => r.userId === owned.colega)!.id;
+      const form = await answers.get(owned.userA, respostaA);
+      await answers.submit(
+        owned.userA,
+        respostaA,
+        Object.fromEntries(form.questions.map((q) => [q.id, false])),
+      );
+    });
+
+    afterAll(async () => {
+      await prisma.questionnaire.deleteMany({ where: { id: questionnaireId } });
+      await prisma.professionalAccessLog.deleteMany({
+        where: { subjectUserId: { in: [owned.userA, owned.colega] } },
+      });
+      await prisma.professionalLink.deleteMany({
+        where: { subjectUserId: { in: [owned.userA, owned.colega] }, groupId: owned.groupId },
+      });
+    });
+
+    it('o colega não lê, não salva nem envia a resposta do user-A', async () => {
+      await expect(answers.get(owned.colega, respostaA)).rejects.toThrow(NotFoundException);
+      await expect(answers.saveDraft(owned.colega, respostaA, {})).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(answers.submit(owned.colega, respostaA, {})).rejects.toThrow(NotFoundException);
+      await expect(answers.saveDraft(owned.userA, respostaColega, {})).rejects.toThrow(
+        NotFoundException,
+      );
+      expect((await answers.pending(owned.colega)).map((p) => p.responseId)).toEqual([
+        respostaColega,
+      ]);
+    });
+
+    it('só quem pediu lê: nem o outro profissional nem o dono, ambos com vínculo', async () => {
+      const lida = await questionnaires.readResponse(
+        owned.pro,
+        owned.groupId,
+        questionnaireId,
+        respostaA,
+      );
+      expect(lida.person.membershipId).toBe(owned.membershipA);
+      await expect(
+        questionnaires.readResponse(owned.pro2, owned.groupId, questionnaireId, respostaA),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        questionnaires.readResponse(owned.userB, owned.groupId, questionnaireId, respostaA),
+      ).rejects.toThrow(NotFoundException);
+      // O membro nem abre a rota da equipe.
+      await expect(
+        questionnaires.readResponse(owned.colega, owned.groupId, questionnaireId, respostaA),
+      ).rejects.toThrow(ForbiddenException);
+      const trilha = await prisma.professionalAccessLog.findMany({
+        where: { subjectUserId: owned.userA, action: 'read_questionnaire_response' },
+      });
+      expect(trilha.map((l) => [l.professionalId, l.denied]).sort()).toEqual(
+        [
+          [owned.pro, false],
+          [owned.pro2, true],
+          [owned.userB, true],
+        ].sort(),
+      );
+    });
+
+    it('a resposta não abre pela comunidade de outro grupo', async () => {
+      await expect(
+        questionnaires.readResponse(owned.pro, owned.grupoDoProId, questionnaireId, respostaA),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        questionnaires.memberResponses(owned.pro, owned.grupoDoProId, owned.membershipA),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('sem vínculo com quem envia, o lote inteiro recusa', async () => {
+      await expect(
+        questionnaires.send(owned.pro2, owned.groupId, questionnaireId, {
+          membershipIds: [owned.membershipA, membershipColega],
+        }),
+      ).rejects.toThrow(NotFoundException);
     });
   });
 

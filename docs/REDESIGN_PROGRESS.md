@@ -952,17 +952,17 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 
 **Ordem (orquestrador):** #410 → #413 → #412 → #372; depois a #391 e a #397 são puxadas da etapa 11 e entram antes de #409, #411 e #414, que dependem delas.
 
-| Issue | Título                                       | Estado             | Superfícies                            |
-| ----- | -------------------------------------------- | ------------------ | -------------------------------------- |
-| #410  | Painel: páginas de boas-vindas da comunidade | mergeado (PR #469) | api, db, api-client, web, mobile, docs |
-| #413  | Painel: configurações                        | mergeado (PR #498) | api, db, api-client, web, mobile, docs |
-| #412  | Painel: demo                                 | mergeado (PR #499) | api, db, api-client, web, mobile, docs |
-| #372  | Onboarding da equipe                         | PR aberto          | api, db, api-client, web, mobile, docs |
-| #391  | Questionários (puxada da etapa 11)           | a fazer            |                                        |
-| #397  | Agenda (puxada da etapa 11)                  | a fazer            |                                        |
-| #409  | Painel: automações                           | a fazer            |                                        |
-| #411  | Painel: assistente da equipe                 | a fazer            |                                        |
-| #414  | Painel no celular                            | a fazer            |                                        |
+| Issue | Título                                       | Estado             | Superfícies                                           |
+| ----- | -------------------------------------------- | ------------------ | ----------------------------------------------------- |
+| #410  | Painel: páginas de boas-vindas da comunidade | mergeado (PR #469) | api, db, api-client, web, mobile, docs                |
+| #413  | Painel: configurações                        | mergeado (PR #498) | api, db, api-client, web, mobile, docs                |
+| #412  | Painel: demo                                 | mergeado (PR #499) | api, db, api-client, web, mobile, docs                |
+| #372  | Onboarding da equipe                         | PR aberto          | api, db, api-client, web, mobile, docs                |
+| #391  | Questionários (puxada da etapa 11)           | PR aberto          | api, db, MCP (3 tools), api-client, web, mobile, docs |
+| #397  | Agenda (puxada da etapa 11)                  | a fazer            |                                                       |
+| #409  | Painel: automações                           | a fazer            |                                                       |
+| #411  | Painel: assistente da equipe                 | a fazer            |                                                       |
+| #414  | Painel no celular                            | a fazer            |                                                       |
 
 #410 (branch `redesign/410-boas-vindas`; migration `20261121100000_group_welcome_pages`, só aditiva; nenhuma env nova; MCP: nada muda, a administração da comunidade fica fora do MCP e o aluno não ganha tool; sem ADR nova, segue a 010 e a 026):
 
@@ -1039,6 +1039,21 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Revisão do PR (achados corrigidos, cada um com teste vermelho antes):** `community-setup-review.integration.spec.ts` (comunidade antiga ativa, rodando o SQL da migration; guia fechado; acesso pelo dado; convites recusado, revogado, vencido e usado; recusa sem aviso a quem saiu; `kind` na troca de tipo), `org-shell-brand-return.test.tsx` e os testes novos do convite, da Marca, do cartaz, do painel de convites, das Configurações e do "O que você vê". Depois: api 4491, web 1355, api-client 1405, mobile 724.
 - **Dependências:** "Aberto para não membros" do desafio depende da página pública (#416) e ficou fora; "Plano pronto ou dica" leva à biblioteca de conteúdo (o plano de iniciante pronto não foi semeado, como a #320 já previa); o item da agenda que o Onb-Criador-Web liga (`Pn-39`) é da #397 e não entrou no checklist; as dicas de primeiro uso no app esperam o Para revisar no celular (#414).
 
+#391 (branch `redesign/391-questionarios`, puxada da etapa 11 para a 10, antes da #409; migration `20261130100000_questionnaires`, só aditiva; nenhuma env nova; MCP: 3 tools do aluno, `list_pending_questionnaires`, `get_questionnaire` e `answer_questionnaire`, como a issue pede, e `finish_workout_session` já aceitava os campos do pós-treino desde a #377; montar e enviar ficam fora do MCP; sem ADR nova, segue a 010, a 014 e a 026):
+
+- **O que entrou:** tabelas `Questionnaire`, `QuestionnaireQuestion`, `QuestionnaireDispatch` (com o retrato das perguntas, prazo e `nextAt`) e `QuestionnaireResponse` (pendente, rascunho, enviada ou pulada, `late`, `alert`), mais `ReviewKind.QUESTIONNAIRE`. Ação nova `questionnaire.manage` (dono e profissional). Rotas do painel em `groups/:groupId/questionnaires` (lista, modelos, quem pode receber, criar, editar, apagar, `send`, `responses`, uma resposta) e `groups/:groupId/members/:membershipId/questionnaires` (a ficha); do aluno em `/questionnaires` (`pending`, `PUT responses/:id` rascunho, `POST responses/:id/submit`, `POST sessions/:sessionId` pós-treino). Job a cada 30 min: recorrência e lembrete de 2 dias sem resposta, um aviso por pessoa juntando os pedidos. Web e app: Al-S7 (uma pergunta por vez, escala, escolha, número, sim/não e texto), Al-S7b (resumo com Editar), Al-S7c, Al-S7d e Al-S7e (rascunho no aparelho, envia ao reconectar). Painel web Pn-29 e Pn-29b (construtor, modelos, recorrência, ligar a plano, quem vê, prazo, prévia, envio e quem respondeu), a resposta na ficha (Pn-05) com a anterior ao lado, "Atenção" em Para revisar, "Questionário" em Pn-18 leva ao construtor. Pedido em "Para fazer" do Hoje e em Para você; o questionário ligado ao plano toma o lugar das perguntas fixas no fim do treino (Al-T5b). Export LGPD com pedidos, rascunhos e respostas; sair da comunidade e apagar o questionário apagam as respostas.
+- **Decisões (recomendações da issue):**
+  - **Responder é consentir**, sem categoria nova em `ShareScope`. A leitura tem porta própria (`assertResponseReader`) com as travas da porta única: quem pediu e a pessoa ativos, papel que recebe vínculo e `ProfessionalLink` vivo; cada leitura e cada negativa entram em `ProfessionalAccessLog` com `scope` nulo. O dono não lê o que o profissional pediu. Opção "também a equipe que acompanha" (`visibleToAuthorOnly = false`).
+  - **Pós-treino:** modelo "Pós-treino" pronto (dificuldade, cansaço, dor com local, motivação) ligado ao plano da biblioteca; resposta em `QuestionnaireResponse` (envio `POST_WORKOUT`, um por treino). Sem questionário ligado, ficam as perguntas fixas da #377.
+  - **Dor entra em "Para revisar"** (#399) com "Atenção": sim/não com `alertOnYes` respondido "Sim".
+  - **"Todo mês" é o mesmo dia do mês seguinte** (7 nov → 7 dez, como a Al-S7c), não 30 dias fixos; a prancha diz "a cada 30 dias" e o rótulo virou "Todo mês".
+  - **Nunca em agregado nem relatório:** as contagens de um envio são de quem pediu, nominais e sem conteúdo.
+  - **#409:** `QuestionnaireService.dispatchTo` é a porta de envio (`trigger: 'automation'`), sem a automação.
+  - Rascunho offline: app em JSON na pasta do app (`expo-file-system`); web em `sessionStorage` (dado de saúde, some ao fechar a aba).
+  - Tipos da prancha "data" e "texto curto/longo" viraram texto (um tipo só); a usabilidade da data fica para depois.
+- **Verificado:** api 4549 testes (jest, banco `fatia_t391`), web 1362, api-client 1418, mobile 724, lint e typecheck. Prova de vermelho: mutação em `assertResponseReader` derruba "só quem pediu lê" em `user-isolation.spec.ts`; tirar o envio ao reconectar derruba o teste do Al-S7e na web.
+- **Passada visual (2026-11-30):** pranchas Al-S7 a S7e e Pn-29/29b renderizadas com o `dc-runtime` (`~/.cache/fatia-vis/391/board/`), web 390 e 1440, escuro e claro (`web/`). Corrigidos: topo do Al-S7 (fechar, título e "Helena · todo mês", sem a barra do app), rótulo "Escala · obrigatória", cor da comunidade nos botões, "Prazo encerrado" e "Enviado" com ícone no meio, faixa "Sem conexão", resumo "4 de 5" com "Editar" em texto; Pn-29 com a lista à esquerda (tocar abre a edição), chips de recorrência, "Ligar a um plano" com chave e "Usar modelo"; a página do construtor no celular rolava de lado (min-w-0).
+- **Fica para depois:** prints do app no emulador (coberto por typecheck e testes); construtor no app (painel no celular, #414); tipo data; envio por segmento e "automático ao entrar" (#409); comentário de quem pediu na resposta.
 ## Etapa 12: Site e fora de tela (em andamento)
 
 | Issue | Título                               | Estado    | Superfícies         |

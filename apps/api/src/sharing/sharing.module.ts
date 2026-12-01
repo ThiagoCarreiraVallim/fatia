@@ -100,6 +100,13 @@ import { PlanOfferController } from './plan-offer.controller';
 import { ListPlanOffersTool } from './mcp/list-plan-offers.tool';
 import { AcceptPlanOfferTool } from './mcp/accept-plan-offer.tool';
 import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
+import { QuestionnaireAnswerController } from './questionnaire-answer.controller';
+import { QuestionnaireAnswerService } from './questionnaire-answer.service';
+import { QuestionnaireController } from './questionnaire.controller';
+import { QuestionnaireService } from './questionnaire.service';
+import { AnswerQuestionnaireTool } from './mcp/answer-questionnaire.tool';
+import { GetQuestionnaireTool } from './mcp/get-questionnaire.tool';
+import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires.tool';
 
 /**
  * Toda a lógica de grupo e vínculo profissional do produto (ADR 014).
@@ -176,6 +183,8 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     MyMemberNotesController,
     ReviewController,
     ReportController,
+    QuestionnaireController,
+    QuestionnaireAnswerController,
   ],
   providers: [
     CommunitySetupService,
@@ -213,6 +222,8 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     ForYouService,
     BenefitService,
     WelcomeService,
+    QuestionnaireService,
+    QuestionnaireAnswerService,
     GroupRoleGuard,
     ListMyGroupsTool,
     JoinGroupTool,
@@ -246,6 +257,9 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     ListPlanOffersTool,
     AcceptPlanOfferTool,
     DeclinePlanOfferTool,
+    ListPendingQuestionnairesTool,
+    GetQuestionnaireTool,
+    AnswerQuestionnaireTool,
   ],
   exports: [
     ProfessionalAccessService,
@@ -262,6 +276,7 @@ import { DeclinePlanOfferTool } from './mcp/decline-plan-offer.tool';
     GroupAgentService,
     ChallengeService,
     PlanOfferService,
+    QuestionnaireService,
   ],
 })
 export class SharingModule {}

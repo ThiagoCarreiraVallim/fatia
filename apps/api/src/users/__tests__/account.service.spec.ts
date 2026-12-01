@@ -43,6 +43,7 @@ const makePrisma = () => ({
   memberNote: { findMany: jest.fn().mockResolvedValue([]) },
   sessionFeedback: { findMany: jest.fn().mockResolvedValue([]) },
   reviewSeen: { findMany: jest.fn().mockResolvedValue([]) },
+  questionnaireResponse: { findMany: jest.fn().mockResolvedValue([]) },
   plannedSession: { findMany: jest.fn().mockResolvedValue([]) },
   userSubscription: { findMany: jest.fn().mockResolvedValue([]) },
   groupMembership: { findMany: jest.fn().mockResolvedValue([]) },
@@ -109,6 +110,8 @@ const CHAVE_NO_EXPORT: Record<string, string> = {
   // O que a pessoa, na equipe, comentou nos treinos dos alunos e marcou como visto (#399).
   sessionFeedbackAuthored: 'sessionFeedbackWritten',
   reviewSeen: 'reviewSeen',
+  // Questionários da equipe (#391): pedidos, rascunhos e respostas, com as perguntas.
+  questionnaireResponses: 'questionnaireResponses',
   plannedSessions: 'plannedSessions',
   customExercises: 'customExercises',
   // Favoritos de exercício (#378): o atalho que a pessoa marcou no Como fazer.
@@ -188,6 +191,12 @@ const FORA_DO_EXPORT: Record<string, string> = {
   nutritionPlansEdited:
     'Versões de plano alimentar que a pessoa salvou na cópia de um aluno (#407): dado do ' +
     'aluno, que sai no export DELE sem o id de quem editou. Apagar a conta só zera o editor.',
+  questionnairesAuthored:
+    'Questionários que a pessoa montou como equipe (#391): são da comunidade, e as respostas ' +
+    'são dado de cada aluno, que sai no export DELE. Apagar a conta do autor só zera o autor.',
+  questionnaireDispatches:
+    'Envios de questionário que a pessoa fez como equipe (#391): o retrato das perguntas é da ' +
+    'comunidade e as respostas saem no export de cada aluno. Apagar a conta só zera o autor.',
   memberNotesAuthored:
     'Anotações que a pessoa, como equipe, escreveu sobre outros membros (#402): dado de terceiro.',
   reviewSeenAbout:

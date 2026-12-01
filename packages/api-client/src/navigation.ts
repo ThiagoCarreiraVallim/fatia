@@ -291,6 +291,8 @@ const FOCUS_ROUTES = [
   '/workout/free',
   // Al-T9: o Como fazer tem o voltar e a estrela sobre o vídeo, sem barra.
   '/workout/exercise/:id',
+  // Al-S7 (#391): uma pergunta por vez, com o "Próxima" embaixo, sem a barra.
+  '/questionnaires/:id',
   '/onboarding',
   '/org/:id/content/plans/:templateId',
   // #406 (Pn-09e): editar a cópia de um aluno é editor, com "Salvar" embaixo.
@@ -307,6 +309,8 @@ export type NavBarMode = 'visible' | 'hidden';
 const SESSION_ROUTE = '/workout/session/:id';
 /** O relógio do circuito (Al-T4, T4b, T4c, T4d): o próprio cabeçalho, sem barra de topo. */
 const CIRCUIT_RUN_ROUTE = '/workout/circuit/:id';
+/** O questionário da equipe (Al-S7, #391): o próprio topo, sem a barra. */
+const QUESTIONNAIRE_ROUTE = '/questionnaires/:id';
 /** O Como fazer (Al-T9): o voltar e a estrela ficam sobre o vídeo. */
 const EXERCISE_DETAIL_ROUTE = '/workout/exercise/:id';
 
@@ -416,6 +420,8 @@ export const ROUTES: readonly RouteDef[] = [
   },
   { pattern: '/workout/circuit/:id', title: 'Circuito', parent: '/workout' },
   { pattern: '/workout/offers/:id', title: 'Plano recebido', parent: '/workout' },
+  // Al-S7 (#391): o questionário da equipe; fecha no X e volta para o Hoje.
+  { pattern: '/questionnaires/:id', title: 'Questionário', parent: '/', dismiss: true },
   { pattern: '/workout/agenda', title: 'Agenda', parent: '/workout' },
   { pattern: '/workout/templates', title: 'Modelos das comunidades', parent: '/workout/plans' },
   { pattern: '/workout/block', title: 'Bloco de treino', parent: '/workout/plans', dismiss: true },
@@ -528,6 +534,13 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/org/:id/report', title: 'Relatório', parent: '/org/:id' },
   { pattern: '/org/:id/seats', title: 'Assentos', parent: '/org/:id' },
   { pattern: '/org/:id/programs', title: 'Programas', parent: '/org/:id' },
+  // Questionários (#391, Pn-29 e Pn-29b).
+  { pattern: '/org/:id/questionnaires', title: 'Questionários', parent: '/org/:id' },
+  {
+    pattern: '/org/:id/questionnaires/:questionnaireId',
+    title: 'Questionário',
+    parent: '/org/:id/questionnaires',
+  },
   { pattern: '/org/:id/offers', title: 'Ofertas', parent: '/org/:id' },
   { pattern: '/org/:id/settings', title: 'Configurações', parent: '/org/:id' },
   { pattern: '/org/:id/send', title: 'Enviar para alunos', parent: '/org/:id' },
@@ -600,6 +613,8 @@ export function hasTopBar(pathname: string): boolean {
   if (match(SESSION_ROUTE, segments(pathname))) return false;
   if (match(CIRCUIT_RUN_ROUTE, segments(pathname))) return false;
   if (match(EXERCISE_DETAIL_ROUTE, segments(pathname))) return false;
+  // O questionário (Al-S7, #391) tem o próprio topo: fechar, título e quem pediu.
+  if (match(QUESTIONNAIRE_ROUTE, segments(pathname))) return false;
   return !(TAB_ROOTS as readonly string[]).includes(path);
 }
 

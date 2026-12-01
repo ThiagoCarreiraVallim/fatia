@@ -52,6 +52,9 @@ const TONE: Record<string, string> = {
   treino: 'bg-primary/10 text-primary',
   meta: 'bg-primary/10 text-primary',
   plano: 'bg-warning/10 text-warning',
+  questionário: 'bg-info/10 text-info',
+  // A dor no questionário (#391): "Atenção", como a Pn-01 mostra.
+  atenção: 'bg-danger/10 text-danger',
   parado: 'bg-warning/10 text-warning',
   'sem treino': 'bg-warning/10 text-warning',
   'não começou': 'bg-muted text-muted-foreground',
@@ -335,7 +338,14 @@ export function ReviewScreen({
                     <Tag label={reviewKindLabel(i)} />
                   </td>
                   <td className={cn(td, LINE)}>
-                    <span className="line-clamp-2">{reviewLine(i)}</span>
+                    <span className="line-clamp-2">
+                      {i.alert && (
+                        <span className="mr-1.5 align-middle">
+                          <Tag label="atenção" />
+                        </span>
+                      )}
+                      {reviewLine(i)}
+                    </span>
                   </td>
                   <td className={cn(td, 'hidden truncate text-muted-foreground lg:table-cell')}>
                     {sharesLine(i.shares)}

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Crown, Lock, Plus } from 'lucide-react';
 import {
@@ -86,7 +87,9 @@ function ScopesTab({
  */
 export function MemberFile({ groupId, membershipId }: { groupId: string; membershipId: string }) {
   const panel = useOptionalSidePanel();
-  const [tab, setTab] = useState<FileTabKey>('summary');
+  // "Abrir na ficha" de uma resposta de questionário (#391) cai em Planos, já aberta.
+  const resposta = useSearchParams().get('resposta');
+  const [tab, setTab] = useState<FileTabKey>(resposta ? 'plans' : 'summary');
   const [inlineAdd, setInlineAdd] = useState(false);
   const now = useMemo(() => new Date(), []);
   const q = useQuery({
@@ -216,7 +219,7 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
         ) : current.key === 'summary' ? (
           <FileSummary file={file} firstName={first} now={now} onTab={setTab} />
         ) : current.key === 'plans' ? (
-          <FilePlans file={file} firstName={first} onAdd={openAdd} />
+          <FilePlans file={file} firstName={first} onAdd={openAdd} openResponseId={resposta} />
         ) : current.key === 'agenda' ? (
           <FileAgenda file={file} />
         ) : current.key === 'workout' ? (

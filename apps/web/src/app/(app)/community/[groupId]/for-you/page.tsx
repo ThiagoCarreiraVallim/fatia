@@ -15,6 +15,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 const KIND_LABEL: Record<ForYouItem['kind'], string> = {
   PLAN_OFFER: 'Plano de treino',
   NUTRITION_PLAN: 'Plano alimentar',
+  QUESTIONNAIRE: 'Questionário',
 };
 
 function Secao({
@@ -70,8 +71,8 @@ function ItemCard({ item, done }: { item: ForYouItem; done?: boolean }) {
  * A aba Para você (#394, prancha Cm-20): o que a equipe mandou só para a
  * pessoa nesta comunidade, os comunicados, o conteúdo novo e o que já foi
  * resolvido. Cada item leva à tela que já resolve (aceitar o plano, ver o que
- * mudou). Avaliação pedida (#383) e questionário (#391) entram com as issues
- * deles.
+ * mudou, responder o questionário). Avaliação pedida (#383) entra com a issue
+ * dela.
  */
 export default function CommunityForYouPage() {
   const { groupId } = useParams<{ groupId: string }>();

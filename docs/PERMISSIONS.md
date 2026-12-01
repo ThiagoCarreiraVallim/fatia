@@ -98,6 +98,7 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `panel.search`         | sim   | sim   | sim          | não     | sim       | não    |
 | `member.file`          | sim   | não   | sim          | não     | não       | não    |
 | `member.plans`         | sim   | não   | sim          | não     | não       | não    |
+| `questionnaire.manage` | sim   | não   | sim          | não     | não       | não    |
 | `member.note`          | sim   | não   | sim          | não     | não       | não    |
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
 | `benefit.read`         | sim   | sim   | sim          | sim     | sim       | sim    |
@@ -153,6 +154,27 @@ futura:
   leitura, com registro na trilha; sem Treino liberado, "sem progresso", sem dizer o motivo.
   Cancelar o envio sem resposta é do autor ou do dono. "Com quem" é só contagem, e abaixo de 5
   pessoas não mostra o número.
+- **Questionários (#391): `questionnaire.manage` (dono e profissional) monta, usa modelo, envia
+  e vê quem respondeu, em `groups/:id/questionnaires`.** O papel abre a tela; **a resposta só sai
+  para quem pediu**, nunca pelo papel: o dono não lê o que o profissional pediu, e vice-versa. A
+  resposta é dado de saúde sem categoria de compartilhamento própria: responder é consentir, para
+  quem pediu (decisão adotada da issue; não há categoria "questionário" em `ShareScope`). Por isso
+  a leitura tem uma porta própria (`QuestionnaireService.assertResponseReader`) com as mesmas
+  travas da porta única: quem pediu e a pessoa ativos na comunidade da resposta, quem lê num papel
+  que recebe vínculo (`OWNER`, `PROFESSIONAL`, `CREATOR`) e `ProfessionalLink` ativo entre os
+  dois. Revogar o compartilhamento ou sair da comunidade corta a leitura na hora, mesmo da
+  resposta antiga. Cada leitura, permitida ou negada, grava uma linha em `ProfessionalAccessLog`
+  com `scope` nulo (ações `read_questionnaire_response`, `list_member_questionnaires` e
+  `list_review_queue`), e a pessoa vê em "Quem olhou seus dados". Com "Quem vê as respostas"
+  aberto à equipe (`visibleToAuthorOnly = false`), lê também quem da equipe tem vínculo ativo com
+  a pessoa, respeitando o "profissionais veem só quem acompanham". Enviar exige, como mandar
+  plano, `ProfessionalLink` ativo com cada pessoa do lote (um id que falhe barra o lote inteiro,
+  como inexistente). A lista de quem respondeu (Pn-29b) é só de quem pediu e só tem o estado
+  (respondeu, rascunho, não abriu, atrasado), nunca o conteúdo. Editar e apagar é do autor ou do
+  dono. **Nenhuma resposta entra em agregado, relatório do mês ou contagem de comunidade**: o
+  mínimo de 5 não basta para dado de saúde, então ela simplesmente não entra. A resposta com dor
+  (um sim/não de alerta respondido "Sim") entra em "Para revisar" de quem pediu, com "Atenção",
+  pela mesma porta.
 - **Assentos, programas e ofertas (#403) são dinheiro: `billing.read`/`billing.manage`, só o
   dono.** Programas por aluno (Pn-30, `GET plan-programs`) é `member.file` (dono e profissional,
   com "profissionais veem só quem acompanham"): o plano é da equipe, mas status e progresso são
@@ -352,6 +374,7 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `panel.search`         | não                  |
 | `member.file`          | não                  |
 | `member.plans`         | não                  |
+| `questionnaire.manage` | não                  |
 | `member.note`          | não                  |
 | `panel.review`         | não                  |
 | `benefit.read`         | não                  |
