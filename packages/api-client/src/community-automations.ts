@@ -76,7 +76,7 @@ export const automationsApi = {
     apiFetch<{ removed: true }>(`${base(groupId)}/${id}`, { method: 'DELETE' }),
 };
 
-/** O que a tela oferece, na ordem da prancha. O check-in (#390) entra quando chegar. */
+/** O que a tela oferece: os 4 da prancha e o check-in pelo QR da recepção (#390). */
 export const AUTOMATION_TRIGGERS: Array<{
   key: AutomationTrigger;
   label: string;
@@ -86,6 +86,12 @@ export const AUTOMATION_TRIGGERS: Array<{
 }> = [
   { key: 'MEMBER_JOINED', label: 'Entrou na comunidade', param: null, icon: 'users' },
   { key: 'JOINED_VIA_INVITE', label: 'Entrou pelo link', param: 'inviteId', icon: 'qr' },
+  {
+    key: 'RECEPTION_CHECKIN',
+    label: 'Entrou pelo QR da recepção',
+    param: null,
+    icon: 'qr',
+  },
   { key: 'PROGRAM_ENDED', label: 'Programa terminou', param: 'programId', icon: 'layers' },
   { key: 'PROGRAM_PURCHASED', label: 'Comprou um programa', param: 'offerId', icon: 'gift' },
 ];
@@ -116,7 +122,7 @@ export const AUTOMATION_COPY = {
   emptyCta: 'Criar automação',
   catalogTitle: 'Gatilhos e ações disponíveis',
   catalogBody:
-    'Quando: entrou na comunidade · entrou pelo link X · programa terminou · comprou um programa. Então: enviar plano · enviar questionário · dar assento. Conversas ficam no WhatsApp de vocês. Nenhum gatilho usa dado de saúde.',
+    'Quando: entrou na comunidade · entrou pelo link X · entrou pelo QR da recepção (check-in) · programa terminou · comprou um programa. Então: enviar plano · enviar questionário · dar assento. Conversas ficam no WhatsApp de vocês. Nenhum gatilho usa dado de saúde.',
   when: 'quando',
   then: 'então',
   seatCost:

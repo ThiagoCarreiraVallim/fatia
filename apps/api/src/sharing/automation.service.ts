@@ -24,8 +24,6 @@ import {
   MAX_AUTOMATION_NAME,
   parseActionParams,
   parseTriggerParams,
-  PENDING_TRIGGERS,
-  TRIGGER_PENDING_MESSAGE,
 } from './automation-rules';
 import { can, assertGroupAction } from './permissions';
 import { PlanSendService } from './plan-send.service';
@@ -101,7 +99,8 @@ export interface AutomationEvent {
  * acompanha". O assento sai pelo `ProgramService.grantSeat`, com `billing.manage`.
  *
  * **Execução.** O motor lê o banco a cada minuto (entradas, compras pagas, fim
- * de programa) e recebe eventos por `emit` (o check-in da recepção, #390). O
+ * de programa, check-in pelo QR) e recebe o check-in na hora por `emit`
+ * (`CheckinService.checkin`, #390). O
  * claim é o INSERT do `AutomationRun` com o índice único (regra, pessoa,
  * evento): com várias instâncias, só uma ganha, e o mesmo evento nunca roda
  * duas vezes. Cada execução é isolada: a falha de uma vira linha `FAILED` com
@@ -273,11 +272,7 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
   async sweep(now: Date = new Date()): Promise<number> {
     await this.failStale(now);
     const rules = await this.prisma.automation.findMany({
-      where: {
-        enabled: true,
-        trigger: { notIn: [...PENDING_TRIGGERS] },
-        group: { isDemo: false },
-      },
+      where: { enabled: true, group: { isDemo: false } },
     });
     let feitas = 0;
     for (const rule of rules) {
@@ -297,9 +292,10 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
 
   /**
    * A porta para quem emite o evento na hora, sem esperar a passada. O
-   * check-in pela recepção (#390) chama aqui com `RECEPTION_CHECKIN`, o id da
-   * comunidade e a associação de quem entrou: as regras ativas da comunidade
-   * com esse gatilho rodam uma vez por pessoa. Nunca lança para quem chamou.
+   * check-in pelo QR (#390, `CheckinService.checkin`) chama aqui com
+   * `RECEPTION_CHECKIN`, o id da comunidade e a associação de quem entrou: as
+   * regras ativas da comunidade com esse gatilho rodam uma vez por pessoa. Se
+   * a chamada se perder, a passada acha a visita no banco. Nunca lança.
    */
   async emit(event: {
     trigger: AutomationTrigger;
@@ -425,8 +421,19 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
         }));
         break;
       }
-      case 'RECEPTION_CHECKIN':
+      case 'RECEPTION_CHECKIN': {
+        // Só o QR: o registro à mão da recepção não é "entrou pelo QR".
+        const visitas = await this.prisma.gymVisit.findMany({
+          where: { groupId: rule.groupId, source: 'QR', at: { gte: since, lte: now } },
+          select: { userId: true },
+        });
+        const membros = await this.prisma.groupMembership.findMany({
+          where: { ...ativo, userId: { in: [...new Set(visitas.map((v) => v.userId))] } },
+          select: { id: true },
+        });
+        events = membros.map((x) => ({ membershipId: x.id, eventKey: 'checkin' }));
         break;
+      }
     }
     if (events.length === 0) return [];
     const ja = await this.prisma.automationRun.findMany({
@@ -602,9 +609,6 @@ export class AutomationService implements OnModuleInit, OnModuleDestroy {
     }
     if (!Object.values(AutomationAction).includes(input.action)) {
       throw new BadRequestException('Escolha a ação.');
-    }
-    if (PENDING_TRIGGERS.includes(input.trigger)) {
-      throw new BadRequestException(TRIGGER_PENDING_MESSAGE);
     }
     const name = input.name?.trim() || null;
     if (name && [...name].length > MAX_AUTOMATION_NAME) {

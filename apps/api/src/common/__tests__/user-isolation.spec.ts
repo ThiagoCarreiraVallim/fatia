@@ -7075,7 +7075,7 @@ describe('isolamento entre usuários', () => {
           data: { groupId: owned.grupoDoProId, authorId: owned.pro, title: 'Anamnese do Pro' },
         })
       ).id;
-      // Criada direto: o gatilho do check-in (#390) ainda não se cria pela API.
+      // Criada direto: o questionário é do outro grupo, e a API recusaria.
       regra = (
         await prisma.automation.create({
           data: {

@@ -55,10 +55,11 @@ describe('automações (#409, Pn-31)', () => {
     ).toBe('pausada por Bruno em 2 nov');
   });
 
-  it('a tela só oferece os 4 gatilhos da prancha, e o quadro avisa que nenhum usa dado de saúde', () => {
+  it('os 4 gatilhos da prancha e o check-in, e o quadro avisa que nenhum usa dado de saúde', () => {
     expect(AUTOMATION_TRIGGERS.map((t) => t.key)).toEqual([
       'MEMBER_JOINED',
       'JOINED_VIA_INVITE',
+      'RECEPTION_CHECKIN',
       'PROGRAM_ENDED',
       'PROGRAM_PURCHASED',
     ]);

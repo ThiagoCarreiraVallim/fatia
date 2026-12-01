@@ -1,4 +1,4 @@
-import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
+import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
   AvatarVisibility,
@@ -10,6 +10,7 @@ import {
 import { PrismaService } from '../common/prisma.service';
 import { MediaService } from '../storage/media.service';
 import { dateInTz, dayBoundsInTz } from '../progress/helpers/date-tz';
+import { AutomationService } from './automation.service';
 import { requireContentRole } from './content-roles';
 import { TEAM_ROLES } from './permissions';
 import {
@@ -105,6 +106,8 @@ export class CheckinService {
     private readonly prisma: PrismaService,
     private readonly media: MediaService,
     private readonly config: ConfigService,
+    // Opcional: o check-in não depende das automações (#409) para funcionar.
+    @Optional() private readonly automations?: AutomationService,
   ) {}
 
   async qr(actorId: string, groupId: string, now = new Date()): Promise<CheckinQrView> {
@@ -129,6 +132,7 @@ export class CheckinService {
     const m = await this.prisma.groupMembership.findUnique({
       where: { groupId_userId: { groupId, userId } },
       select: {
+        id: true,
         status: true,
         group: {
           select: {
@@ -146,7 +150,19 @@ export class CheckinService {
     if (!secret || !(await verifyCheckinToken(secret, groupId, token, now))) {
       throw new BadRequestException(INVALID_QR);
     }
-    return this.register(m.group, userId, GymVisitSource.QR, null, now);
+    const result = await this.register(m.group, userId, GymVisitSource.QR, null, now);
+    // "Entrou pelo QR da recepção" (#409): as automações rodam já, sem esperar a
+    // passada do motor. Não espera nem falha o check-in.
+    if (!result.alreadyRegistered && this.automations) {
+      void this.automations.emit({
+        trigger: 'RECEPTION_CHECKIN',
+        groupId,
+        membershipId: m.id,
+        ref: { visitId: result.visitId },
+        now,
+      });
+    }
+    return result;
   }
 
   /** "Registrar" à mão na recepção (Pn-20), para quem está dentro da comunidade. */

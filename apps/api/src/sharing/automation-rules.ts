@@ -65,16 +65,6 @@ export const ACTION_PARAM_KEYS: Record<AutomationAction, readonly string[]> = {
   GRANT_SEAT: ['programId'],
 };
 
-/**
- * O check-in pelo QR da recepção (#390) ainda não está na main: o gatilho e a
- * porta (`AutomationService.emit`) existem, mas criar a regra é recusado até o
- * check-in chamar a porta. Ligar = tirar daqui e chamar `emit` no check-in.
- */
-export const PENDING_TRIGGERS: readonly AutomationTrigger[] = [AutomationTrigger.RECEPTION_CHECKIN];
-
-export const TRIGGER_PENDING_MESSAGE =
-  'Este gatilho chega com o check-in pela recepção. Escolha outro por enquanto.';
-
 export const MAX_AUTOMATION_NAME = 80;
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -158,7 +148,8 @@ export function eventKeyOf(
     case 'PROGRAM_PURCHASED':
       return `purchase:${ref.purchaseId}`;
     case 'RECEPTION_CHECKIN':
-      // Uma vez por pessoa: "ao entrar pelo QR" é a primeira visita, não toda visita.
+      // Uma vez por pessoa: "ao entrar pelo QR" é a primeira visita depois da
+      // regra, não toda visita.
       return 'checkin';
   }
 }

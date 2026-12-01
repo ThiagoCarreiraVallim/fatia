@@ -9,7 +9,9 @@ import type { NotificationService } from '../../notifications/notification.servi
 import { ExerciseService } from '../../workout/exercise.service';
 import { WorkoutPlanService } from '../../workout/workout-plan.service';
 import { AccessAuditService } from '../access-audit.service';
+import type { MediaService } from '../../storage/media.service';
 import { AutomationService } from '../automation.service';
+import { CheckinService } from '../checkin.service';
 import { PlanMaterializerService } from '../plan-materializer.service';
 import { PlanOfferService } from '../plan-offer.service';
 import { PlanSendService } from '../plan-send.service';
@@ -24,7 +26,7 @@ import { SharedWithService } from '../shared-with.service';
  * Helena"; a Ana entra pelo QR e recebe a oferta uma vez só, mesmo com duas
  * instâncias rodando a passada juntas; pausada, a regra mostra quem pausou e
  * não roda. Mais a falha isolada (sem vínculo, sem assento), a demo, a
- * execução interrompida, compra, fim de programa e o check-in (#390).
+ * execução interrompida, compra, fim de programa e o check-in pelo QR (#390).
  */
 describe('automações (#409, banco real)', () => {
   const prisma = new PrismaService();
@@ -336,7 +338,7 @@ describe('automações (#409, banco real)', () => {
     await service.remove(u.bruno!, g, assento.id);
   });
 
-  it('nenhum gatilho usa dado de saúde, e o que não existe (ainda) é recusado na criação', async () => {
+  it('nenhum gatilho usa dado de saúde, e dar assento pede a confirmação do custo', async () => {
     await expect(
       service.create(u.bruno!, g, {
         trigger: 'MEMBER_JOINED',
@@ -345,13 +347,6 @@ describe('automações (#409, banco real)', () => {
         actionParams: { templateId },
       }),
     ).rejects.toThrow(BadRequestException);
-    await expect(
-      service.create(u.bruno!, g, {
-        trigger: 'RECEPTION_CHECKIN',
-        action: 'SEND_PLAN',
-        actionParams: { templateId },
-      }),
-    ).rejects.toThrow('check-in');
     await expect(
       service.create(u.bruno!, g, {
         trigger: 'MEMBER_JOINED',
@@ -470,24 +465,45 @@ describe('automações (#409, banco real)', () => {
     await prisma.automation.delete({ where: { id: r.id } });
   });
 
-  it('check-in pela recepção (#390): a porta `emit` roda uma vez por pessoa', async () => {
-    const r = await prisma.automation.create({
-      data: {
-        groupId: g,
-        trigger: 'RECEPTION_CHECKIN',
-        action: 'SEND_PLAN',
-        actionParams: { templateId },
-        createdById: u.bruno!,
-      },
+  it('entrou pelo QR da recepção (#390): o check-in roda a regra na hora, uma vez por pessoa', async () => {
+    const r = await service.create(u.bruno!, g, {
+      name: 'Anamnese no primeiro check-in',
+      trigger: 'RECEPTION_CHECKIN',
+      action: 'SEND_PLAN',
+      actionParams: { templateId },
     });
-    const mAna = await prisma.groupMembership.findUniqueOrThrow({
-      where: { groupId_userId: { groupId: g, userId: u.ana! } },
+    const config = { get: () => 'https://fat.ia.br' } as unknown as ConfigService;
+    const media = { viewOrNull: async () => null } as unknown as MediaService;
+    const checkins = new CheckinService(prisma, media, config, service);
+    const semMotor = new CheckinService(prisma, media, config);
+    const qr = await checkins.qr(u.bruno!, g);
+    // A Eva já recebeu o plano pela regra do link; a Fábio também. A Carla, não
+    // pelo QR. O check-in manda o plano já, sem esperar a passada.
+    const antes = await ofertasDe('carla');
+    await checkins.checkin(u.carla!, g, qr.token);
+    await new Promise((ok) => setTimeout(ok, 300));
+    const runs = await prisma.automationRun.findMany({ where: { automationId: r.id } });
+    expect(runs).toHaveLength(1);
+    expect(runs[0]).toMatchObject({ status: 'DONE', eventKey: 'checkin' });
+    expect(await ofertasDe('carla')).toBe(Math.max(antes, 1));
+    // Ler de novo, ou a passada achar a visita, não roda outra vez.
+    await checkins.checkin(u.carla!, g, qr.token);
+    await service.sweep();
+    expect(await prisma.automationRun.count({ where: { automationId: r.id } })).toBe(1);
+    // Se o evento se perde (aqui, um check-in sem o motor), a passada acha a visita.
+    await semMotor.checkin(u.fabio!, g, qr.token);
+    expect(await prisma.automationRun.count({ where: { automationId: r.id } })).toBe(1);
+    await service.sweep();
+    expect(await prisma.automationRun.count({ where: { automationId: r.id } })).toBe(2);
+    // O registro à mão na recepção não é "entrou pelo QR".
+    const mGil = await prisma.groupMembership.findUniqueOrThrow({
+      where: { groupId_userId: { groupId: g, userId: u.gil! } },
     });
-    const ev = { trigger: 'RECEPTION_CHECKIN' as const, groupId: g, membershipId: mAna.id };
-    expect(await service.emit({ ...ev, ref: { visitId: 'v1' } })).toBe(1);
-    expect(await outraInstancia.emit({ ...ev, ref: { visitId: 'v2' } })).toBe(0);
-    expect((await prisma.automation.findUniqueOrThrow({ where: { id: r.id } })).runCount).toBe(1);
-    await prisma.automation.delete({ where: { id: r.id } });
+    await checkins.manual(u.bruno!, g, mGil.id);
+    await service.sweep();
+    expect(await prisma.automationRun.count({ where: { automationId: r.id } })).toBe(2);
+    expect((await prisma.automation.findUniqueOrThrow({ where: { id: r.id } })).runCount).toBe(2);
+    await service.remove(u.bruno!, g, r.id);
   });
 
   it('compra paga e fim do programa disparam para quem comprou e para quem tinha o assento', async () => {
