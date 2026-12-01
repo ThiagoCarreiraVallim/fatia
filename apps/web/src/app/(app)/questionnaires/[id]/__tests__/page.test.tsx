@@ -71,7 +71,7 @@ const form = (over: Partial<QuestionnaireForm> = {}): QuestionnaireForm => ({
       maxLabel: 'muito bem',
     }),
     q('b', { type: 'YES_NO', text: 'Sentiu dor?' }),
-  ] as QuestionnaireForm['questions'],
+  ] as unknown as QuestionnaireForm['questions'],
   answers: {},
   ...over,
 });
