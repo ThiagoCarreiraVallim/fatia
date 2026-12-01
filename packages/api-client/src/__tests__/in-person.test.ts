@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   classTimerState,
-  clockLabel,
+  sessionClockLabel,
   currentExerciseIndex,
   inPersonSubtitle,
   isKnownRoute,
@@ -31,8 +31,8 @@ describe('sessão presencial (#414)', () => {
   });
 
   it('o relógio da sessão', () => {
-    expect(clockLabel(23 * 60 + 41)).toBe('23:41');
-    expect(clockLabel(3600 + 65)).toBe('1:01:05');
+    expect(sessionClockLabel(23 * 60 + 41)).toBe('23:41');
+    expect(sessionClockLabel(3600 + 65)).toBe('1:01:05');
   });
 
   it('timer de aula (Pn-32c): descanso, AMRAP, EMOM, Tabata e For Time', () => {

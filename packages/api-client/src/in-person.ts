@@ -138,7 +138,7 @@ export function currentExerciseIndex(s: Pick<InPersonSession, 'exercises' | 'set
 }
 
 /** "23:41" do relógio da sessão (minutos e segundos; horas quando passa de 60 min). */
-export function clockLabel(totalSeconds: number): string {
+export function sessionClockLabel(totalSeconds: number): string {
   const t = Math.max(0, Math.floor(totalSeconds));
   const h = Math.floor(t / 3600);
   const m = Math.floor((t % 3600) / 60);
@@ -203,7 +203,7 @@ export function classTimerState(
   const e = Math.max(0, Math.floor(elapsed));
   if (mode === 'fortime') {
     return {
-      display: clockLabel(e),
+      display: sessionClockLabel(e),
       label: 'For Time',
       caption: 'correndo',
       progress: 0,
@@ -218,7 +218,7 @@ export function classTimerState(
         ? 'Descanso'
         : `Minuto ${Math.min(Math.floor(e / 60) + 1, Math.ceil(total / 60))} de ${Math.ceil(total / 60)}`;
     return {
-      display: clockLabel(left),
+      display: sessionClockLabel(left),
       label,
       caption: left === 0 ? 'acabou' : 'restam',
       progress: total ? Math.min(1, e / total) : 1,
@@ -231,7 +231,7 @@ export function classTimerState(
     const minute = Math.min(Math.floor(e / 60) + 1, c.emomMinutes);
     const left = done ? 0 : 60 - (e % 60);
     return {
-      display: clockLabel(left),
+      display: sessionClockLabel(left),
       label: `Minuto ${minute} de ${c.emomMinutes}`,
       caption: done ? 'acabou' : 'no minuto',
       progress: Math.min(1, e / total),
@@ -255,7 +255,7 @@ export function classTimerState(
   const working = inCycle < c.workSeconds;
   const left = working ? c.workSeconds - inCycle : cycle - inCycle;
   return {
-    display: clockLabel(left),
+    display: sessionClockLabel(left),
     label: `${working ? 'Forte' : 'Descanso'} · round ${round} de ${c.tabataRounds}`,
     caption: 'restam',
     progress: e / total,

@@ -22,8 +22,10 @@ describe('abas do painel no app (#399, F7)', () => {
     },
   );
 
-  it('"Para revisar" fica de fora até a tela do app existir (#414)', () => {
-    expect(mobilePanelSections('OWNER').map((s) => s.section)).not.toContain('review');
+  it('"Para revisar" e "Avaliações" entram com o painel no celular (#414)', () => {
+    const secoes = mobilePanelSections('OWNER').map((s) => s.section);
+    expect(secoes).toContain('review');
+    expect(secoes).toContain('assessments');
   });
 
   it('relatório e origens dos convites (#400) também ficam para a #414', () => {

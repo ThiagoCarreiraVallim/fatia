@@ -6,7 +6,7 @@ import { Check, Eye, Pause, Play, Timer, Trophy, X } from 'lucide-react-native';
 import {
   CLASS_TIMER_MODES,
   classTimerState,
-  clockLabel,
+  sessionClockLabel,
   currentExerciseIndex,
   inPersonApi,
   inPersonSubtitle,
@@ -360,7 +360,7 @@ function EmAndamento({
     if (!Number.isFinite(r) || r < 1 || (w != null && !Number.isFinite(w))) return;
     onSet({ exerciseId: e.exerciseId, weightKg: w, reps: r });
   };
-  const descanso = clockLabel(e.restSeconds ?? 90);
+  const descanso = sessionClockLabel(e.restSeconds ?? 90);
 
   return (
     <View className="gap-3">
@@ -369,7 +369,7 @@ function EmAndamento({
           {`Exercício ${index + 1} de ${s.exercises.length}`}
         </Text>
         <Text className="text-sm text-muted-foreground">
-          {`${clockLabel((now - new Date(s.startedAt).getTime()) / 1000)} de sessão`}
+          {`${sessionClockLabel((now - new Date(s.startedAt).getTime()) / 1000)} de sessão`}
         </Text>
       </View>
       <View className="gap-3 rounded-3xl bg-card p-4">
