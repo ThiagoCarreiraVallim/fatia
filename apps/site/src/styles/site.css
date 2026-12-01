@@ -1,595 +1,124 @@
 /*
-  CSS de página do site (#415). A taste skill só deixa a página escrever CSS dentro de um visual
-  (a janela do app, o painel de um cartão, o `--p-h` de um grupo) e no que o kit não tem; o resto vem
-  de `public/assets/` sem mudança.
+  Costura entre o cabeçalho e o rodapé da versão anterior (`chrome.css`) e o miolo das pranchas
+  (`board.css`), e a animação do rodapé (#415).
 */
 
-/* o logo: o ícone do app e o nome na Sora, como no app (verde no escuro, o verde escuro no claro) */
-.nav__logo {
-  gap: 8px;
-}
-.nav__logo img {
-  width: 24px;
-  height: 24px;
-  border-radius: 6px;
-}
-.logo__name {
-  font:
-    700 22px/1 'Sora',
-    var(--font-display);
-  letter-spacing: -0.03em;
-  color: #2ce500;
-}
-@media (prefers-color-scheme: light) {
-  .logo__name {
-    color: #1a7f00;
-  }
-}
-.ground-inverse .logo__name {
-  color: #1a7f00;
-}
-@media (prefers-color-scheme: light) {
-  .ground-inverse .logo__name {
-    color: #2ce500;
-  }
-}
-.footer__mark .logo__name {
-  font-size: 1em;
-}
-.footer__mark img {
-  width: 0.8em;
-  height: 0.8em;
-  border-radius: 0.2em;
+/* o cabeçalho é fixo: o miolo começa embaixo dele */
+.w {
+  padding-top: var(--nav);
 }
 
-/* o painel dos cartões do menu Equipes */
-.menu-card .panel {
-  --p-h: 200px;
+/* o que o `body` do kit dava ao cabeçalho e ao rodapé */
+.kc {
+  font: 400 var(--t-body) / 1.55 var(--font-text);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+body {
+  overflow-x: clip;
 }
 
-/* ------------------------------------------------------------ a janela do app (app-frame)
-   A receita `app-frame` da skill (sections-library.md), como ela escreve: a lista do dia à esquerda
-   e o item aberto à direita numa janela só, que a seção corta embaixo. */
-.app.ui {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  margin-top: var(--s-7);
-  background: var(--u-bg);
-  border: 1px solid var(--u-border);
-  border-radius: var(--u-r);
-  box-shadow: var(--u-shadow);
+/* barra de progresso embaixo do menu, a da prancha ("scroll(): 0 → 100% da página") */
+.nav .prog {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: linear-gradient(90deg, #2ce500, #5cff2e);
+  transform-origin: left;
+  transform: scaleX(0);
+  pointer-events: none;
 }
-.app > .app__pane {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  overflow: hidden;
-}
-.app > .app__pane + .app__pane {
-  border-left: 1px solid var(--u-line);
-}
-.app > .app__pane > .fu-screen {
-  width: 100%;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-}
-/* o corte embaixo é uma máscara, como o `.stage--fade-b` do kit, para a linha cortada sumir no fade */
-.app > .app__pane {
-  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
-  mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
-}
-@media (min-width: 1024px) and (max-width: 1279px) {
-  .app.ui {
-    grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
+@supports (animation-timeline: scroll()) {
+  .nav .prog {
+    animation: wProg linear both;
+    animation-timeline: scroll(root);
   }
-}
-@media (max-width: 1023px) {
-  .app.ui {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .app > .app__pane--list {
-    max-height: 252px;
-  }
-  .app > .app__pane--list {
-    -webkit-mask: none;
-    mask: none;
-  }
-  .app > .app__pane + .app__pane {
-    border-left: 0;
-    border-top: 1px solid var(--u-line);
-  }
-}
-@media (max-width: 639px) {
-  .app.ui {
-    grid-template-rows: minmax(0, 1fr);
-  }
-  .app > .app__pane--list {
-    display: none;
-  }
-  .app > .app__pane + .app__pane {
-    border-top: 0;
-  }
-}
-.app.ui > .app__pane > .fu-screen {
-  min-height: 100%;
-}
-
-/* a lista do dia, no painel da esquerda da janela */
-.day-list {
-  padding: 18px;
-  display: grid;
-  gap: 4px;
-  align-content: start;
-}
-.day-list .fu-row {
-  padding: 12px 10px;
-  border-radius: 12px;
-}
-.day-list .is-on {
-  background: var(--fu-s2);
-}
-
-/* ------------------------------------------------------------ telas dentro dos painéis */
-.stage > .shot {
-  width: var(--w, 360px);
-}
-.panel .fu-screen {
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / 0.12),
-    0 18px 40px -18px rgb(0 0 0 / 0.4);
-}
-
-/* o herói em divisão: o celular de pé no painel iluminado, cortado embaixo */
-.hero__media.hero__media--app {
-  background: var(--ground-bg);
-  display: grid;
-  justify-items: center;
-  align-content: start;
-  padding-top: var(--s-8);
-}
-.hero__media--app > .fu-phone {
-  align-self: start;
-  height: max-content;
-  -webkit-mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
-  mask: linear-gradient(to bottom, #000 calc(100% - 72px), transparent calc(100% - 4px));
-}
-.hero__media--app .fu-phone {
-  width: min(360px, 82%);
-}
-.hero__media--app .ly-float {
-  z-index: 2;
 }
 
 /* páginas antigas (guia, conectar, PRO, apagar conta) dentro da casca nova */
 .legacy {
-  padding-top: var(--nav);
+  font-family: 'Manrope', ui-sans-serif, system-ui, sans-serif;
 }
 
-/* a Schibsted Grotesk tem vírgula tabular: com os algarismos tabulares do kit, "19,90" sai "19 , 90" */
-.price .t-stat {
-  font-variant-numeric: normal;
+/* Rodapé que entra: na mesma linguagem das pranchas (revelar ao rolar, curva --e
+   cubic-bezier(.2,.8,.2,1), um passo de atraso por coluna, linha verde que enche). Ligado à rolagem
+   com scroll-driven animations e medido só na entrada (`entry`), para terminar antes do fim da
+   página, onde o rodapé para; sem suporte, o script da casca põe `.in` ao entrar na tela. */
+.footer.kc {
+  position: relative;
 }
-
-/* uma tela que desce até o corte da moldura ocupa a altura toda, sem chão vazio embaixo */
-.stage > .to-edge.shot > .fu-screen {
-  height: 100%;
+.footer.kc::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #2ce500, #5cff2e);
+  transform-origin: left;
+  transform: scaleX(0);
 }
-/* a moldura de uma divisão leva o chão iluminado, como os painéis */
-.frame--split.frame--lit {
-  --ratio: 80%;
+.footer.kc .ft-in {
+  --ty: 30px;
 }
-
-/* a altura dos painéis de cada grupo de cartões */
-#registrar .panel {
-  --p-h: 336px;
-}
-#equipes .panel {
-  --p-h: 320px;
-}
-@media (max-width: 639px) {
-  #registrar .panel,
-  #equipes .panel {
-    --p-h: 260px;
+@keyframes ftUp {
+  from {
+    opacity: 0;
+    transform: translateY(var(--ty));
+  }
+  to {
+    opacity: 1;
+    transform: none;
   }
 }
-
-/* as divisões de #dados e #sua-ia ocupam a tela da seção (a skill pede a seção cheia) */
-@media (min-width: 1024px) {
-  #dados .frame--split,
-  #sua-ia .frame--split {
-    --ratio: 108%;
+@keyframes ftLine {
+  to {
+    transform: scaleX(1);
   }
 }
-/* os planos da Home: a tela do Meu plano e os dois cartões na mesma altura */
-.plans {
-  align-items: stretch;
-}
-.plans > .frame {
-  --ratio: 0px;
-  min-height: 520px;
-}
-@media (max-width: 1023px) {
-  .plans > .frame {
-    min-height: 420px;
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .footer.kc::before {
+      animation: ftLine linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 60%;
+    }
+    .footer.kc .ft-in {
+      animation: ftUp linear both;
+      animation-timeline: view();
+      animation-range: entry calc(var(--d, 0) * 8%) entry calc(60% + var(--d, 0) * 8%);
+    }
+  }
+  .footer.kc.ft-fb::before {
+    transition: transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .footer.kc.ft-fb .ft-in {
+    opacity: 0;
+    transform: translateY(var(--ty));
+    transition:
+      opacity 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+      transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+    transition-delay: calc(var(--d, 0) * 90ms);
+  }
+  .footer.kc.ft-fb.in::before {
+    transform: scaleX(1);
+  }
+  .footer.kc.ft-fb.in .ft-in {
+    opacity: 1;
+    transform: none;
   }
 }
-@media (max-width: 639px) {
-  #sua-ia .frame--split {
-    --ratio: 130%;
-  }
-  /* no celular a foto do prato desce até o corte; a lista de itens fica para o desktop */
-  #registrar .fu-photo ~ .fu-list {
-    display: none;
-  }
-}
-
-/* a tela pequena sob o título das perguntas: o fechamento não fica só de texto */
-.faq__visual {
-  --ratio: 0px;
-  height: 300px;
-  margin-top: var(--s-5);
-}
-@media (max-width: 639px) {
-  .faq__visual {
-    height: 220px;
-  }
-}
-@media (max-width: 639px) {
-  .stage > .shot {
-    max-width: calc(100% - 32px);
-  }
-}
-
-/* ------------------------------------------------------------ Academias */
-/* as telas do app como peças do colagem do herói triptych */
-.ly-collage .ly-piece--ui {
-  background: none;
-}
-.ly-collage .ly-piece--ui > .fu-screen {
-  width: 100%;
-  height: 100%;
-}
-/* a calculadora: campos do kit e o resultado em linhas, no chão iluminado */
-.calc {
-  display: grid;
-  gap: var(--s-4);
-  max-width: 420px;
-}
-.calc__out {
-  padding: var(--s-7);
-}
-.calc__shot {
-  --ratio: 0px;
-  height: 240px;
-}
-.calc__rows {
-  display: grid;
-  gap: var(--s-5);
-  align-content: start;
-  width: 100%;
-}
-.calc__rows .rows > div {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--s-4);
-  padding: var(--s-4) 0;
-  border-bottom: 1px solid var(--line);
-}
-.calc__rows dt {
-  font-size: var(--t-body);
-}
-.calc__rows dd {
-  margin: 0;
-  font: var(--display-weight) var(--t-h3)/1.1 var(--font-display);
-  letter-spacing: var(--display-tracking);
-  white-space: nowrap;
-}
-.calc__rows .t-small {
-  color: var(--ink);
-}
-@media (max-width: 639px) {
-  .calc__out {
-    padding: var(--s-5);
-  }
-  .calc__rows dd {
-    font-size: 20px;
-  }
-}
-/* a caixa de aceite do formulário: o rótulo ao lado da caixa */
-.field--check {
-  grid-template-columns: 24px 1fr;
-  align-items: start;
-  gap: var(--s-3);
-  font-weight: 400;
-}
-.field--check input {
-  width: 24px;
-  height: 24px;
-  margin: 0;
-  accent-color: var(--action);
-}
-.field--check .field__error {
-  grid-column: 1 / -1;
-}
-.preco__shot,
-.demo__shot {
-  --ratio: 0px;
-  min-height: 480px;
-}
-.demo__shot {
-  min-height: 340px;
-}
-@media (max-width: 1023px) {
-  .preco__shot {
-    min-height: 380px;
-  }
-  .demo__shot {
-    display: none;
-  }
-}
-#recursos .panel {
-  --p-h: 320px;
-}
-@media (max-width: 639px) {
-  #recursos .panel {
-    --p-h: 240px;
-  }
-}
-.mo-pc__visual .fu-screen {
-  height: 100%;
-}
-.tall__shot {
-  --ratio: 0px;
-  min-height: 560px;
-}
-@media (max-width: 1023px) {
-  .tall__shot {
-    min-height: 400px;
+@media (prefers-reduced-motion: reduce) {
+  .footer.kc::before {
+    transform: scaleX(1);
   }
 }
 
-/* Criadores: os 4 passos em colunas e a tela do convite embaixo */
-.steps4 {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.steps4 h3 {
-  font: 500 var(--t-card)/1.3 var(--font-text);
-  letter-spacing: -0.01em;
-}
-.step-num {
-  font: var(--display-weight) var(--t-h3)/1 var(--font-display);
-  color: var(--muted);
-}
-.steps4__shot {
-  --ratio: 0px;
-  height: 300px;
-  margin-top: var(--s-7);
-}
-@media (max-width: 1023px) {
-  .steps4 > li {
-    grid-column: span 6;
-  }
-}
-@media (max-width: 639px) {
-  .steps4 > li {
-    grid-column: 1 / -1;
-  }
-  .steps4__shot {
-    height: 220px;
-  }
-}
-/* Planos: quatro cartões e a tabela de comparação */
-.plans4 {
-  align-items: stretch;
-}
-@media (min-width: 640px) and (max-width: 1279px) {
-  .plans4 > .card {
-    grid-column: span 6;
-  }
-}
-.compare {
-  display: grid;
-}
-.compare__row {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
-  gap: var(--s-4);
-  align-items: center;
-  min-height: 48px;
-  border-bottom: 1px solid var(--line);
-}
-.compare__row > :not(:first-child) {
-  text-align: center;
-}
-.compare__head {
-  font-weight: 500;
-  color: var(--muted);
-  font-size: var(--t-small);
-}
-@media (max-width: 639px) {
-  .compare__row {
-    grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
-    gap: var(--s-2);
-    font-size: var(--t-small);
-  }
-}
-/* Ajuda: os assuntos em cartões, os termos que correm e cada par de assuntos numa tela */
-.help-cats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--card-gap);
-}
-.help-cat {
-  display: grid;
-  gap: var(--s-1);
-  min-height: 88px;
-  align-content: center;
-}
-.help-terms a {
-  text-decoration: none;
-  white-space: nowrap;
-}
-.help-search input[type='search'] {
-  width: 100%;
-}
-@media (max-width: 639px) {
-  .help-cats {
-    grid-template-columns: 1fr;
-  }
-}
-.plans__note {
-  margin-top: var(--s-5);
-}
-.t-stat {
-  font-variant-numeric: normal;
-}
-
-/* a moldura simples: o chão da página, um passo acima, sem a luz */
-.frame--plain {
-  --ratio: 0px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-}
-/* o link sob o título de uma seção fica do tamanho dele */
-.section-head > .link {
-  justify-self: start;
-}
-/* o botão do herói triptych na altura de todos os botões da página (a mesma ação em um só desenho) */
-.hero--triptych .hero__cta .btn {
-  height: var(--btn-h);
-  padding-inline: var(--s-5);
-  font-size: var(--t-body);
-}
-/* a tela desenhada não corta o próprio texto: quem corta é a moldura, com o fade */
-.fu-screen {
-  overflow: visible;
-}
-.ly-collage .ly-piece--ui > .fu-screen {
-  height: auto;
-  min-height: 100%;
-}
-@media (max-width: 639px) {
-  .ly-collage .ly-piece--ui:not(:first-child) {
-    display: none;
-  }
-  .ly-collage .ly-piece--ui:first-child {
-    left: 0 !important;
-    width: 100% !important;
-  }
-}
-
-/* as peças do colagem e da arte do herói cortam a tela que seguram (o texto nunca passa da peça) */
-.hero__art > .ly-piece {
-  overflow: hidden;
-}
-.frame--plain {
-  min-height: 420px;
-}
-@media (max-width: 1023px) {
-  .frame--plain {
-    min-height: 360px;
-  }
-}
-/* Planos: a tabela no celular põe o recurso numa linha e as quatro colunas embaixo */
-@media (max-width: 639px) {
-  .compare__row {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    row-gap: var(--s-1);
-    padding-block: var(--s-3);
-  }
-  .compare__row > :first-child {
-    grid-column: 1 / -1;
-    text-align: left;
-  }
-  .compare__head > :first-child {
-    display: none;
-  }
-}
-/* Ajuda: os assuntos numa lista de links */
-.help-cats {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: var(--s-5);
-}
-.help-cats a {
-  display: grid;
-  gap: var(--s-1);
-  padding: var(--s-4) 0;
-  border-bottom: 1px solid var(--line);
-  min-height: 44px;
-}
-@media (max-width: 639px) {
-  .help-cats {
-    grid-template-columns: 1fr;
-  }
-}
-
-/* a nota do herói collage fica na metade de baixo da arte, sem passar por cima do topo da janela */
-.hero__art > .ly-piece--note {
-  max-height: 46%;
-}
-.steps4__shot {
-  height: 420px;
-}
-@media (max-width: 639px) {
-  .steps4__shot {
-    height: 260px;
-  }
-}
-.compare__head {
-  border-bottom: 0;
-}
-.compare svg {
-  width: 24px;
-  height: 24px;
-  margin-inline: auto;
-}
-.plan-ic {
-  width: 24px;
-  height: 24px;
-  color: var(--accent);
-}
-
-.help-terms {
-  margin-top: var(--s-7);
-}
-@media (max-width: 639px) {
-  .compare__head span {
-    overflow-wrap: anywhere;
-  }
-}
-/* 320 px: o botão do cabeçalho e o botão grande do fechamento cabem na tela */
-@media (max-width: 359px) {
-  .nav:not(.is-open) .nav__actions .btn {
-    padding-inline: var(--s-2);
-    font-size: 13px;
-  }
-  .closing__cta .btn--xl {
-    white-space: normal;
-    text-align: left;
-    height: auto;
-    min-height: 48px;
-    padding-block: var(--s-3);
-  }
-}
-
-/* no celular: as seções que passam de uma tela ficam com duas, e os painéis de Registrar mais baixos */
-@media (max-width: 639px) {
-  #equipes,
-  #perguntas {
-    --hm: 2;
-  }
-  #registrar .fu-rec .fu-kv > :nth-child(n + 7) {
-    display: none;
-  }
-  #registrar .panel {
-    --p-h: 200px;
-  }
-}
-.price .t-stat {
-  white-space: nowrap;
+/* rótulo de grupo de botões no formulário, igual ao rótulo dos campos da prancha */
+:where(.w) .fld .lbl {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--tx2);
 }

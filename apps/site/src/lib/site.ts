@@ -79,3 +79,9 @@ export const prices = planPrices({
   seatMonthlyCents: site.seatMonthlyCents,
   trialDays: site.trialDays,
 });
+
+/**
+ * Dias de carência quando o pagamento falha: a IA segue até lá e depois pausa; o registro nunca
+ * some. O mesmo número da API (`CARENCIA_DIAS`, `apps/api/src/billing/ai-entitlement.ts`).
+ */
+export const GRACE_DAYS = 7;

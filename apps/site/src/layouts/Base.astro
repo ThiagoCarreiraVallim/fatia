@@ -7,9 +7,8 @@ import { site } from '../lib/site';
 
 /**
  * Casca das páginas que não entraram no redesenho do site (#415): Guia, Conectar no Claude, PRO e
- * Apagar conta. Elas mantêm o Tailwind e o próprio desenho, mas ganham o cabeçalho e o rodapé
- * novos (`Site.astro`). O conteúdo fica num `div.legacy`, fora da regra de "uma seção por tela" do
- * kit, que vale para `main > section`.
+ * Apagar conta. Elas mantêm o Tailwind e o próprio desenho, mas ganham o cabeçalho e o rodapé do
+ * site (`Site.astro`). O conteúdo fica num `div.legacy`.
  */
 interface Props {
   title: string;
@@ -21,13 +20,7 @@ const { title, description, canonical } = Astro.props;
 const path = canonical ?? Astro.url.pathname;
 ---
 
-<Site
-  title={title}
-  description={description}
-  path={path}
-  primary={{ label: 'Criar conta grátis', href: site.signupUrl }}
-  close={{ type: 'type', title: 'Comece a registrar hoje', line: 'Grátis para sempre, no app e na web.' }}
->
+<Site title={title} description={description} path={path} primary={{ label: 'Criar conta grátis', href: site.signupUrl }}>
   <div class="legacy font-sans">
     <slot />
   </div>

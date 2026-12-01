@@ -1,44 +1,49 @@
 ---
 import Site from '../layouts/Site.astro';
-import Shot from '../components/site/Shot.astro';
-import { site } from '../lib/site';
 import credits from '../../public/assets/img/credits.json';
 
 /**
- * Créditos das fotografias do site (#415): a lista que a linha do rodapé abre, gerada pelo
- * `photos.mjs` da taste skill (`public/assets/img/credits.json`). Toda foto vem de coleção com
- * licença aberta e foi alterada só no recorte e no formato.
+ * Créditos das fotografias do site (#415): a lista que a linha do rodapé abre. Toda foto vem de
+ * coleção com licença aberta e foi alterada só no recorte e no formato. Sem prancha própria: usa as
+ * peças da prancha Site-404 (herói curto, centrado).
  */
-const primary = { label: 'Criar conta grátis', href: site.signupUrl };
+const by = (s: string) => s.replace(/^Photograph by /, '').replace(/\s*\(.*\)\.?$/, '');
 ---
 
 <Site
   title="Créditos das fotografias do site do Fatia"
   description="De onde vêm as fotografias do site do Fatia, com autor e licença de cada uma."
   path="/creditos/"
-  primary={primary}
-  close={{ type: 'type', title: 'Comece a registrar refeições e treinos hoje', line: 'Grátis para sempre, no app e na web.' }}
+  primary={{ label: 'Baixar grátis', href: '/#baixar' }}
 >
-  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-text grid hero__grid">
-        <div class="hero__text span-5">
-          <h1 id="hero-h">Créditos das fotografias do site</h1>
-          <p class="hero__lead">{credits.photos.length} fotografia de coleção com licença aberta, usada no recorte e no formato do site.</p>
-          <ul class="rows">
-            {
-              credits.photos.map((p) => (
-                <li>
-                  <span class="rows__name">
-                    <a class="link" href={p.page}>{p.source}</a> · {p.by.replace(/^Photograph by /, '').replace(/\s*\(.*\)\.?$/, '')} ·{' '}
-                    <a class="link" href={p.licenceUrl}>{p.licence}</a>
-                  </span>
-                </li>
-              ))
-            }
-          </ul>
-        </div>
-        <Shot screen="photo" w={380} class="span-6 start-7 hero__media" />
+  <section style="position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden">
+    <div class="wrap" style="display:flex;flex-direction:column;gap:24px;padding-top:72px;padding-bottom:72px">
+      <span class="eb ld" style="--i:0">Créditos</span>
+      <h1 class="h1" style="font-size:clamp(40px,5vw,72px)">
+        <span class="wd"><span style="--i:0">Fotografias</span></span>
+        <span class="wd lime"><span style="--i:1">do site.</span></span>
+      </h1>
+      <p class="lead ld" style="--i:2">
+        {credits.photos.length}
+        {credits.photos.length === 1 ? 'fotografia' : 'fotografias'} de coleção com licença aberta, usada só no recorte e no formato do site.
+      </p>
+      <div class="hl ld" style="--i:3">
+        {
+          credits.photos.map((p, i) => (
+            <a href={p.page}>
+              <span class="k tn">{String(i + 1).padStart(2, '0')}</span>
+              <span style="display:flex;flex-direction:column;gap:6px;min-width:0">
+                <span class="t" style="font-size:clamp(20px,2.2vw,30px)">{p.alt}</span>
+                <span class="d">
+                  {by(p.by)} · {p.source} · {p.licence}
+                </span>
+              </span>
+              <span class="go">
+                <i class="ic i-arrowR" aria-hidden="true" />
+              </span>
+            </a>
+          ))
+        }
       </div>
     </div>
   </section>

@@ -1,43 +1,15 @@
 ---
 import Site from '../layouts/Site.astro';
-import AppUI from '../components/site/AppUI.astro';
-import Arrow from '../components/site/Arrow.astro';
-import { site } from '../lib/site';
 
-/**
- * 404 (#415, prancha Site-404), pela taste skill: herói collage sorteado, fechamento close-type,
- * sem momento (uma tela só; o gate leva a dispensa com o motivo). Servida pelo nginx em qualquer
- * endereço que não existe, inclusive convite expirado, por isso fora do sitemap e com `noindex`.
- */
-const primary = { label: 'Criar conta grátis', href: site.signupUrl };
+/** Página não encontrada (#415), fiel à prancha Site-404. Fora do índice (`noindex`). */
 ---
 
 <Site
-  title="Página não encontrada no Fatia"
-  description="O endereço não existe mais ou o convite expirou."
+  title="Página não encontrada · Fatia"
+  description="Essa página não existe."
   path="/404/"
-  primary={primary}
-  close={{ type: 'type', title: 'Comece a registrar refeições e treinos hoje', line: 'Grátis para sempre, no app e na web.' }}
   noindex
+  primary={{ label: 'Baixar grátis', href: '/#baixar' }}
 >
-  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-text grid hero__grid">
-        <div class="hero__text span-5">
-          <h1 id="hero-h">Essa página do app não existe</h1>
-          <p class="hero__lead">
-            O link mudou ou o convite da comunidade expirou (erro 404). Peça um link novo a quem
-            convidou, ou volte ao início.
-          </p>
-          <div class="btn-row">
-            <a class="btn btn--primary" href="/">Ir para o início<Arrow /></a>
-            <a class="btn btn--secondary" href="/ajuda/">Abrir a central de ajuda</a>
-          </div>
-        </div>
-        <div class="hero__art span-6 start-7" role="img" aria-label="A tela de convite da comunidade, com o link e o código">
-          <div class="ly-piece ly-piece--main" aria-hidden="true"><AppUI screen="invite" /></div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <section style="position:relative;min-height:760px;display:flex;align-items:center;overflow:hidden"><div class="slice" style="width:720px;height:720px;right:-160px;top:20px;opacity:.12"></div><div class="wrap" style="display:flex;flex-direction:column;gap:24px;align-items:flex-start"><span class="eb ld">Erro 404</span><h1 class="h1"><span class="wd"><span style="--i:0">Essa</span></span> <span class="wd"><span style="--i:1">fatia</span></span><br><span class="wd lime"><span style="--i:2">não</span></span> <span class="wd lime"><span style="--i:3">existe.</span></span></h1><p class="lead ld" style="--i:3">O link pode ter mudado ou o convite expirou. Se veio de uma academia, peça um link novo para a equipe.</p><div class="ld" style="--i:4;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="/">Ir para o início<i class="ic s16 ar i-arrowR" aria-hidden="true"></i></a><a class="btn out" href="/ajuda/">Central de ajuda</a></div></div></section>
 </Site>

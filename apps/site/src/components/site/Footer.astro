@@ -1,31 +1,18 @@
 ---
-import Arrow from './Arrow.astro';
 import Logo from './Logo.astro';
 import { site } from '../../lib/site';
 
 /**
- * Fechamento e rodapé do site (#415), numa tela só, como a taste skill pede (`footer.closing`,
- * `footer-dark`). Reutilizado pela #416.
+ * Rodapé do site (#415), com o estilo da versão anterior (`footer-dark`) e uma entrada ao rolar
+ * até ele (`site.css`: a linha verde do topo enche e as colunas sobem uma a uma, como os blocos das
+ * pranchas). Reutilizado pela #416.
  *
- * - Linha 1: o fechamento da página, que repete a ação principal com as mesmas palavras do
- *   cabeçalho e do herói. `close="type"` põe o botão grande na largura toda; `close="word"` põe o
- *   título e o botão numa linha e o nome do Fatia grande embaixo.
- * - Linha 2: os links, sempre os mesmos, e a linha legal: ano, razão social e CNPJ quando o build os
- *   recebe (`PUBLIC_COMPANY_*`), e a linha de créditos das fotografias.
- *
- *   <Footer close="type" title="Comece a registrar hoje" line="Grátis, sem cartão."
- *     primary={{ label: 'Criar conta grátis', href: site.signupUrl }} />
+ * - Os links, sempre os mesmos, e a linha legal: ano, razão social e CNPJ quando o build os recebe
+ *   (`PUBLIC_COMPANY_*`), e a linha de créditos das fotografias.
+ * - O fechamento com a ação da página saiu daqui: cada página das pranchas termina com o próprio.
  *
  * O que ainda não existe (e-mail, WhatsApp, lojas, empresa) fica fora em vez de aparecer vazio.
  */
-interface Props {
-  close: 'type' | 'word';
-  title: string;
-  line: string;
-  primary: { label: string; href: string };
-}
-
-const { close, title, line, primary } = Astro.props;
 const year = new Date().getFullYear();
 
 const product: { href: string; label: string }[] = [
@@ -69,45 +56,17 @@ const COLUMNS = [
 ];
 ---
 
-<footer class="footer closing footer--dark ground-inverse" id="contato" aria-labelledby="close-h">
+<footer class="footer footer--dark ground-inverse kc" id="contato" aria-label="Rodapé">
   <div class="wrap">
-    {
-      close === 'type' ? (
-        <div class="closing__cta close--type">
-          <div class="section-head">
-            <h2 id="close-h">{title}</h2>
-            <p>{line}</p>
-          </div>
-          <a class="btn btn--primary btn--xl btn--wide" href={primary.href}>
-            {primary.label}
-            <Arrow />
-          </a>
-        </div>
-      ) : (
-        <div class="closing__cta close--word">
-          <div class="section-head--split">
-            <div>
-              <h2 id="close-h">{title}</h2>
-              <p class="t-lead">{line}</p>
-            </div>
-            <a class="btn btn--primary" href={primary.href}>
-              {primary.label}
-              <Arrow />
-            </a>
-          </div>
-          <p class="close__word" aria-hidden="true">Fatia</p>
-        </div>
-      )
-    }
     <div class="closing__links">
       <div class="grid">
-        <div class="span-4 stack-4">
+        <div class="span-4 stack-4 ft-in" style="--d:0">
           <Logo class="nav__logo footer__mark" />
           <p class="t-small muted">Nutrição e treino com comida brasileira, para quem treina e para quem acompanha.</p>
         </div>
         {
-          COLUMNS.map((c) => (
-            <div class="span-2 footer__col">
+          COLUMNS.map((c, i) => (
+            <div class="span-2 footer__col ft-in" style={`--d:${i + 1}`}>
               <h3>{c.title}</h3>
               <ul>
                 {c.links.map((l) => (
@@ -120,13 +79,12 @@ const COLUMNS = [
           ))
         }
       </div>
-      <div class="footer__legal">
+      <div class="footer__legal ft-in" style="--d:2">
         <span
           >© {year} Fatia{site.companyName ? ` · ${site.companyName}` : ''}{
             site.companyCnpj ? ` · CNPJ ${site.companyCnpj}` : ''
           }</span
         >
-        <div class="socials"></div>
         <a class="credits" href="/creditos/">Fotografia via Wikimedia Commons</a>
       </div>
     </div>

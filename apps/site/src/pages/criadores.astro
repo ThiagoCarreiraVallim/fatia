@@ -1,143 +1,44 @@
 ---
 import Site from '../layouts/Site.astro';
-import AppUI from '../components/site/AppUI.astro';
-import Arrow from '../components/site/Arrow.astro';
-import Faq from '../components/site/Faq.astro';
-import Shot from '../components/site/Shot.astro';
-import { site, prices } from '../lib/site';
+import { site } from '../lib/site';
 
 /**
- * Criadores de conteúdo (#415, prancha Site-Influencers), pela taste skill. Sorteio: herói centred,
- * momento word-highlight (#desafios, a faixa escura; o iris-opens sorteado e o line-carries-colour saíram porque o checker reprova o palco deles numa faixa escura), ritmo dark-band, fechamento close-type.
- *
- * O que a prancha pedia e mudou (REDESIGN_PROGRESS, #415): os números de exemplo do herói ("3.420
- * membros", "+38 hoje") saíram; "programas pagos por Pix" saiu: a comunidade de criador não compra
- * assento nem programa, e a venda de ofertas está desligada (#421); a página pública é da #416,
- * e por enquanto o link de convite é o caminho.
+ * Criadores de conteúdo (#415), fiel à prancha Site-Influencers (e -m no celular); a rota segue a
+ * da prancha (`og:url` e o mapa de rotas de Site-Referencias: /criadores). O que mudou da prancha
+ * está no REDESIGN_PROGRESS (#415): sem contagem de membros inventada e sem venda de programas
+ * (desligada, #421); a página pública é a da #416.
  */
-const primary = { label: 'Criar comunidade', href: site.createCommunityUrl };
 
+/** As perguntas da página, para o `FAQPage` do JSON-LD. */
 const FAQ = [
-  {
-    question: 'Preciso pagar pela comunidade?',
-    answer: 'Não. Comunidade, mural, desafios, enquetes e planos são grátis, e ninguém conta quantos membros entram.',
-  },
-  {
-    question: 'Vejo os dados dos meus seguidores?',
-    answer: 'Só números de grupo, com 5 pessoas ou mais. Nada de nome ligado a peso, medida ou dieta.',
-  },
-  {
-    question: 'O ranking do desafio mostra o corpo?',
-    answer: 'Nunca. O desafio mede a constância de cada um com a própria meta. Peso, medida e foto não entram.',
-  },
-  {
-    question: 'E se a comunidade tiver muitos membros?',
-    answer: 'Não há limite. O link, o QR e o código servem para quantos quiserem entrar.',
-  },
-  {
-    question: 'Meus seguidores pagam pelo app?',
-    answer: `Não. Eles usam o plano grátis. Quem quiser a IA do app assina o PRO, ${prices.proMonthly} por mês.`,
-  },
+  { question: `Preciso pagar?`, answer: `Não. Comunidade, mural, desafios, enquetes e planos são grátis. Você só paga se quiser dar a IA do Fatia aos membros.` },
+  { question: `Vejo os dados dos meus seguidores?`, answer: `Só números de grupo, com 5 pessoas ou mais. Nada de nome ligado a peso, medida ou dieta.` },
+  { question: `E se eu tiver muitos membros?`, answer: `Não há limite. O mural e os desafios foram feitos para comunidades grandes.` },
 ];
 ---
 
 <Site
-  title="Fatia para criadores: comunidade fitness com desafios"
-  description="Uma comunidade grátis para seus seguidores, com desafios de constância, mural e enquetes, dentro do app de treino e nutrição."
+  title="Fatia para criadores · comunidade de treino"
+  description="Crie uma comunidade grátis com desafios, enquetes e planos. Seus seguidores registram no Fatia e você vê a constância do grupo."
   path="/criadores/"
   current="equipes"
-  primary={primary}
-  close={{ type: 'type', title: 'Leve sua audiência para dentro do treino', line: 'Crie a comunidade e o primeiro desafio. Depois é só colocar o link na bio.' }}
   share="/share/criadores.jpg"
+  primary={{ label: 'Criar comunidade', href: site.createCommunityUrl }}
   faq={FAQ}
 >
-  <!-- type: software · deal: hero centred, nav nav-cards, close close-type, footer footer-dark,
-       rhythm dark-band (#desafios), buttons tonal · moment: word-highlight em #desafios (re-dealt from iris-opens) -->
-  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
-    <div class="wrap">
-      <div class="hero-text">
-        <div class="hero__c">
-          <a class="pill" href="#como"><span>Grátis para o criador</span><span class="muted">Ver como funciona</span></a>
-          <h1 id="hero-h">App de comunidade para criadores</h1>
-          <p class="hero__lead">
-            Seus seguidores treinam e registram no Fatia, entram em desafios de constância e falam
-            com você no mural. A comunidade custa R$ 0.
-          </p>
-          <div class="btn-row">
-            <a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a>
-            <a class="btn btn--secondary" href="#desafios">Ver os desafios</a>
-          </div>
-        </div>
-        <div class="hero__window" data-visual role="img" aria-label="O mural de uma comunidade com um comunicado fixado e posts dos membros, ao lado do ranking de um desafio">
-          <div class="ly-piece d-win" aria-hidden="true">
-            <div class="ui fu app">
-              <div class="app__pane app__pane--list"><AppUI screen="challenge" /></div>
-              <div class="app__pane app__pane--open"><AppUI screen="feed" /></div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+  <section style="position:relative;padding:72px 0 64px"><div class="halo sc" style="width:1000px;height:1000px;right:-420px;top:-380px;background:radial-gradient(circle,rgba(255,122,26,.22),transparent 62%)"></div><div class="grain"></div><div class="wrap" style="display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,.95fr);gap:40px;align-items:center" id="heroG"><div class="hxo" style="display:flex;flex-direction:column;gap:26px;position:relative;z-index:2"><span class="eb ld" style="--i:0;color:var(--b)">Para criadores de conteúdo</span><h1 class="h1" style="font-size:clamp(44px,6vw,90px)"><span class="wd"><span style="--i:0">Sua</span></span> <span class="wd"><span style="--i:1">audiência</span></span> <span class="wd"><span style="--i:2">treinando</span></span> <span class="wd"><span style="--i:3">junto.</span></span> <span class="wd lime"><span style="--i:4">Todo</span></span> <span class="wd lime"><span style="--i:5">dia.</span></span></h1><p class="lead ld" style="--i:3">Uma comunidade com a sua marca, com desafios, enquetes e planos. Seus seguidores registram no Fatia e você vê a constância do grupo. Nunca o dado de saúde de ninguém.</p><div class="ld" style="--i:4;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href={site.createCommunityUrl}>Criar minha comunidade<i class="ic s16 ar i-arrowR" aria-hidden="true"></i></a><a class="btn out" href="#pgG"><i class="ic  i-eye" style="width:18px;height:18px" aria-hidden="true"></i>Ver uma página pública</a></div><span class="sm ld" style="--i:5">Grátis. Você só paga se quiser dar IA aos membros.</span></div><div class="hvo"><div class="ld" style="--i:2;position:relative;height:660px;display:flex;align-items:center;justify-content:center" id="heroV"><div class="slice" style="width:540px;height:540px;opacity:.18;background:conic-gradient(from 20deg,var(--b) 0 300deg,transparent 300deg)"></div><div class="phone"><div class="isl"></div><div class="scr" style="padding:0;gap:0"><div style="height:170px;background:linear-gradient(150deg,var(--b),#1a0c02);padding:52px 16px 14px;display:flex;align-items:flex-end;gap:10px"><span style="width:44px;height:44px;border-radius:14px;background:#1f0e00;color:var(--b);font-weight:800;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px rgba(255,255,255,.2)">LS</span><span><b style="font-family:Sora;font-size:17px;color:#fff;display:block">Treino com a Lu</b><span style="font-size:11px;color:rgba(255,255,255,.8)">comunidade pública</span></span></div><div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px"><div class="mini"><span style="font-size:10.5px;color:var(--b);font-weight:800">DESAFIO · 30 DIAS ATIVOS</span><div class="mrow" style="height:28px"><span class="tn" style="width:18px;height:18px;border-radius:9px;background:#ffc94d;color:#111;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">1</span><span style="flex:1;font-size:12px;">Rafa M.</span><b class="tn" style="font-size:11.5px">19 dias</b></div><div class="mrow" style="height:28px"><span class="tn" style="width:18px;height:18px;border-radius:9px;background:#d9d9d9;color:#111;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">2</span><span style="flex:1;font-size:12px;">Bia T.</span><b class="tn" style="font-size:11.5px">18 dias</b></div><div class="mrow" style="height:28px"><span class="tn" style="width:18px;height:18px;border-radius:9px;background:#d58a4f;color:#111;font-size:10px;font-weight:800;display:inline-flex;align-items:center;justify-content:center">3</span><span style="flex:1;font-size:12px;font-weight:800">Você</span><b class="tn" style="font-size:11.5px">17 dias</b></div></div><div class="mini"><span style="font-size:10.5px;color:var(--tx3);font-weight:800">ENQUETE</span><b style="font-size:13px">Treino de hoje: casa ou academia?</b><div style="position:relative;height:30px;border-radius:8px;background:#2a2a2a;overflow:hidden"><span style="position:absolute;inset:0;width:61%;background:rgba(255,122,26,.35);transform-origin:left;animation:wBar 1.2s var(--e) both;animation-delay:1.2s"></span><span style="position:relative;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 10px;font-size:11.5px;font-weight:700"><span>Casa</span><span>61%</span></span></div><div style="position:relative;height:30px;border-radius:8px;background:#2a2a2a;overflow:hidden"><span style="position:absolute;inset:0;width:39%;background:rgba(255,255,255,.08);transform-origin:left;animation:wBar 1.2s var(--e) both;animation-delay:1.2s"></span><span style="position:relative;display:flex;justify-content:space-between;align-items:center;height:100%;padding:0 10px;font-size:11.5px;font-weight:700"><span>Academia</span><span>39%</span></span></div></div><div class="mini"><div class="mrow"><span style="width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,var(--b),#4a1f00)"></span><span style="flex:1"><b style="font-size:12.5px;display:block">Verão 21</b><span style="font-size:10.5px;color:var(--tx3)">plano · 3 semanas</span></span><span style="height:28px;padding:0 10px;border-radius:8px;background:var(--b);color:#1f0e00;font-size:11px;font-weight:800;display:inline-flex;align-items:center">Adotar</span></div></div></div></div></div><div class="fl" style="left:-60px;top:300px;--i:1"><span class="ci o" style="width:36px;height:36px;border-radius:11px"><i class="ic  i-link" style="width:18px;height:18px" aria-hidden="true"></i></span><span><b style="font-size:13.5px;display:block;white-space:nowrap">fat.ia.br/treinocomalu</b><span class="sm" style="font-size:12px">link na bio</span></span></div><div class="fl" style="right:-20px;bottom:150px;--i:2"><span class="ci" style="width:36px;height:36px;border-radius:11px"><i class="ic  i-users" style="width:18px;height:18px" aria-hidden="true"></i></span><span><b style="font-size:13.5px;display:block;white-space:nowrap">Novos membros</b><span class="sm" style="font-size:12px">pelo link do story</span></span></div></div></div></div></section><div class="mq" aria-hidden="true"><div class="tr"><span>Desafios</span><span>Enquetes</span><span>Planos prontos</span><span>Mural</span><span>Agenda</span><span>Link na bio</span><span>Ranking por constância</span><span>Desafios</span><span>Enquetes</span><span>Planos prontos</span><span>Mural</span><span>Agenda</span><span>Link na bio</span><span>Ranking por constância</span></div></div><div class="mq sc" aria-hidden="true" style="border-top:0"><div class="tr"><span>Sua marca</span><span>Convite por link</span><span>Página pública</span><span>Boas-vindas</span><span>Grupo de 5 ou mais</span><span>Grátis</span><span>Sua marca</span><span>Convite por link</span><span>Página pública</span><span>Boas-vindas</span><span>Grupo de 5 ou mais</span><span>Grátis</span><span>Sua marca</span><span>Convite por link</span><span>Página pública</span><span>Boas-vindas</span><span>Grupo de 5 ou mais</span><span>Grátis</span></div></div>
+<section class="sec"><div class="wrap"><div class="sh"><span class="eb rv" style="color:var(--b)">O que vem na comunidade</span><h2 class="h2 rv">Engajamento que não depende <span style="color:var(--b)">do algoritmo.</span></h2></div><div class="bento"><article class="card hv rv s4"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-trophy" style="" aria-hidden="true"></i></span><b class="h3">Desafios por constância</b><p class="p">Ranking por dias ativos, passos, água ou treinos. Nunca por peso, nunca por foto do corpo. Quem começa atrás ainda consegue chegar.</p></article><article class="card hv rv s2"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-list" style="" aria-hidden="true"></i></span><b class="h3">Enquetes no mural</b><p class="p">Pergunte e veja o resultado ao vivo. O voto é anônimo.</p></article><article class="card hv rv s2"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-layers" style="" aria-hidden="true"></i></span><b class="h3">Planos para adotar</b><p class="p">Publique treinos e cardápios. O membro adota com um toque e recebe uma cópia.</p></article><article class="card hv rv s2"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-cal" style="" aria-hidden="true"></i></span><b class="h3">Agenda</b><p class="p">Aulas e eventos com data e hora. O membro marca que vai.</p></article><article class="card hv rv s2"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-book" style="" aria-hidden="true"></i></span><b class="h3">Boas-vindas</b><p class="p">Até 3 páginas que todo mundo vê ao entrar: regras, rotina, como participar.</p></article><article class="card hv rv s3"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci "><i class="ic  i-shield" style="" aria-hidden="true"></i></span><b class="h3">Só números de grupo</b><p class="p">Você vê quantos treinaram e quantos completaram o desafio, sempre com 5 pessoas ou mais. Dado de saúde com nome, nunca.</p></article><article class="card hv rv s3"><div class="glow" style="background:radial-gradient(circle,rgba(255,122,26,.16),transparent 65%)"></div><span class="ci o"><i class="ic  i-mega" style="" aria-hidden="true"></i></span><b class="h3">Avisos que não se perdem</b><p class="p">Fixe no topo do mural, agende para segunda às 7h e mande notificação só para quem quer.</p></article></div></div></section>
 
-  <section class="section ground-inverse" id="desafios" data-moment="word-highlight" aria-labelledby="desafios-h">
-    <div class="wrap">
-      <div class="grid grid--top">
-        <div class="span-5 stack-5">
-          <h2 id="desafios-h">Desafios por constância, nunca por corpo</h2>
-          <p class="t-lead mo-wh__text">
-            Cada pessoa escolhe a própria meta de treinos por semana e sobe no ranking <strong>cumprindo</strong>.
-            O check-in por foto, quando o desafio pede, só a equipe que revisa vê.
-          </p>
-          <a class="link" href="/ajuda/#comunidade">Ler como os desafios funcionam</a>
-        </div>
-        <Shot screen="challenge" w={420} class="span-6 start-7 tall__shot" />
-      </div>
-    </div>
-  </section>
+  <section class="sec t"><div class="wrap" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:64px;align-items:center" id="pgG"><div style="display:flex;flex-direction:column;gap:20px"><span class="eb rv" style="color:var(--b)">Página pública</span><h2 class="h2 rv">Um link que <span style="color:var(--b)">converte.</span></h2><p class="lead rv">Capa, descrição, planos e desafio em andamento. Ao compartilhar, a prévia aparece bonita no WhatsApp e no Instagram.</p><div class="rv" style="display:flex;flex-direction:column;gap:12px"><div class="ck"><i class="ic  i-check" style="color:var(--b)" aria-hidden="true"></i>Pública, com aprovação ou só por convite</div><div class="ck"><i class="ic  i-check" style="color:var(--b)" aria-hidden="true"></i>Prévia pronta para WhatsApp e redes</div></div></div><div class="br rvC"><div class="bt"><i></i><i></i><i></i><span>fat.ia.br/treinocomalu</span></div><div style="height:150px;background:linear-gradient(150deg,var(--b),#1a0c02)"></div><div style="padding:20px;display:flex;flex-direction:column;gap:12px"><b class="h3">Treino com a Lu</b><span class="p" style="font-size:14.5px">Treinos curtos em casa, desafio todo mês e cardápio sem neura.</span><div style="display:flex;gap:8px;flex-wrap:wrap"><span class="tag">4 planos</span><span class="tag">1 desafio agora</span></div><span class="btn pri s" style="align-self:flex-start;background:var(--b);color:#1f0e00">Entrar na comunidade</span></div></div></div></section>
 
-  <section class="section" id="mural" aria-labelledby="mural-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="mural-h">Mural, enquetes e boas-vindas na comunidade</h2>
-        <p>Engajamento que não depende do algoritmo, num lugar onde o seguidor também registra o treino. Você vê só números de grupo, com 5 pessoas ou mais.</p>
-      </div>
-      <div class="grid">
-        <article class="card card--row card--open span-4">
-          <h3>Enquetes no mural da comunidade</h3>
-          <p>Pergunte o horário do treino ao vivo ou o tema do próximo desafio.</p>
-          <Shot screen="poll" as="panel" w={340} />
-        </article>
-        <article class="card card--row card--open span-4">
-          <h3>Boas-vindas e avisos da comunidade</h3>
-          <p>Até 3 páginas que todo mundo vê ao entrar, e o aviso importante no topo do mural.</p>
-          <Shot screen="feed" as="panel" w={340} />
-        </article>
-        <article class="card card--row card--open span-4">
-          <h3>Treinos prontos para os seguidores</h3>
-          <p>Publique planos e dicas; quem segue adota no app e registra cada série.</p>
-          <Shot screen="editor" as="panel" w={340} />
-        </article>
-      </div>
-    </div>
-  </section>
+  <section class="sec" style="background:linear-gradient(180deg,transparent,#141210 20%,#141210 80%,transparent)"><div class="wrap steps"><div class="pin"><span class="eb" style="color:var(--b)">Como funciona</span><h2 class="h2">Do link na bio <span style="color:var(--b)">ao grupo treinando junto.</span></h2><a class="btn pri" href={site.createCommunityUrl} style="align-self:flex-start">Criar minha comunidade<i class="ic s16 ar i-arrowR" aria-hidden="true"></i></a></div><div class="sl"><div class="step"><span class="n stepHi tn">01</span><div style="display:flex;flex-direction:column;gap:10px"><b class="h3">Crie em 5 minutos</b><p class="p" style="font-size:17px">Nome, cor, capa e uma frase. Pronto, sua página pública existe.</p></div></div><div class="step"><span class="n stepHi tn">02</span><div style="display:flex;flex-direction:column;gap:10px"><b class="h3">Link na bio e no story</b><p class="p" style="font-size:17px">Quem toca baixa o Fatia e já entra na sua comunidade.</p></div></div><div class="step"><span class="n stepHi tn">03</span><div style="display:flex;flex-direction:column;gap:10px"><b class="h3">Lance o primeiro desafio</b><p class="p" style="font-size:17px">7 ou 30 dias, por constância. O ranking movimenta o grupo.</p></div></div><div class="step"><span class="n stepHi tn">04</span><div style="display:flex;flex-direction:column;gap:10px"><b class="h3">Publique um plano</b><p class="p" style="font-size:17px">Treino ou cardápio no mural. O membro adota com um toque e recebe a própria cópia.</p></div></div></div></div></section>
 
-  <section class="section" id="como" aria-labelledby="como-h">
-    <div class="wrap">
-      <div class="section-head">
-        <h2 id="como-h">Como a comunidade começa em 4 passos</h2>
-      </div>
-      <ol class="grid steps4">
-        <li class="span-3 stack-4"><span class="step-num">1</span><h3>Crie a comunidade</h3><p>Nome, foto e a cor da sua marca.</p></li>
-        <li class="span-3 stack-4"><span class="step-num">2</span><h3>Link da comunidade na bio</h3><p>Quem toca cria a conta e já entra na sua comunidade.</p></li>
-        <li class="span-3 stack-4"><span class="step-num">3</span><h3>Lance o primeiro desafio</h3><p>7 ou 30 dias, por constância. O ranking movimenta o grupo.</p></li>
-        <li class="span-3 stack-4"><span class="step-num">4</span><h3>Acompanhe no mural</h3><p>Fixe avisos, rode enquetes e veja quem está em dia.</p></li>
-      </ol>
-      <Shot screen="invite" w={420} class="steps4__shot" />
-    </div>
-  </section>
+  <section class="sec t"><div class="wrap" style="display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:64px" id="faqG"><div class="sh" style="margin:0"><span class="eb" style="color:var(--b)">Perguntas</span><h2 class="h2">Antes de chamar a galera.</h2></div><div class="faq"><details open=""><summary>Preciso pagar?<span class="pl" aria-hidden="true"></span></summary><div class="a">Não. Comunidade, mural, desafios, enquetes e planos são grátis. Você só paga se quiser dar a IA do Fatia aos membros.</div></details><details><summary>Vejo os dados dos meus seguidores?<span class="pl" aria-hidden="true"></span></summary><div class="a">Só números de grupo, com 5 pessoas ou mais. Nada de nome ligado a peso, medida ou dieta.</div></details><details><summary>E se eu tiver muitos membros?<span class="pl" aria-hidden="true"></span></summary><div class="a">Não há limite. O mural e os desafios foram feitos para comunidades grandes.</div></details></div></div></section>
 
-  <Faq title="Perguntas de criadores" line="O que os criadores perguntam antes de abrir a comunidade." items={FAQ}>
-    <Shot screen="poll" w={340} as="plain" class="faq__visual" />
-  </Faq>
+  <section class="sec t" id="baixar"><div class="wrap"><div class="cta rvX"><div class="slice soft" style="width:620px;height:620px;right:-180px;top:-200px"></div><div style="flex:1;display:flex;flex-direction:column;gap:22px;position:relative"><h2 class="h2">Leve sua audiência para dentro do treino.</h2><p class="lead">Crie a comunidade e o primeiro desafio em 5 minutos. Depois é só colocar o link na bio.</p><div style="display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href={site.createCommunityUrl}>Criar minha comunidade<i class="ic s16 ar i-arrowR" aria-hidden="true"></i></a></div></div></div></div></section>
 </Site>
+
+<style is:global>
+  /* as regras da própria prancha para o celular */
+  @media (max-width:1000px){#heroG,#pgG,#faqG{grid-template-columns:1fr!important}#heroV .fl{display:none}}
+</style>

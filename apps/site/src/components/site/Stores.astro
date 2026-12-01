@@ -1,0 +1,30 @@
+---
+import { site } from '../../lib/site';
+
+/**
+ * Os botões das lojas das pranchas (`a.store`). Os links vêm do build (`PUBLIC_APP_STORE_URL`,
+ * `PUBLIC_PLAY_STORE_URL`); a loja sem link não aparece. Sem nenhuma, fica um botão do mesmo
+ * desenho que abre o Fatia na web, onde a conta também nasce grátis.
+ */
+const stores = [
+  site.appStoreUrl && { href: site.appStoreUrl, icon: 'i-phone', small: 'Baixar na', name: 'App Store', label: 'Baixar na App Store' },
+  site.playStoreUrl && { href: site.playStoreUrl, icon: 'i-play', small: 'Disponível no', name: 'Google Play', label: 'Disponível no Google Play' },
+].filter((s): s is { href: string; icon: string; small: string; name: string; label: string } => Boolean(s));
+if (!stores.length) {
+  stores.push({ href: site.signupUrl, icon: 'i-arrowR', small: 'Grátis no', name: 'navegador', label: 'Usar o Fatia grátis no navegador' });
+}
+---
+
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+  {
+    stores.map((s) => (
+      <a class="store" href={s.href} aria-label={s.label}>
+        <i class={`ic ${s.icon}`} style="width:22px;height:22px" aria-hidden="true" />
+        <span>
+          <small>{s.small}</small>
+          <b>{s.name}</b>
+        </span>
+      </a>
+    ))
+  }
+</div>

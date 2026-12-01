@@ -4,8 +4,8 @@ import { brl } from '../../lib/pricing';
 import type { AppScreen } from './types';
 
 /**
- * Telas do Fatia em HTML (#415), no lugar de print ou mock genérico: é a "UI real do produto" que a
- * taste skill pede nas páginas de software. Estilo em `src/styles/fatia-ui.css`.
+ * Telas do Fatia em HTML (#415), no lugar de print ou mock genérico. Hoje só os cartões de "Equipes"
+ * no menu do cabeçalho as usam (`nav-*`); o estilo delas está em `src/styles/chrome.css`.
  *
  * Os dados vêm do produto: alimentos e valores da TACO (por 100 g, `packages/db/prisma/data/taco.csv`),
  * medidas caseiras da mesma base, nomes do catálogo de exercícios, a aluna fictícia Ana Exemplo e o
