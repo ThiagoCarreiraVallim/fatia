@@ -6,10 +6,17 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { cn } from '@/lib/utils';
 
-const pick = (on: boolean) =>
+// A cor da comunidade (`--brand`), como as pranchas Al-S7; na folha do fim do
+// treino (Al-T5b), o verde do treino.
+const pick = (on: boolean, compact?: boolean) =>
   cn(
-    'anim-press flex min-h-12 items-center justify-center rounded-field px-3 text-sm font-bold',
-    on ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground hover:bg-accent',
+    'anim-press flex items-center justify-center px-3 font-bold transition-colors duration-fast',
+    compact ? 'min-h-11 rounded-2xl text-sm' : 'min-h-16 rounded-[20px] text-lg',
+    on
+      ? compact
+        ? 'bg-primary text-primary-foreground'
+        : 'bg-brand text-brand-foreground'
+      : 'bg-muted text-foreground hover:bg-accent',
   );
 
 /**
@@ -35,11 +42,11 @@ export function QuestionField({
       id={id}
       className={cn(
         'block text-foreground',
-        compact ? 'text-sm' : 'font-display text-xl font-bold',
+        compact ? 'text-sm font-bold' : 'font-display text-[28px] font-bold leading-tight',
       )}
     >
       {question.text}
-      {!question.required && (
+      {compact && !question.required && (
         <span className="ml-2 text-xs font-normal text-muted-foreground">opcional</span>
       )}
     </span>
@@ -64,7 +71,7 @@ export function QuestionField({
                     : String(n)
               }
               onClick={() => onChange(value === n ? undefined : n)}
-              className={pick(value === n)}
+              className={pick(value === n, compact)}
             >
               {n}
             </button>
@@ -95,7 +102,7 @@ export function QuestionField({
               role="radio"
               aria-checked={value === o.v}
               onClick={() => onChange(value === o.v ? undefined : o.v)}
-              className={pick(value === o.v)}
+              className={pick(value === o.v, compact)}
             >
               {o.l}
             </button>
@@ -117,7 +124,7 @@ export function QuestionField({
               role="radio"
               aria-checked={value === o}
               onClick={() => onChange(value === o ? undefined : o)}
-              className={cn(pick(value === o), 'justify-start text-left')}
+              className={cn(pick(value === o, compact), 'justify-start text-left text-base')}
             >
               {o}
             </button>

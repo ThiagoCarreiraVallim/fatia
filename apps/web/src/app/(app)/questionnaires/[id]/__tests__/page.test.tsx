@@ -104,18 +104,23 @@ describe('responder questionário (#391, Al-S7 a S7e)', () => {
     const user = userEvent.setup();
     abrir();
     expect(await screen.findByText('Pergunta 1 de 2')).toBeInTheDocument();
-    expect(screen.getByText(/Só Helena vê as respostas/)).toBeInTheDocument();
+    expect(screen.getByText('Só Helena vê suas respostas')).toBeInTheDocument();
+    expect(screen.getByText('Helena · todo mês')).toBeInTheDocument();
+    expect(screen.getByText('Escala · obrigatória')).toBeInTheDocument();
     const proxima = screen.getByRole('button', { name: 'Próxima' });
     expect(proxima).toBeDisabled();
     await user.click(screen.getByRole('radio', { name: '4' }));
     await waitFor(() => expect(questionnairesApi.saveDraft).toHaveBeenCalledWith('r1', { a: 4 }));
-    expect(await screen.findByText('Rascunho salvo')).toBeInTheDocument();
+    expect(await screen.findByText('rascunho salvo')).toBeInTheDocument();
     await user.click(proxima);
     expect(screen.getByText('Pergunta 2 de 2')).toBeInTheDocument();
     // A opcional passa em branco.
     await user.click(screen.getByRole('button', { name: 'Conferir' }));
     expect(screen.getByRole('heading', { name: 'Confira antes de enviar' })).toBeInTheDocument();
-    expect(screen.getByText('4 · de muito mal a muito bem')).toBeInTheDocument();
+    expect(screen.getByText('4 de 5')).toBeInTheDocument();
+    expect(
+      screen.getByText('Só Helena vê. Respostas de saúde não entram em relatório de grupo.'),
+    ).toBeInTheDocument();
     expect(screen.getByText('Sem resposta')).toBeInTheDocument();
     // Editar volta à pergunta e o "Conferir" devolve ao resumo.
     await user.click(screen.getByRole('button', { name: 'Editar: Sentiu dor?' }));
@@ -126,7 +131,10 @@ describe('responder questionário (#391, Al-S7 a S7e)', () => {
       expect(questionnairesApi.submit).toHaveBeenCalledWith('r1', { a: 4, b: true }),
     );
     expect(await screen.findByRole('heading', { name: 'Enviado para Helena' })).toBeInTheDocument();
-    expect(screen.getByText('Recorrente: o próximo chega em 7 dez')).toBeInTheDocument();
+    expect(screen.getByText('Recorrente · próximo em 7 dez')).toBeInTheDocument();
+    expect(
+      screen.getByText('Helena recebe um aviso e pode comentar a resposta.'),
+    ).toBeInTheDocument();
   });
 
   it('depois do prazo pergunta antes; "Responder mesmo assim" abre as perguntas (Al-S7d)', async () => {
@@ -135,8 +143,9 @@ describe('responder questionário (#391, Al-S7 a S7e)', () => {
     );
     const user = userEvent.setup();
     abrir();
+    expect(await screen.findByRole('heading', { name: 'Prazo encerrado' })).toBeInTheDocument();
     expect(
-      await screen.findByRole('heading', { name: 'Prazo encerrado: fechou em 10 nov' }),
+      screen.getByText(/fechou em 10 nov\. Ainda dá para responder; Helena vê/),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Agora não' })).toHaveAttribute('href', '/');
     await user.click(screen.getByRole('button', { name: 'Responder mesmo assim' }));
@@ -151,7 +160,7 @@ describe('responder questionário (#391, Al-S7 a S7e)', () => {
     abrir();
     await screen.findByText('Pergunta 2 de 2');
     act(() => void window.dispatchEvent(new Event('offline')));
-    expect(screen.getByText(/Sem conexão: rascunho salvo no celular/)).toBeInTheDocument();
+    expect(screen.getByText('Sem conexão')).toBeInTheDocument();
     await user.click(screen.getByRole('radio', { name: 'Não' }));
     await user.click(screen.getByRole('button', { name: 'Conferir' }));
     await user.click(screen.getByRole('button', { name: 'Enviar para Helena' }));

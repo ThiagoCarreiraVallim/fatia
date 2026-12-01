@@ -149,6 +149,8 @@ export interface QuestionnaireTemplateView {
   description: string;
   recurrence: QuestionnaireRecurrence;
   questionCount: number;
+  /** As perguntas do modelo, para o "Usar modelo" do construtor. */
+  questions: QuestionInput[];
 }
 
 export interface ResponsePersonRow {
@@ -308,16 +310,45 @@ export function cleanForSend(
   return out;
 }
 
-const TEAM_NOTE = 'Elas não entram em relatório da comunidade.';
-
-/** "Só a Helena vê": o aviso fixo da Al-S7 e da Al-S7b. */
+/** "Só Helena vê. Respostas de saúde não entram em relatório de grupo." (Al-S7b). */
 export function questionnaireAudience(
   f: Pick<QuestionnaireForm, 'fromName' | 'visibleToAuthorOnly'>,
 ): string {
   const quem = firstName(f.fromName) || 'Quem pediu';
+  const ve = f.visibleToAuthorOnly ? `Só ${quem} vê` : `${quem} e a equipe que acompanha você veem`;
+  return `${ve}. Respostas de saúde não entram em relatório de grupo.`;
+}
+
+/** O rodapé de cada pergunta (Al-S7): curto, embaixo do "Próxima". */
+export function answerFootnote(
+  f: Pick<QuestionnaireForm, 'fromName' | 'visibleToAuthorOnly'>,
+): string {
+  const quem = firstName(f.fromName) || 'Quem pediu';
   return f.visibleToAuthorOnly
-    ? `Só ${quem} vê as respostas. ${TEAM_NOTE}`
-    : `${quem} e quem da equipe acompanha você veem as respostas. ${TEAM_NOTE}`;
+    ? `Só ${quem} vê suas respostas`
+    : `${quem} e a equipe que acompanha você veem suas respostas`;
+}
+
+/** "Helena · todo mês": quem pediu e a recorrência, no topo (Al-S7). */
+export function questionnaireHeaderLine(
+  f: Pick<QuestionnaireForm, 'fromName' | 'recurrence'>,
+): string {
+  const rec =
+    f.recurrence === 'WEEKLY' ? 'toda semana' : f.recurrence === 'MONTHLY' ? 'todo mês' : null;
+  return [firstName(f.fromName) || null, rec].filter(Boolean).join(' · ');
+}
+
+const EYEBROW: Record<QuestionType, string> = {
+  SCALE: 'Escala',
+  CHOICE: 'Escolha',
+  YES_NO: 'Sim ou não',
+  NUMBER: 'Número',
+  TEXT: 'Texto',
+};
+
+/** "Escala · obrigatória", acima da pergunta (Al-S7). */
+export function questionEyebrow(q: Pick<SnapshotQuestion, 'type' | 'required'>): string {
+  return `${EYEBROW[q.type]} · ${q.required ? 'obrigatória' : 'opcional'}`;
 }
 
 const NUM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
@@ -326,10 +357,7 @@ const NUM = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 2 });
 export function answerLabel(q: SnapshotQuestion, v: AnswerValue | undefined): string {
   if (v === undefined || v === null || (typeof v === 'string' && !v.trim())) return 'Sem resposta';
   if (q.type === 'YES_NO') return v === true ? 'Sim' : 'Não';
-  if (q.type === 'SCALE') {
-    const pontas = q.minLabel && q.maxLabel ? ` · de ${q.minLabel} a ${q.maxLabel}` : '';
-    return `${String(v)}${pontas}`;
-  }
+  if (q.type === 'SCALE') return `${String(v)} de 5`;
   if (q.type === 'NUMBER' && typeof v === 'number') {
     return q.unit ? `${NUM.format(v)} ${q.unit}` : NUM.format(v);
   }
@@ -353,6 +381,11 @@ export function sentConfirmation(f: Pick<QuestionnaireForm, 'fromName'>): string
   return `Enviado para ${firstName(f.fromName) || 'a equipe'}`;
 }
 
+/** "Helena recebe um aviso e pode comentar a resposta." (Al-S7c). */
+export function sentBody(f: Pick<QuestionnaireForm, 'fromName'>): string {
+  return `${firstName(f.fromName) || 'A equipe'} recebe um aviso e pode comentar a resposta.`;
+}
+
 const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
 /** "7 dez", no fuso da pessoa. */
@@ -367,18 +400,20 @@ export function shortDate(iso: string, tz: string): string {
   return `${Number(dia)} ${MESES[mes - 1] ?? ''}`;
 }
 
-/** "Recorrente: o próximo chega em 7 dez" (Al-S7c); nulo sem recorrência. */
+/** "Recorrente · próximo em 7 dez" (Al-S7c); nulo sem recorrência. */
 export function nextRecurrenceLine(
   f: Pick<QuestionnaireForm, 'recurrence' | 'nextAt'>,
   tz: string,
 ): string | null {
   if (f.recurrence === 'NONE' || !f.nextAt) return null;
-  return `Recorrente: o próximo chega em ${shortDate(f.nextAt, tz)}`;
+  return `Recorrente · próximo em ${shortDate(f.nextAt, tz)}`;
 }
 
-/** "Prazo encerrado: fechou em 10 nov" (Al-S7d). */
-export function overdueLine(f: Pick<QuestionnaireForm, 'dueAt'>, tz: string): string {
-  return f.dueAt ? `Prazo encerrado: fechou em ${shortDate(f.dueAt, tz)}` : 'Prazo encerrado';
+/** "Este questionário fechou em 10 nov. Ainda dá para responder; Helena vê que chegou depois." (Al-S7d). */
+export function overdueLine(f: Pick<QuestionnaireForm, 'dueAt' | 'fromName'>, tz: string): string {
+  const quando = f.dueAt ? ` em ${shortDate(f.dueAt, tz)}` : '';
+  const quem = firstName(f.fromName) || 'a equipe';
+  return `Este questionário fechou${quando}. Ainda dá para responder; ${quem} vê que chegou depois.`;
 }
 
 export const QUESTIONNAIRE_COPY = {
@@ -387,12 +422,14 @@ export const QUESTIONNAIRE_COPY = {
   review: 'Conferir',
   reviewTitle: 'Confira antes de enviar',
   edit: 'Editar',
-  draftSaved: 'Rascunho salvo',
+  draftAuto: 'salva sozinho',
+  draftSaved: 'rascunho salvo',
+  overdueTitle: 'Prazo encerrado',
   offline: 'Sem conexão: rascunho salvo no celular, envia quando voltar',
-  overdueBody: 'Ainda dá para responder. A equipe vê que a resposta chegou depois do prazo.',
+  offlineTitle: 'Sem conexão',
+  offlineBody: 'Rascunho salvo no celular. Envia quando voltar.',
   answerAnyway: 'Responder mesmo assim',
   notNow: 'Agora não',
-  sentBody: 'Ela recebe um aviso e pode comentar com você.',
   backToToday: 'Voltar para Hoje',
   alreadySent: 'Você já enviou este questionário.',
   skip: 'Pular',
@@ -485,10 +522,14 @@ export function questionTypeLabel(type: QuestionType): string {
   return QUESTION_TYPE_OPTIONS.find((t) => t.type === type)?.label ?? type;
 }
 
+/**
+ * Pn-29. "Todo mês" é o mesmo dia do mês seguinte (decisão da #391), e não
+ * "a cada 30 dias" como a prancha: o check-in de 7 nov volta em 7 dez.
+ */
 export const RECURRENCE_OPTIONS: { value: QuestionnaireRecurrence; label: string }[] = [
-  { value: 'NONE', label: 'Nenhuma' },
-  { value: 'WEEKLY', label: 'Semanal' },
-  { value: 'MONTHLY', label: 'Mensal' },
+  { value: 'NONE', label: 'Uma vez' },
+  { value: 'WEEKLY', label: 'Toda semana' },
+  { value: 'MONTHLY', label: 'Todo mês' },
 ];
 
 export function recurrenceLabel(r: QuestionnaireRecurrence): string {

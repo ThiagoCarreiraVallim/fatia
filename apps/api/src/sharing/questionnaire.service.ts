@@ -74,6 +74,8 @@ export interface QuestionnaireTemplateView {
   description: string;
   recurrence: Recurrence;
   questionCount: number;
+  /** As perguntas, para o "Usar modelo" do construtor (Pn-29). */
+  questions: QuestionInput[];
 }
 
 export interface QuestionnaireStats {
@@ -306,6 +308,7 @@ export class QuestionnaireService implements OnModuleInit, OnModuleDestroy {
       description: t.description,
       recurrence: t.recurrence,
       questionCount: t.questions.length,
+      questions: t.questions,
     }));
   }
 

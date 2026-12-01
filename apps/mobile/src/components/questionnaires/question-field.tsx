@@ -9,12 +9,15 @@ function Option({
   onPress,
   a11y,
   className,
+  compact,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
   a11y?: string;
   className?: string;
+  /** Na folha do fim do treino (Al-T5b): menor, no verde do treino. */
+  compact?: boolean;
 }) {
   return (
     <Pressable
@@ -23,15 +26,21 @@ function Option({
       accessibilityState={{ selected }}
       onPress={onPress}
       className={cn(
-        'min-h-12 items-center justify-center rounded-2xl px-3 active:opacity-80',
-        selected ? 'bg-primary' : 'bg-muted',
+        'items-center justify-center px-3 active:opacity-80',
+        compact ? 'min-h-12 rounded-2xl' : 'min-h-16 rounded-[20px]',
+        selected ? (compact ? 'bg-primary' : 'bg-brand') : 'bg-muted',
         className,
       )}
     >
       <Text
         className={cn(
-          'font-sans-bold text-base',
-          selected ? 'text-primary-foreground' : 'text-foreground',
+          'font-sans-bold',
+          compact ? 'text-base' : 'text-lg',
+          selected
+            ? compact
+              ? 'text-primary-foreground'
+              : 'text-brand-foreground'
+            : 'text-foreground',
         )}
       >
         {label}
@@ -60,11 +69,11 @@ export function QuestionField({
     <Text
       className={cn(
         'text-foreground',
-        compact ? 'text-sm' : 'font-display text-xl font-bold leading-7',
+        compact ? 'text-sm font-bold' : 'font-display text-[28px] font-bold leading-9',
       )}
     >
       {question.text}
-      {!question.required ? (
+      {compact && !question.required ? (
         <Text className="text-xs font-normal text-muted-foreground">{'  opcional'}</Text>
       ) : null}
     </Text>
@@ -77,6 +86,7 @@ export function QuestionField({
         <View className="flex-row gap-1.5">
           {[1, 2, 3, 4, 5].map((n) => (
             <Option
+              compact={compact}
               key={n}
               label={String(n)}
               selected={value === n}
@@ -112,6 +122,7 @@ export function QuestionField({
             { l: 'Sim', v: true },
           ].map((o) => (
             <Option
+              compact={compact}
               key={o.l}
               label={o.l}
               selected={value === o.v}
@@ -131,6 +142,7 @@ export function QuestionField({
         <View className="gap-2">
           {question.options.map((o) => (
             <Option
+              compact={compact}
               key={o}
               label={o}
               selected={value === o}

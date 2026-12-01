@@ -9,6 +9,11 @@ import {
   mergeOfflineDraft,
   moveQuestion,
   nextRecurrenceLine,
+  answerFootnote,
+  questionEyebrow,
+  questionnaireHeaderLine,
+  sentBody,
+  overdueLine,
   postWorkoutAudience,
   postWorkoutDoneMessage,
   postWorkoutTitle,
@@ -95,11 +100,16 @@ describe('responder uma pergunta por vez (Al-S7)', () => {
 
   it('"Só a Helena vê": quem pediu, ou também a equipe que acompanha', () => {
     expect(questionnaireAudience(form())).toBe(
-      'Só Helena vê as respostas. Elas não entram em relatório da comunidade.',
+      'Só Helena vê. Respostas de saúde não entram em relatório de grupo.',
     );
     expect(questionnaireAudience(form({ visibleToAuthorOnly: false }))).toBe(
-      'Helena e quem da equipe acompanha você veem as respostas. Elas não entram em relatório da comunidade.',
+      'Helena e a equipe que acompanha você veem. Respostas de saúde não entram em relatório de grupo.',
     );
+    expect(answerFootnote(form())).toBe('Só Helena vê suas respostas');
+    expect(questionnaireHeaderLine(form())).toBe('Helena · todo mês');
+    expect(questionnaireHeaderLine(form({ recurrence: 'NONE' }))).toBe('Helena');
+    expect(questionEyebrow(perguntas[0]!)).toBe('Escala · obrigatória');
+    expect(questionEyebrow(perguntas[1]!)).toBe('Sim ou não · opcional');
   });
 });
 
@@ -107,7 +117,7 @@ describe('resumo e envio (Al-S7b e Al-S7c)', () => {
   it('cada pergunta com a resposta como a equipe vê; opcional em branco aparece "Sem resposta"', () => {
     const rows = summaryRows(perguntas, { a: 4, b: true, c: 'Sono', d: 3 });
     expect(rows.map((r) => r.answer)).toEqual([
-      '4 · de muito mal a muito bem',
+      '4 de 5',
       'Sim',
       'Sono',
       '3 treinos',
@@ -124,9 +134,11 @@ describe('resumo e envio (Al-S7b e Al-S7c)', () => {
 
   it('a confirmação diz para quem foi e quando volta', () => {
     expect(sentConfirmation(form({ status: 'SUBMITTED' }))).toBe('Enviado para Helena');
-    expect(nextRecurrenceLine(form(), 'America/Sao_Paulo')).toBe(
-      'Recorrente: o próximo chega em 7 dez',
+    expect(sentBody(form())).toBe('Helena recebe um aviso e pode comentar a resposta.');
+    expect(overdueLine(form(), 'America/Sao_Paulo')).toBe(
+      'Este questionário fechou em 10 nov. Ainda dá para responder; Helena vê que chegou depois.',
     );
+    expect(nextRecurrenceLine(form(), 'America/Sao_Paulo')).toBe('Recorrente · próximo em 7 dez');
     expect(
       nextRecurrenceLine(form({ recurrence: 'NONE', nextAt: null }), 'America/Sao_Paulo'),
     ).toBeNull();

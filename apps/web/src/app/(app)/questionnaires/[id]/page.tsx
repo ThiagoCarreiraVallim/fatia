@@ -1,13 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Check, Lock, Pencil } from 'lucide-react';
+import { ArrowLeft, Check, Clock, Repeat, X } from 'lucide-react';
 import {
   QUESTIONNAIRE_COPY,
+  answerFootnote,
   canGoNext,
   cleanForSend,
   firstUnanswered,
@@ -15,8 +16,11 @@ import {
   nextRecurrenceLine,
   overdueLine,
   questionCounter,
+  questionEyebrow,
+  questionnaireHeaderLine,
   questionnaireAudience,
   questionnairesApi,
+  sentBody,
   sentConfirmation,
   summaryRows,
   type AnswerValue,
@@ -184,45 +188,76 @@ function QuestionnaireFlow({ form }: { form: QuestionnaireForm }) {
     submit.mutate(answers);
   };
 
+  const quem = form.fromName?.split(/\s+/)[0] ?? 'a equipe';
+
   const offlineBanner = !online && stage !== 'sent' && (
-    <Banner tone="warning" title={QUESTIONNAIRE_COPY.offline} />
+    <Banner tone="warning" title={QUESTIONNAIRE_COPY.offlineTitle}>
+      Rascunho salvo neste aparelho. Envia quando voltar.
+    </Banner>
   );
 
+  // O topo das pranchas Al-S7: fechar à esquerda, o título e "Helena · todo mês" no meio.
   const header = (
-    <header className="space-y-1">
-      <p className="text-xs font-bold uppercase tracking-wide text-primary">{form.groupName}</p>
-      <h1 className="font-display text-2xl font-bold">{form.title}</h1>
-      {form.fromName && <p className="text-sm text-muted-foreground">Pedido por {form.fromName}</p>}
+    <header className="grid grid-cols-[44px_1fr_44px] items-center gap-2">
+      <Link
+        href="/"
+        aria-label="Fechar"
+        className="anim-press flex h-11 w-11 items-center justify-center rounded-field bg-muted text-foreground"
+      >
+        <X size={18} aria-hidden />
+      </Link>
+      <div className="min-w-0 text-center">
+        <h1 className="truncate font-display text-base font-bold">{form.title}</h1>
+        <p className="truncate text-sm text-muted-foreground">{questionnaireHeaderLine(form)}</p>
+      </div>
+      <span aria-hidden />
     </header>
   );
 
-  const audience = (
-    <p className="flex items-start gap-2 text-xs text-muted-foreground">
-      <Lock size={14} className="mt-0.5 shrink-0" aria-hidden />
-      {questionnaireAudience(form)}
-    </p>
+  const footnote = (text: string) => (
+    <p className="text-center text-xs text-muted-foreground">{text}</p>
+  );
+
+  // Ícone grande no meio (Al-S7c e Al-S7d).
+  const bigIcon = (tone: 'success' | 'warning', icon: ReactNode) => (
+    <span
+      aria-hidden
+      className={cn(
+        'flex h-16 w-16 items-center justify-center rounded-[20px]',
+        tone === 'success'
+          ? 'bg-[hsl(var(--success)/0.15)] text-success'
+          : 'bg-[hsl(var(--warning)/0.15)] text-warning',
+      )}
+    >
+      {icon}
+    </span>
   );
 
   if (stage === 'overdue') {
     return (
       <DockedPage className="px-4 pt-2">
         {header}
-        <section className="space-y-2 rounded-card bg-card p-5">
-          <h2 className="font-display text-xl font-bold">{overdueLine(form, TZ)}</h2>
-          <p className="text-sm text-muted-foreground">{QUESTIONNAIRE_COPY.overdueBody}</p>
+        <section className="flex flex-1 flex-col items-center justify-center gap-3 pb-10 text-center">
+          {bigIcon('warning', <Clock size={28} />)}
+          <h2 className="font-display text-2xl font-bold">{QUESTIONNAIRE_COPY.overdueTitle}</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">{overdueLine(form, TZ)}</p>
         </section>
-        {audience}
         <DockedAction>
-          <Link href="/" className={cn(pill, 'bg-muted text-foreground')}>
-            {QUESTIONNAIRE_COPY.notNow}
-          </Link>
-          <button
-            type="button"
-            className={cn(pill, 'bg-primary text-primary-foreground')}
-            onClick={() => setStage('answer')}
-          >
-            {QUESTIONNAIRE_COPY.answerAnyway}
-          </button>
+          <div className="flex w-full flex-col gap-2">
+            <button
+              type="button"
+              className={cn(pill, 'w-full flex-none bg-brand text-brand-foreground')}
+              onClick={() => setStage('answer')}
+            >
+              {QUESTIONNAIRE_COPY.answerAnyway}
+            </button>
+            <Link
+              href="/"
+              className={cn(pill, 'w-full flex-none border border-border text-foreground')}
+            >
+              {QUESTIONNAIRE_COPY.notNow}
+            </Link>
+          </div>
         </DockedAction>
       </DockedPage>
     );
@@ -232,26 +267,29 @@ function QuestionnaireFlow({ form }: { form: QuestionnaireForm }) {
     const next = nextRecurrenceLine(result, TZ);
     return (
       <DockedPage className="px-4 pt-2">
-        <section className="flex flex-col items-center gap-3 rounded-card bg-card p-6 text-center">
-          <span className="flex h-14 w-14 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Check size={28} aria-hidden />
-          </span>
-          <h1 className="font-display text-2xl font-bold">{sentConfirmation(result)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {justSent ? QUESTIONNAIRE_COPY.sentBody : QUESTIONNAIRE_COPY.alreadySent}
+        {header}
+        <section className="flex flex-1 flex-col items-center justify-center gap-3 pb-10 text-center">
+          {bigIcon('success', <Check size={30} />)}
+          <h2 className="font-display text-2xl font-bold">{sentConfirmation(result)}</h2>
+          <p className="max-w-sm text-sm text-muted-foreground">
+            {justSent ? sentBody(result) : QUESTIONNAIRE_COPY.alreadySent}
           </p>
           {result.late && (
             <p className="text-xs text-warning">
               Chegou depois do prazo: a equipe vê como atrasado.
             </p>
           )}
-          {next && <p className="text-sm font-semibold">{next}</p>}
+          {next && (
+            <span className="mt-1 inline-flex items-center gap-2 rounded-pill bg-muted px-4 py-2.5 text-sm">
+              <Repeat size={15} aria-hidden className="text-muted-foreground" />
+              {next}
+            </span>
+          )}
         </section>
-        {audience}
         <DockedAction>
           <button
             type="button"
-            className={cn(pill, 'bg-primary text-primary-foreground')}
+            className={cn(pill, 'bg-muted text-foreground')}
             onClick={() => router.push('/')}
           >
             {QUESTIONNAIRE_COPY.backToToday}
@@ -264,15 +302,13 @@ function QuestionnaireFlow({ form }: { form: QuestionnaireForm }) {
   if (stage === 'summary') {
     return (
       <DockedPage className="px-4 pt-2">
+        {header}
         {offlineBanner}
-        <header className="space-y-1">
-          <h1 className="font-display text-2xl font-bold">{QUESTIONNAIRE_COPY.reviewTitle}</h1>
-          <p className="text-sm text-muted-foreground">{form.title}</p>
-        </header>
+        <h2 className="font-display text-2xl font-bold">{QUESTIONNAIRE_COPY.reviewTitle}</h2>
         <ul aria-label="Suas respostas" className="divide-y divide-subtle rounded-card bg-card">
           {summaryRows(form.questions, answers).map((r) => (
-            <li key={r.id} className="flex items-start gap-3 p-4">
-              <span className="min-w-0 flex-1 space-y-1">
+            <li key={r.id} className="flex items-center gap-3 px-4 py-3.5">
+              <span className="min-w-0 flex-1 space-y-0.5">
                 <span className="block text-sm text-muted-foreground">{r.question}</span>
                 <span className="block font-semibold">{r.answer}</span>
               </span>
@@ -284,26 +320,25 @@ function QuestionnaireFlow({ form }: { form: QuestionnaireForm }) {
                   setReturnToSummary(true);
                   setStage('answer');
                 }}
-                className="anim-press flex h-9 items-center gap-1 rounded-pill bg-muted px-3 text-xs font-bold"
+                className="anim-press shrink-0 px-1 py-2 text-sm font-bold text-brand"
               >
-                <Pencil size={14} aria-hidden />
                 {QUESTIONNAIRE_COPY.edit}
               </button>
             </li>
           ))}
         </ul>
-        {audience}
         <DockedAction>
-          <button
-            type="button"
-            disabled={submit.isPending}
-            onClick={sendNow}
-            className={cn(pill, 'bg-primary text-primary-foreground')}
-          >
-            {submit.isPending
-              ? 'Enviando…'
-              : `Enviar para ${form.fromName?.split(/\s+/)[0] ?? 'a equipe'}`}
-          </button>
+          <div className="flex w-full flex-col gap-2">
+            <button
+              type="button"
+              disabled={submit.isPending}
+              onClick={sendNow}
+              className={cn(pill, 'w-full flex-none bg-brand text-brand-foreground')}
+            >
+              {submit.isPending ? 'Enviando…' : `Enviar para ${quem}`}
+            </button>
+            {footnote(questionnaireAudience(form))}
+          </div>
         </DockedAction>
       </DockedPage>
     );
@@ -317,53 +352,55 @@ function QuestionnaireFlow({ form }: { form: QuestionnaireForm }) {
     );
   }
 
+  const last = returnToSummary || index >= total - 1;
   return (
     <DockedPage className="px-4 pt-2">
-      {offlineBanner}
       {header}
+      {offlineBanner}
       <div className="space-y-2">
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
+        <div className="flex items-center justify-between text-sm text-muted-foreground">
           <span>{questionCounter(index, total)}</span>
           <span aria-live="polite">
-            {saved === 'server'
-              ? QUESTIONNAIRE_COPY.draftSaved
-              : saved === 'local'
-                ? 'Rascunho salvo neste aparelho'
-                : ''}
+            {saved === 'idle' ? QUESTIONNAIRE_COPY.draftAuto : QUESTIONNAIRE_COPY.draftSaved}
           </span>
         </div>
         <div className="h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden>
           <div
-            className="h-full rounded-full bg-primary transition-[width]"
+            className="h-full rounded-full bg-brand transition-[width] duration-300"
             style={{ width: `${((index + 1) / total) * 100}%` }}
           />
         </div>
       </div>
       {form.intro && index === 0 && <p className="text-sm text-muted-foreground">{form.intro}</p>}
-      <section className="rounded-card bg-card p-5">
+      <section key={question.id} className="anim-fade space-y-2 pt-2">
+        <p className="text-xs font-bold uppercase tracking-wider text-brand">
+          {questionEyebrow(question)}
+        </p>
         <QuestionField question={question} value={answers[question.id]} onChange={setAnswer} />
       </section>
-      {audience}
       <DockedAction>
-        {index > 0 && !returnToSummary && (
-          <button
-            type="button"
-            className={cn(pill, 'flex-none bg-muted px-6 text-foreground')}
-            onClick={() => setIndex(index - 1)}
-          >
-            {QUESTIONNAIRE_COPY.back}
-          </button>
-        )}
-        <button
-          type="button"
-          disabled={!canGoNext(question, answers)}
-          onClick={goNext}
-          className={cn(pill, 'bg-primary text-primary-foreground')}
-        >
-          {returnToSummary || index >= total - 1
-            ? QUESTIONNAIRE_COPY.review
-            : QUESTIONNAIRE_COPY.next}
-        </button>
+        <div className="flex w-full flex-col gap-2">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              aria-label={QUESTIONNAIRE_COPY.back}
+              disabled={index === 0 || returnToSummary}
+              className={cn(pill, 'w-14 flex-none bg-muted text-foreground')}
+              onClick={() => setIndex(index - 1)}
+            >
+              <ArrowLeft size={18} aria-hidden />
+            </button>
+            <button
+              type="button"
+              disabled={!canGoNext(question, answers)}
+              onClick={goNext}
+              className={cn(pill, 'bg-brand text-brand-foreground')}
+            >
+              {last ? QUESTIONNAIRE_COPY.review : QUESTIONNAIRE_COPY.next}
+            </button>
+          </div>
+          {footnote(answerFootnote(form))}
+        </div>
       </DockedAction>
     </DockedPage>
   );

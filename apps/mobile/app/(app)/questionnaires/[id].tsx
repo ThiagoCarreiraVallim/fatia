@@ -1,11 +1,12 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { AppState, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, CloudOff, Lock, Pencil } from 'lucide-react-native';
+import { ArrowLeft, Check, Clock, CloudOff, Repeat, X } from 'lucide-react-native';
 import {
   ApiError,
   QUESTIONNAIRE_COPY,
+  answerFootnote,
   canGoNext,
   cleanForSend,
   firstUnanswered,
@@ -13,8 +14,11 @@ import {
   nextRecurrenceLine,
   overdueLine,
   questionCounter,
+  questionEyebrow,
+  questionnaireHeaderLine,
   questionnaireAudience,
   questionnairesApi,
+  sentBody,
   sentConfirmation,
   summaryRows,
   type AnswerValue,
@@ -173,33 +177,60 @@ function Flow({ form }: { form: QuestionnaireForm }) {
     persist(next);
   };
 
-  const audience = (
-    <View className="flex-row items-start gap-2">
-      <Lock size={14} color={colors.mutedForeground} />
-      <Text className="flex-1 text-xs text-muted-foreground">{questionnaireAudience(form)}</Text>
-    </View>
+  const footnote = (text: string) => (
+    <Text className="text-center text-xs text-muted-foreground">{text}</Text>
   );
   const offlineBanner =
     offline && stage !== 'sent' ? (
       <View
         accessibilityRole="alert"
-        className="flex-row items-start gap-3 rounded-2xl bg-warning/15 p-4"
+        className="flex-row items-center gap-3 rounded-3xl border border-warning/40 bg-warning/10 p-4"
       >
-        <CloudOff size={18} color={colors.warning} />
-        <Text className="flex-1 text-sm text-warning">{QUESTIONNAIRE_COPY.offline}</Text>
+        <View className="h-9 w-9 items-center justify-center rounded-xl bg-warning/20">
+          <CloudOff size={18} color={colors.warning} />
+        </View>
+        <View className="flex-1">
+          <Text className="font-sans-bold text-base text-foreground">
+            {QUESTIONNAIRE_COPY.offlineTitle}
+          </Text>
+          <Text className="text-sm text-muted-foreground">{QUESTIONNAIRE_COPY.offlineBody}</Text>
+        </View>
       </View>
     ) : null;
+  // O topo das pranchas Al-S7: fechar à esquerda, título e "Helena · todo mês" no meio.
   const header = (
-    <View className="gap-1">
-      <Text className="text-xs font-sans-bold uppercase tracking-wide text-primary">
-        {form.groupName}
-      </Text>
-      <Text accessibilityRole="header" className="font-display text-2xl font-bold text-foreground">
-        {form.title}
-      </Text>
-      {form.fromName ? (
-        <Text className="text-sm text-muted-foreground">Pedido por {form.fromName}</Text>
-      ) : null}
+    <View className="flex-row items-center gap-2">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        onPress={() => router.replace('/')}
+        className="h-11 w-11 items-center justify-center rounded-2xl bg-muted active:opacity-80"
+      >
+        <X size={18} color={colors.foreground} />
+      </Pressable>
+      <View className="flex-1 items-center">
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          className="font-sans-bold text-base text-foreground"
+        >
+          {form.title}
+        </Text>
+        <Text numberOfLines={1} className="text-sm text-muted-foreground">
+          {questionnaireHeaderLine(form)}
+        </Text>
+      </View>
+      <View className="w-11" />
+    </View>
+  );
+  const bigIcon = (tone: 'success' | 'warning', icon: ReactNode) => (
+    <View
+      className={cn(
+        'h-16 w-16 items-center justify-center rounded-[20px]',
+        tone === 'success' ? 'bg-success/15' : 'bg-warning/15',
+      )}
+    >
+      {icon}
     </View>
   );
 
@@ -207,37 +238,39 @@ function Flow({ form }: { form: QuestionnaireForm }) {
     return (
       <Screen
         footer={
-          <>
+          <View className="flex-1 gap-2">
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => setStage('answer')}
+              className={cn(PILL, 'flex-none bg-brand')}
+            >
+              <Text className="font-sans-bold text-[15px] text-brand-foreground">
+                {QUESTIONNAIRE_COPY.answerAnyway}
+              </Text>
+            </Pressable>
             <Pressable
               accessibilityRole="button"
               onPress={() => router.replace('/')}
-              className={cn(PILL, 'bg-muted')}
+              className={cn(PILL, 'flex-none border border-border')}
             >
               <Text className="font-sans-bold text-[15px] text-foreground">
                 {QUESTIONNAIRE_COPY.notNow}
               </Text>
             </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => setStage('answer')}
-              className={cn(PILL, 'bg-primary')}
-            >
-              <Text className="font-sans-bold text-[15px] text-primary-foreground">
-                {QUESTIONNAIRE_COPY.answerAnyway}
-              </Text>
-            </Pressable>
-          </>
+          </View>
         }
       >
         <View className="gap-4 px-4 pt-2">
           {header}
-          <View className="gap-2 rounded-3xl bg-card p-5">
-            <Text className="font-display text-xl font-bold text-foreground">
+          <View className="items-center gap-3 pt-24">
+            {bigIcon('warning', <Clock size={28} color={colors.warning} />)}
+            <Text className="text-center font-display text-2xl font-bold text-foreground">
+              {QUESTIONNAIRE_COPY.overdueTitle}
+            </Text>
+            <Text className="text-center text-sm text-muted-foreground">
               {overdueLine(form, tz)}
             </Text>
-            <Text className="text-sm text-muted-foreground">{QUESTIONNAIRE_COPY.overdueBody}</Text>
           </View>
-          {audience}
         </View>
       </Screen>
     );
@@ -251,36 +284,36 @@ function Flow({ form }: { form: QuestionnaireForm }) {
           <Pressable
             accessibilityRole="button"
             onPress={() => router.replace('/')}
-            className={cn(PILL, 'bg-primary')}
+            className={cn(PILL, 'bg-muted')}
           >
-            <Text className="font-sans-bold text-[15px] text-primary-foreground">
+            <Text className="font-sans-bold text-[15px] text-foreground">
               {QUESTIONNAIRE_COPY.backToToday}
             </Text>
           </Pressable>
         }
       >
         <View className="gap-4 px-4 pt-2">
-          <View className="items-center gap-3 rounded-3xl bg-card p-6">
-            <View className="h-14 w-14 items-center justify-center rounded-full bg-primary">
-              <Check size={28} color={colors.primaryForeground} />
-            </View>
-            <Text
-              accessibilityRole="header"
-              className="text-center font-display text-2xl font-bold text-foreground"
-            >
+          {header}
+          <View className="items-center gap-3 pt-24">
+            {bigIcon('success', <Check size={30} color={colors.success} />)}
+            <Text className="text-center font-display text-2xl font-bold text-foreground">
               {sentConfirmation(result)}
             </Text>
             <Text className="text-center text-sm text-muted-foreground">
-              {justSent ? QUESTIONNAIRE_COPY.sentBody : QUESTIONNAIRE_COPY.alreadySent}
+              {justSent ? sentBody(result) : QUESTIONNAIRE_COPY.alreadySent}
             </Text>
             {result.late ? (
               <Text className="text-center text-xs text-warning">
                 Chegou depois do prazo: a equipe vê como atrasado.
               </Text>
             ) : null}
-            {next ? <Text className="font-sans-bold text-sm text-foreground">{next}</Text> : null}
+            {next ? (
+              <View className="mt-1 flex-row items-center gap-2 rounded-pill bg-muted px-4 py-2.5">
+                <Repeat size={15} color={colors.mutedForeground} />
+                <Text className="text-sm text-foreground">{next}</Text>
+              </View>
+            ) : null}
           </View>
-          {audience}
         </View>
       </Screen>
     );
@@ -290,36 +323,37 @@ function Flow({ form }: { form: QuestionnaireForm }) {
     return (
       <Screen
         footer={
-          <Pressable
-            accessibilityRole="button"
-            disabled={submit.isPending}
-            onPress={() => submit.mutate(answers)}
-            className={cn(PILL, 'bg-primary', submit.isPending && 'opacity-50')}
-          >
-            <Text className="font-sans-bold text-[15px] text-primary-foreground">
-              {submit.isPending ? 'Enviando…' : `Enviar para ${quem}`}
-            </Text>
-          </Pressable>
+          <View className="flex-1 gap-2">
+            <Pressable
+              accessibilityRole="button"
+              disabled={submit.isPending}
+              onPress={() => submit.mutate(answers)}
+              className={cn(PILL, 'flex-none bg-brand', submit.isPending && 'opacity-50')}
+            >
+              <Text className="font-sans-bold text-[15px] text-brand-foreground">
+                {submit.isPending ? 'Enviando…' : `Enviar para ${quem}`}
+              </Text>
+            </Pressable>
+            {footnote(questionnaireAudience(form))}
+          </View>
         }
       >
         <View className="gap-4 px-4 pt-2">
+          {header}
           {offlineBanner}
-          <View className="gap-1">
-            <Text
-              accessibilityRole="header"
-              className="font-display text-2xl font-bold text-foreground"
-            >
-              {QUESTIONNAIRE_COPY.reviewTitle}
-            </Text>
-            <Text className="text-sm text-muted-foreground">{form.title}</Text>
-          </View>
+          <Text className="font-display text-2xl font-bold text-foreground">
+            {QUESTIONNAIRE_COPY.reviewTitle}
+          </Text>
           <View className="rounded-3xl bg-card">
             {summaryRows(form.questions, answers).map((r, i) => (
               <View
                 key={r.id}
-                className={cn('flex-row items-start gap-3 p-4', i > 0 && 'border-t border-border')}
+                className={cn(
+                  'flex-row items-center gap-3 px-4 py-3.5',
+                  i > 0 && 'border-t border-border',
+                )}
               >
-                <View className="flex-1 gap-1">
+                <View className="flex-1 gap-0.5">
                   <Text className="text-sm text-muted-foreground">{r.question}</Text>
                   <Text className="font-sans-bold text-base text-foreground">{r.answer}</Text>
                 </View>
@@ -331,17 +365,15 @@ function Flow({ form }: { form: QuestionnaireForm }) {
                     setBackToSummary(true);
                     setStage('answer');
                   }}
-                  className="h-9 flex-row items-center gap-1 rounded-pill bg-muted px-3 active:opacity-80"
+                  className="px-1 py-2 active:opacity-70"
                 >
-                  <Pencil size={14} color={colors.foreground} />
-                  <Text className="font-sans-bold text-xs text-foreground">
+                  <Text className="font-sans-bold text-sm text-brand">
                     {QUESTIONNAIRE_COPY.edit}
                   </Text>
                 </Pressable>
               </View>
             ))}
           </View>
-          {audience}
         </View>
       </Screen>
     );
@@ -356,56 +388,58 @@ function Flow({ form }: { form: QuestionnaireForm }) {
   }
 
   const ultima = backToSummary || index >= total - 1;
+  const podeSeguir = canGoNext(question, answers);
   return (
     <Screen
       footer={
-        <>
-          {index > 0 && !backToSummary ? (
+        <View className="flex-1 gap-2">
+          <View className="flex-row gap-2">
             <Pressable
               accessibilityRole="button"
+              accessibilityLabel={QUESTIONNAIRE_COPY.back}
+              disabled={index === 0 || backToSummary}
               onPress={() => setIndex(index - 1)}
-              className={cn(PILL, 'flex-none bg-muted px-6')}
+              className={cn(
+                PILL,
+                'w-14 flex-none bg-muted',
+                (index === 0 || backToSummary) && 'opacity-50',
+              )}
             >
-              <Text className="font-sans-bold text-[15px] text-foreground">
-                {QUESTIONNAIRE_COPY.back}
+              <ArrowLeft size={18} color={colors.foreground} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              disabled={!podeSeguir}
+              onPress={() => {
+                if (ultima) {
+                  setBackToSummary(false);
+                  setStage('summary');
+                } else setIndex(index + 1);
+              }}
+              className={cn(PILL, 'bg-brand', !podeSeguir && 'opacity-40')}
+            >
+              <Text className="font-sans-bold text-[15px] text-brand-foreground">
+                {ultima ? QUESTIONNAIRE_COPY.review : QUESTIONNAIRE_COPY.next}
               </Text>
             </Pressable>
-          ) : null}
-          <Pressable
-            accessibilityRole="button"
-            disabled={!canGoNext(question, answers)}
-            onPress={() => {
-              if (ultima) {
-                setBackToSummary(false);
-                setStage('summary');
-              } else setIndex(index + 1);
-            }}
-            className={cn(PILL, 'bg-primary', !canGoNext(question, answers) && 'opacity-40')}
-          >
-            <Text className="font-sans-bold text-[15px] text-primary-foreground">
-              {ultima ? QUESTIONNAIRE_COPY.review : QUESTIONNAIRE_COPY.next}
-            </Text>
-          </Pressable>
-        </>
+          </View>
+          {footnote(answerFootnote(form))}
+        </View>
       }
     >
       <View className="gap-4 px-4 pt-2">
-        {offlineBanner}
         {header}
+        {offlineBanner}
         <View className="gap-2">
           <View className="flex-row justify-between">
-            <Text className="text-xs text-muted-foreground">{questionCounter(index, total)}</Text>
-            <Text className="text-xs text-muted-foreground">
-              {saved === 'server'
-                ? QUESTIONNAIRE_COPY.draftSaved
-                : saved === 'local'
-                  ? 'Rascunho salvo no celular'
-                  : ''}
+            <Text className="text-sm text-muted-foreground">{questionCounter(index, total)}</Text>
+            <Text className="text-sm text-muted-foreground">
+              {saved === 'idle' ? QUESTIONNAIRE_COPY.draftAuto : QUESTIONNAIRE_COPY.draftSaved}
             </Text>
           </View>
           <View className="h-1.5 overflow-hidden rounded-full bg-muted">
             <View
-              className="h-full rounded-full bg-primary"
+              className="h-full rounded-full bg-brand"
               style={{ width: `${((index + 1) / total) * 100}%` }}
             />
           </View>
@@ -413,10 +447,12 @@ function Flow({ form }: { form: QuestionnaireForm }) {
         {form.intro && index === 0 ? (
           <Text className="text-sm text-muted-foreground">{form.intro}</Text>
         ) : null}
-        <View className="rounded-3xl bg-card p-5">
+        <View key={question.id} className="gap-2 pt-2">
+          <Text className="font-sans-bold text-xs uppercase tracking-wider text-brand">
+            {questionEyebrow(question)}
+          </Text>
           <QuestionField question={question} value={answers[question.id]} onChange={setAnswer} />
         </View>
-        {audience}
       </View>
     </Screen>
   );
