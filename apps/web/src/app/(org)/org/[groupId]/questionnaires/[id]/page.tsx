@@ -260,10 +260,10 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <section
           aria-labelledby="perguntas"
-          className="space-y-3 rounded-2xl border border-subtle bg-card p-4"
+          className="min-w-0 space-y-3 rounded-2xl border border-subtle bg-card p-4"
         >
           <label className="block space-y-1.5">
             <span className="text-sm font-semibold">Nome</span>
@@ -458,7 +458,7 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
           )}
         </section>
 
-        <aside className="space-y-4">
+        <aside className="min-w-0 space-y-4">
           <div className="space-y-4 rounded-2xl border border-subtle bg-card p-4">
             <div className="space-y-2">
               <span className="text-sm text-muted-foreground">Recorrência</span>

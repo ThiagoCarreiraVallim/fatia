@@ -436,20 +436,23 @@ describe('questionários (#391, banco real)', () => {
   describe('os jobs', () => {
     it('o lembrete de 2 dias sai uma vez por pessoa, juntando os pedidos, e não repete', async () => {
       const daqui3dias = new Date(Date.now() + 3 * 86_400_000);
-      const avisos = await service.sendReminders(daqui3dias);
-      // Diego (rascunho) e Eva (sem abrir). A Ana e a Carla já responderam.
-      expect(avisos).toBe(2);
-      const quem = notify.mock.calls.map(([ids]) => (ids as string[])[0]);
+      await service.sendReminders(daqui3dias);
+      // Diego (rascunho) e Eva (sem abrir). A Ana e a Carla já responderam. O
+      // job varre o banco todo: confere só as pessoas deste teste.
+      const meus = new Set(Object.values(u));
+      const quem = notify.mock.calls
+        .map(([ids]) => (ids as string[])[0])
+        .filter((id) => meus.has(id!));
       expect(quem.sort()).toEqual([u.diego, u.eva].sort());
       expect(notify.mock.calls[0]![1]).toMatchObject({ kind: 'QUESTIONNAIRE' });
       notify.mockClear();
-      expect(await service.sendReminders(daqui3dias)).toBe(0);
+      await service.sendReminders(daqui3dias);
+      expect(notify.mock.calls.some(([ids]) => meus.has((ids as string[])[0]!))).toBe(false);
     });
 
     it('a recorrência manda o próximo mês para quem ainda tem vínculo', async () => {
       const d = await prisma.questionnaireDispatch.findUniqueOrThrow({ where: { id: dispatchId } });
-      const criados = await service.runRecurrence(new Date(d.nextAt!.getTime() + 1000));
-      expect(criados).toBe(1);
+      await service.runRecurrence(new Date(d.nextAt!.getTime() + 1000));
       const novo = await prisma.questionnaireDispatch.findFirstOrThrow({
         where: { questionnaireId: checkinId, trigger: 'recurrence' },
         include: { responses: true },
@@ -461,7 +464,12 @@ describe('questionários (#391, banco real)', () => {
           .nextAt,
       ).toBeNull();
       // Rodar de novo não manda outro.
-      expect(await service.runRecurrence(new Date(d.nextAt!.getTime() + 2000))).toBe(0);
+      await service.runRecurrence(new Date(d.nextAt!.getTime() + 2000));
+      expect(
+        await prisma.questionnaireDispatch.count({
+          where: { questionnaireId: checkinId, trigger: 'recurrence' },
+        }),
+      ).toBe(1);
     });
   });
 

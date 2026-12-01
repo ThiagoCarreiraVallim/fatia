@@ -460,3 +460,10 @@ describe('tabRouteName / keepMountedOnBlur (item 6)', () => {
     }
   });
 });
+
+describe('questionário da equipe (#391, Al-S7)', () => {
+  it('tem o próprio topo e esconde a barra de baixo', () => {
+    expect(hasTopBar('/questionnaires/r1')).toBe(false);
+    expect(navBarMode('/questionnaires/r1')).toBe('hidden');
+  });
+});

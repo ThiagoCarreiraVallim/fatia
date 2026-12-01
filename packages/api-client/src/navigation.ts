@@ -309,6 +309,8 @@ export type NavBarMode = 'visible' | 'hidden';
 const SESSION_ROUTE = '/workout/session/:id';
 /** O relógio do circuito (Al-T4, T4b, T4c, T4d): o próprio cabeçalho, sem barra de topo. */
 const CIRCUIT_RUN_ROUTE = '/workout/circuit/:id';
+/** O questionário da equipe (Al-S7, #391): o próprio topo, sem a barra. */
+const QUESTIONNAIRE_ROUTE = '/questionnaires/:id';
 /** O Como fazer (Al-T9): o voltar e a estrela ficam sobre o vídeo. */
 const EXERCISE_DETAIL_ROUTE = '/workout/exercise/:id';
 
@@ -611,6 +613,8 @@ export function hasTopBar(pathname: string): boolean {
   if (match(SESSION_ROUTE, segments(pathname))) return false;
   if (match(CIRCUIT_RUN_ROUTE, segments(pathname))) return false;
   if (match(EXERCISE_DETAIL_ROUTE, segments(pathname))) return false;
+  // O questionário (Al-S7, #391) tem o próprio topo: fechar, título e quem pediu.
+  if (match(QUESTIONNAIRE_ROUTE, segments(pathname))) return false;
   return !(TAB_ROOTS as readonly string[]).includes(path);
 }
 
