@@ -26,8 +26,8 @@ const { screen, class: extra = '', label } = Astro.props;
 
 const LABELS: Record<AppScreen, string> = {
   today: 'A tela Hoje do Fatia: 963 de 2.100 kcal, as barras de proteína, carboidrato e gordura e as refeições do dia',
-  meal: 'O almoço aberto no Fatia: frango grelhado, arroz, uma concha de feijão e alface, com as calorias de cada item pela TACO',
-  chat: 'O chat da IA do Fatia separando o almoço em itens da TACO e pedindo confirmação antes de gravar',
+  meal: 'O almoço aberto no Fatia: frango grelhado, arroz, uma concha de feijão e alface, com as calorias de cada item',
+  chat: 'O chat da IA do Fatia separando o almoço em itens e pedindo confirmação antes de gravar',
   photo: 'A foto de um prato de arroz, feijão, abobrinha e alface, com os quatro itens que a IA leu para revisar',
   workout: 'Uma série de supino no Fatia, com a carga da última vez ao lado de cada série',
   streak: 'A sequência de 12 dias ativos e as conquistas do Fatia',
@@ -134,7 +134,7 @@ const REVIEW = [
     <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
       <div class="fu-row" aria-hidden="true"><span class="fu-h">Registro do almoço</span><span class="fu-sp"></span><span class="fu-chip">PRO</span></div>
       <div class="fu-msg fu-msg--me" aria-hidden="true">almocei 150 g de frango grelhado, 120 g de arroz e uma concha de feijão</div>
-      <div class="fu-muted" aria-hidden="true">Separei pela tabela TACO. Confere antes de gravar?</div>
+      <div class="fu-muted" aria-hidden="true">Separei o almoço em itens. Confere antes de gravar?</div>
       <div class="fu-rec" aria-hidden="true">
         <div class="fu-kv">
           <span>Refeição</span><span>Almoço</span>

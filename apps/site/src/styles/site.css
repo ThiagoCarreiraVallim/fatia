@@ -241,3 +241,202 @@
     max-width: calc(100% - 32px);
   }
 }
+
+/* ------------------------------------------------------------ Academias */
+/* as telas do app como peças do colagem do herói triptych */
+.ly-collage .ly-piece--ui {
+  background: none;
+}
+.ly-collage .ly-piece--ui > .fu-screen {
+  width: 100%;
+  height: 100%;
+}
+/* a calculadora: campos do kit e o resultado em linhas, no chão iluminado */
+.calc {
+  display: grid;
+  gap: var(--s-4);
+  max-width: 420px;
+}
+.calc__out {
+  --ratio: 0px;
+  padding: var(--s-7);
+  align-items: stretch;
+}
+.calc__rows {
+  display: grid;
+  gap: var(--s-5);
+  align-content: start;
+  width: 100%;
+  color: var(--ground-ink);
+}
+.calc__rows .rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--s-4);
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--ground-ink) 16%, transparent);
+}
+.calc__rows dt {
+  font-size: var(--t-body);
+}
+.calc__rows dd {
+  margin: 0;
+  font: var(--display-weight) var(--t-h3)/1.1 var(--font-display);
+  letter-spacing: var(--display-tracking);
+  white-space: nowrap;
+}
+.calc__rows .t-small {
+  color: var(--ground-muted);
+}
+@media (max-width: 639px) {
+  .calc__out {
+    padding: var(--s-5);
+  }
+  .calc__rows dd {
+    font-size: 20px;
+  }
+}
+/* a caixa de aceite do formulário: o rótulo ao lado da caixa */
+.field--check {
+  grid-template-columns: 24px 1fr;
+  align-items: start;
+  gap: var(--s-3);
+  font-weight: 400;
+}
+.field--check input {
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--action);
+}
+.field--check .field__error {
+  grid-column: 1 / -1;
+}
+.preco__shot,
+.demo__shot {
+  --ratio: 0px;
+  min-height: 480px;
+}
+.demo__shot {
+  min-height: 340px;
+}
+@media (max-width: 1023px) {
+  .preco__shot {
+    min-height: 380px;
+  }
+  .demo__shot {
+    display: none;
+  }
+}
+#recursos .panel {
+  --p-h: 320px;
+}
+@media (max-width: 639px) {
+  #recursos .panel {
+    --p-h: 240px;
+  }
+}
+.mo-pc__visual .fu-screen {
+  height: 100%;
+}
+.tall__shot {
+  --ratio: 0px;
+  min-height: 560px;
+}
+@media (max-width: 1023px) {
+  .tall__shot {
+    min-height: 400px;
+  }
+}
+
+/* Criadores: os 4 passos em colunas e a tela do convite embaixo */
+.steps4 {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+.steps4 h3 {
+  font: 500 var(--t-card)/1.3 var(--font-text);
+  letter-spacing: -0.01em;
+}
+.step-num {
+  font: var(--display-weight) var(--t-h3)/1 var(--font-display);
+  color: var(--muted);
+}
+.steps4__shot {
+  --ratio: 0px;
+  height: 300px;
+  margin-top: var(--s-7);
+}
+@media (max-width: 1023px) {
+  .steps4 > li {
+    grid-column: span 6;
+  }
+}
+@media (max-width: 639px) {
+  .steps4 > li {
+    grid-column: 1 / -1;
+  }
+  .steps4__shot {
+    height: 220px;
+  }
+}
+/* Planos: quatro cartões e a tabela de comparação */
+.plans4 {
+  align-items: stretch;
+}
+@media (min-width: 640px) and (max-width: 1279px) {
+  .plans4 > .card {
+    grid-column: span 6;
+  }
+}
+.compare {
+  display: grid;
+}
+.compare__row {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) repeat(4, minmax(0, 1fr));
+  gap: var(--s-4);
+  align-items: center;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+}
+.compare__row > :not(:first-child) {
+  text-align: center;
+}
+.compare__head {
+  font-weight: 500;
+  color: var(--muted);
+  font-size: var(--t-small);
+}
+@media (max-width: 639px) {
+  .compare__row {
+    grid-template-columns: minmax(0, 1.6fr) repeat(4, minmax(0, 1fr));
+    gap: var(--s-2);
+    font-size: var(--t-small);
+  }
+}
+/* Ajuda: os assuntos em cartões, os termos que correm e cada par de assuntos numa tela */
+.help-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--card-gap);
+}
+.help-cat {
+  display: grid;
+  gap: var(--s-1);
+  min-height: 88px;
+  align-content: center;
+}
+.help-terms a {
+  text-decoration: none;
+  white-space: nowrap;
+}
+.help-search input[type='search'] {
+  width: 100%;
+}
+@media (max-width: 639px) {
+  .help-cats {
+    grid-template-columns: 1fr;
+  }
+}

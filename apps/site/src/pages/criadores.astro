@@ -1,0 +1,143 @@
+---
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import Faq from '../components/site/Faq.astro';
+import Shot from '../components/site/Shot.astro';
+import { site, prices } from '../lib/site';
+
+/**
+ * Criadores de conteúdo (#415, prancha Site-Influencers), pela taste skill. Sorteio: herói centred,
+ * momento iris-opens (#desafios, a faixa escura), ritmo dark-band, fechamento close-type.
+ *
+ * O que a prancha pedia e mudou (REDESIGN_PROGRESS, #415): os números de exemplo do herói ("3.420
+ * membros", "+38 hoje") saíram; "programas pagos por Pix" saiu: a comunidade de criador não compra
+ * assento nem programa, e a venda de ofertas está desligada (#421); a página pública é da #416,
+ * e por enquanto o link de convite é o caminho.
+ */
+const primary = { label: 'Criar minha comunidade', href: site.createCommunityUrl };
+
+const FAQ = [
+  {
+    question: 'Quanto custa uma comunidade de criador?',
+    answer: 'Nada. A comunidade de criador não gera cobrança para você nem conta quantos membros entram.',
+  },
+  {
+    question: 'Meus seguidores precisam pagar?',
+    answer: `Não. Eles registram, entram nos desafios e no mural pelo plano grátis. Quem quiser a IA assina o PRO, ${prices.proMonthly} por mês.`,
+  },
+  {
+    question: 'O ranking mostra o corpo de alguém?',
+    answer: 'Nunca. O desafio mede a constância de cada um com a própria meta. Peso, medida e foto não entram.',
+  },
+  {
+    question: 'Como as pessoas entram?',
+    answer: 'Pelo link de convite, pelo QR ou pelo código da comunidade. Cada uma escolhe o que a sua equipe vê.',
+  },
+  {
+    question: 'Posso ter ajuda para cuidar da comunidade?',
+    answer: 'Pode. Chame administradores e profissionais para a equipe; cada papel vê só o que precisa.',
+  },
+];
+---
+
+<Site
+  title="Fatia para criadores: comunidade fitness com desafios"
+  description="Uma comunidade grátis para seus seguidores, com desafios de constância, mural e enquetes, dentro do app de treino e nutrição."
+  path="/criadores/"
+  current="equipes"
+  primary={primary}
+  close={{ type: 'type', title: 'Abra a sua comunidade hoje', line: 'Grátis para você e para quem entrar.' }}
+  share="/share/criadores.jpg"
+  faq={FAQ}
+>
+  <!-- type: software · deal: hero centred, nav nav-cards, close close-type, footer footer-dark,
+       rhythm dark-band (#desafios), buttons tonal · moment: iris-opens em #desafios -->
+  <section class="hero hero--centred" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text">
+        <div class="hero__c">
+          <a class="pill" href="#como"><span>Grátis para o criador</span><span class="muted">Ver como funciona</span></a>
+          <h1 id="hero-h">App de comunidade para criadores</h1>
+          <p class="hero__lead">
+            Seus seguidores treinam e registram no Fatia, entram em desafios de constância e falam
+            com você no mural. A comunidade custa R$ 0.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a>
+            <a class="btn btn--secondary" href="#desafios">Ver os desafios</a>
+          </div>
+        </div>
+        <div class="hero__window frame--lit" role="img" aria-label="O mural de uma comunidade com um comunicado fixado e posts dos membros, ao lado do ranking de um desafio">
+          <div class="ly-piece d-win" aria-hidden="true">
+            <div class="ui fu app">
+              <div class="app__pane app__pane--list"><AppUI screen="challenge" /></div>
+              <div class="app__pane app__pane--open"><AppUI screen="feed" /></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="desafios" data-moment="iris-opens" data-moment-opts='{"from": "base"}' aria-labelledby="desafios-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="desafios-h">Desafios por constância, nunca por corpo</h2>
+          <p class="t-lead">
+            Cada pessoa escolhe a própria meta de treinos por semana e sobe no ranking cumprindo.
+            O check-in por foto, quando o desafio pede, só a equipe que revisa vê.
+          </p>
+          <a class="link" href="/ajuda/#comunidade">Ler como os desafios funcionam</a>
+        </div>
+        <Shot screen="challenge" w={420} class="span-6 start-7 tall__shot" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="mural" aria-labelledby="mural-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="mural-h">Mural, enquetes e treinos na comunidade</h2>
+        <p>O que você usaria num grupo de WhatsApp, num lugar onde o seguidor também registra o treino.</p>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-4">
+          <h3>Enquetes no mural</h3>
+          <p>Pergunte o horário do treino ao vivo ou o tema do próximo desafio.</p>
+          <Shot screen="poll" as="panel" w={340} />
+        </article>
+        <article class="card card--row card--open span-4">
+          <h3>Comunicados fixados</h3>
+          <p>O aviso importante fica no topo do mural até você tirar.</p>
+          <Shot screen="feed" as="panel" w={340} />
+        </article>
+        <article class="card card--row card--open span-4">
+          <h3>Treinos prontos para os seguidores</h3>
+          <p>Publique planos e dicas; quem segue adota no app e registra cada série.</p>
+          <Shot screen="editor" as="panel" w={340} />
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="como" aria-labelledby="como-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="como-h">Como a comunidade começa em 4 passos</h2>
+      </div>
+      <ol class="grid steps4">
+        <li class="span-3 stack-4"><span class="step-num">1</span><h3>Crie a comunidade</h3><p>Nome, foto e a cor da sua marca.</p></li>
+        <li class="span-3 stack-4"><span class="step-num">2</span><h3>Divulgue o link</h3><p>No perfil, nos stories ou num QR impresso.</p></li>
+        <li class="span-3 stack-4"><span class="step-num">3</span><h3>Abra um desafio</h3><p>Defina a meta e o período; quem entra escolhe a própria meta.</p></li>
+        <li class="span-3 stack-4"><span class="step-num">4</span><h3>Acompanhe no mural</h3><p>Fixe avisos, rode enquetes e veja quem está em dia.</p></li>
+      </ol>
+      <Shot screen="invite" w={420} class="steps4__shot" />
+    </div>
+  </section>
+
+  <Faq title="Perguntas de criadores" line="O que os criadores perguntam antes de abrir a comunidade." items={FAQ}>
+    <Shot screen="poll" w={340} class="faq__visual" />
+  </Faq>
+</Site>

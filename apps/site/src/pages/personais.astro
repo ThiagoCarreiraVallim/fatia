@@ -1,0 +1,171 @@
+---
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import Faq from '../components/site/Faq.astro';
+import Shot from '../components/site/Shot.astro';
+import { site, prices } from '../lib/site';
+
+/**
+ * Personais e nutricionistas (#415, prancha Site-Personais), pela taste skill. Sorteio: herói
+ * collage, momento pinned-chapters (#rotina), ritmo dark-band (#whatsapp), fechamento close-word.
+ * Para o profissional a tabela TACO é termo do ofício, então ela aparece aqui (e não na Home).
+ */
+const primary = { label: 'Criar minha comunidade', href: site.createCommunityUrl };
+
+const FAQ = [
+  {
+    question: 'Preciso pagar para ter a comunidade?',
+    answer: `Não. Criar a comunidade, mandar treino e dieta e acompanhar os alunos não custa nada. Só a IA dos alunos é paga: ${prices.seatMonthly} por assento por mês, se você quiser dar.`,
+  },
+  {
+    question: 'O aluno precisa ter o PRO?',
+    answer: 'Não. Ele recebe o plano, registra e segue a agenda no plano grátis. O PRO liga a IA para ele.',
+  },
+  {
+    question: 'A nutricionista vê o treino do aluno?',
+    answer: 'Não. A nutricionista vê alimentação, metas e corpo; o resto fica com quem o aluno liberou.',
+  },
+  {
+    question: 'Consigo usar o plano que já tenho em PDF?',
+    answer: 'Você monta o plano no editor uma vez e reaproveita como modelo para os próximos alunos.',
+  },
+  {
+    question: 'Como converso com o aluno?',
+    answer: 'Pelo WhatsApp, num toque da ficha. No app vai só o seu comentário na sessão que ele fez.',
+  },
+];
+---
+
+<Site
+  title="Fatia para personais e nutricionistas: treino e dieta no app do aluno"
+  description="Monte o treino e o plano alimentar, mande para o app do aluno e acompanhe o que ele registrou. Grátis para o profissional."
+  path="/personais/"
+  current="equipes"
+  primary={primary}
+  close={{ type: 'word', title: 'Leve seus alunos para o app', line: 'A comunidade é grátis. A IA dos alunos é opcional.' }}
+  share="/share/personais.jpg"
+  faq={FAQ}
+>
+  <!-- type: software · deal: hero collage, nav nav-cards, close close-word, footer footer-dark,
+       rhythm dark-band (#whatsapp), buttons tonal · moment: pinned-chapters em #rotina -->
+  <section class="hero hero--collage" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="hero__text span-5">
+          <h1 id="hero-h">App para personal trainer e nutricionista</h1>
+          <p class="hero__lead">
+            Monte o treino e o plano alimentar uma vez, mande para o app do aluno e veja o que ele
+            registrou. Grátis para você; a IA dos alunos custa {prices.seatMonthly} por assento.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a>
+            <a class="btn btn--secondary" href="#ferramentas">Ver as ferramentas</a>
+          </div>
+        </div>
+        <div class="hero__art span-6 start-7" role="img" aria-label="O editor de treino do painel com o Treino A e, sobre ele, o plano aceito pela aluna">
+          <div class="ly-piece ly-piece--main" aria-hidden="true"><AppUI screen="editor" /></div>
+          <div class="ly-piece ly-piece--note" aria-hidden="true"><AppUI screen="offer" /></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="rotina" data-moment="pinned-chapters" aria-labelledby="rotina-h">
+    <div class="wrap mo-pc__grid">
+      <div class="mo-pc__text">
+        <h2 id="rotina-h">Do plano em PDF para o app em 3 passos</h2>
+        <ol class="mo-pc__steps">
+          <li class="mo-pc__step">
+            <h3>Monte o treino no editor</h3>
+            <p>Exercícios do catálogo, séries, repetições e descanso, e circuitos por tempo.</p>
+            <figure class="mo-pc__visual"><AppUI screen="editor" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Mande para o aluno aceitar</h3>
+            <p>Ele recebe no app, aceita e ganha a agenda. Na versão nova, vê o que mudou.</p>
+            <figure class="mo-pc__visual"><AppUI screen="offer" /></figure>
+          </li>
+          <li class="mo-pc__step">
+            <h3>Acompanhe cada sessão</h3>
+            <p>Veja as cargas que ele fez e deixe um comentário na sessão.</p>
+            <figure class="mo-pc__visual"><AppUI screen="session" /></figure>
+          </li>
+        </ol>
+      </div>
+      <div class="mo-pc__visuals frame"></div>
+    </div>
+  </section>
+
+  <section class="section g2" id="ferramentas" aria-labelledby="ferramentas-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="ferramentas-h">Ferramentas para o personal e a nutri. <span class="muted">Todas no painel da comunidade.</span></h2>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Editor de treino com o catálogo</h3>
+            <p>873 exercícios com músculos e instruções, mais os aparelhos e vídeos da sua academia.</p>
+            <Shot screen="editor" as="panel" w={420} />
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Plano alimentar com trocas da TACO</h3>
+            <p>As trocas mantêm o mesmo carboidrato ou proteína, calculadas pela tabela TACO.</p>
+            <Shot screen="swap" as="panel" w={400} />
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Ficha do aluno com o que ele libera</h3>
+          <p>Treinos, refeições e peso de quem consentiu, com o registro de cada acesso seu.</p>
+          <Shot screen="ficha" as="panel" w={400} />
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Assistente com as suas orientações</h3>
+          <p>A IA da comunidade responde o aluno seguindo o que a equipe escreveu para ela.</p>
+          <Shot screen="agent" as="panel" w={400} />
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-inverse" id="whatsapp" aria-labelledby="whatsapp-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="whatsapp-h">A conversa com o aluno continua no WhatsApp</h2>
+          <p class="t-lead">
+            A ficha abre o WhatsApp do aluno num toque. No app vai só o seu comentário na sessão,
+            sem um segundo chat para você responder.
+          </p>
+          <a class="link" href="/ajuda/#equipe">Ler a ajuda do painel</a>
+        </div>
+        <Shot screen="contact" w={400} class="span-6 start-7 tall__shot" />
+      </div>
+    </div>
+  </section>
+
+  <section class="section section--pricing" id="preco" aria-labelledby="preco-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="preco-h">Preço para o profissional</h2>
+          <p class="t-stat">R$ 0 <span class="t-lead muted">pela comunidade</span></p>
+          <ul class="rows">
+            <li><span class="rows__name">Convites por link, e-mail ou lista em CSV</span></li>
+            <li><span class="rows__name">IA para quem você escolher: {prices.seatMonthly} por assento por mês</span></li>
+            <li><span class="rows__name">Programa de PRO por período para uma turma ou desafio</span></li>
+          </ul>
+          <a class="link" href="/planos/">Comparar os planos</a>
+        </div>
+        <Shot screen="program" w={400} class="span-6 start-7 tall__shot" />
+      </div>
+    </div>
+  </section>
+
+  <Faq title="Perguntas de personais e nutris" line="O que os profissionais perguntam antes de criar a comunidade." items={FAQ}>
+    <Shot screen="invite" w={340} class="faq__visual" />
+  </Faq>
+</Site>

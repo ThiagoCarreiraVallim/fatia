@@ -55,7 +55,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'De onde vêm os alimentos?',
         answer:
-          'Da tabela TACO, com 597 alimentos brasileiros e medidas caseiras, e do Open Food Facts quando você lê o código de barras de um produto. Você também cria alimentos próprios.',
+          'São 597 alimentos da tabela brasileira de composição de alimentos, com medidas caseiras como concha e colher. Produto de mercado entra pelo código de barras, e você também cria alimentos próprios.',
       },
       {
         question: 'Como registro mais rápido?',
