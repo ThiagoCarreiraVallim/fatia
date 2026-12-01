@@ -115,6 +115,19 @@ describe('comunidade de demonstração (#412, Pn-21)', () => {
     });
   });
 
+  it('com a avaliação (#383), o cartão leva peso e cintura da mais recente', () => {
+    const cards = demoCards({
+      ...ANA,
+      assessment: { takenOn: '2026-11-11', weightKg: 70.2, waistCm: 78 },
+    });
+    expect(cards.find((c) => c.key === 'weight')).toEqual({
+      key: 'weight',
+      icon: 'ruler',
+      title: '70,2 kg · cintura 78 cm',
+      sub: 'avaliação · −2,5 kg em 30 dias',
+    });
+  });
+
   it('os cartões do Pn-21 batem com a Ana: plano, peso e desafio', () => {
     expect(demoCards(ANA)).toEqual([
       { key: 'student', icon: 'users', title: 'Ana Exemplo', sub: 'aluna fictícia, já preenchida' },

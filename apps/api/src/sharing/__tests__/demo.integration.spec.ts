@@ -143,6 +143,13 @@ describe('comunidade de demonstração (integração, #412)', () => {
       weekGoal: 14,
     });
     expect(d!.challenge?.title).toBe('Constância 30 dias');
+    // A avaliação da Ana (#383): a recente com 70,2 kg e cintura 78 cm.
+    expect(d!.assessment).toMatchObject({ weightKg: 70.2, waistCm: 78 });
+    expect(
+      await prisma.bodyAssessment.count({
+        where: { userId: d!.student.userId, confirmedAt: { not: null } },
+      }),
+    ).toBe(2);
 
     const g = await prisma.group.findUniqueOrThrow({ where: { id: d!.groupId } });
     expect(g).toMatchObject({
@@ -258,8 +265,9 @@ describe('comunidade de demonstração (integração, #412)', () => {
       prisma.professionalLink.count({ where: { subjectUserId: ana } }),
       prisma.groupChallenge.count({ where: { groupId: d!.groupId } }),
       prisma.demoSession.count({ where: { groupId: d!.groupId } }),
+      prisma.bodyAssessment.count({ where: { userId: ana } }),
     ]);
-    expect(restos).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+    expect(restos).toEqual([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
     await expect(sessions.authenticate(s.token)).rejects.toBeInstanceOf(UnauthorizedException);
 
     expect(await prisma.group.findUnique({ where: { id: real } })).not.toBeNull();

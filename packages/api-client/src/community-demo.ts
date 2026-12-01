@@ -29,6 +29,8 @@ export interface DemoSummary {
   /** Os hábitos da Ana (#390): os de hoje feitos e a constância da semana. */
   habits: { doneToday: number; dueToday: number; weekDone: number; weekGoal: number };
   challenge: { id: string; title: string } | null;
+  /** A avaliação física mais recente da Ana (#383). */
+  assessment?: { takenOn: string; weightKg: number | null; waistCm: number | null } | null;
 }
 
 export interface DemoState {
@@ -115,7 +117,22 @@ export function demoCards(d: DemoSummary): DemoCard[] {
       sub: `semana ${d.plan.weekNumber} de ${d.plan.weeks} · ${d.plan.sessionsDone} de ${d.plan.sessionsPlanned} sessões`,
     });
   }
-  if (d.weight) {
+  // A avaliação (#383): peso e cintura da mais recente; sem ela, só o peso.
+  const a = d.assessment;
+  if (a && a.weightKg !== null) {
+    cards.push({
+      key: 'weight',
+      icon: 'ruler',
+      title:
+        a.waistCm !== null
+          ? `${formatDecimal(a.weightKg)} kg · cintura ${formatDecimal(a.waistCm, 0)} cm`
+          : `${formatDecimal(a.weightKg)} kg`,
+      sub:
+        d.weight?.deltaKg != null
+          ? `avaliação · ${signedKg(d.weight.deltaKg)} em 30 dias`
+          : 'avaliação física',
+    });
+  } else if (d.weight) {
     cards.push({
       key: 'weight',
       icon: 'ruler',
