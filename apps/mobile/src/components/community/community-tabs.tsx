@@ -9,8 +9,8 @@ import { cn } from '@/components/ui';
 /**
  * As abas da comunidade — equivalente de `apps/web/src/components/community/community-tabs.tsx`:
  * o mural é a raiz da comunidade, e o resto mora na engrenagem. Para você leva
- * o número do que falta; a Agenda chega com a #397. Mural e Desafios somem
- * quando a comunidade os esconde (#413); só visual.
+ * o número do que falta; a Agenda vem depois do Mural (#397). Mural, Agenda e
+ * Desafios somem quando a comunidade os esconde (#413); só visual.
  */
 export function CommunityTabs({ groupId }: { groupId: string }) {
   const router = useRouter();

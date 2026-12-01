@@ -41,6 +41,7 @@ import {
   WeightTile,
 } from '@/components/today/today-cards';
 import { FirstStepsCard } from '@/components/today/first-steps-card';
+import { AgendaTodayCards } from '@/components/agenda/agenda-extras';
 import { GoalsSheet } from '@/components/today/goals-sheet';
 import { InboxSheet } from '@/components/today/inbox-sheet';
 import { WaterSheet } from '@/components/today/water-sheet';
@@ -221,6 +222,8 @@ export default function TodayScreen() {
               {data.receivedPlan ? <ReceivedPlanBanner plan={data.receivedPlan} /> : null}
               {data.todo.count > 0 ? <TodoCard todo={data.todo} /> : null}
               {data.nextEvent ? <EventCard event={data.nextEvent} /> : null}
+              {/* A aula de hoje com Vou e o registrar depois (Al-H1b, #397). */}
+              <AgendaTodayCards />
               <KcalCard nutrition={data.nutrition} />
               <NextWorkoutCard workout={data.workout} />
               <View className="flex-row gap-3">
