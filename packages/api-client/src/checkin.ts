@@ -98,11 +98,12 @@ export const CHECKIN_VISIBILITY_NOTE =
 export const INVALID_QR_MESSAGE =
   'Este QR venceu ou não é desta academia. Leia o QR da recepção de novo.';
 
-/** As horas de 6h a 22h que o gráfico "Por hora · hoje" mostra (Pn-20), com as de fora somadas. */
+/** As horas do gráfico "Por hora · hoje" (Pn-20): 6h a 22h, mais as de fora com visita. */
 export function receptionHours(
   byHour: ReceptionView['byHour'],
 ): { hour: number; label: string; count: number; peak: boolean }[] {
-  const window = byHour.filter((h) => h.hour >= 6 && h.hour <= 22);
+  // De 6h a 22h, e qualquer hora fora disso que teve visita (a academia 24 h).
+  const window = byHour.filter((h) => (h.hour >= 6 && h.hour <= 22) || h.count > 0);
   const max = Math.max(0, ...window.map((h) => h.count));
   return window.map((h) => ({
     hour: h.hour,

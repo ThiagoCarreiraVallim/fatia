@@ -1080,8 +1080,8 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - **Resumo de domingo:** tipo próprio "Resumo da semana" num grupo novo "Você" em Notificações, ligado por padrão; só sai para quem teve dia ativo, uma vez por semana.
   - **Sua semana:** o 4º cartão da prancha ("2º semana ativa") não tem regra clara; no lugar vão os hábitos da semana. "Dias na meta" são os dias com as calorias na faixa da pessoa.
   - **Biblioteca padrão** com os nomes da prancha (água, sono, creatina, alongar, passos, refrigerante, leitura, fruta). O hábito de água ou passos é marcado à mão e não soma no registro do Hoje.
-- **Verificado:** VERIFICADO
-- **Passada visual:** PASSADA
+- **Verificado:** api 4569 testes (jest, banco descartável `fatia_t390`), web 1389, api-client 1407, mobile 774; lint e typecheck de api, web, mobile, api-client e db. De ponta a ponta no banco descartável, pela web da branch: a dona cria a comunidade, abre o QR, lê com o próprio token e vê "Visita registrada · 1ª no mês"; hábitos da biblioteca criados, marcados e com sequência.
+- **Passada visual (2026-11-30):** pranchas renderizadas com o dc-runtime (Al-S1, S2, S2b, S2c, S2d, S5, S6, Pn-20, Pn-34, Pn-34b) e a web da branch em 390 (Sua semana, Hábitos, Novo hábito, Check-in) e 1440 (Recepção, Hábitos do painel), no escuro; prints em `~/.cache/fatia-vis/390/` (`board/`, `web/`). Corrigidos: as telas do aluno e do painel refeitas pelas pranchas, e o gráfico "Por hora" escondia a visita das 23h. O app não foi conferido em imagem nesta rodada (emulador): coberto pelos testes de lógica e pelo typecheck.
 - **Fica para depois:** o card e o compartilhar da semana (#392); visitas e hábitos na ficha da pessoa (#402) e a frequência no relatório mensal (#400), que pedem leitura nova da API; o editor de hábitos e a recepção no painel do app (#414); o e-mail opcional do resumo de domingo (#389); a regra de localização da Pn-20.
 
 ## Etapa 12: Site e fora de tela (em andamento)
