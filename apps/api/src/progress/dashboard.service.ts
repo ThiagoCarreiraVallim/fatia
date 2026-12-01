@@ -448,7 +448,8 @@ export class DashboardService {
         .reduce((a, set) => a + (set.weightKg ?? 0) * (set.reps ?? 0), 0);
       return {
         date: dateInTz(s.startedAt, ctx.timezone),
-        planName: s.plan?.name ?? null,
+        // O nome gravado na sessão vale quando não há plano (treino livre, #392).
+        planName: s.plan?.name ?? s.planName ?? null,
         volumeKg,
         durationSeconds: s.completedAt
           ? Math.max(0, Math.round((s.completedAt.getTime() - s.startedAt.getTime()) / 1000))

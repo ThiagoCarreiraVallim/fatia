@@ -957,6 +957,7 @@ describe('DashboardService', () => {
             startedAt: new Date('2026-01-14T09:00:00Z'),
             completedAt: new Date('2026-01-14T09:30:00Z'),
             plan: null,
+            planName: 'Esteira',
             sets: [
               {
                 weightKg: null,
@@ -973,7 +974,12 @@ describe('DashboardService', () => {
 
         expect(result.workouts.sessions).toEqual([
           expect.objectContaining({ date: '2026-01-13', durationSeconds: 3000, cardioOnly: false }),
-          expect.objectContaining({ date: '2026-01-14', durationSeconds: 1800, cardioOnly: true }),
+          expect.objectContaining({
+            date: '2026-01-14',
+            planName: 'Esteira',
+            durationSeconds: 1800,
+            cardioOnly: true,
+          }),
         ]);
       });
     });

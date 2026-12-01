@@ -31,7 +31,9 @@ describe('exportar o card no app (#392)', () => {
     const d = deps({ saveToGallery: vi.fn(async () => Promise.reject(new Error('sem módulo'))) });
     expect(await exportCard('save', 'b64', 'f.png', d)).toBe('shared');
     expect(d.share).toHaveBeenCalled();
-    expect(exportMessage('save', 'shared')).toMatch(/Salvar/);
+    expect(exportMessage('save', 'shared')).toBe(
+      'Sem acesso à galeria: escolha onde guardar a imagem.',
+    );
   });
 
   it('sem folha no aparelho, avisa', async () => {

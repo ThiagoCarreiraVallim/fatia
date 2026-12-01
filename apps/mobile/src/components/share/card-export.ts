@@ -48,6 +48,7 @@ export async function exportCard(
 export function exportMessage(action: CardAction, result: CardExportResult): string | null {
   if (result === 'saved') return 'Imagem salva na galeria';
   if (result === 'unavailable') return 'Este aparelho não tem como compartilhar a imagem.';
-  if (action === 'save') return 'Sem acesso à galeria: escolha "Salvar" na lista.';
+  // Sem a permissão (sempre no Expo Go, que não dá a galeria no Android), a folha abre.
+  if (action === 'save') return 'Sem acesso à galeria: escolha onde guardar a imagem.';
   return null;
 }

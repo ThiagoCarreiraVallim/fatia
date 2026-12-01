@@ -223,7 +223,7 @@ export default function ShareCardScreen() {
           />
         </View>
 
-        <View className="w-full flex-row items-center justify-between gap-3 rounded-card bg-card px-4 py-2">
+        <View className="w-full gap-2 rounded-card bg-card px-4 py-3">
           <Text className="text-sm font-bold text-foreground">Nome no card</Text>
           <Segmented<ShareNameChoice>
             label="Nome no card"
