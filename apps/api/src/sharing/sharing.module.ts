@@ -117,6 +117,8 @@ import { QuestionnaireAnswerController } from './questionnaire-answer.controller
 import { QuestionnaireAnswerService } from './questionnaire-answer.service';
 import { QuestionnaireController } from './questionnaire.controller';
 import { QuestionnaireService } from './questionnaire.service';
+import { AutomationController } from './automation.controller';
+import { AutomationService } from './automation.service';
 import { AnswerQuestionnaireTool } from './mcp/answer-questionnaire.tool';
 import { GetQuestionnaireTool } from './mcp/get-questionnaire.tool';
 import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires.tool';
@@ -202,6 +204,7 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     ReviewController,
     ReportController,
     QuestionnaireController,
+    AutomationController,
     QuestionnaireAnswerController,
     GroupHabitsController,
     CheckinController,
@@ -248,6 +251,7 @@ import { ListPendingQuestionnairesTool } from './mcp/list-pending-questionnaires
     BenefitService,
     WelcomeService,
     QuestionnaireService,
+    AutomationService,
     QuestionnaireAnswerService,
     GroupRoleGuard,
     ListMyGroupsTool,

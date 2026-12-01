@@ -44,6 +44,8 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
   // Avaliações (#383, Pn-17): pedir e ver a tabela ficam no painel da web; no celular,
   // com a #414. O aluno faz a avaliação no app.
   'assessments',
+  // Automações (#409): telas do painel na web; no celular, com a #414.
+  'automations',
 ];
 
 /** As abas do painel no app: as do papel, menos as que não têm tela aqui. */

@@ -101,6 +101,7 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `member.file`          | sim   | não   | sim          | não     | não       | não    |
 | `member.plans`         | sim   | não   | sim          | não     | não       | não    |
 | `questionnaire.manage` | sim   | não   | sim          | não     | não       | não    |
+| `automation.manage`    | sim   | não   | sim          | não     | não       | não    |
 | `member.note`          | sim   | não   | sim          | não     | não       | não    |
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
 | `member.assessments`   | sim   | não   | sim          | não     | não       | não    |
@@ -159,6 +160,15 @@ futura:
   leitura, com registro na trilha; sem Treino liberado, "sem progresso", sem dizer o motivo.
   Cancelar o envio sem resposta é do autor ou do dono. "Com quem" é só contagem, e abaixo de 5
   pessoas não mostra o número.
+- **Automações (#409): `automation.manage` (dono e profissional) cria, muda, pausa, retoma e
+  apaga as regras, em `groups/:id/automations`.** O plano e o questionário saem em nome de quem
+  criou, pelas portas de envio de sempre, que conferem o vínculo ativo com cada pessoa; usar o
+  questionário de outra pessoa é só do dono. "Dar assento" cobra assento, então pede também
+  `billing.manage` (o dono). Nenhum gatilho lê dado de saúde (`automation-rules.ts`, com teste),
+  e o motor nunca roda na comunidade de demonstração. O profissional edita, pausa e apaga só
+  as regras que criou; o dono, todas. A regra segue rodando em nome de quem a criou, então o
+  que o dono troca na regra de outra pessoa é conferido contra esse autor (questionário dele,
+  assento só se ele tiver `billing.manage`).
 - **Questionários (#391): `questionnaire.manage` (dono e profissional) monta, usa modelo, envia
   e vê quem respondeu, em `groups/:id/questionnaires`.** O papel abre a tela; **a resposta só sai
   para quem pediu**, nunca pelo papel: o dono não lê o que o profissional pediu, e vice-versa. A
@@ -404,6 +414,7 @@ administrando. `ACTIVE` exerce o que a tabela acima permite. E a associação **
 | `member.file`          | não                  |
 | `member.plans`         | não                  |
 | `questionnaire.manage` | não                  |
+| `automation.manage`    | não                  |
 | `member.note`          | não                  |
 | `panel.review`         | não                  |
 | `member.assessments`   | não                  |

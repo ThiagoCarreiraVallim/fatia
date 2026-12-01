@@ -67,6 +67,7 @@ describe('quem abre o painel e com que seções', () => {
       'questionnaires',
       // Hábitos (#390, Pn-34): depois de Programas.
       'habits',
+      'automations',
       'exercises',
       'agenda',
       'challenges',
@@ -99,6 +100,7 @@ describe('quem abre o painel e com que seções', () => {
       'agenda',
       'challenges',
       'welcome',
+      'automations',
       'announcements',
       'updates',
     ]);

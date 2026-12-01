@@ -70,6 +70,8 @@ import { MuscleSummaryService } from '../../workout/muscle-summary.service';
 import { silentNotifications } from '../../notifications/__tests__/silent-notifications';
 import { QuestionnaireAnswerService } from '../../sharing/questionnaire-answer.service';
 import { QuestionnaireService } from '../../sharing/questionnaire.service';
+import { AutomationService } from '../../sharing/automation.service';
+import type { ProgramService } from '../../billing/program.service';
 import { MediaService } from '../../storage/media.service';
 import { MemoryObjectStore } from '../../storage/memory-object-store';
 import { ProfileService } from '../../users/profile.service';
@@ -7041,6 +7043,105 @@ describe('isolamento entre usuários', () => {
       expect(await prisma.group.findUnique({ where: { id: d.demoA } })).toBeNull();
       expect(await prisma.workoutSession.count({ where: { userId: d.ana } })).toBe(0);
       expect(await prisma.group.findUnique({ where: { id: d.realB } })).not.toBeNull();
+    });
+  });
+
+  describe('automações da equipe (#409)', () => {
+    // Só o CRUD e a porta `emit`: as ações em si têm o roteiro no banco em
+    // `automation.integration.spec.ts`.
+    const automations = new AutomationService(
+      prisma,
+      {} as PlanSendService,
+      new QuestionnaireService(prisma, new AccessAuditService(prisma), silentNotifications),
+      {} as ProgramService,
+    );
+    let regra = '';
+    let conviteDoOutro = '';
+    let questionarioDoOutro = '';
+
+    beforeAll(async () => {
+      conviteDoOutro = (
+        await prisma.groupInvite.create({
+          data: {
+            groupId: owned.grupoDoProId,
+            tokenHash: `auto-convite-${randomUUID()}`,
+            role: GroupRole.MEMBER,
+            label: 'QR · recepção',
+          },
+        })
+      ).id;
+      questionarioDoOutro = (
+        await prisma.questionnaire.create({
+          data: { groupId: owned.grupoDoProId, authorId: owned.pro, title: 'Anamnese do Pro' },
+        })
+      ).id;
+      // Criada direto: o questionário é do outro grupo, e a API recusaria.
+      regra = (
+        await prisma.automation.create({
+          data: {
+            groupId: owned.groupId,
+            trigger: 'RECEPTION_CHECKIN',
+            action: 'SEND_QUESTIONNAIRE',
+            actionParams: { questionnaireId: questionarioDoOutro },
+            createdById: owned.userB,
+          },
+        })
+      ).id;
+    });
+
+    afterAll(async () => {
+      await prisma.automation.deleteMany({ where: { id: regra } });
+      await prisma.questionnaire.deleteMany({ where: { id: questionarioDoOutro } });
+      await prisma.groupInvite.deleteMany({ where: { id: conviteDoOutro } });
+    });
+
+    it('convite e questionário de outra comunidade não entram numa regra daqui (404)', async () => {
+      await expect(
+        automations.create(owned.userB, owned.groupId, {
+          trigger: 'JOINED_VIA_INVITE',
+          triggerParams: { inviteId: conviteDoOutro },
+          action: 'SEND_QUESTIONNAIRE',
+          actionParams: { questionnaireId: questionarioDoOutro },
+        }),
+      ).rejects.toThrow(NotFoundException);
+      await expect(
+        automations.create(owned.userB, owned.groupId, {
+          trigger: 'MEMBER_JOINED',
+          action: 'SEND_QUESTIONNAIRE',
+          actionParams: { questionnaireId: questionarioDoOutro },
+        }),
+      ).rejects.toThrow(NotFoundException);
+    });
+
+    it('a regra só se lê e se mexe pela comunidade dela; membro e criador não mexem', async () => {
+      // O pro é dono do outro grupo: lá, a regra daqui não existe.
+      await expect(automations.pause(owned.pro, owned.grupoDoProId, regra)).rejects.toThrow(
+        NotFoundException,
+      );
+      await expect(automations.remove(owned.pro, owned.grupoDoProId, regra)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(
+        (await automations.list(owned.pro, owned.grupoDoProId)).map((r) => r.id),
+      ).not.toContain(regra);
+      await expect(automations.list(owned.userA, owned.groupId)).rejects.toThrow(
+        ForbiddenException,
+      );
+      await expect(automations.list(owned.creator, owned.groupId)).rejects.toThrow(
+        ForbiddenException,
+      );
+      expect(await prisma.automation.count({ where: { id: regra, enabled: true } })).toBe(1);
+    });
+
+    it('o evento com a associação de outra comunidade não vira execução', async () => {
+      expect(
+        await automations.emit({
+          trigger: 'RECEPTION_CHECKIN',
+          groupId: owned.groupId,
+          membershipId: owned.membershipForaId,
+        }),
+      ).toBe(0);
+      expect(await prisma.automationRun.count({ where: { automationId: regra } })).toBe(0);
     });
   });
 

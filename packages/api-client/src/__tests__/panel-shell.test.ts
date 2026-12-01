@@ -59,6 +59,7 @@ describe('menu do painel (#398)', () => {
       'Boas-vindas',
       'Benefícios',
       'Ofertas',
+      'Automações',
     ]);
     expect(comunidade.count).toBe(4);
     expect(nav.find((g) => g.key === 'content')!.items.map((i) => i.label)).toEqual([

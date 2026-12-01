@@ -114,6 +114,7 @@ const ICONE: Record<PanelSection, LucideIcon> = {
   content: BookOpen,
   programs: Layers,
   questionnaires: ClipboardList,
+  automations: Repeat,
   habits: ListTodo,
   exercises: Dumbbell,
   moderation: Megaphone,

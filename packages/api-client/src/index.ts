@@ -65,6 +65,7 @@ export * from './community-home';
 export * from './community-benefits';
 export * from './community-agenda';
 export * from './community-welcome';
+export * from './community-automations';
 export * from './community-settings';
 export * from './community-integrations';
 export * from './content-panel';

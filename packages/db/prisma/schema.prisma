@@ -129,6 +129,9 @@ model User {
   /// Questionários que a pessoa, como equipe, montou e enviou (#391).
   questionnairesAuthored  Questionnaire[]         @relation("QuestionnaireAuthor")
   questionnaireDispatches QuestionnaireDispatch[] @relation("QuestionnaireDispatchAuthor")
+  /// Automações que a pessoa criou ou pausou (#409).
+  automationsCreated      Automation[]            @relation("AutomationCreatedBy")
+  automationsPaused       Automation[]            @relation("AutomationPausedBy")
   /// As respostas dela aos questionários da equipe (#391): dado de saúde.
   questionnaireResponses  QuestionnaireResponse[]
   weightLogs              WeightLog[]
@@ -2248,6 +2251,8 @@ model Group {
   questionnaires          Questionnaire[]
   questionnaireDispatches QuestionnaireDispatch[]
   questionnaireResponses  QuestionnaireResponse[]
+  /// Automações da comunidade (#409, Pn-31).
+  automations             Automation[]
   /// Nulo = rascunho (ou sem páginas): quem entra vê só as boas-vindas do Fatia.
   /// Vale para o conjunto de páginas, não por página.
   welcomePublishedAt      DateTime?
@@ -2520,6 +2525,7 @@ model GroupMembership {
   reportsResolved     GroupPostReport[]           @relation("ReportResolvedBy")
   postsHidden         GroupPostHide[]
   pollVotes           GroupPollVote[]
+  automationRuns      AutomationRun[]
   announcements       GroupAnnouncement[]
   /// "Vou" na agenda (#397).
   agendaInterests     AgendaInterest[]
@@ -4949,4 +4955,92 @@ model GymVisit {
   @@unique([groupId, userId, localDate])
   @@index([groupId, at])
   @@index([userId, at])
+}
+
+/// Gatilho de uma automação (#409, Pn-31). Nenhum lê dado de saúde: as fontes
+/// são a entrada na comunidade, o convite, o programa, a compra e a visita à
+/// academia (`automation-rules.ts`, `TRIGGER_SOURCES`, com teste).
+enum AutomationTrigger {
+  MEMBER_JOINED
+  JOINED_VIA_INVITE
+  PROGRAM_ENDED
+  PROGRAM_PURCHASED
+  /// Check-in pelo QR da recepção (#390): o evento chega quando o check-in entrar.
+  RECEPTION_CHECKIN
+}
+
+enum AutomationAction {
+  SEND_PLAN
+  SEND_QUESTIONNAIRE
+  GRANT_SEAT
+}
+
+enum AutomationRunStatus {
+  /// Claim feito, ação em andamento (ou a instância caiu: retomada depois de 10 min).
+  PENDING
+  DONE
+  FAILED
+}
+
+/// Regra "quando acontece algo, o Fatia faz a próxima tarefa" (#409, Pn-31).
+/// Sempre da comunidade de `groupId`: o que os parâmetros apontam (convite,
+/// programa, oferta, modelo, questionário) é conferido nela ao criar e ao rodar.
+model Automation {
+  id            String            @id @default(uuid())
+  groupId       String
+  name          String?
+  trigger       AutomationTrigger
+  /// `{ inviteId }`, `{ programId }` ou `{ offerId }`; nada além disso.
+  triggerParams Json              @default("{}")
+  action        AutomationAction
+  /// `{ templateId }`, `{ questionnaireId }` ou `{ programId }`.
+  actionParams  Json              @default("{}")
+  enabled       Boolean           @default(true)
+  pausedById    String?
+  pausedAt      DateTime?
+  /// Desde quando os eventos contam: a criação ou a última retomada. O que
+  /// aconteceu antes (ou durante a pausa) não roda.
+  activeSince   DateTime          @default(now())
+  /// Execuções feitas. Fica quando a pessoa apaga a conta (só o agregado).
+  runCount      Int               @default(0)
+  /// Quem criou: é em nome dela que o plano e o questionário saem.
+  createdById   String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  group     Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  pausedBy  User?           @relation("AutomationPausedBy", fields: [pausedById], references: [id], onDelete: SetNull)
+  createdBy User?           @relation("AutomationCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  runs      AutomationRun[]
+
+  @@index([groupId, createdAt])
+  @@index([trigger, enabled])
+  @@index([pausedById])
+  @@index([createdById])
+}
+
+/// Uma execução (#409). O índice único é o claim: o mesmo evento, para a mesma
+/// pessoa e a mesma regra, roda uma vez só, com qualquer número de instâncias.
+/// Sai com a associação (conta apagada ou saída da comunidade); o contador fica.
+model AutomationRun {
+  id           String              @id @default(uuid())
+  automationId String
+  membershipId String
+  /// O evento: `joined`, `program:<id>`, `purchase:<id>`, `checkin:<id>`.
+  eventKey     String
+  status       AutomationRunStatus @default(PENDING)
+  /// Motivo da falha, em frase para a equipe. Nunca dado de saúde.
+  error        String?
+  /// O que a execução criou: oferta, envio de questionário ou assento.
+  resultRef    String?
+  firedAt      DateTime            @default(now())
+  claimedAt    DateTime            @default(now())
+  finishedAt   DateTime?
+
+  automation Automation      @relation(fields: [automationId], references: [id], onDelete: Cascade)
+  membership GroupMembership @relation(fields: [membershipId], references: [id], onDelete: Cascade)
+
+  @@unique([automationId, membershipId, eventKey])
+  @@index([membershipId])
+  @@index([status, claimedAt])
 }

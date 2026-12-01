@@ -141,6 +141,7 @@ export const PANEL_SCREENS: readonly (SearchScreen & { action: GroupAction })[] 
   { key: 'benefits', label: 'Benefícios', group: 'Comunidade', action: 'benefit.manage' },
   // O que a comunidade vende (#403, Pn-37): dinheiro, só o dono.
   { key: 'offers', label: 'Ofertas', group: 'Comunidade', action: 'billing.read' },
+  { key: 'automations', label: 'Automações', group: 'Comunidade', action: 'automation.manage' },
   { key: 'agent', label: 'Agente da comunidade', group: 'IA', action: 'group.update' },
   { key: 'settings', label: 'Configurações', group: 'Conta', action: 'group.update' },
   // Chaves de API e cota do mês (#413, Pn-38): só o dono.

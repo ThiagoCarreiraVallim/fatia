@@ -139,6 +139,7 @@ export class AccountService {
       sessionFeedbackWritten,
       reviewSeen,
       questionnaireResponses,
+      automationRuns,
       plannedSessions,
       customExercises,
       favoriteExercises,
@@ -332,6 +333,27 @@ export class AccountService {
           },
         },
         orderBy: { createdAt: 'asc' },
+      }),
+      // O que chegou por automação da equipe (#409): a regra, quando e o que
+      // criou (a oferta e o envio em si saem em `planOffers` e
+      // `questionnaireResponses`). Nunca dado de saúde.
+      this.prisma.automationRun.findMany({
+        where: { membership: { userId } },
+        select: {
+          eventKey: true,
+          status: true,
+          resultRef: true,
+          firedAt: true,
+          automation: {
+            select: {
+              name: true,
+              trigger: true,
+              action: true,
+              group: { select: { name: true } },
+            },
+          },
+        },
+        orderBy: { firedAt: 'asc' },
       }),
       this.prisma.plannedSession.findMany({
         where: { userId },
@@ -1053,6 +1075,15 @@ export class AccountService {
         createdAt: r.createdAt,
         updatedAt: r.updatedAt,
       })),
+      automationRuns: automationRuns.map((r) => ({
+        groupName: r.automation.group.name,
+        automationName: r.automation.name,
+        trigger: r.automation.trigger,
+        action: r.automation.action,
+        status: r.status,
+        createdRef: r.resultRef,
+        firedAt: r.firedAt,
+      })),
       plannedSessions,
       customExercises,
       favoriteExercises,
@@ -1173,6 +1204,7 @@ export class AccountService {
         sessionFeedbackWritten: sessionFeedbackWritten.length,
         reviewSeen: reviewSeen.length,
         questionnaireResponses: questionnaireResponses.length,
+        automationRuns: automationRuns.length,
         plannedSessions: plannedSessions.length,
         customExercises: customExercises.length,
         favoriteExercises: favoriteExercises.length,

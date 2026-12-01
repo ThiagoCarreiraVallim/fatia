@@ -149,6 +149,7 @@ const NAV: { key: PanelNavGroupKey; label: string; items: [PanelSection, string]
       ['welcome', 'Boas-vindas'],
       ['benefits', 'Benefícios'],
       ['offers', 'Ofertas'],
+      ['automations', 'Automações'],
     ],
   },
   { key: 'ai', label: 'IA', items: [['agent', 'Agente da comunidade']] },

@@ -573,6 +573,7 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/org/:id/programs', title: 'Programas', parent: '/org/:id' },
   // Questionários (#391, Pn-29 e Pn-29b).
   { pattern: '/org/:id/questionnaires', title: 'Questionários', parent: '/org/:id' },
+  { pattern: '/org/:id/automations', title: 'Automações', parent: '/org/:id' },
   {
     pattern: '/org/:id/questionnaires/:questionnaireId',
     title: 'Questionário',
