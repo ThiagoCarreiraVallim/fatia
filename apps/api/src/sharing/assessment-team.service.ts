@@ -77,7 +77,7 @@ export interface TeamRequestView {
   isMine: boolean;
   canCancel: boolean;
   sections: AssessmentSection[];
-  customMetrics: Array<{ name: string; unit: string }>;
+  customMetrics: Array<{ id: string; name: string; unit: string }>;
   dueOn: string;
   repeatEveryDays: number | null;
   performer: AssessmentPerformer;
@@ -94,7 +94,13 @@ export interface TeamRequestList {
 export interface StudentAssessments {
   assessments: AssessmentView[];
   toConfirm: AssessmentView[];
-  weight: { currentKg: number | null; deltaKg: number; sinceDays: number };
+  /** As pesagens dos últimos 60 dias, para o gráfico de Pn-05b. */
+  weight: {
+    currentKg: number | null;
+    deltaKg: number;
+    sinceDays: number;
+    points: Array<{ date: string; weightKg: number }>;
+  };
   /** TMB (Mifflin-St Jeor) e gasto do dia; nulo sem sexo, idade, altura ou peso. */
   energy: { bmrKcal: number; dailyKcal: number | null } | null;
 }
@@ -102,7 +108,7 @@ export interface StudentAssessments {
 const TEAM_REQUEST_INCLUDE = {
   user: { select: { name: true, timezone: true } },
   requestedBy: { select: { name: true } },
-  customMetrics: { select: { name: true, unit: true }, orderBy: { position: 'asc' } },
+  customMetrics: { select: { id: true, name: true, unit: true }, orderBy: { position: 'asc' } },
 } satisfies Prisma.AssessmentRequestInclude;
 
 /**
@@ -446,6 +452,7 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
         currentKg: w.currentWeightKg,
         deltaKg: Math.round(w.totalDeltaKg * 10) / 10,
         sinceDays: BODY_DAYS,
+        points: w.points,
       },
       energy: energyEstimate({
         weightKg: w.latest?.weightKg ?? null,

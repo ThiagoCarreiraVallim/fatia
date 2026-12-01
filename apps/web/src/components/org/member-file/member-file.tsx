@@ -25,6 +25,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 import { AddPlanForm } from './add-plan-form';
 import { FileAgenda } from './file-agenda';
+import { FileBody } from './file-body';
 import { FilePlans } from './file-plans';
 import { FileSummary } from './file-summary';
 import { fileKeys } from './keys';
@@ -87,9 +88,13 @@ function ScopesTab({
  */
 export function MemberFile({ groupId, membershipId }: { groupId: string; membershipId: string }) {
   const panel = useOptionalSidePanel();
-  // "Abrir na ficha" de uma resposta de questionário (#391) cai em Planos, já aberta.
-  const resposta = useSearchParams().get('resposta');
-  const [tab, setTab] = useState<FileTabKey>(resposta ? 'plans' : 'summary');
+  // "Abrir na ficha" de uma resposta de questionário (#391) cai em Planos, já aberta;
+  // "Ver resultado" da tabela de avaliações (Pn-17, #383) abre direto em Corpo.
+  const params = useSearchParams();
+  const resposta = params.get('resposta');
+  const [tab, setTab] = useState<FileTabKey>(
+    resposta ? 'plans' : params.get('tab') === 'body' ? 'body' : 'summary',
+  );
   const [inlineAdd, setInlineAdd] = useState(false);
   const now = useMemo(() => new Date(), []);
   const q = useQuery({
@@ -214,7 +219,10 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
       </p>
 
       <div role="tabpanel" aria-label={current.label}>
-        {current.locked ? (
+        {current.key === 'body' ? (
+          // Corpo e avaliações (#383): o pedido aparece mesmo sem Corpo (Pn-05c).
+          <FileBody file={file} firstName={first} />
+        ) : current.locked ? (
           <Locked name={file.name} label={LOCK_LABEL[current.key] ?? current.label} />
         ) : current.key === 'summary' ? (
           <FileSummary file={file} firstName={first} now={now} onTab={setTab} />
@@ -236,17 +244,6 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
           <ScopesTab file={file} scopes={['NUTRITION']} />
         ) : current.key === 'photos' ? (
           <ScopesTab file={file} scopes={['MEAL_PHOTOS']} />
-        ) : current.key === 'body' ? (
-          <ScopesTab
-            file={file}
-            scopes={['BODY']}
-            extra={
-              <p className="rounded-2xl border border-dashed border-border bg-card/30 p-4 text-xs text-muted-foreground">
-                Avaliações (pedir, registrar e comparar) chegam com a #383. O peso é só dela, nunca
-                comparado com outras pessoas.
-              </p>
-            }
-          />
         ) : (
           <ScopesTab file={file} scopes={['HABITS', 'GOALS']} />
         )}

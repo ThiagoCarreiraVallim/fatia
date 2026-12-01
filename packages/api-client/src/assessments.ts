@@ -205,7 +205,7 @@ export interface TeamAssessmentRequest {
   isMine: boolean;
   canCancel: boolean;
   sections: AssessmentSection[];
-  customMetrics: Array<{ name: string; unit: string }>;
+  customMetrics: Array<{ id: string; name: string; unit: string }>;
   dueOn: string;
   repeatEveryDays: number | null;
   performer: AssessmentPerformer;
@@ -220,7 +220,12 @@ export interface TeamAssessmentRequestList {
 }
 
 export interface StudentAssessments extends AssessmentList {
-  weight: { currentKg: number | null; deltaKg: number; sinceDays: number };
+  weight: {
+    currentKg: number | null;
+    deltaKg: number;
+    sinceDays: number;
+    points: Array<{ date: string; weightKg: number }>;
+  };
   energy: { bmrKcal: number; dailyKcal: number | null } | null;
 }
 
@@ -249,6 +254,26 @@ export function assessmentWeekday(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
   const wd = new Date(Date.UTC(y!, m! - 1, d!)).getUTCDay();
   return `${WEEKDAYS[wd]}, ${assessmentDay(ymd)}`;
+}
+
+const MONTHS_LONG = [
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
+];
+
+/** "Avaliação de novembro" (Pn-05b, Pn-05c), pelo mês do dia. */
+export function assessmentMonthTitle(ymd: string): string {
+  return `Avaliação de ${MONTHS_LONG[Number(ymd.slice(5, 7)) - 1]}`;
 }
 
 const firstName = (name: string | null | undefined) => name?.trim().split(/\s+/)[0] || 'a equipe';

@@ -6,10 +6,13 @@ import { useQuery } from '@tanstack/react-query';
 import {
   OVERVIEW_RANGES,
   achievementTally,
+  assessmentKeys,
+  assessmentsApi,
   averagePace,
   bucketize,
   formatDecimal,
   formatInteger,
+  formatMeasure,
   formatPace,
   progressApi,
   signedDelta,
@@ -33,6 +36,17 @@ export function ProgressScreen() {
   const [range, setRange] = useState('30');
   const days = Number(range);
 
+  const assessments = useQuery({
+    queryKey: assessmentKeys.list(),
+    queryFn: () => assessmentsApi.list(),
+  });
+  const requests = useQuery({
+    queryKey: assessmentKeys.requests(),
+    queryFn: () => assessmentsApi.requests(),
+  });
+  const fat =
+    assessments.data?.assessments.find((a) => a.bodyFatPercent !== null)?.bodyFatPercent ?? null;
+  const pendingRequests = requests.data?.length ?? 0;
   const weight = useQuery({
     queryKey: ['progress', 'weight', days],
     queryFn: () => progressApi.weight(days),
@@ -205,9 +219,16 @@ export function ProgressScreen() {
       </Link>
 
       <div className="grid grid-cols-3 gap-2">
-        {/* % de gordura vem da avaliação física (Al-G2), que chega com a #383. Até lá o
-            cartão fica, sem link e sem número: é o ponto de extensão da tela. */}
-        <SmallCard icon="ruler" iconClass="text-steps" value="—" label="gordura" />
+        {/* % de gordura da avaliação física mais recente (Al-G2, #383); o número no canto são
+            os pedidos da equipe em aberto. */}
+        <SmallCard
+          href="/progress/assessments"
+          icon="ruler"
+          iconClass="text-steps"
+          value={fat === null ? '—' : `${formatMeasure(fat)}%`}
+          label="gordura"
+          badge={pendingRequests || null}
+        />
         <SmallCard
           href="/progress/records"
           icon="trophy"
@@ -233,16 +254,29 @@ function SmallCard({
   iconClass,
   value,
   label,
+  badge = null,
 }: {
   href?: string;
   icon: IconName;
   iconClass: string;
   value: string;
   label: string;
+  /** Pedidos em aberto (Al-G1: o "1" no canto da gordura). */
+  badge?: number | null;
 }) {
   const body = (
     <>
-      <Icon name={icon} className={iconClass} />
+      <span className="flex items-start justify-between">
+        <Icon name={icon} className={iconClass} />
+        {badge ? (
+          <span
+            aria-label={`${badge} ${badge === 1 ? 'avaliação pedida' : 'avaliações pedidas'}`}
+            className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[hsl(var(--warning)/0.2)] px-1.5 text-[12px] font-bold text-warning"
+          >
+            {badge}
+          </span>
+        ) : null}
+      </span>
       <span className="font-display text-[22px] font-bold leading-tight tabular-nums">{value}</span>
       <span className="text-[13px] text-muted-foreground">{label}</span>
     </>
