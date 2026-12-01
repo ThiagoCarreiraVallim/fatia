@@ -6,9 +6,8 @@ import {
   cancelConfirmCopy,
   communityAgendaAdminApi,
   formatMinute,
-  longDateLabel,
+  shortDateLabel,
   occurrencePlaceLabel,
-  teamGoingLabel,
   todayIn,
   type ManageOccurrence,
   type MyGroup,
@@ -66,7 +65,7 @@ function CancelSheet({
         {occurrence ? (
           <>
             <DrawerHeader>
-              <DrawerTitle>{`Cancelar ${occurrence.title} das ${formatMinute(occurrence.startMinute)}?`}</DrawerTitle>
+              <DrawerTitle>{`Cancelar ${occurrence.title} só hoje?`}</DrawerTitle>
               <DrawerDescription>
                 {cancelConfirmCopy(occurrence.going, occurrence.kind)}
               </DrawerDescription>
@@ -89,7 +88,7 @@ function CancelSheet({
                 disabled={!reason.trim() || cancel.isPending}
                 onPress={() => cancel.mutate()}
               >
-                Cancelar só hoje
+                Cancelar aula
               </Button>
               <Button variant="ghost" onPress={onClose}>
                 Voltar
@@ -119,8 +118,7 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
   return (
     <View className="gap-3">
       <Text className="px-1 text-sm text-muted-foreground">
-        {longDateLabel(hoje).replace(/^./, (c) => c.toUpperCase())}. Montar e editar a agenda fica
-        no painel da web.
+        {`${shortDateLabel(hoje)} · ${g.name}`}
       </Text>
       {lista.length === 0 ? (
         <EmptyState title="Sem aulas hoje" description="Nada publicado na agenda para hoje." />
@@ -152,10 +150,14 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
                 <Text numberOfLines={1} className="text-xs text-muted-foreground">
                   {o.canceled
                     ? `Cancelada${o.canceledReason ? ` · ${o.canceledReason}` : ''}`
-                    : [occurrencePlaceLabel(o), teamGoingLabel(o.going)]
-                        .filter(Boolean)
-                        .join(' · ')}
+                    : occurrencePlaceLabel(o)}
                 </Text>
+              </View>
+              <View className="w-12 items-end">
+                <Text className="font-display text-sm text-foreground">
+                  {o.canceled ? '—' : o.going === null ? '<5' : String(o.going)}
+                </Text>
+                <Text className="text-[11px] text-faint">vou</Text>
               </View>
               {!o.canceled && new Date(o.endsAt) > new Date() ? (
                 <Button
@@ -171,6 +173,10 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
           </PanelCard>
         ))
       )}
+      <Text className="px-1 text-xs text-faint">
+        “Vou” é interesse. Reserva e presença ficam no app da academia. Montar e editar a agenda
+        fica no painel da web.
+      </Text>
     </View>
   );
 }

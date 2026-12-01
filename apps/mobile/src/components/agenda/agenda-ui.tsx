@@ -10,12 +10,12 @@ import {
   formatMinute,
   goingLabel,
   occurrencePlaceLabel,
-  occurrenceTimeLabel,
-  shortDateLabel,
+  upcomingEventLine,
   type AgendaGoing,
   type AgendaInterestResult,
   type AgendaOccurrence,
   type AgendaPreferences,
+  type ModalityTone,
 } from '@fatia/api-client';
 import {
   Button,
@@ -134,6 +134,14 @@ export function useInterest(groupId: string) {
       patchCaches(qc, groupId, id, r);
       void qc.invalidateQueries({ queryKey: agendaKeys.today });
       if (r.showSheet) setSheet(r.preferences);
+      else
+        toast.show({
+          message: r.interested
+            ? r.preferences.remind1h
+              ? 'Marcado · lembramos 1 h antes'
+              : 'Marcado'
+            : 'Desmarcado.',
+        });
     },
     onError: (err) =>
       toast.show({ message: agendaError(err, 'Não deu para marcar agora. Tente de novo.') }),
@@ -166,17 +174,21 @@ export function VouButton({
       onPress={() => onToggle(!on)}
       className={cn(
         'flex-row items-center justify-center gap-1.5',
-        size === 'lg' ? 'h-[52px] w-full rounded-field' : 'h-9 min-w-[72px] rounded-chip px-3.5',
-        on ? 'bg-primary' : 'border-[1.5px] border-border bg-transparent',
+        size === 'lg' ? 'h-[52px] rounded-field px-6' : 'h-9 min-w-[72px] rounded-chip px-3.5',
+        on ? 'bg-brand' : 'bg-card',
         pending && 'opacity-60',
       )}
     >
-      {on ? <Icon name="check" size={16} color={colors.primaryForeground} /> : null}
+      <Icon
+        name={on ? 'check' : 'plus'}
+        size={16}
+        color={on ? colors.brandForeground : colors.foreground}
+      />
       <Text
         className={cn(
           'font-bold',
           size === 'lg' ? 'text-[15px]' : 'text-sm',
-          on ? 'text-primary-foreground' : 'text-foreground',
+          on ? 'text-brand-foreground' : 'text-foreground',
         )}
       >
         Vou
@@ -188,10 +200,12 @@ export function VouButton({
 /** A folha "Você vai!" (Cm-24b): foto desligada e lembrete ligado por padrão. */
 export function InterestSheet({
   groupId,
+  groupName,
   preferences,
   onClose,
 }: {
   groupId: string;
+  groupName?: string;
   preferences: AgendaPreferences | null;
   onClose: () => void;
 }) {
@@ -214,8 +228,7 @@ export function InterestSheet({
         <DrawerHeader>
           <DrawerTitle>Você vai!</DrawerTitle>
           <DrawerDescription>
-            Vou é só interesse: não reserva vaga. Vale para os próximos eventos, e você muda em
-            Sobre.
+            {`Vale para os próximos eventos${groupName ? ` da ${groupName}` : ''}. Dá para mudar em Comunidade → Sobre.`}
           </DrawerDescription>
         </DrawerHeader>
         <View className="gap-2">
@@ -223,7 +236,9 @@ export function InterestSheet({
             <View className="flex-1">
               <Text className="text-sm font-semibold">Mostrar minha foto para quem vai</Text>
               <Text className="text-xs text-muted-foreground">
-                Só aparece quando 5 ou mais pessoas marcam Vou.
+                {showPhoto
+                  ? 'Ligado: aparece quando 5 ou mais marcam Vou'
+                  : 'Desligado: você entra só no número'}
               </Text>
             </View>
             <Switch
@@ -235,7 +250,9 @@ export function InterestSheet({
           <View className="min-h-14 flex-row items-center gap-3 rounded-[18px] bg-card px-4 py-2">
             <View className="flex-1">
               <Text className="text-sm font-semibold">Lembrar 1 h antes</Text>
-              <Text className="text-xs text-muted-foreground">Um aviso no celular.</Text>
+              <Text className="text-xs text-muted-foreground">
+                Notificação da agenda da comunidade
+              </Text>
             </View>
             <Switch checked={remind1h} onCheckedChange={setRemind1h} label="Lembrar 1 h antes" />
           </View>
@@ -248,11 +265,25 @@ export function InterestSheet({
   );
 }
 
-/** Uma aula do dia (Cm-23). */
+const TONE_BG: Record<ModalityTone, string> = {
+  brand: 'bg-brand',
+  water: 'bg-water',
+  danger: 'bg-danger',
+  steps: 'bg-steps',
+  protein: 'bg-protein',
+};
+
+/**
+ * Uma aula do dia (Cm-23), dentro do cartão da lista: hora e duração, a
+ * barrinha da modalidade, nome, professor e sala; à direita "VOU" em 1 toque
+ * (ou "CANCELADA").
+ */
 export function OccurrenceRow({
   groupId,
   occurrence: o,
   timezone,
+  tone,
+  first,
   pending,
   onToggle,
   offline,
@@ -260,6 +291,8 @@ export function OccurrenceRow({
   groupId: string;
   occurrence: AgendaOccurrence;
   timezone: string;
+  tone: ModalityTone;
+  first?: boolean;
   pending: boolean;
   onToggle: (on: boolean) => void;
   offline?: boolean;
@@ -268,16 +301,22 @@ export function OccurrenceRow({
   const hint = deviceTimeHint(o.startsAt, timezone);
   const passou = new Date(o.endsAt) <= new Date();
   return (
-    <View className="flex-row items-center gap-3 rounded-card bg-card px-4 py-3">
+    <View
+      className={cn(
+        'flex-row items-center gap-3 py-3',
+        !first && 'border-t border-border',
+        o.canceled && 'opacity-80',
+      )}
+    >
       <Pressable
         accessibilityRole="link"
         accessibilityLabel={`${o.title}, ${formatMinute(o.startMinute)}, ${o.durationMin} minutos${
           o.canceled ? ', cancelada' : ''
         }`}
         onPress={() => router.push(agendaHref(groupId, o.id) as Href)}
-        className="min-w-0 flex-1 flex-row items-center gap-3"
+        className="min-w-0 flex-1 flex-row gap-3"
       >
-        <View className="w-14">
+        <View className="w-14 justify-between">
           <Text
             className={cn(
               'font-display text-[17px]',
@@ -288,6 +327,7 @@ export function OccurrenceRow({
           </Text>
           <Text className="text-xs text-faint">{o.durationMin} min</Text>
         </View>
+        <View className={cn('w-[3px] rounded-full', TONE_BG[tone])} />
         <View className="min-w-0 flex-1">
           <Text
             numberOfLines={1}
@@ -298,7 +338,7 @@ export function OccurrenceRow({
           >
             {o.title}
           </Text>
-          <Text numberOfLines={1} className="text-xs text-muted-foreground">
+          <Text className="text-xs text-muted-foreground">
             {o.canceled
               ? `Cancelada${o.canceledReason ? ` · ${o.canceledReason}` : ''}`
               : occurrencePlaceLabel(o) || (o.kind === 'event' ? 'Evento' : 'Aula')}
@@ -307,21 +347,82 @@ export function OccurrenceRow({
         </View>
       </Pressable>
       {o.canceled ? (
-        <View className="rounded-pill bg-muted px-2.5 py-1">
-          <Text className="text-[11px] font-bold uppercase text-muted-foreground">Cancelada</Text>
+        <View className="rounded-pill bg-danger/15 px-2.5 py-1">
+          <Text className="text-[11px] font-bold uppercase text-danger">Cancelada</Text>
         </View>
-      ) : passou ? (
+      ) : passou || offline ? (
         o.interested ? (
-          <Text className="text-xs font-semibold text-muted-foreground">Você marcou Vou</Text>
+          <View className="rounded-pill bg-brand/20 px-2.5 py-1">
+            <Text className="text-[11px] font-extrabold uppercase text-brand">Vou</Text>
+          </View>
         ) : null
-      ) : offline ? null : (
-        <VouButton occurrence={o} pending={pending} onToggle={onToggle} />
+      ) : (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ selected: o.interested, disabled: pending }}
+          accessibilityLabel={o.interested ? `Desmarcar Vou em ${o.title}` : `Vou em ${o.title}`}
+          disabled={pending}
+          hitSlop={8}
+          onPress={() => onToggle(!o.interested)}
+          className={cn(
+            'h-8 items-center justify-center rounded-pill px-3',
+            o.interested ? 'bg-brand' : 'border-[1.5px] border-border',
+            pending && 'opacity-60',
+          )}
+        >
+          <Text
+            className={cn(
+              'text-[12px] font-extrabold uppercase',
+              o.interested ? 'text-brand-foreground' : 'text-muted-foreground',
+            )}
+          >
+            Vou
+          </Text>
+        </Pressable>
       )}
     </View>
   );
 }
 
-/** Um evento em "Próximos eventos" (Cm-23). */
+/** A capa do evento: a foto, ou o degradê na cor da comunidade. */
+export function EventCover({
+  coverUrl,
+  online,
+  height,
+  rounded,
+  children,
+}: {
+  coverUrl: string | null;
+  online: boolean;
+  height: number;
+  rounded?: number;
+  children?: React.ReactNode;
+}) {
+  const [a, b] = online ? ['#7c3aed', '#1a0c2e'] : [colors.brand, '#1a0c02'];
+  return (
+    <View style={{ height, borderRadius: rounded ?? 0, overflow: 'hidden' }}>
+      {coverUrl ? (
+        <Image
+          source={{ uri: coverUrl }}
+          accessibilityIgnoresInvertColors
+          style={{ position: 'absolute', inset: 0, width: '100%', height: '100%' }}
+        />
+      ) : (
+        <View
+          style={{
+            position: 'absolute',
+            inset: 0,
+            experimental_backgroundImage: `linear-gradient(150deg, ${a}, ${b})`,
+            backgroundColor: a,
+          }}
+        />
+      )}
+      {children}
+    </View>
+  );
+}
+
+/** Um evento em "Próximos eventos" (Cm-23): capa, PRESENCIAL ou ONLINE, nome e quando. */
 export function UpcomingEventCard({
   groupId,
   event: e,
@@ -333,31 +434,30 @@ export function UpcomingEventCard({
   return (
     <Pressable
       accessibilityRole="link"
-      accessibilityLabel={`${e.title}, ${shortDateLabel(e.date)}, ${formatMinute(e.startMinute)}`}
+      accessibilityLabel={`${e.title}, ${upcomingEventLine(e)}`}
       onPress={() => router.push(agendaHref(groupId, e.id) as Href)}
-      className="flex-row items-center gap-3 rounded-card bg-card px-4 py-3"
+      className="w-[236px] overflow-hidden rounded-card bg-card"
     >
-      <View className="h-11 w-11 items-center justify-center rounded-field bg-brand-soft">
-        <Text className="text-[10px] font-bold uppercase text-brand">
-          {shortDateLabel(e.date).split(',')[0]}
-        </Text>
-        <Text className="font-display text-base text-brand">{Number(e.date.slice(8, 10))}</Text>
-      </View>
-      <View className="min-w-0 flex-1">
+      <EventCover coverUrl={null} online={e.online} height={96}>
+        <View className="absolute bottom-2.5 left-3 rounded-pill bg-black/45 px-2.5 py-1">
+          <Text className="text-[11px] font-extrabold uppercase text-white">
+            {e.online ? 'Online' : 'Presencial'}
+          </Text>
+        </View>
+        {e.interested ? (
+          <View className="absolute right-3 top-3 rounded-pill bg-brand px-2.5 py-1">
+            <Text className="text-[11px] font-extrabold uppercase text-brand-foreground">Vou</Text>
+          </View>
+        ) : null}
+      </EventCover>
+      <View className="px-3.5 py-3">
         <Text numberOfLines={1} className="font-semibold text-foreground">
           {e.title}
         </Text>
         <Text numberOfLines={1} className="text-xs text-muted-foreground">
-          {occurrenceTimeLabel(e)}
-          {e.online ? ' · Online' : e.location ? ` · ${e.location}` : ''}
+          {e.canceled ? 'Cancelado' : upcomingEventLine(e)}
         </Text>
       </View>
-      {e.interested ? (
-        <View className="rounded-pill bg-primary px-2.5 py-1">
-          <Text className="text-[11px] font-extrabold uppercase text-primary-foreground">Vou</Text>
-        </View>
-      ) : null}
-      <Icon name="chevR" size={16} color={colors.faintForeground} />
     </Pressable>
   );
 }

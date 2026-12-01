@@ -1,4 +1,4 @@
-import { Image, Linking, Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -8,14 +8,15 @@ import {
   buildIcs,
   communityAgendaApi,
   deviceTimeHint,
-  formatMinute,
   icsFileName,
-  longDateLabel,
   mapHref,
+  occurrenceWhenLabel,
   registerState,
+  shortDateLabel,
   type AgendaOccurrenceDetail,
 } from '@fatia/api-client';
 import {
+  EventCover,
   GoingSummary,
   InterestSheet,
   VouButton,
@@ -24,32 +25,21 @@ import {
   useInterest,
 } from '@/components/agenda/agenda-ui';
 import { Screen } from '@/components/layout/screen';
+import { webAppUrl } from '@/components/profile/legal';
 import { Button, EmptyState, LoadingState, cn } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
 import { colors } from '@/theme/colors';
-import { webAppUrl } from '@/components/profile/legal';
 
-function InfoRow({
-  icon,
-  label,
-  children,
-}: {
-  icon: 'cal' | 'pin' | 'user' | 'link';
-  label: string;
-  children: React.ReactNode;
-}) {
+function initials(name: string): string {
   return (
-    <View className="flex-row items-start gap-3 py-2.5">
-      <View className="mt-0.5 h-9 w-9 items-center justify-center rounded-xl bg-muted">
-        <Icon name={icon} size={16} color={colors.mutedForeground} />
-      </View>
-      <View className="min-w-0 flex-1">
-        <Text className="text-xs text-faint">{label}</Text>
-        {children}
-      </View>
-    </View>
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '?'
   );
 }
 
@@ -64,10 +54,29 @@ async function shareIcs(o: AgendaOccurrenceDetail): Promise<boolean> {
   return true;
 }
 
+function rescheduledLabel(iso: string, tz: string): string {
+  const ymd = new Intl.DateTimeFormat('en-CA', { timeZone: tz, dateStyle: 'short' }).format(
+    new Date(iso),
+  );
+  return shortDateLabel(ymd);
+}
+
+function InfoLine({ icon, children }: { icon: 'cal' | 'pin' | 'link'; children: React.ReactNode }) {
+  return (
+    <View className="flex-row items-start gap-3">
+      <View className="mt-0.5">
+        <Icon name={icon} size={18} color={colors.mutedForeground} />
+      </View>
+      <View className="min-w-0 flex-1">{children}</View>
+    </View>
+  );
+}
+
 /**
- * O detalhe da aula ou do evento (Cm-24 a Cm-24g, #397), espelho da web. O
- * mapa e a reserva abrem fora do Fatia; "Registrar a aula" vira treino da
- * pessoa depois do fim.
+ * O detalhe da aula ou do evento (Cm-24 a Cm-24g, #397), espelho da web: a
+ * capa, o tipo, o nome, quando, onde (mapa só com local), quem conduz, "N vão"
+ * (só com 5+), a reserva no app da academia (abre fora), "Vou" e "Adicionar ao
+ * calendário". Depois do fim, "Você foi?" e "Registrar a aula".
  */
 export default function AgendaOccurrenceScreen() {
   const { groupId, occurrenceId: raw } = useLocalSearchParams<{
@@ -114,29 +123,52 @@ export default function AgendaOccurrenceScreen() {
     );
   }
   const o = q.data;
-  const tipo = o.modality ?? (o.kind === 'class' ? 'Aula' : 'Evento');
+  const tipo = o.online
+    ? 'Evento online'
+    : [o.kind === 'event' ? 'Evento' : 'Aula', o.modality].filter(Boolean).join(' · ');
   const hint = deviceTimeHint(o.startsAt, o.timezone);
   const estado = registerState(o);
   const local = o.location ?? o.room;
+  const onde = o.online
+    ? 'Ao vivo pelo link · abre no horário'
+    : local
+      ? `${local} · ${o.groupName}`
+      : null;
 
   return (
     <Screen onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
+      <EventCover coverUrl={o.coverUrl} online={o.online} height={180} />
       <View className="gap-4 px-5 pb-8 pt-4">
-        {o.coverUrl ? (
-          <Image
-            source={{ uri: o.coverUrl }}
-            accessibilityIgnoresInvertColors
-            style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: 20 }}
-          />
+        {o.canceled ? (
+          <View
+            accessibilityRole="alert"
+            className="flex-row items-start gap-3 rounded-card border border-danger/40 bg-danger/10 px-4 py-3.5"
+          >
+            <Icon name="x" size={18} color={colors.danger} />
+            <View className="min-w-0 flex-1">
+              <Text className="font-semibold text-foreground">
+                {o.kind === 'class' ? 'Cancelada' : 'Cancelado'}
+              </Text>
+              <Text className="text-sm text-muted-foreground">
+                {[
+                  o.canceledReason,
+                  o.rescheduledTo
+                    ? `Remarcado para ${rescheduledLabel(o.rescheduledTo, o.timezone)}`
+                    : null,
+                ]
+                  .filter(Boolean)
+                  .join('. ')}
+              </Text>
+            </View>
+          </View>
         ) : null}
+
         <View className="gap-1">
-          <Text className="text-eb uppercase text-brand">
-            {o.online ? `${tipo} · online` : tipo}
-          </Text>
+          <Text className="text-eb uppercase text-brand">{tipo}</Text>
           <Text
             accessibilityRole="header"
             className={cn(
-              'font-display text-h2',
+              'font-display text-h1',
               o.canceled ? 'text-faint line-through' : 'text-foreground',
             )}
           >
@@ -144,155 +176,140 @@ export default function AgendaOccurrenceScreen() {
           </Text>
         </View>
 
-        {o.canceled ? (
-          <View accessibilityRole="alert" className="gap-1 rounded-card bg-danger/10 px-4 py-3.5">
-            <Text className="font-bold text-danger">
-              {o.kind === 'class' ? 'Aula cancelada' : 'Evento cancelado'}
-            </Text>
-            {o.canceledReason ? (
-              <Text className="text-sm text-foreground">{o.canceledReason}</Text>
-            ) : null}
-            {o.rescheduledTo ? (
-              <Text className="text-sm text-muted-foreground">
-                Nova data:{' '}
-                {new Intl.DateTimeFormat('pt-BR', {
-                  timeZone: o.timezone,
-                  weekday: 'long',
-                  day: 'numeric',
-                  month: 'long',
-                  hour: '2-digit',
-                  minute: '2-digit',
-                }).format(new Date(o.rescheduledTo))}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        <View className="rounded-card bg-card px-4 py-1.5">
-          <InfoRow icon="cal" label="Quando">
-            <Text className="text-sm font-semibold text-foreground">
-              {longDateLabel(o.date).replace(/^./, (c) => c.toUpperCase())}
-            </Text>
-            <Text className="text-sm text-muted-foreground">
-              {formatMinute(o.startMinute)} · {o.durationMin} min
+        <View className="gap-2.5">
+          <InfoLine icon="cal">
+            <Text className="text-[15px] text-foreground">
+              {occurrenceWhenLabel(o)}
+              {estado === 'can_register' || estado === 'registered' ? ' · já passou' : ''}
               {o.edited ? ' · horário mudou' : ''}
             </Text>
             {hint ? <Text className="text-xs text-faint">{hint}</Text> : null}
-          </InfoRow>
-          {local || o.online ? (
-            <InfoRow icon={o.online ? 'link' : 'pin'} label="Onde">
-              {o.online ? (
-                o.onlineUrl ? (
-                  <Pressable
-                    accessibilityRole="link"
-                    onPress={() => void Linking.openURL(o.onlineUrl!)}
-                  >
-                    <Text className="text-sm font-semibold text-primary-text underline">
-                      Entrar no evento online
-                    </Text>
-                  </Pressable>
-                ) : (
-                  <Text className="text-sm font-semibold text-foreground">Online</Text>
-                )
-              ) : (
-                <>
-                  <Text className="text-sm font-semibold text-foreground">{local}</Text>
-                  {o.location ? (
-                    <Pressable
-                      accessibilityRole="link"
-                      onPress={() => void Linking.openURL(mapHref(o.location!))}
-                      className="mt-1 min-h-9 flex-row items-center gap-1"
-                    >
-                      <Icon name="pin" size={14} color={colors.primaryText} />
-                      <Text className="text-xs font-semibold text-primary-text">Ver no mapa</Text>
-                    </Pressable>
-                  ) : null}
-                </>
-              )}
-            </InfoRow>
+          </InfoLine>
+          {onde ? (
+            <InfoLine icon={o.online ? 'link' : 'pin'}>
+              <Text className="text-[15px] text-foreground">{onde}</Text>
+            </InfoLine>
           ) : null}
           {o.hostName ? (
-            <InfoRow icon="user" label={o.kind === 'class' ? 'Professor' : 'Quem conduz'}>
-              <Text className="text-sm font-semibold text-foreground">{o.hostName}</Text>
-            </InfoRow>
+            <View className="flex-row items-center gap-3">
+              <View className="h-[22px] w-[22px] items-center justify-center rounded-full bg-protein/25">
+                <Text className="text-[9px] font-bold text-protein">{initials(o.hostName)}</Text>
+              </View>
+              <Text className="text-[15px] text-foreground">com {o.hostName}</Text>
+            </View>
           ) : null}
         </View>
 
-        {o.description ? (
-          <Text className="px-1 text-sm text-muted-foreground">{o.description}</Text>
+        {!o.online && o.location ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Ver ${o.location} no mapa`}
+            onPress={() => void Linking.openURL(mapHref(o.location!))}
+            className="h-28 items-center justify-center rounded-card border border-border bg-card"
+          >
+            <View className="flex-row items-center gap-1.5 rounded-pill bg-brand px-3 py-1.5">
+              <Icon name="pin" size={14} color={colors.brandForeground} />
+              <Text className="text-xs font-extrabold uppercase text-brand-foreground">
+                {o.location}
+              </Text>
+            </View>
+          </Pressable>
         ) : null}
 
-        {!o.canceled ? (
-          <View className="gap-3 rounded-card bg-card px-4 py-4">
-            <GoingSummary going={o.going} interested={o.interested} />
-            {estado === 'before' ? (
-              <VouButton
-                size="lg"
-                occurrence={o}
-                pending={toggle.isPending}
-                onToggle={(on) => toggle.mutate({ id: o.id, on })}
-              />
-            ) : null}
-            {estado === 'can_register' ? (
-              <View className="gap-2">
-                <Text className="text-sm font-semibold text-foreground">
-                  {o.interested ? 'Você marcou Vou. Foi?' : 'Você foi?'}
-                </Text>
-                <Button size="xl" disabled={register.isPending} onPress={() => register.mutate()}>
-                  {`Registrar a aula · ${o.durationMin} min`}
-                </Button>
-                <Text className="text-xs text-faint">
-                  Vira um treino seu, de aula em grupo, sem séries.
-                </Text>
-              </View>
-            ) : null}
-            {estado === 'registered' ? (
-              <View className="flex-row items-center gap-3 rounded-field bg-primary-soft px-4 py-3">
-                <Icon name="check" size={18} color={colors.primaryText} />
-                <Text className="flex-1 text-sm font-semibold text-foreground">
-                  Aula registrada · {o.durationMin} min
-                </Text>
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={8}
-                  onPress={() => router.push(`/workout/history/${o.registeredSessionId}` as Href)}
-                >
-                  <Text className="text-sm font-bold text-primary-text">Ver</Text>
-                </Pressable>
-              </View>
-            ) : null}
-            <Text className="text-xs text-faint">{INTEREST_DISCLAIMER}</Text>
+        {o.description ? (
+          <Text className="text-[15px] text-muted-foreground">{o.description}</Text>
+        ) : null}
+
+        {o.online && o.onlineUrl && !o.canceled ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(o.onlineUrl!)}
+            className="min-h-11 justify-center"
+          >
+            <Text className="text-sm font-semibold text-primary-text underline">
+              Entrar no evento online
+            </Text>
+          </Pressable>
+        ) : null}
+
+        <GoingSummary going={o.going} interested={o.interested} />
+
+        {estado === 'can_register' ? (
+          <View
+            className="gap-3 rounded-card bg-card p-4"
+            style={{ borderWidth: 1.5, borderColor: colors.primary }}
+          >
+            <Text className="font-semibold text-foreground">
+              {o.interested ? 'Você marcou Vou. Foi?' : 'Você foi?'}
+            </Text>
+            <Text className="text-sm text-muted-foreground">
+              {`Registramos como treino: ${o.title} · ${o.durationMin} min · aula em grupo.`}
+            </Text>
+            <Button size="xl" disabled={register.isPending} onPress={() => register.mutate()}>
+              {`Registrar a aula · ${o.durationMin} min`}
+            </Button>
+          </View>
+        ) : null}
+        {estado === 'registered' ? (
+          <View className="flex-row items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5">
+            <Icon name="check" size={18} color={colors.primaryText} />
+            <Text className="flex-1 text-sm font-semibold text-foreground">
+              Aula registrada · {o.durationMin} min
+            </Text>
+            <Pressable
+              accessibilityRole="link"
+              hitSlop={8}
+              onPress={() => router.push(`/workout/history/${o.registeredSessionId}` as Href)}
+            >
+              <Text className="text-sm font-bold text-primary-text">Ver</Text>
+            </Pressable>
           </View>
         ) : null}
 
-        {!o.canceled ? (
-          <View className="gap-2">
-            <Button
-              variant="outline"
+        {o.bookingUrl && !o.canceled && estado === 'before' ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(o.bookingUrl!)}
+            className="min-h-16 flex-row items-center gap-3 rounded-card bg-card px-4"
+          >
+            <Icon name="link" size={18} color={colors.mutedForeground} />
+            <View>
+              <Text className="font-semibold text-foreground">Reservar no app da academia</Text>
+              <Text className="text-xs text-muted-foreground">abre fora do Fatia</Text>
+            </View>
+          </Pressable>
+        ) : null}
+
+        {!o.canceled && estado === 'before' ? (
+          <View className="flex-row gap-2">
+            <VouButton
+              size="lg"
+              occurrence={o}
+              pending={toggle.isPending}
+              onToggle={(on) => toggle.mutate({ id: o.id, on })}
+            />
+            <Pressable
+              accessibilityRole="button"
               onPress={() =>
                 void shareIcs(o).then((ok) => {
                   if (!ok) toast.show({ message: 'Este aparelho não abre o calendário por aqui.' });
                 })
               }
+              className="h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-field border border-border"
             >
-              Adicionar ao calendário
-            </Button>
-            {o.bookingUrl ? (
-              <>
-                <Button variant="outline" onPress={() => void Linking.openURL(o.bookingUrl!)}>
-                  Reservar no app da academia
-                </Button>
-                <Text className="px-1 text-xs text-faint">
-                  A reserva é no app da academia: o Fatia não fica sabendo.
-                </Text>
-              </>
-            ) : null}
+              <Icon name="cal" size={16} color={colors.foreground} />
+              <Text className="text-[15px] font-semibold text-foreground">
+                Adicionar ao calendário
+              </Text>
+            </Pressable>
           </View>
         ) : null}
+        {!o.canceled ? <Text className="text-xs text-faint">{INTEREST_DISCLAIMER}</Text> : null}
       </View>
       <InterestSheet
         key={sheet ? 'aberta' : 'fechada'}
         groupId={groupId}
+        groupName={o.groupName}
         preferences={sheet}
         onClose={closeSheet}
       />
