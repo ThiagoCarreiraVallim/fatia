@@ -1,25 +1,26 @@
 ---
+import manropeUrl from '@fontsource-variable/manrope/files/manrope-latin-wght-normal.woff2?url';
 import schibstedUrl from '@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2?url';
 import soraUrl from '@fontsource-variable/sora/files/sora-latin-wght-normal.woff2?url';
+import '../styles/chrome.css';
+import '../styles/board.css';
+import '../styles/icons.css';
 import '../styles/site.css';
-import '../styles/fatia-ui.css';
 import Header from '../components/site/Header.astro';
 import type { NavWord } from '../components/site/types';
 import Footer from '../components/site/Footer.astro';
 import { site } from '../lib/site';
 
 /**
- * Casca das páginas do site (#415), montada sobre o kit da taste skill.
+ * Casca das páginas do site (#415).
  *
- * - O kit mora em `public/assets/` e é carregado como arquivos, sem mudança (o gate da skill
- *   confere byte a byte): `system.css`, os cartões, o movimento, os heróis e os momentos, mais os
- *   scripts `system.js`, `motion.js` e `layout.js` no fim do `<body>`.
- * - A paleta é a da marca, passada pela `start.mjs brand` da skill nos dois temas (o escuro é o
- *   padrão, o claro segue o sistema, como no app). O verde do botão fica no escuro; no claro a skill
- *   escurece a ação para a tinta, porque o verde não tem contraste com o fundo claro.
- * - Fontes do próprio site (Schibsted Grotesk, a que a skill sorteou, e a Sora só no nome do
- *   logo), sem CDN: o Google veria o IP de cada visitante, e a Política de Privacidade diz que
- *   não há rastreamento.
+ * - O miolo (`div.w`) segue as pranchas Site-* do canvas: a folha delas (`board.css`), com as
+ *   animações em CSS (scroll-driven dentro de `@supports`; sem suporte, o script do fim revela por
+ *   IntersectionObserver, como o script da prancha), e os ícones em `icons.css`.
+ * - O cabeçalho e o rodapé ficam com o estilo da versão anterior (`chrome.css`), presos a `.kc`.
+ * - Fontes do próprio site (Manrope e Sora, as das pranchas, e a Schibsted Grotesk do cabeçalho),
+ *   sem CDN: o Google veria o IP de cada visitante, e a Política de Privacidade diz que não há
+ *   rastreamento.
  * - Cada página passa título, descrição, caminho e a ação principal; a 404 passa `noindex`.
  */
 interface Props {
@@ -28,8 +29,8 @@ interface Props {
   /** Caminho canônico da página, com a barra do fim (`/academias/`). */
   path: string;
   current?: NavWord | null;
+  /** O botão da direita no cabeçalho, o das pranchas. */
   primary: { label: string; href: string };
-  close: { type: 'type' | 'word'; title: string; line: string };
   /** Imagem de compartilhamento 1200×630 em `public/share/`. */
   share?: string;
   noindex?: boolean;
@@ -37,7 +38,7 @@ interface Props {
   faq?: { question: string; answer: string }[];
 }
 
-const { title, description, path, current = null, primary, close, share = '/share/home.jpg', noindex = false, faq } =
+const { title, description, path, current = null, primary, share = '/share/home.jpg', noindex = false, faq } =
   Astro.props;
 const canonical = new URL(path, Astro.site).href;
 const shareUrl = new URL(share, Astro.site).href;
@@ -63,36 +64,15 @@ const faqPage = faq?.length
     }
   : null;
 
-// As duas paletas como a `start.mjs brand` imprimiu (escuro: fundo #131313; claro: #f4f5f2).
-const palette = `
-:root {
-  --p-bg: #131313; --p-surface: #1f1f1f; --p-ink: #e5e2e1; --p-muted: #baccaf;
-  --p-accent: #2ce500; --p-accent-ink: #131313; --p-action: #2ce500; --p-action-ink: #131313;
-  --p-inv-bg: #e5e2e1; --p-inv-surface: #d4d1d0; --p-inv-ink: #131313; --p-inv-muted: #5a5958;
-  --p-inv-accent: #131313; --p-inv-accent-ink: #e5e2e1; --p-inv-action: #131313; --p-inv-action-ink: #e5e2e1;
-  --font-display: "Schibsted Grotesk", system-ui, sans-serif;
-  --font-text: "Schibsted Grotesk", system-ui, sans-serif;
-  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
-  --display-weight: 400;
-  --display-tracking: -0.035em;
-  --display-tracking-xl: -0.042em;
-  --ly-scale: 0.98;
-}
-@media (prefers-color-scheme: light) {
-  :root {
-    --p-bg: #f4f5f2; --p-surface: #ffffff; --p-ink: #141613; --p-muted: #4f544b;
-    --p-accent: #2ce500; --p-accent-ink: #111111; --p-action: #141613; --p-action-ink: #f4f5f2;
-    --p-inv-bg: #141613; --p-inv-surface: #20231f; --p-inv-ink: #f4f5f2; --p-inv-muted: #969794;
-    --p-inv-accent: #2ce500; --p-inv-accent-ink: #111111; --p-inv-action: #2ce500; --p-inv-action-ink: #111111;
-  }
-}
-@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-display: swap; font-weight: 400 900; src: url(${schibstedUrl}) format("woff2"); }
+const fonts = `
+@font-face { font-family: "Manrope"; font-style: normal; font-display: swap; font-weight: 200 800; src: url(${manropeUrl}) format("woff2"); }
 @font-face { font-family: "Sora"; font-style: normal; font-display: swap; font-weight: 100 800; src: url(${soraUrl}) format("woff2"); }
+@font-face { font-family: "Schibsted Grotesk"; font-style: normal; font-display: swap; font-weight: 400 900; src: url(${schibstedUrl}) format("woff2"); }
 `;
 ---
 
 <!doctype html>
-<html lang="pt-BR" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal" data-motion>
+<html lang="pt-BR" data-type="software" data-radius="soft" data-ground="sky" data-buttons="tonal">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -111,35 +91,58 @@ const palette = `
     <meta name="twitter:card" content="summary_large_image" />
     <link rel="icon" href="/icons/icon-192.png" />
     <link rel="apple-touch-icon" href="/icons/icon-192.png" />
-    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#131313" />
-    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f4f5f2" />
+    <meta name="theme-color" content="#0e0f0e" />
+    <meta name="color-scheme" content="dark" />
     <meta name="site-kind" content="software" />
-    <meta name="page-type" content="software" />
-    <link rel="preload" href={schibstedUrl} as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="/assets/system.css" />
-    <link rel="stylesheet" href="/assets/ui/cards.css" />
-    <link rel="stylesheet" href="/assets/motion/motion.css" />
-    <link rel="stylesheet" href="/assets/layout/layout.css" />
-    <link rel="stylesheet" href="/assets/ui/base.css" />
-    <style is:inline set:html={palette} />
-    <script is:inline>
-      document.documentElement.classList.add('m-enter');
-      setTimeout(() => document.documentElement.classList.add('m-enter-done'), 700);
-      document.documentElement.classList.add('mo-js');
-      setTimeout(() => document.documentElement.classList.add('mo-safe'), 2500);
-    </script>
+    <link rel="preload" href={manropeUrl} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={soraUrl} as="font" type="font/woff2" crossorigin />
+    <style is:inline set:html={fonts} />
     <script type="application/ld+json" is:inline set:html={JSON.stringify(organization)} />
     {faqPage && <script type="application/ld+json" is:inline set:html={JSON.stringify(faqPage)} />}
     <slot name="head" />
   </head>
   <body>
     <Header current={current} primary={primary} />
-    <main id="top">
-      <slot />
-    </main>
-    <Footer close={close.type} title={close.title} line={close.line} primary={primary} />
-    <script type="module" src="/assets/system.js" is:inline></script>
-    <script type="module" src="/assets/motion/motion.js" is:inline></script>
-    <script type="module" src="/assets/layout/layout.js" is:inline></script>
+    <div class="w">
+      <main id="top">
+        <slot />
+      </main>
+    </div>
+    <Footer />
+    <script>
+      // O mesmo reserva do script das pranchas: sem scroll-driven animations (Firefox antigo,
+      // Safari antigo), revela cada bloco ao entrar na tela e enche a barra de progresso.
+      // Com `prefers-reduced-motion`, nada se mexe e tudo já aparece pronto.
+      const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const modern = window.CSS?.supports?.('animation-timeline: view()');
+      const w = document.querySelector('.w');
+      if (w && !modern && !reduced && 'IntersectionObserver' in window) {
+        w.classList.add('fb');
+        const io = new IntersectionObserver(
+          (es) =>
+            es.forEach((e) => {
+              if (e.isIntersecting) {
+                e.target.classList.add('in');
+                io.unobserve(e.target);
+              }
+            }),
+          { rootMargin: '0px 0px -10% 0px', threshold: 0.01 },
+        );
+        w.querySelectorAll('.rv,.rvL,.rvS,.rvC,.rvT,.rvX,.strk,.tgl.sc,.cnt,.big').forEach((e) => io.observe(e));
+        const foot = document.querySelector('footer.kc');
+        if (foot) {
+          foot.classList.add('ft-fb');
+          io.observe(foot);
+        }
+        const bar = document.querySelector<HTMLElement>('.nav .prog');
+        const onScroll = () => {
+          const el = document.scrollingElement!;
+          const p = el.scrollTop / Math.max(1, el.scrollHeight - el.clientHeight);
+          if (bar) bar.style.transform = `scaleX(${p.toFixed(4)})`;
+        };
+        addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+      }
+    </script>
   </body>
 </html>
