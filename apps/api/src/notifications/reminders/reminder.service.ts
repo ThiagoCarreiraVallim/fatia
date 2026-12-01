@@ -1,5 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { ReminderKind, ReminderMode, type Reminder } from '@fatia/db';
+import { HabitStatus, ReminderKind, ReminderMode, type Reminder } from '@fatia/db';
 import { PrismaService } from '../../common/prisma.service';
 import {
   ALL_WEEKDAYS,
@@ -88,10 +88,13 @@ function clock(value: string | null | undefined, campo: string): number {
  */
 export function normalizeReminder(input: ReminderInput): Normalized {
   if (!REMINDER_KINDS.includes(input.kind)) throw new BadRequestException('Tipo inválido');
-  if (input.kind === ReminderKind.HABIT) {
-    // O seletor de hábito da prancha Al-V3c depende dos hábitos (#390): sem a
-    // tabela, não há como conferir que o hábito é da pessoa.
-    throw new BadRequestException('Lembrete de hábito chega junto com os hábitos.');
+  // O lembrete de hábito (Al-V3c, #390) diz de qual hábito; o service confere
+  // que o hábito é da pessoa antes de gravar. Os outros tipos não guardam hábito.
+  if (input.kind === ReminderKind.HABIT && !input.habitId) {
+    throw new BadRequestException('Escolha o hábito do lembrete');
+  }
+  if (input.kind === ReminderKind.HABIT && input.mode !== ReminderMode.TIMES) {
+    throw new BadRequestException('O lembrete de hábito é por horário fixo');
   }
   const weekdays = [...new Set(input.weekdays ?? ALL_WEEKDAYS)].sort((a, b) => a - b);
   if (weekdays.length === 0 || weekdays.some((d) => !Number.isInteger(d) || d < 1 || d > 7)) {
@@ -115,7 +118,7 @@ export function normalizeReminder(input: ReminderInput): Normalized {
   }
   const base = {
     kind: input.kind,
-    habitId: null,
+    habitId: input.kind === ReminderKind.HABIT ? (input.habitId ?? null) : null,
     weekdays,
     stepsBelow,
     enabled: input.enabled ?? true,
@@ -177,6 +180,7 @@ export class ReminderService {
 
   async create(userId: string, input: ReminderInput): Promise<ReminderView> {
     const data = normalizeReminder(input);
+    await this.assertOwnHabit(userId, data.habitId);
     const total = await this.prisma.reminder.count({ where: { userId } });
     if (total >= REMINDERS_MAX) {
       throw new BadRequestException(`Até ${REMINDERS_MAX} lembretes por pessoa`);
@@ -195,6 +199,7 @@ export class ReminderService {
       ...stripUndefined(patch),
     };
     const data = normalizeReminder(merged);
+    await this.assertOwnHabit(userId, data.habitId);
     // `updateMany` com o dono no `where`: a escrita só acerta a linha dela.
     await this.prisma.reminder.updateMany({ where: { id, userId }, data });
     return toReminderView(await this.owned(userId, id));
@@ -204,6 +209,16 @@ export class ReminderService {
     const r = await this.prisma.reminder.deleteMany({ where: { id, userId } });
     if (r.count === 0) throw new NotFoundException('Reminder not found');
     return { deleted: true };
+  }
+
+  /** O hábito do lembrete é da pessoa e está ativo; o de outra responde como inexistente. */
+  private async assertOwnHabit(userId: string, habitId: string | null): Promise<void> {
+    if (!habitId) return;
+    const h = await this.prisma.habit.findFirst({
+      where: { id: habitId, userId, status: HabitStatus.ACTIVE },
+      select: { id: true },
+    });
+    if (!h) throw new NotFoundException('Habit not found');
   }
 
   private async owned(userId: string, id: string): Promise<Reminder> {

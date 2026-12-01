@@ -89,10 +89,12 @@ import {
  * leitura) e a de `stop_sharing` (restrita): mudam os dois braços.
  * A #391 acrescentou as três tools de questionário do aluno (`list_pending_questionnaires`,
  * `get_questionnaire` e `answer_questionnaire`, nenhuma de intenção): muda o braço A.
+ * A #390 acrescentou as tools de hábitos e `list_gym_visits` (braço A) e `delete_habit`, que é
+ * destrutiva e por isso vale nos dois braços: mudam os dois.
  */
 
-const SHA_ENTIDADE = 'd1a1495dc2cd96ef35b8aace3b36a4acb9cc9069239af6601d82f28bc7878a31';
-const SHA_INTENCAO = 'f1b385fa61fbeac6781a3b90d58d90545958271495bd0268e4a3d9cb198a8e64';
+const SHA_ENTIDADE = '654973ffb25dd517cf5eb9bcf33e46caa5e137515bb668fa2434e38096fae628';
+const SHA_INTENCAO = '7ebb85100bda0c26ee8d97df31f254f729517a99ee48117980891fe013d1f54e';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
 function comoPython(valor: unknown): string {
@@ -221,13 +223,13 @@ describe('superfície do /mcp', () => {
           .map((t) => t.name),
       ].sort();
       expect(intencao.map((t) => t.name).sort()).toEqual(esperadas);
-      expect(intencao).toHaveLength(44);
+      expect(intencao).toHaveLength(45);
       expect(shaDoCatalogo(intencao)).toBe(SHA_INTENCAO);
     });
 
     it('serve as de entidade compartilhadas byte a byte iguais nas duas superfícies', () => {
       const compartilhadas = intencao.filter((t) => !INTENT_TOOLS.some((i) => i.name === t.name));
-      expect(compartilhadas).toHaveLength(26);
+      expect(compartilhadas).toHaveLength(27);
       for (const tool of compartilhadas) {
         const naEntidade = entidade.find((t) => t.name === tool.name);
         expect(naEntidade).toEqual(tool);

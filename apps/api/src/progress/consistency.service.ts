@@ -97,6 +97,14 @@ export class ConsistencyService {
     };
   }
 
+  /**
+   * Os dias de `from` a `to`, com as áreas cumpridas: a "Sua semana" (#390)
+   * usa a mesma regra do dia ativo que a sequência e a Constância.
+   */
+  async days(ctx: UserCtx, from: string, to: string): Promise<DayAreas[]> {
+    return (await this.load(ctx, from, to)).days;
+  }
+
   private async load(ctx: UserCtx, from: string, to: string) {
     // `lt` no fim, nunca `lte`: `dayBoundsInTz` devolve a meia-noite do dia SEGUINTE, e com `lte`
     // o instante exato da virada pertenceria aos dois dias — um registro na virada inventaria um

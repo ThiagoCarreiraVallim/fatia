@@ -103,6 +103,8 @@ aparece em `permissions.ts` e nenhum service consulta `role` para ampliar escopo
 | `panel.review`         | sim   | não   | sim          | não     | não       | não    |
 | `benefit.read`         | sim   | sim   | sim          | sim     | sim       | sim    |
 | `benefit.manage`       | sim   | não   | não          | não     | não       | não    |
+| `habit.send`           | sim   | não   | sim          | sim     | não       | não    |
+| `checkin.manage`       | sim   | sim   | não          | não     | sim       | não    |
 
 Quatro linhas merecem justificativa, porque são as que alguém tentaria "corrigir" numa revisão
 futura:

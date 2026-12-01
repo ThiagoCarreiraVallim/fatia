@@ -13,6 +13,8 @@ import { activeLinksOf, linkedOffersWhere } from '../sharing/plan-offer-links';
 import { openQuestionnaires, type OpenQuestionnaire } from '../sharing/questionnaire-shared';
 import type { NextEvent, ReceivedPlan, TodoItem, TodoSummary } from './today-contracts';
 import { PLAN_ORDER } from '../workout/workout-plan.service';
+import { HabitService } from '../habits/habit.service';
+import { weekSummaryText, type WeekDay } from './helpers/week-summary';
 
 /** Janela da variação de peso que o cartão do Hoje mostra ("−2,5 em 30 dias"). */
 const WEIGHT_CHANGE_DAYS = 30;
@@ -34,6 +36,7 @@ export class DashboardService {
     private readonly consistency: ConsistencyService,
     private readonly achievements: AchievementService,
     private readonly trainingBlocks: TrainingBlockService,
+    private readonly habits: HabitService,
   ) {}
 
   /**
@@ -300,13 +303,39 @@ export class DashboardService {
     };
   }
 
-  async week(ctx: UserCtx) {
-    const today = todayInTz(ctx.timezone);
+  async week(ctx: UserCtx, now: Date = new Date()) {
+    const today = dateInTz(now, ctx.timezone);
     const weekStart = weekStartInTz(new Date(`${today}T12:00:00Z`), ctx.timezone);
     const weekEnd = addDaysIso(weekStart, 6);
     // Semana e dias no fuso da pessoa, com `lt` na meia-noite seguinte como em `today`.
     const startDate = dayBoundsInTz(weekStart, ctx.timezone).start;
     const endDate = dayBoundsInTz(weekEnd, ctx.timezone).end;
+
+    const weekDates = Array.from({ length: 7 }, (_, i) => addDaysIso(weekStart, i));
+    const prevStart = addDaysIso(weekStart, -7);
+    const prevEnd = addDaysIso(weekStart, -1);
+    const prevDates = Array.from({ length: 7 }, (_, i) => addDaysIso(prevStart, i));
+
+    const [areas, prevAreas, habits, prevHabits, prevWorkouts, visits] = await Promise.all([
+      this.consistency.days(ctx, weekStart, weekEnd),
+      this.consistency.days(ctx, prevStart, prevEnd),
+      this.habits.weekSummary(ctx.userId, weekDates),
+      this.habits.weekSummary(ctx.userId, prevDates),
+      this.prisma.workoutSession.count({
+        where: {
+          userId: ctx.userId,
+          completedAt: {
+            gte: dayBoundsInTz(prevStart, ctx.timezone).start,
+            lt: dayBoundsInTz(prevEnd, ctx.timezone).end,
+          },
+        },
+      }),
+      // A visita conta no dia da comunidade (`localDate`), o mesmo da recepção.
+      this.prisma.gymVisit.findMany({
+        where: { userId: ctx.userId, localDate: { gte: weekStart, lte: weekEnd } },
+        select: { localDate: true },
+      }),
+    ]);
 
     const [meals, goals, sessions, weightLogs] = await Promise.all([
       this.prisma.meal.findMany({
@@ -384,9 +413,47 @@ export class DashboardService {
     const currentKg = weightLogs.length ? weightLogs[weightLogs.length - 1].weightKg : null;
     const deltaKg = startKg !== null && currentKg !== null ? currentKg - startKg : null;
 
+    const habitDays = new Set(habits.daysWithHabit);
+    const visitDays = new Set(visits.map((v) => v.localDate));
+    const weekDays: WeekDay[] = areas.map((d) => ({
+      date: d.date,
+      active: d.count > 0,
+      future: d.date > today,
+      meal: d.meal,
+      workout: d.workout,
+      water: d.water,
+      steps: d.steps,
+      habit: habitDays.has(d.date),
+      visit: visitDays.has(d.date),
+    }));
+    const activeDays = weekDays.filter((d) => d.active).length;
+    const previous = {
+      weekStart: prevStart,
+      weekEnd: prevEnd,
+      activeDays: prevAreas.filter((d) => d.count > 0).length,
+      workouts: prevWorkouts,
+      habitsDone: prevHabits.done,
+    };
+
     return {
       weekStart,
       weekEnd,
+      /** Dias com ao menos uma área cumprida: a mesma regra da sequência (#382). */
+      activeDays,
+      totalDays: 7,
+      /** Um item por dia, com as áreas, o hábito feito e a visita à academia (#390). */
+      days: weekDays,
+      /** A semana anterior, para a comparação do resumo (#390). */
+      previous,
+      habits: { done: habits.done, goal: habits.goal, items: habits.items },
+      visits: { count: visitDays.size },
+      /** A frase-resumo da semana, sem número de corpo ou de comida. */
+      summary: weekSummaryText({
+        activeDays,
+        workouts: sessions.length,
+        habitsDone: habits.done,
+        previous,
+      }),
       nutrition: { avgKcal, avgProteinG, daysOnTrack },
       workouts: {
         completed: sessions.length,

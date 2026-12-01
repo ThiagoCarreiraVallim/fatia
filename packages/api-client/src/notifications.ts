@@ -21,7 +21,8 @@ export type NotificationKind =
   | 'SCHEDULE_REMINDER'
   | 'BIRTHDAY'
   | 'REMINDERS'
-  | 'BILLING';
+  | 'BILLING'
+  | 'WEEK_SUMMARY';
 export type DevicePlatform = 'IOS' | 'ANDROID';
 export type NotificationPreferences = Record<NotificationKind, boolean>;
 
@@ -48,6 +49,7 @@ export const NOTIFICATION_KINDS: readonly NotificationKind[] = [
   'BIRTHDAY',
   'REMINDERS',
   'BILLING',
+  'WEEK_SUMMARY',
 ];
 
 /**
@@ -142,6 +144,12 @@ export const NOTIFICATION_KIND_INFO: Record<
     icon: 'spark',
     tone: 'lime',
   },
+  WEEK_SUMMARY: {
+    label: 'Resumo da semana',
+    hint: 'Domingo à noite, como foi a sua semana',
+    icon: 'chart',
+    tone: 'lime',
+  },
   BIRTHDAY: {
     label: 'Aniversário',
     hint: 'Um parabéns da comunidade no seu dia',
@@ -180,11 +188,13 @@ const GROUPS: { title: string; team?: true; kinds: NotificationGroupItem['kind']
       'CHAT',
     ],
   },
+  // O resumo de domingo (#390, absorve a #327): da própria pessoa, ligado por padrão.
+  { title: 'Você', kinds: ['WEEK_SUMMARY'] },
   { title: 'Opcional', kinds: ['BIRTHDAY'] },
 ];
 
 /**
- * Os três grupos da prancha Al-V4. "Da sua equipe" só aparece para quem está
+ * Os grupos da prancha Al-V4, mais "Você" com o resumo da semana (#390). "Da sua equipe" só aparece para quem está
  * numa comunidade com equipe, e leva o nome dela à direita.
  */
 export function notificationGroups(ctx: { team: { name: string } | null }): NotificationGroup[] {

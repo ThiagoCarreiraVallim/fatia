@@ -1,3 +1,5 @@
+import type { ListHabitsTool } from '../../../habits/mcp/list-habits.tool';
+import type { ListGymVisitsTool } from '../../../sharing/mcp/list-gym-visits.tool';
 import type { ListMemoriesTool } from '../../../chat/memory/mcp/list-memories.tool';
 import type { GetGoalTool } from '../../../goals/mcp/get-goal.tool';
 import type { ListGoalsTool } from '../../../goals/mcp/list-goals.tool';
@@ -1052,6 +1054,46 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
     ],
     { groupId: 'gr1' },
   ),
+  list_habits: sample<ListHabitsTool>({
+    date: '2026-11-18',
+    weekStart: '2026-11-16',
+    items: [
+      {
+        id: 'h1',
+        name: 'Alongar',
+        emoji: '🧘',
+        kind: 'DURATION',
+        target: 10,
+        unit: 'min',
+        frequency: 'DAILY',
+        weekdays: [],
+        timesPerWeek: null,
+        status: 'ACTIVE',
+        targetLabel: '10 min',
+        frequencyLabel: 'Todo dia',
+        libraryKey: 'alongar',
+        from: null,
+        reminder: { id: 'r1', time: '19:00', enabled: true },
+        suggestedReminderTime: '19:00',
+        today: { date: '2026-11-18', value: 10, done: true, due: true },
+        week: { done: 2, goal: 7 },
+      },
+    ],
+    pending: [],
+    done: 1,
+    due: 1,
+    message: 'Dia fechado. Amanhã tem mais.',
+  }),
+  list_gym_visits: sample<ListGymVisitsTool>([
+    {
+      id: 'v1',
+      community: { id: 'g1', name: 'Academia Demo' },
+      at: dia('2026-11-18T21:04:00Z'),
+      date: '2026-11-18',
+      time: '18:04',
+      source: 'QR',
+    },
+  ]),
   list_inbox: sample<ListInboxTool>({
     items: [
       {

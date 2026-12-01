@@ -233,6 +233,17 @@ model User {
   demoSessions     DemoSession[] @relation("DemoSessionStudent")
   demoSessionsMade DemoSession[] @relation("DemoSessionOpener")
 
+  /// Hábitos e visitas à academia (#390). Hábito e visita são da pessoa; os
+  /// modelos que ela montou e as visitas que registrou à mão ficam sem autor.
+  habits              Habit[]
+  habitLogs           HabitLog[]
+  habitsAssigned      Habit[]         @relation("HabitAssigner")
+  habitTemplates      HabitTemplate[] @relation("HabitTemplateAuthor")
+  gymVisits           GymVisit[]
+  gymVisitsRegistered GymVisit[]      @relation("GymVisitRegistrar")
+  /// A semana (YYYY-MM-DD da segunda) do último resumo de domingo enviado (#390).
+  weekSummarySentFor  String?
+
   @@index([logtoSub])
 }
 
@@ -2076,6 +2087,12 @@ model Group {
   setupHiddenAt           DateTime?
   /// "Repetir o guia": mostra o checklist mesmo completo, até o dono fechar.
   setupRepeatedAt         DateTime?
+  /// O segredo do QR de check-in (#390), numa tabela à parte para nenhuma
+  /// leitura de `Group` levar o segredo junto.
+  checkinKey              GroupCheckinKey?
+  habitTemplates          HabitTemplate[]
+  habitsSent              Habit[]
+  gymVisits               GymVisit[]
 
   @@index([ownerId])
   @@index([type])
@@ -3437,6 +3454,10 @@ enum ChallengeMetric {
   KCAL_IN_RANGE_DAYS
   PROTEIN_TARGET_DAYS
   STREAK_DAYS
+  /// Dias com ao menos um hábito feito (#390). Frequência, nunca corpo.
+  HABIT_DAYS
+  /// Visitas à academia registradas na comunidade do desafio (#390).
+  GYM_VISITS
 }
 
 /// O tipo do desafio no redesign (#395, ADR 044). `METRIC` é o desafio de antes,
@@ -4008,6 +4029,8 @@ enum NotificationKind {
   REMINDERS
   /// Cobrança e fim do teste do PRO (#386). Sem chave na tela: é aviso de conta.
   BILLING
+  /// O resumo da semana, domingo à noite no fuso da pessoa (#390).
+  WEEK_SUMMARY
 }
 
 /// Um celular em que a pessoa ligou os avisos. O token é da Expo e é único: o
@@ -4151,7 +4174,7 @@ model Reminder {
   id         String       @id @default(uuid())
   userId     String
   kind       ReminderKind
-  /// O hábito do lembrete de hábito (#390). Sem FK até a tabela existir.
+  /// O hábito do lembrete de hábito (#390). Apagar o hábito apaga o lembrete.
   habitId    String?
   mode       ReminderMode
   /// Só no `INTERVAL`: de 1 a 6 horas.
@@ -4173,10 +4196,12 @@ model Reminder {
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habit Habit? @relation(fields: [habitId], references: [id], onDelete: Cascade)
 
   @@index([userId, createdAt])
   @@index([enabled])
+  @@index([habitId])
 }
 
 /// Troca de e-mail, parte 1 (ADR 050): a senha conferida vira um pedido desta
@@ -4407,4 +4432,161 @@ model DemoRequest {
   createdAt    DateTime @default(now())
 
   @@index([createdAt])
+}
+
+// ============================================================
+// Hábitos e visitas à academia (#390)
+// ============================================================
+
+/// Como o hábito se marca (Al-S2b): sim/não, um número ("8 copos") ou minutos.
+enum HabitKind {
+  BOOLEAN
+  COUNT
+  DURATION
+}
+
+/// Quando o hábito vale: todo dia, em dias da semana ou N vezes na semana.
+enum HabitFrequency {
+  DAILY
+  WEEKDAYS
+  TIMES_PER_WEEK
+}
+
+/// `PENDING` é o hábito que a equipe mandou e a pessoa ainda não aceitou
+/// (Al-S2d). Recusar não apaga: a equipe vê "recusou", sem motivo.
+enum HabitStatus {
+  PENDING
+  ACTIVE
+  DECLINED
+  ARCHIVED
+}
+
+/// A biblioteca da comunidade (Pn-34). A biblioteca padrão do sistema fica no
+/// código (`habits/habit-library.ts`), sem linha aqui. Sai com a comunidade.
+model HabitTemplate {
+  id             String         @id @default(uuid())
+  groupId        String
+  /// Quem montou. Sai da equipe ou apaga a conta: o modelo fica.
+  createdById    String?
+  name           String
+  emoji          String?
+  kind           HabitKind
+  /// Meta do dia no `COUNT` (quantidade) e no `DURATION` (minutos).
+  target         Int?
+  unit           String?
+  frequency      HabitFrequency
+  /// ISO (1 = segunda … 7 = domingo), só no `WEEKDAYS`.
+  weekdays       Int[]          @default([])
+  /// Só no `TIMES_PER_WEEK`: de 1 a 7.
+  timesPerWeek   Int?
+  /// "Sugerir lembrete" (Pn-34b), em minutos do dia. A pessoa ajusta ou tira.
+  reminderMinute Int?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  group     Group   @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  createdBy User?   @relation("HabitTemplateAuthor", fields: [createdById], references: [id], onDelete: SetNull)
+  habits    Habit[]
+
+  @@index([groupId, createdAt])
+}
+
+/// Um hábito da pessoa (Al-S2): próprio, da biblioteca ou mandado pela equipe.
+/// Dado da pessoa: sai no export, morre com a conta. A equipe só lê a
+/// constância com a categoria Hábitos liberada (`ProfessionalAccessService`).
+model Habit {
+  id             String         @id @default(uuid())
+  userId         String
+  name           String
+  emoji          String?
+  kind           HabitKind
+  target         Int?
+  unit           String?
+  frequency      HabitFrequency
+  weekdays       Int[]          @default([])
+  timesPerWeek   Int?
+  status         HabitStatus    @default(ACTIVE)
+  /// O modelo da comunidade de onde veio (nulo se o modelo sumiu ou se é próprio).
+  fromTemplateId String?
+  /// A chave do modelo da biblioteca padrão (`habit-library.ts`).
+  libraryKey     String?
+  /// Quem da equipe mandou e por qual comunidade (Al-S2d). Sair da equipe não
+  /// apaga o hábito, que já é da pessoa.
+  assignedById   String?
+  groupId        String?
+  /// Quando a pessoa viu o hábito mandado: "não abriu" na tabela da equipe.
+  seenAt         DateTime?
+  /// Quando a pessoa respondeu ao envio (aceitou ou recusou).
+  respondedAt    DateTime?
+  position       Int            @default(0)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+
+  user         User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fromTemplate HabitTemplate? @relation(fields: [fromTemplateId], references: [id], onDelete: SetNull)
+  assignedBy   User?          @relation("HabitAssigner", fields: [assignedById], references: [id], onDelete: SetNull)
+  group        Group?         @relation(fields: [groupId], references: [id], onDelete: SetNull)
+  logs         HabitLog[]
+  reminders    Reminder[]
+
+  @@index([userId, status])
+  @@index([groupId, fromTemplateId])
+}
+
+/// A marcação do dia (YYYY-MM-DD no fuso da pessoa). Sim/não grava 1.
+model HabitLog {
+  id        String   @id @default(uuid())
+  habitId   String
+  /// Repetido do hábito para o isolamento por pessoa ficar num `where` só.
+  userId    String
+  date      String
+  value     Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  habit Habit @relation(fields: [habitId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([userId, date])
+}
+
+/// O segredo do QR de check-in de uma comunidade (#390): 32 bytes em base64url,
+/// criado na primeira vez que a recepção abre o QR. Nunca sai da API. Um por
+/// comunidade: o token de uma não vale em outra.
+model GroupCheckinKey {
+  groupId   String   @id
+  secret    String
+  createdAt DateTime @default(now())
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+}
+
+enum GymVisitSource {
+  QR
+  MANUAL
+}
+
+/// Uma visita à academia (Al-S5, Pn-20): uma por pessoa, por comunidade, por
+/// dia no fuso da comunidade (`localDate`). É registro da academia: a equipe vê
+/// sem depender do compartilhamento (ADR 052); a recepção vê só nome, foto e
+/// hora. Sai no export da pessoa e morre com a conta.
+model GymVisit {
+  id             String         @id @default(uuid())
+  groupId        String
+  userId         String
+  at             DateTime       @default(now())
+  /// YYYY-MM-DD no fuso da comunidade.
+  localDate      String
+  source         GymVisitSource
+  /// Quem registrou à mão (nulo no QR).
+  registeredById String?
+
+  group        Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user         User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  registeredBy User? @relation("GymVisitRegistrar", fields: [registeredById], references: [id], onDelete: SetNull)
+
+  @@unique([groupId, userId, localDate])
+  @@index([groupId, at])
+  @@index([userId, at])
 }

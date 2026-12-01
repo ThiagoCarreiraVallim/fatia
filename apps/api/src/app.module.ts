@@ -1,3 +1,4 @@
+import { HabitsModule } from './habits/habits.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -57,6 +58,7 @@ import { DemoRequestsModule } from './demo-requests/demo-requests.module';
     WorkoutModule,
     ProgressModule,
     GoalsModule,
+    HabitsModule,
     SharingModule,
     BillingModule,
     DeletionHooksModule,

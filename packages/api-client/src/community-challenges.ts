@@ -23,6 +23,8 @@ export const CHALLENGE_METRICS = [
   'STREAK_DAYS',
   'KCAL_IN_RANGE_DAYS',
   'PROTEIN_TARGET_DAYS',
+  'HABIT_DAYS',
+  'GYM_VISITS',
 ] as const;
 export type ChallengeMetric = (typeof CHALLENGE_METRICS)[number];
 export type ChallengeStatus = 'upcoming' | 'running' | 'ended';
@@ -101,7 +103,14 @@ export const STEP_SOURCE_LABEL: Record<StepSource, string> = {
 };
 
 /** Métricas que o tipo `METRIC` ainda cria (Pn-13: treinos, dias ativos, sequência). */
-export const METRIC_KIND_METRICS = ['WORKOUT_SESSIONS', 'ACTIVE_DAYS', 'STREAK_DAYS'] as const;
+export const METRIC_KIND_METRICS = [
+  'WORKOUT_SESSIONS',
+  'ACTIVE_DAYS',
+  'STREAK_DAYS',
+  // #390: dias com hábito feito e visitas à academia (frequência, nunca corpo).
+  'HABIT_DAYS',
+  'GYM_VISITS',
+] as const;
 export const NUTRITION_METRICS = ['PROTEIN_TARGET_DAYS', 'KCAL_IN_RANGE_DAYS'] as const;
 
 export interface ChallengeRules {
@@ -567,6 +576,18 @@ export const METRIC_INFO: Record<ChallengeMetric, MetricInfo> = {
       'Conta os dias em que cada pessoa ficou dentro da própria faixa de calorias. Ninguém vê quanto o outro comeu.',
     unit: ['dia na meta', 'dias na meta'],
     usesOwnGoal: true,
+  },
+  HABIT_DAYS: {
+    label: 'Dias com hábito',
+    explain: 'Conta os dias em que cada pessoa fez ao menos um dos próprios hábitos.',
+    unit: ['dia com hábito', 'dias com hábito'],
+    usesOwnGoal: false,
+  },
+  GYM_VISITS: {
+    label: 'Visitas à academia',
+    explain: 'Conta as visitas registradas pelo QR da recepção ou à mão, uma por dia.',
+    unit: ['visita', 'visitas'],
+    usesOwnGoal: false,
   },
   PROTEIN_TARGET_DAYS: {
     label: 'Proteína na meta',

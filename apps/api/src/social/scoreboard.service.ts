@@ -3,6 +3,7 @@ import { PrismaService } from '../common/prisma.service';
 import { DailyAdherenceService, type AdherenceDays } from '../nutrition/daily-adherence.service';
 import { addDaysIso, dateInTz, dayBoundsInTz } from '../progress/helpers/date-tz';
 import type { StepSource } from '@fatia/db';
+import { isDone } from '../habits/habit-rules';
 import type { ChallengeMetric } from './challenge-metric';
 import {
   stepDays,
@@ -28,6 +29,11 @@ export interface ChallengeWindow {
    * comparável, e a comparação é a função deste arquivo.
    */
   timezone: string;
+  /**
+   * A comunidade do desafio. `GYM_VISITS` conta só as visitas a ela: visita a
+   * outra academia não vale no placar desta.
+   */
+  groupId?: string;
 }
 
 /**
@@ -255,6 +261,10 @@ export class ScoreboardService {
         return this.diasNaMeta(challenge, participants, 'proteinTarget');
       case 'STREAK_DAYS':
         return this.maiorSequencia(challenge, participants);
+      case 'HABIT_DAYS':
+        return this.habitDays(challenge, participants);
+      case 'GYM_VISITS':
+        return this.gymVisits(challenge, participants);
       default: {
         const naoTratada: never = challenge.metric;
         throw new Error(`Métrica de desafio sem cálculo: ${String(naoTratada)}`);
@@ -481,6 +491,56 @@ export class ScoreboardService {
    * união dos fusos e cada um estreitava de novo depois; um recorte em memória
    * que só repete o `where` é código que nenhum teste consegue matar.
    */
+  /**
+   * Dias locais com ao menos um hábito feito (#390). Conta dia, nunca o valor
+   * marcado: "8 copos" e "10 min" de cada um não entram no placar.
+   */
+  private async habitDays(
+    challenge: ChallengeWindow,
+    participants: readonly ChallengeParticipant[],
+  ): Promise<Map<string, number>> {
+    const logs = await this.prisma.habitLog.findMany({
+      where: { ...this.whereDiaLocal(challenge, participants), value: { gt: 0 } },
+      select: {
+        userId: true,
+        date: true,
+        value: true,
+        habit: { select: { kind: true, target: true } },
+      },
+    });
+    const dias = new Map<string, Set<string>>();
+    for (const l of logs) {
+      if (!isDone(l.habit, l.value)) continue;
+      const set = dias.get(l.userId) ?? new Set<string>();
+      set.add(l.date);
+      dias.set(l.userId, set);
+    }
+    return new Map(participants.map((p) => [p.userId, dias.get(p.userId)?.size ?? 0]));
+  }
+
+  /**
+   * Visitas à academia do desafio (#390): uma por dia, pelo QR ou à mão na
+   * recepção, no dia local da comunidade. Sem a comunidade, nada conta.
+   */
+  private async gymVisits(
+    challenge: ChallengeWindow,
+    participants: readonly ChallengeParticipant[],
+  ): Promise<Map<string, number>> {
+    if (!challenge.groupId) return new Map(participants.map((p) => [p.userId, 0]));
+    const { first, last } = localWindow(challenge);
+    const visitas = await this.prisma.gymVisit.groupBy({
+      by: ['userId'],
+      where: {
+        groupId: challenge.groupId,
+        userId: { in: participants.map((p) => p.userId) },
+        localDate: { gte: first, lte: last },
+      },
+      _count: { _all: true },
+    });
+    const porUsuario = new Map(visitas.map((v) => [v.userId, v._count._all]));
+    return new Map(participants.map((p) => [p.userId, porUsuario.get(p.userId) ?? 0]));
+  }
+
   private whereDiaLocal(
     challenge: ChallengeWindow,
     participants: readonly ChallengeParticipant[],

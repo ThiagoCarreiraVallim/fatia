@@ -18,6 +18,7 @@ import {
   clampStep,
   defaultChallengeForm,
   FORM_KINDS,
+  FORM_METRICS,
   FORM_POINT_ITEMS,
   doneSummary,
   heroSubtitle,
@@ -122,6 +123,13 @@ describe('resumo do participante (Cm-08 e herói do Cm-17)', () => {
     );
     expect(s?.rank).toBeNull();
     expect(s?.streak).toBeNull();
+  });
+
+  it('dias com hábito (#390) contam dias, com barra; visitas à academia contam visitas', () => {
+    const habito = participantSummary(detail({ kind: 'METRIC', metric: 'HABIT_DAYS' }));
+    expect(habito).toMatchObject({ progress: '12 de 30 dias', pct: 0.4 });
+    const visitas = participantSummary(detail({ kind: 'METRIC', metric: 'GYM_VISITS' }));
+    expect(visitas).toMatchObject({ progress: '12 visitas', pct: null });
   });
 
   it('o título do herói junta progresso e posição', () => {
@@ -465,6 +473,21 @@ describe('formulário da equipe (Pn-13)', () => {
       kind: 'POINTS',
       pointsTable: { workout: 3, water: 1, protein: 1 },
       maxPointsPerDay: 5,
+    });
+  });
+
+  it('o tipo METRIC oferece dias com hábito e visitas à academia (#390)', () => {
+    expect(FORM_METRICS).toEqual([
+      'WORKOUT_SESSIONS',
+      'ACTIVE_DAYS',
+      'STREAK_DAYS',
+      'HABIT_DAYS',
+      'GYM_VISITS',
+    ]);
+    const f = { ...defaultChallengeForm(), kind: 'METRIC' as const, metric: 'GYM_VISITS' as const };
+    expect(challengeInputFromForm(f, '2026-11-18')).toMatchObject({
+      kind: 'METRIC',
+      metric: 'GYM_VISITS',
     });
   });
 

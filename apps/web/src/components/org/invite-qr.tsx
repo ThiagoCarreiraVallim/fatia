@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import qrcode from 'qrcode-generator';
+import { cn } from '@/lib/utils';
 
 /** As células escuras do QR, em linhas e colunas (JS puro, sem módulo nativo). */
 function qrCells(text: string): boolean[][] {
@@ -24,7 +25,19 @@ export function qrSvgMarkup(text: string, cell = 8, margin = 4): string {
  * O QR do link de convite (Pn-06b). Sempre preto no branco, também no tema
  * escuro: leitor de QR precisa de contraste e borda clara.
  */
-export function InviteQr({ url, size = 160 }: { url: string; size?: number }) {
+export function InviteQr({
+  url,
+  size = 160,
+  label,
+  className,
+}: {
+  url: string;
+  size?: number;
+  /** O nome para leitor de tela; sem ele, "QR do link <url>". */
+  label?: string;
+  /** Para o QR crescer com a tela (recepção em tela cheia, #390). */
+  className?: string;
+}) {
   const cells = useMemo(() => qrCells(url), [url]);
   const n = cells.length;
   const margem = 4;
@@ -32,12 +45,13 @@ export function InviteQr({ url, size = 160 }: { url: string; size?: number }) {
   return (
     <svg
       role="img"
-      aria-label={`QR do link ${url}`}
+      aria-label={label ?? `QR do link ${url}`}
+      data-url={url}
       viewBox={`0 0 ${total} ${total}`}
       width={size}
       height={size}
       shapeRendering="crispEdges"
-      className="rounded-xl"
+      className={cn('rounded-xl', className)}
     >
       <rect width={total} height={total} fill="#ffffff" />
       {cells.map((row, r) =>

@@ -118,6 +118,17 @@ describe('painel › configurações (#413, Pn-15)', () => {
       'href',
       '/org/g1/team',
     );
+    // A recepção e o QR de check-in (#390) abrem a tela da recepção.
+    expect(screen.getByRole('link', { name: /Recepção e check-in/ })).toHaveAttribute(
+      'href',
+      '/org/g1/reception',
+    );
+  });
+
+  it('o profissional não vê o atalho da recepção (#390, checkin.manage)', async () => {
+    abrir({ role: 'PROFESSIONAL', actions: undefined });
+    expect(await screen.findByText('2 pessoas · 1 dono, 1 profissional')).toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Recepção e check-in/ })).toBeNull();
   });
 
   it('o dono vê Integrações, passar adiante e apagar; o admin não', async () => {

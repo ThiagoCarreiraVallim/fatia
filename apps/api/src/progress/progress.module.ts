@@ -3,6 +3,9 @@ import { CommonModule } from '../common/common.module';
 // `plannedToday` do dashboard vem do bloco de periodização (#145). O WorkoutModule
 // não importa o ProgressModule, então não há ciclo.
 import { WorkoutModule } from '../workout/workout.module';
+import { HabitsModule } from '../habits/habits.module';
+import { NotificationsModule } from '../notifications/notifications.module';
+import { WeekSummaryJob } from './week-summary-job.service';
 import { WeightLogService } from './weight-log.service';
 import { StepLogService } from './step-log.service';
 import { WaterLogService } from './water-log.service';
@@ -41,7 +44,7 @@ import { ListAchievementsTool } from './mcp/list-achievements.tool';
 import { RefreshAchievementsTool } from './mcp/refresh-achievements.tool';
 
 @Module({
-  imports: [CommonModule, WorkoutModule],
+  imports: [CommonModule, WorkoutModule, HabitsModule, NotificationsModule],
   controllers: [ProgressController],
   providers: [
     WeightLogService,
@@ -49,6 +52,7 @@ import { RefreshAchievementsTool } from './mcp/refresh-achievements.tool';
     WaterLogService,
     ProgressService,
     DashboardService,
+    WeekSummaryJob,
     ConsistencyService,
     AchievementService,
     LogWeightTool,

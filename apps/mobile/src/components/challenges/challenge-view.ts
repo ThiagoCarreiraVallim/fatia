@@ -6,6 +6,7 @@ import {
   formatInteger,
   maxPointsOf,
   METRIC_INFO,
+  METRIC_KIND_METRICS,
   POINT_ITEMS,
   CREATABLE_CHALLENGE_KINDS,
   CREATABLE_POINT_ITEMS,
@@ -42,7 +43,7 @@ import { challengeWindow, type DurationChoice, type StartChoice } from './window
 
 const DAY_KINDS: readonly ChallengeKind[] = ['PHOTO', 'WATER', 'STEPS', 'NUTRITION'];
 /** Métricas de antes que contam dias, e cabem numa barra "X de N". */
-const DAY_METRICS: readonly ChallengeMetric[] = ['ACTIVE_DAYS', 'STREAK_DAYS'];
+const DAY_METRICS: readonly ChallengeMetric[] = ['ACTIVE_DAYS', 'STREAK_DAYS', 'HABIT_DAYS'];
 
 const MONTHS = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 
@@ -743,7 +744,10 @@ export function checkinReducer(s: CheckinState, a: CheckinAction): CheckinState 
 // ---------------------------------------------------------------------------
 // Formulário da equipe (Pn-13 no app).
 
-export type MetricKindMetric = 'WORKOUT_SESSIONS' | 'ACTIVE_DAYS' | 'STREAK_DAYS';
+export type MetricKindMetric = (typeof METRIC_KIND_METRICS)[number];
+
+/** As contas do tipo `METRIC`: treinos, dias ativos, sequência e, com a #390, hábitos e visitas. */
+export const FORM_METRICS: readonly MetricKindMetric[] = METRIC_KIND_METRICS;
 export type NutritionMetric = 'PROTEIN_TARGET_DAYS' | 'KCAL_IN_RANGE_DAYS';
 
 export interface ChallengeForm {

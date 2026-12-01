@@ -35,7 +35,6 @@ import { usePathname, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { easing } from '@fatia/design';
 import {
-  AI_DRAWER_MANUAL_ITEMS,
   AI_PRO_TEASER,
   aiMenuBackLabel,
   aiMenuFrame,
@@ -80,6 +79,7 @@ import {
 } from './ai-menu-frame';
 import { Gesture, GestureDetector } from 'react-native-gesture-handler';
 import { aiLocked, aiUsable, useChatAvailability, useDrawerConversations } from './use-ai-state';
+import { MOBILE_MANUAL_ITEMS, manualItemRoute } from './ai-menu-items';
 
 type Target = 'water' | 'weight' | 'steps' | { meal: { day: string; type: MealType } };
 
@@ -455,7 +455,7 @@ function SectionLabel({ children, className }: { children: ReactNode; className?
   );
 }
 
-function RoundIcon({ name }: { name: (typeof AI_DRAWER_MANUAL_ITEMS)[number]['icon'] }) {
+function RoundIcon({ name }: { name: (typeof MOBILE_MANUAL_ITEMS)[number]['icon'] }) {
   return (
     <View
       className="h-12 w-12 items-center justify-center rounded-full"
@@ -530,6 +530,11 @@ function AiMenuPanel({
   });
 
   const choose = (key: AiDrawerManualKey) => {
+    const route = manualItemRoute(key);
+    if (route) {
+      go(route);
+      return;
+    }
     if (key === 'workout') {
       // Retoma a sessão aberta: a API recusa a segunda (#350).
       if (openSession) goToSession(openSession);
@@ -560,7 +565,7 @@ function AiMenuPanel({
   const recording = dictation.state === 'recording';
   const empty = !draft.trim();
 
-  const manualButton = (item: (typeof AI_DRAWER_MANUAL_ITEMS)[number], iconOnly: boolean) => {
+  const manualButton = (item: (typeof MOBILE_MANUAL_ITEMS)[number], iconOnly: boolean) => {
     const busy = item.key === 'workout' && (start.isPending || active.isLoading);
     const name = item.key === 'workout' ? workoutQuickLabel(Boolean(openSession)) : item.label;
     return (
@@ -652,9 +657,9 @@ function AiMenuPanel({
 
               <View className="gap-2 px-4">
                 <SectionLabel>Registrar manual</SectionLabel>
-                {/* Grade de 7 da prancha; sem Hábito e Check-in (#390), sobram 5 do mesmo tamanho. */}
+                {/* Grade de 7 da prancha, com Hábito e Check-in (#390). */}
                 <View className="flex-row">
-                  {AI_DRAWER_MANUAL_ITEMS.map((item) => manualButton(item, false))}
+                  {MOBILE_MANUAL_ITEMS.map((item) => manualButton(item, false))}
                 </View>
                 {start.error ? (
                   <Text accessibilityRole="alert" className="px-2 text-sm text-danger">
@@ -778,7 +783,7 @@ function AiMenuPanel({
                   accessibilityLabel="Registrar manual"
                   className="flex-row justify-between px-4"
                 >
-                  {AI_DRAWER_MANUAL_ITEMS.map((item) => manualButton(item, true))}
+                  {MOBILE_MANUAL_ITEMS.map((item) => manualButton(item, true))}
                 </View>
               ) : null}
 

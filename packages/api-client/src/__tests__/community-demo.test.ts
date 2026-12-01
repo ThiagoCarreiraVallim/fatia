@@ -41,6 +41,7 @@ const ANA: DemoSummary = {
   plan: { title: 'Hipertrofia A/B', weekNumber: 2, weeks: 4, sessionsDone: 6, sessionsPlanned: 16 },
   weight: { kg: 70.2, loggedAt: '2026-11-24T10:00:00.000Z', deltaKg: -2.5 },
   today: { kcal: 1066, kcalGoal: 1840, waterMl: 1500, waterGoalMl: 2000 },
+  habits: { doneToday: 1, dueToday: 2, weekDone: 8, weekGoal: 14 },
   challenge: { id: 'c1', title: 'Constância 30 dias' },
 };
 
@@ -133,15 +134,15 @@ describe('comunidade de demonstração (#412, Pn-21)', () => {
     ]);
   });
 
-  it('os números da Ana dentro da demo (Pn-21b), com Água no lugar de Hábitos', () => {
+  it('os números da Ana dentro da demo (Pn-21b), com Hábitos no 4º cartão (#390)', () => {
     expect(demoStats(ANA).map((s) => [s.label, s.value, s.sub])).toEqual([
       ['Treinos', '6', 'de 16 no plano'],
       ['Kcal hoje', '1.066', 'meta de 1.840'],
       ['Peso', '70,2 kg', '−2,5 kg em 30 dias'],
-      ['Água', '1,5 L', 'de 2,0 L hoje'],
+      ['Hábitos', '1 de 2', 'hoje · 8 de 14 na semana'],
     ]);
     expect(demoStudentLine(ANA, new Date('2026-11-25T13:00:00.000Z'))).toBe(
-      'aluna fictícia · entrou há 14 dias · compartilha Treino, Alimentação e Corpo',
+      'aluna fictícia · entrou há 14 dias · compartilha Treino, Alimentação, Corpo e Hábitos',
     );
   });
 

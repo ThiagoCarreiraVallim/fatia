@@ -30,6 +30,7 @@ import {
   defaultChallengeForm,
   FORM_KINDS,
   FORM_LIMITS,
+  FORM_METRICS,
   FORM_POINT_ITEMS,
   kindShort,
   liters,
@@ -223,7 +224,7 @@ function NewChallenge({ g, today, onDone }: { g: MyGroup; today: string; onDone:
         <>
           <Choice
             label="Qual conta"
-            options={(['WORKOUT_SESSIONS', 'ACTIVE_DAYS', 'STREAK_DAYS'] as const).map((m) => ({
+            options={FORM_METRICS.map((m) => ({
               value: m,
               label: METRIC_INFO[m].label,
             }))}

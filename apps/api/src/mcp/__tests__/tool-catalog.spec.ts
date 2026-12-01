@@ -75,7 +75,7 @@ const TOOL_COUNT_PATTERN = /\*{0,2}(\d+)\*{0,2}\s+(?:tools|ferramentas|ações)\
 const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () => number }> = [
   {
     file: 'README.md',
-    text: '(**B**, hoje 44 tools',
+    text: '(**B**, hoje 45 tools',
     // O catálogo do braço B do eval da fronteira: as de intenção mais as de entidade que a
     // superfície de intenção serve iguais.
     count: () =>
@@ -83,7 +83,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
   },
   {
     file: 'docs/SUBMISSION_CHECKLIST.md',
-    text: '`delete_*` (18 tools)',
+    text: '`delete_*` (19 tools)',
     count: () => tools.filter(({ tool }) => tool.name.startsWith('delete_')).length,
   },
   {
@@ -91,7 +91,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
     // Contagem do domínio Sharing, que fica fora do MCP na parte administrativa
     // (#154). Declarada como recorte, e não isenta: se uma tool de grupo nascer
     // ou morrer, a frase que explica a decisão tem de acompanhar.
-    text: 'entra com **35 tools**',
+    text: 'entra com **36 tools**',
     count: () => tools.filter(({ file }) => file.includes('/sharing/mcp/')).length,
   },
   {
@@ -104,7 +104,7 @@ const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () =
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '88 tools de escrita',
+    text: '94 tools de escrita',
     // As de escrita que ganharam exemplo na #111 — `delete_my_account` é isenta,
     // e é por isso que o número não é o total de tools de escrita.
     count: () =>
@@ -142,7 +142,7 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
   'exportar os dados': ['export_my_data'],
   bloquear: ['block_user', 'unblock_user'],
   // Não são nutrição nem treino: a #481 não as liberou, e liberar é outra decisão.
-  'fora da #481': ['delete_goal', 'delete_reminder'],
+  'fora da #481': ['delete_goal', 'delete_habit', 'delete_reminder'],
 };
 
 /** Onde moram as tools de nutrição, treino e progresso (água, peso, passos). */
@@ -387,22 +387,22 @@ const payload = tools.reduce(
  * número; o caso abaixo confere as duas pontas, então nem o texto some nem o número derrapa.
  */
 const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => string }> = [
-  { file: 'docs/MCP.md', text: '**156,8 k caracteres**', medido: () => emK(payload.cheio) },
-  { file: 'docs/MCP.md', text: '(131,9 k)', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP.md', text: '**160,0 k caracteres**', medido: () => emK(payload.cheio) },
+  { file: 'docs/MCP.md', text: '(134,8 k)', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP.md',
-    text: '**9.112 são os exemplos**',
+    text: '**9.313 são os exemplos**',
     medido: () => emMilhar(payload.exemplos),
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**156,8 k caracteres**',
+    text: '**160,0 k caracteres**',
     medido: () => emK(payload.cheio),
   },
-  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 131,9 k', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 134,8 k', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**9.112 caracteres**',
+    text: '**9.313 caracteres**',
     medido: () => emMilhar(payload.exemplos),
   },
 ];

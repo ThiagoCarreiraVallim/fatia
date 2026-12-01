@@ -1,3 +1,4 @@
+import type { HabitService } from '../../habits/habit.service';
 import { DashboardService } from '../dashboard.service';
 import { dayBoundsInTz } from '../helpers/date-tz';
 import type { PrismaService } from '../../common/prisma.service';
@@ -41,6 +42,7 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       inboxNotice: { count: jest.fn().mockResolvedValue(0) },
       planOffer: { findMany: jest.fn().mockResolvedValue([]) },
       professionalLink: { findMany: jest.fn().mockResolvedValue([]) },
+      gymVisit: { findMany: jest.fn().mockResolvedValue([]) },
     };
     const stepLogs = { getStepsForDate: jest.fn().mockResolvedValue({ steps: 0 }) };
     const weightLogs = { getLatest: jest.fn().mockResolvedValue(null) };
@@ -55,7 +57,13 @@ describe('DashboardService — fronteiras de dia e semana', () => {
     const resumo: StreakSummary = {
       activeDays: vazio,
     };
-    const streaks = { streak: jest.fn().mockResolvedValue(resumo) };
+    const streaks = {
+      streak: jest.fn().mockResolvedValue(resumo),
+      days: jest.fn().mockResolvedValue([]),
+    };
+    const habits = {
+      weekSummary: jest.fn().mockResolvedValue({ done: 0, goal: 0, daysWithHabit: [], items: [] }),
+    };
     const achievements = { evaluate: jest.fn().mockResolvedValue([]) };
     const trainingBlocks = { getActive: jest.fn().mockResolvedValue(null) };
 
@@ -67,6 +75,7 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       streaks as unknown as ConsistencyService,
       achievements as unknown as AchievementService,
       trainingBlocks as unknown as TrainingBlockService,
+      habits as unknown as HabitService,
     );
 
     return { service, prisma };

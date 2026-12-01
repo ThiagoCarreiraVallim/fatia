@@ -372,7 +372,7 @@ export function WeightTile({
 /** Sequência de dias ativos. Leva à semana, em Progresso. */
 export function StreakTile({ streak }: { streak: TodaySummary['streak'] }) {
   return (
-    <Link href="/progress" style={stagger(6)} className={todayTile}>
+    <Link href="/week" style={stagger(6)} className={todayTile}>
       <Icon name="flame" size={22} className="text-warning" />
       <span aria-label={rotuloDeSequencia(streak.activeDays, 'dias')}>
         <span aria-hidden className="font-display text-[26px] font-bold">
