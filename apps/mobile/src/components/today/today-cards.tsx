@@ -23,7 +23,7 @@ import { cn } from '@/components/ui/utils';
 import { horaDoDia } from '@/components/dashboard/helpers';
 import { colors } from '@/theme/colors';
 import { listEntering } from '@/theme/motion';
-import { Bar, ChipIcon, Eyebrow, TABULAR, todayCard, todayTile } from './parts';
+import { Bar, ChipIcon, Eyebrow, TABULAR, todayCard, todayTile, todayTileFace } from './parts';
 
 /**
  * Os cartões da aba Hoje (prancha Al-H1-Hoje), espelho de
@@ -348,7 +348,7 @@ export function StepsTile({ steps, onOpen }: { steps: TodaySummary['steps']; onO
         accessibilityRole="button"
         accessibilityLabel={`Passos: ${formatInteger(steps.today)}${steps.target ? ` de ${formatInteger(steps.target)}` : ''}`}
         onPress={onOpen}
-        className={todayTile}
+        className={todayTileFace}
       >
         <View className="flex-row items-center justify-between">
           <Icon name="steps" size={22} color={colors.steps} />
@@ -387,7 +387,7 @@ export function WeightTile({
             : 'Registrar peso'
         }
         onPress={onOpen}
-        className={todayTile}
+        className={todayTileFace}
       >
         <Icon name="scale" size={22} color={colors.mutedForeground} />
         <View className="flex-row items-baseline">
@@ -414,7 +414,7 @@ export function StreakTile({ streak }: { streak: TodaySummary['streak'] }) {
         accessibilityRole="link"
         accessibilityLabel={`${rotuloDeSequencia(days, 'dias')}. Ver sua semana`}
         onPress={() => go('/week')}
-        className={todayTile}
+        className={todayTileFace}
       >
         <Icon name="flame" size={22} color={colors.warning} />
         <View className="flex-row items-baseline">
