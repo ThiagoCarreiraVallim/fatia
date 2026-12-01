@@ -6,10 +6,10 @@ import { toast } from 'sonner';
 import { Bot, ShieldCheck } from 'lucide-react';
 import { AgentAvatar } from '@/components/chat/agente';
 import {
+  friendlyErrorMessage,
   groupCan,
   AGENT_INSTRUCTIONS_MAX,
   AGENT_NAME_MAX,
-  ApiError,
   agentProblem,
   groupAgentApi,
   suggestedAgentName,
@@ -25,8 +25,8 @@ import { Label } from '@/components/ui/label';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 /**
@@ -100,7 +100,7 @@ function AgentForm({ atual }: { atual: GroupAgent }) {
       qc.setQueryData(orgKeys.agent(g.id), salvo);
       toast(salvo.enabled ? 'Agente salvo e ligado no chat.' : 'Agente salvo. Ele está desligado.');
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar o agente agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar o agente agora.')),
   });
 
   const avatarDaPrevia = avatar?.url ?? g.avatarUrl;

@@ -92,7 +92,7 @@ export class ProgressService {
     const exercise = await this.prisma.exercise.findUnique({ where: { id: exerciseId } });
     if (!exercise) throw new NotFoundException('Exercise not found');
     if (exercise.muscleGroup === 'cardio') {
-      throw new BadRequestException('Use cardio progress for cardio exercises');
+      throw new BadRequestException('Exercício de cardio tem o progresso de cardio.');
     }
 
     const fromIso = addDaysIso(todayInTz(ctx.timezone), -(days - 1));
@@ -176,7 +176,7 @@ export class ProgressService {
       const found = await this.prisma.exercise.findUnique({ where: { id: exerciseId } });
       if (!found) throw new NotFoundException('Exercise not found');
       if (found.muscleGroup !== 'cardio') {
-        throw new BadRequestException('Exercise is not cardio');
+        throw new BadRequestException('Esse exercício não é de cardio.');
       }
       exercise = { id: found.id, name: found.name };
     }

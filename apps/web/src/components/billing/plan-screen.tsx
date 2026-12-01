@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   billingApi,
   isCpfValid,
   maskCpf,
@@ -312,7 +313,7 @@ function StatusCard({
         />
         {cancelar.error && (
           <p role="alert" className="text-sm text-danger">
-            {cancelar.error.message}
+            {friendlyErrorMessage(cancelar.error)}
           </p>
         )}
       </section>
@@ -534,7 +535,7 @@ function Assinar({
 
         {checkout.error && (
           <p role="alert" className="text-sm text-danger">
-            {checkout.error.message}
+            {friendlyErrorMessage(checkout.error)}
           </p>
         )}
 

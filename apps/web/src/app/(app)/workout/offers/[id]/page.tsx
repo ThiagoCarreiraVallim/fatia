@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Check, Play } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   diffSummary,
   exerciseChangeText,
   exerciseSetsText,
@@ -96,7 +97,7 @@ export default function PlanOfferPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível abrir o plano"
-          detail={q.error instanceof Error ? q.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(q.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void q.refetch()}
         />

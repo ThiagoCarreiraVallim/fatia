@@ -7,7 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ChevronLeft, Copy, House, Star } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   BODYWEIGHT_EQUIPMENT,
   equipmentLabel,
   groupExerciseApi,
@@ -43,7 +43,7 @@ import { EquipmentChooser } from '@/components/workout/equipment-chooser';
 import { cn } from '@/lib/utils';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 const NO_EQUIPMENT = 'nenhum';

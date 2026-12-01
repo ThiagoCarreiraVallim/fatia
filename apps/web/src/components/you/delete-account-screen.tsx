@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   DELETE_ACCOUNT_CONFIRMATION,
   groupsApi,
   isDeleteConfirmed,
@@ -102,7 +103,7 @@ export function DeleteAccountScreen({ cancelHref = '/you' }: { cancelHref?: stri
 
       {remove.error && (
         <p role="alert" className="text-sm text-danger">
-          {remove.error.message}
+          {friendlyErrorMessage(remove.error)}
         </p>
       )}
       <Button

@@ -5,9 +5,9 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, ExternalLink } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   API_KEY_NAME_MAX,
   API_KEYS_HINT,
-  ApiError,
   apiKeyDateLabel,
   apiKeyMask,
   apiKeyNameError,
@@ -47,7 +47,7 @@ import { cn } from '@/lib/utils';
 const API_BASE = `${(process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '')}/api`;
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 const card = 'flex flex-col gap-3 rounded-card bg-card p-5 sm:p-[22px]';

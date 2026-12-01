@@ -25,7 +25,7 @@ import {
 import { TABULAR } from '@/components/today/parts';
 import { colors } from '@/theme/colors';
 import { DrawerInput } from './drawer-input';
-import { mensagemDeErro } from './helpers';
+import { errorMessage } from './helpers';
 import { AmountPicker } from './amount-picker';
 
 /**
@@ -131,9 +131,9 @@ export function EditMealItemDrawer({
 
   const failure = salvar.error ?? remove.error;
   const erro = failure
-    ? mensagemDeErro(failure, {
-        conflito: 'Esse item já foi registrado nessa refeição.',
-        alternativa: 'Não foi possível salvar. Tente de novo.',
+    ? errorMessage(failure, {
+        conflict: 'Esse item já foi registrado nessa refeição.',
+        fallback: 'Não foi possível salvar. Tente de novo.',
       })
     : undefined;
 

@@ -6,7 +6,7 @@ import LoginPage from '../page';
 
 vi.mock('@/lib/social-targets', () => ({ loadSocialTargets: vi.fn() }));
 
-async function renderLogin(params: { next?: string; modo?: string } = {}) {
+async function renderLogin(params: { next?: string; modo?: string; erro?: string } = {}) {
   render(await LoginPage({ searchParams: Promise.resolve(params) }));
 }
 
@@ -82,5 +82,17 @@ describe('login (Onb-01b)', () => {
     await renderLogin();
     expect(screen.getByRole('link', { name: 'Termos' })).toHaveAttribute('href', '/terms');
     expect(screen.getByRole('link', { name: 'Privacidade' })).toHaveAttribute('href', '/privacy');
+  });
+
+  it('volta do Logto com falha mostra o aviso em português (#493)', async () => {
+    await renderLogin({ erro: 'entrar' });
+    expect(screen.getByRole('alert')).toHaveTextContent(
+      'Não deu para entrar agora. Tente de novo.',
+    );
+  });
+
+  it('sem erro, nenhum aviso', async () => {
+    await renderLogin();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

@@ -14,7 +14,7 @@ import {
 import { Screen } from '@/components/layout/screen';
 import { Button, ErrorState, LoadingState, Segmented, cn, useConfirm } from '@/components/ui';
 import { Text } from '@/components/ui/text';
-import { mensagemDeErro } from '@/components/nutrition/helpers';
+import { errorMessage } from '@/components/nutrition/helpers';
 import { usePlanPreview } from '@/components/workout/plan-preview-sheet';
 import {
   activeWeekRows,
@@ -264,9 +264,9 @@ export default function BlockScreen() {
 
             {create.error ? (
               <Text accessibilityRole="alert" className="text-sm text-danger">
-                {mensagemDeErro(create.error, {
-                  conflito: 'Já existe um bloco em andamento.',
-                  alternativa: 'Não deu para começar o bloco. Tente de novo.',
+                {errorMessage(create.error, {
+                  conflict: 'Já existe um bloco em andamento.',
+                  fallback: 'Não deu para começar o bloco. Tente de novo.',
                 })}
               </Text>
             ) : null}

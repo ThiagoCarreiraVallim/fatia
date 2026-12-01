@@ -14,6 +14,7 @@ import * as Crypto from 'expo-crypto';
 import * as SecureStore from 'expo-secure-store';
 import * as WebBrowser from 'expo-web-browser';
 import {
+  friendlyErrorMessage,
   ExperienceError,
   buildNativeAuthorizeUrl,
   completePasswordReset,
@@ -119,7 +120,7 @@ async function loadExperience(): Promise<PublicSignInExperience> {
   const res = await fetch(`${env.logtoEndpoint}/api/.well-known/sign-in-exp`, {
     headers: { Accept: 'application/json' },
   });
-  if (!res.ok) throw new Error(`sign-in-exp ${res.status}`);
+  if (!res.ok) throw new Error('Não deu para carregar o login agora. Tente de novo.');
   return (await res.json()) as PublicSignInExperience;
 }
 
@@ -323,7 +324,7 @@ export function AuthProvider({
         if (result.type !== 'success') {
           setError(
             result.type === 'error'
-              ? (result.error?.message ?? 'Falha ao autenticar')
+              ? friendlyErrorMessage(result.error, 'Falha ao autenticar')
               : 'Falha ao autenticar',
           );
           return;
@@ -341,7 +342,7 @@ export function AuthProvider({
         setStatus('signedIn');
         announce(session.idToken);
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Falha ao autenticar');
+        setError(friendlyErrorMessage(err, 'Falha ao autenticar'));
       }
     },
     [manager, announce],

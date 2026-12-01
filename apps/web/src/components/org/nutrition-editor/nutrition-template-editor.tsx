@@ -6,7 +6,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Send } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   contentApi,
   emptyNutritionDocument,
   NUTRITION_DISCLAIMER,
@@ -38,7 +38,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { NutritionDocumentEditor } from './nutrition-document-editor';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /** O editor do plano alimentar da biblioteca (#407, Pn-24). */

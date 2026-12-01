@@ -107,7 +107,7 @@ export class TrainingBlockService {
     });
     // Dois blocos ativos dariam duas semanas correntes contraditórias, e nenhuma
     // das duas seria explicável. Fechar o anterior é decisão do usuário.
-    if (stillActive > 0) throw new ConflictException('Active training block already exists');
+    if (stillActive > 0) throw new ConflictException('Já existe um bloco de treino em andamento.');
 
     const sessionsTarget = dto.sessionsPerWeek ?? (await this.weeklyWorkoutsGoal(ctx.userId));
     const startDate = blockStartDate(ctx.timezone);

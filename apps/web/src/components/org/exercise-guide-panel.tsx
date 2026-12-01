@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Star } from 'lucide-react';
 import { toast } from 'sonner';
 import {
-  ApiError,
+  friendlyErrorMessage,
   equipmentLabel,
   groupExerciseApi,
   MAX_GUIDE_TIPS,
@@ -23,7 +23,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { cleanLines, FieldHead, LinesEditor, sameLines } from './exercise-guide-fields';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /**

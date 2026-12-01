@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
 import {
+  friendlyErrorMessage,
   ApiError,
   RESUME_NOTE,
   RESUME_TOAST,
@@ -81,7 +82,7 @@ import { healthStepsSource } from '@/health/health-steps';
 import { enablePush } from '@/notifications/push';
 
 const errorText = (err: unknown) =>
-  err instanceof ApiError ? err.message : 'Não deu para salvar agora. Tente de novo.';
+  friendlyErrorMessage(err, 'Não deu para salvar agora. Tente de novo.');
 
 /**
  * O onboarding das pranchas Onb-* (#371) no app, espelho de
@@ -535,7 +536,7 @@ export default function OnboardingScreen() {
       setPending(false);
       if (bought) await advance({});
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Não deu para começar o teste agora.');
+      setError(friendlyErrorMessage(err, 'Não deu para começar o teste agora.'));
       setPending(false);
     }
   }

@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  friendlyErrorMessage,
   dayLabel,
   progressApi,
   undoMessage,
@@ -135,7 +136,7 @@ export function LogWaterDrawer({ open, onClose, date }: Props) {
     subtitle: `${dayMonth(log.date)} · ${hourMinute(log.loggedAt)}`,
   }));
 
-  const error = formError ?? (save.error as Error | null)?.message ?? null;
+  const error = formError ?? (save.error ? friendlyErrorMessage(save.error) : null);
 
   return (
     <Drawer
@@ -197,7 +198,9 @@ export function LogWaterDrawer({ open, onClose, date }: Props) {
           </div>
 
           {error && <p className="text-sm text-danger">{error}</p>}
-          {remove.error && <p className="text-sm text-danger">{(remove.error as Error).message}</p>}
+          {remove.error && (
+            <p className="text-sm text-danger">{friendlyErrorMessage(remove.error)}</p>
+          )}
           {restore.error && (
             <p className="text-sm text-danger">Não deu para desfazer. Registre de novo.</p>
           )}

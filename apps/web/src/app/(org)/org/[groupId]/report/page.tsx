@@ -7,7 +7,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { ChevronRight, Download } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   SMALL_SAMPLE,
   activeMembersLine,
   challengeCountLabel,
@@ -50,7 +50,7 @@ const MONTH = /^\d{4}-\d{2}$/;
 const num = (n: number) => n.toLocaleString('pt-BR');
 
 function apiError(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 interface KpiData {

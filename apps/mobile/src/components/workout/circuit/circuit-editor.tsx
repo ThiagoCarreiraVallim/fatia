@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { Play, Plus, X } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   CIRCUIT_FORMAT_OPTIONS,
   CIRCUIT_STEPS,
   CIRCUIT_UNIT_DEFAULT,
@@ -352,8 +353,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
           ) : null}
           {failure && !(showErrors && errors.length > 0) ? (
             <Text accessibilityRole="alert" className="px-1 text-sm text-danger">
-              Não foi possível salvar o circuito.{' '}
-              {failure instanceof Error ? failure.message : 'Tente de novo.'}
+              Não foi possível salvar o circuito. {friendlyErrorMessage(failure, 'Tente de novo.')}
             </Text>
           ) : null}
         </View>

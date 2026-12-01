@@ -127,7 +127,7 @@ export function BottomChromeProvider({ children }: { children: ReactNode }) {
  * topo, no fim e depois de ~250 ms parada (`scroll-chrome.ts`). Tudo na thread
  * de UI, sem re-render.
  */
-export function useChromeScrollHandler() {
+export function useChromeScrollHandler(scrollY?: SharedValue<number>) {
   const motion = useContext(ChromeMotionContext);
   const state = useSharedValue(initialScrollChrome());
   // As abas ficam montadas: ao voltar a esta tela, a barra já voltou visível
@@ -139,6 +139,7 @@ export function useChromeScrollHandler() {
   );
   return useAnimatedScrollHandler({
     onScroll: (e) => {
+      scrollY?.set(e.contentOffset.y);
       if (!motion) return;
       const next = nextScrollChrome(state.value, {
         y: e.contentOffset.y,

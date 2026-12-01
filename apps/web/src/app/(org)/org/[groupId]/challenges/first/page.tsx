@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  ApiError,
+  friendlyErrorMessage,
   CHALLENGE_TEMPLATES,
   challengePublishedText,
   challengesApi,
@@ -58,11 +58,7 @@ export default function FirstChallengePage() {
       void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
     },
     onError: (err) =>
-      toast(
-        err instanceof ApiError && err.status < 500
-          ? err.message
-          : 'Não deu para publicar agora. Tente de novo.',
-      ),
+      toast(friendlyErrorMessage(err, 'Não deu para publicar agora. Tente de novo.')),
   });
 
   if (!groupCan(g, 'challenge.manage')) {

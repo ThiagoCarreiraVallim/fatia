@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ChevronRight, Layers, Plus, X } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   DEFAULT_PLAN_LINE,
   isCardioExercise,
   planDraftSummary,
@@ -154,8 +155,7 @@ export default function NewPlanPage() {
 
       {create.isError && (
         <p role="alert" className="text-sm text-danger">
-          Não foi possível criar o plano.{' '}
-          {create.error instanceof Error ? create.error.message : 'Tente de novo.'}
+          Não foi possível criar o plano. {friendlyErrorMessage(create.error, 'Tente de novo.')}
         </p>
       )}
 

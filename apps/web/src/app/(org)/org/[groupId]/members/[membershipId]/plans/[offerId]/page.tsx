@@ -7,6 +7,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { ArrowLeft, Info } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   ApiError,
   documentProblems,
   planCopyApi,
@@ -125,11 +126,7 @@ function CopyEditor({
         setConflict(true);
         return;
       }
-      toast(
-        err instanceof ApiError && err.status < 500 && err.message
-          ? err.message
-          : 'Não deu para salvar agora.',
-      );
+      toast(friendlyErrorMessage(err, 'Não deu para salvar agora.'));
     },
   });
 

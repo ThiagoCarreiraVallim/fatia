@@ -95,11 +95,9 @@ export async function GET(request: NextRequest, ctx: RouteContext) {
       );
       await handleSignIn(logtoConfig, callbackUri);
     } catch (error) {
+      // O detalhe fica no log do servidor; a pessoa volta ao login com uma frase (#493).
       console.error('[logto callback error]', error);
-      return NextResponse.json(
-        { error: error instanceof Error ? error.message : String(error) },
-        { status: 500 },
-      );
+      return NextResponse.redirect(new URL('/login?erro=entrar', logtoConfig.baseUrl));
     }
     const destino = safeNextPath(request.cookies.get(NEXT_COOKIE)?.value) ?? '/';
     const resposta = NextResponse.redirect(new URL(destino, logtoConfig.baseUrl));

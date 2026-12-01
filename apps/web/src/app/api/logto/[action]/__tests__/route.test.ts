@@ -61,6 +61,22 @@ describe('/api/logto/[action]', () => {
     expect(fora.headers.get('location')).toBe('http://localhost:3030/');
   });
 
+  it('callback que falha volta ao login com aviso, sem o erro cru (#493)', async () => {
+    const error = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    handleSignInCallback.mockRejectedValueOnce(
+      new Error('Failed to fetch token: invalid_grant at http://logto:3001/oidc/token'),
+    );
+    const res = await GET(
+      new NextRequest('http://localhost:3030/api/logto/callback?code=x'),
+      ctx('callback'),
+    );
+    expect(res.headers.get('location')).toBe('http://localhost:3030/login?erro=entrar');
+    expect(await res.text()).not.toContain('invalid_grant');
+    // O detalhe continua no log do servidor.
+    expect(error).toHaveBeenCalled();
+    error.mockRestore();
+  });
+
   it('Google e Apple entram direto pelo conector social (#371)', async () => {
     await GET(
       new NextRequest('http://localhost:3030/api/logto/sign-in?social=apple'),

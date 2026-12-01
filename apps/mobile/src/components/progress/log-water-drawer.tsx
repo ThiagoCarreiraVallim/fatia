@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   dayLabel,
   progressApi,
   undoMessage,
@@ -140,7 +141,7 @@ export function LogWaterDrawer({
     subtitle: dayMonth(log.date),
   }));
 
-  const error = formError ?? (save.error as Error | null)?.message ?? null;
+  const error = formError ?? (save.error ? friendlyErrorMessage(save.error) : null);
 
   return (
     <Drawer
@@ -197,7 +198,7 @@ export function LogWaterDrawer({
             error={error}
           />
 
-          {remove.error ? <FormMessage>{(remove.error as Error).message}</FormMessage> : null}
+          {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
 
           <LogHistory
             entries={entries}

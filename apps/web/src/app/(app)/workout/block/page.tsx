@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  friendlyErrorMessage,
   ApiError,
   BLOCK_WEEK_OPTIONS,
   blockPlannerApi,
@@ -84,7 +85,7 @@ export default function BlockPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar o bloco"
-          detail={latest.error instanceof Error ? latest.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(latest.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void latest.refetch()}
         />
@@ -183,7 +184,7 @@ export default function BlockPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível montar a prévia"
-          detail={preview.error instanceof Error ? preview.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(preview.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void preview.refetch()}
         />

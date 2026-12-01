@@ -32,8 +32,8 @@ function Convites({ g }: { g: MyGroup }) {
     label: teamRoleLabel(r),
   }));
   const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.invites(g.id) });
-  const falhou = (padrao: string) => (err: unknown) =>
-    toast.show({ message: apiMessage(err, padrao) });
+  const fail = (fallback: string) => (err: unknown) =>
+    toast.show({ message: apiMessage(err, fallback) });
 
   const [papelLink, setPapelLink] = useState<GrantableRole>('MEMBER');
   const [usos, setUsos] = useState('');
@@ -55,7 +55,7 @@ function Convites({ g }: { g: MyGroup }) {
       setLink(r.url);
       refrescar();
     },
-    onError: falhou('Não deu para criar o link agora.'),
+    onError: fail('Não deu para criar o link agora.'),
   });
   const criarCodigo = useMutation({
     mutationFn: () => orgApi.createInvite(g.id, { role: 'MEMBER', code: true }),
@@ -63,7 +63,7 @@ function Convites({ g }: { g: MyGroup }) {
       if (r.invite.code) setEntrada({ code: r.invite.code, url: r.url });
       refrescar();
     },
-    onError: falhou('Não deu para gerar o código agora.'),
+    onError: fail('Não deu para gerar o código agora.'),
   });
   const convidarEmail = useMutation({
     mutationFn: () => orgApi.createInvite(g.id, { role: papelEmail, email: email.trim() }),
@@ -76,7 +76,7 @@ function Convites({ g }: { g: MyGroup }) {
       setEmail('');
       refrescar();
     },
-    onError: falhou('Não deu para convidar agora.'),
+    onError: fail('Não deu para convidar agora.'),
   });
   const convidarLote = useMutation({
     mutationFn: () => orgApi.createInviteBatch(g.id, { role: 'MEMBER', emails: lidos.valid }),
@@ -86,7 +86,7 @@ function Convites({ g }: { g: MyGroup }) {
       toast.show({ message: batchResultMessage(r.created.length, r.skipped.length) });
       refrescar();
     },
-    onError: falhou('Não deu para enviar o lote agora.'),
+    onError: fail('Não deu para enviar o lote agora.'),
   });
   const reenviar = useMutation({
     mutationFn: (id: string) => orgApi.resendInvite(g.id, id),
@@ -94,7 +94,7 @@ function Convites({ g }: { g: MyGroup }) {
       toast.show({ message: 'Convite reenviado. O link anterior deixou de valer.' });
       refrescar();
     },
-    onError: falhou('Não deu para reenviar agora.'),
+    onError: fail('Não deu para reenviar agora.'),
   });
   const revogar = useMutation({
     mutationFn: (id: string) => orgApi.revokeInvite(g.id, id),
@@ -102,7 +102,7 @@ function Convites({ g }: { g: MyGroup }) {
       toast.show({ message: 'Convite revogado.' });
       refrescar();
     },
-    onError: falhou('Não deu para revogar agora.'),
+    onError: fail('Não deu para revogar agora.'),
   });
 
   return (

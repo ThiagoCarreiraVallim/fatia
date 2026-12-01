@@ -4,6 +4,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { Check, Minus, Plus, Trophy } from 'lucide-react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   feelingToRpe,
   loadFieldValue,
   loadToKg,
@@ -305,7 +306,7 @@ export function ActiveExerciseCard({
       {logSet.isError && (
         <p role="alert" className="text-center text-xs text-danger">
           Não foi possível registrar a série
-          {logSet.error instanceof Error ? `: ${logSet.error.message}` : '.'}
+          {`: ${friendlyErrorMessage(logSet.error)}`}
         </p>
       )}
 

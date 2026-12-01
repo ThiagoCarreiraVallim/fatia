@@ -4,6 +4,7 @@ import { useRouter, type Href } from 'expo-router';
 import Svg, { Circle, Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Bell, BellOff, Check, Minus, Pause, Play, X } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   circuitDoneLine,
   circuitHeader,
   circuitIntervalsView,
@@ -161,7 +162,7 @@ export function CircuitRun({
           {run.finish.isError ? (
             <Text accessibilityRole="alert" className="text-center text-sm text-danger">
               Não foi possível salvar o circuito.{' '}
-              {run.finish.error instanceof Error ? run.finish.error.message : 'Tente de novo.'}
+              {friendlyErrorMessage(run.finish.error, 'Tente de novo.')}
             </Text>
           ) : null}
         </View>

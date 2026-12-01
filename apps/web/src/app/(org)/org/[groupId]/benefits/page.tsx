@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Copy, Gift, Plus, X } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   benefitDraftToInput,
   benefitDraftToPatch,
   benefitInitials,
@@ -34,8 +34,8 @@ import { cn } from '@/lib/utils';
 const PRIVACY =
   'Sem benefício ativo, a seção some do app. O Fatia não rastreia compras nem passa dados dos membros ao parceiro.';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 /** `YYYY-MM-DD` de hoje no fuso da comunidade: a validade vale até o fim desse dia lá. */
@@ -311,11 +311,11 @@ export default function OrgBenefitsPage() {
       if (edicao?.id && emEdicao) {
         // PATCH: a validade só vai se mudou (corrigir o texto de um vencido pode).
         const p = benefitDraftToPatch(draft, today, emEdicao);
-        if (!p.ok) throw new Error('invalid');
+        if (!p.ok) throw new Error('Confira os campos do benefício.');
         return benefitsApi.update(g.id, edicao.id, p.input);
       }
       const r = benefitDraftToInput(draft, today);
-      if (!r.ok) throw new Error('invalid');
+      if (!r.ok) throw new Error('Confira os campos do benefício.');
       return benefitsApi.create(g.id, r.input);
     },
     onSuccess: () => {
@@ -323,7 +323,7 @@ export default function OrgBenefitsPage() {
       toast('Benefício salvo · aparece em Comunidade → Benefícios');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar o benefício agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar o benefício agora.')),
   });
   const remover = useMutation({
     mutationFn: (id: string) => benefitsApi.remove(g.id, id),
@@ -333,7 +333,7 @@ export default function OrgBenefitsPage() {
       toast('Benefício removido.');
       recarregar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para remover agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para remover agora.')),
   });
 
   function novo() {

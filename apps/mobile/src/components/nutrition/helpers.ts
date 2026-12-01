@@ -1,7 +1,13 @@
 import type { TextStyle } from 'react-native';
 import { addDays, format, getDay, parseISO } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { ApiError, itemAmountText, type Food, type MealType } from '@fatia/api-client';
+import {
+  ApiError,
+  friendlyErrorMessage,
+  itemAmountText,
+  type Food,
+  type MealType,
+} from '@fatia/api-client';
 
 /**
  * Lógica pura da fatia de nutrição.
@@ -128,22 +134,25 @@ export function resumoDoItem(item: {
   )} G${Math.round(item.fatG)}`;
 }
 
-export const MENSAGEM_DE_CONFLITO = 'Essa refeição já foi registrada.';
+export const MEAL_CONFLICT_MESSAGE = 'Essa refeição já foi registrada.';
 
 /**
  * A API recusa refeição duplicada por chave natural com `409 CONFLICT`. Mostrar
  * "HTTP 409" ou "falha ao salvar" faz a pessoa achar que não salvou e registrar
  * de novo — daí a mensagem própria para esse status.
  */
-export function mensagemDeErro(
-  erro: unknown,
-  opcoes?: { conflito?: string; alternativa?: string },
+export function errorMessage(
+  error: unknown,
+  options?: { conflict?: string; fallback?: string },
 ): string {
-  if (erro instanceof ApiError && erro.isConflict) {
-    return opcoes?.conflito ?? MENSAGEM_DE_CONFLITO;
+  if (error instanceof ApiError && error.isConflict) {
+    return options?.conflict ?? MEAL_CONFLICT_MESSAGE;
   }
-  if (erro instanceof Error && erro.message) return erro.message;
-  return opcoes?.alternativa ?? 'Não foi possível concluir. Tente de novo.';
+  // Rede, 5xx e texto técnico viram frase para a pessoa (#493).
+  return friendlyErrorMessage(
+    error,
+    options?.fallback ?? 'Não foi possível concluir. Tente de novo.',
+  );
 }
 
 /** Percentual da meta, limitado a 100 — a barra nunca passa da largura. */

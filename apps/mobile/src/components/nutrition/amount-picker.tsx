@@ -3,6 +3,7 @@ import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { Minus, Plus } from 'lucide-react-native';
 import {
+  friendlyErrorMessage,
   amountGrams,
   formatQuantity,
   MAX_QUANTITY,
@@ -365,7 +366,7 @@ function NovaMedida({
             try {
               await onSalvar(rotulo.trim(), g);
             } catch (e) {
-              setErro((e as Error).message);
+              setErro(friendlyErrorMessage(e));
               setSalvando(false);
             }
           }}

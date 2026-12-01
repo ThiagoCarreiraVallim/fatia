@@ -20,7 +20,7 @@ import {
 import { Screen } from '@/components/layout/screen';
 import { ErrorState, LoadingState, cn, useToast } from '@/components/ui';
 import { Text } from '@/components/ui/text';
-import { mensagemDeErro } from '@/components/nutrition/helpers';
+import { errorMessage } from '@/components/nutrition/helpers';
 import { useStartSession } from '@/components/workout/use-start-session';
 import { deviceTimezone } from '@/components/workout/offer-view';
 import { useOpenExerciseDetail } from '@/components/workout/exercise-detail-context';
@@ -54,11 +54,11 @@ export default function PlanOfferScreen() {
     void qc.invalidateQueries({ queryKey: ['dashboard'] });
   };
 
-  const fail = (alternativa: string) => (e: unknown) =>
+  const fail = (fallback: string) => (e: unknown) =>
     toast.show({
-      message: mensagemDeErro(e, {
-        conflito: 'Esse plano mudou. Puxe a tela para ver a versão nova.',
-        alternativa,
+      message: errorMessage(e, {
+        conflict: 'Esse plano mudou. Puxe a tela para ver a versão nova.',
+        fallback,
       }),
     });
   const accept = useMutation({
@@ -75,7 +75,7 @@ export default function PlanOfferScreen() {
     mutationFn: (versionId: string) => planOffersApi.undoDecline(id, versionId),
     onSuccess: answered,
     onError: (e) =>
-      toast.show({ message: mensagemDeErro(e, { alternativa: 'Não deu para desfazer.' }) }),
+      toast.show({ message: errorMessage(e, { fallback: 'Não deu para desfazer.' }) }),
   });
 
   const offer = q.data;

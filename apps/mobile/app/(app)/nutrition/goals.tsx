@@ -26,7 +26,7 @@ import {
 } from '@fatia/api-client';
 import { Screen } from '@/components/layout/screen';
 import { Button, ErrorState, LoadingState, cn } from '@/components/ui';
-import { NUMEROS_TABULARES, hojeIso, mensagemDeErro } from '@/components/nutrition/helpers';
+import { NUMEROS_TABULARES, hojeIso, errorMessage } from '@/components/nutrition/helpers';
 import { colors } from '@/theme/colors';
 
 /**
@@ -271,9 +271,9 @@ export default function NutritionGoalsScreen() {
         ) : null}
         {save.error ? (
           <Text accessibilityRole="alert" className="text-sm text-destructive">
-            {mensagemDeErro(save.error, {
-              conflito: 'Suas metas já foram atualizadas.',
-              alternativa: 'Não foi possível salvar as metas. Tente de novo.',
+            {errorMessage(save.error, {
+              conflict: 'Suas metas já foram atualizadas.',
+              fallback: 'Não foi possível salvar as metas. Tente de novo.',
             })}
           </Text>
         ) : null}

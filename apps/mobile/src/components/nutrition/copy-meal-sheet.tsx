@@ -18,7 +18,7 @@ import {
   Segmented,
 } from '@/components/ui';
 import { CopyToDay } from './copy-to-day';
-import { hojeIso, mensagemDeErro } from './helpers';
+import { hojeIso, errorMessage } from './helpers';
 
 type What = 'meal' | 'day';
 
@@ -113,7 +113,7 @@ export function CopyMealSheet({
             diaPadrao={defaultCopyTarget(date, today)}
             hoje={today}
             pendente={copy.isPending}
-            erro={copy.error ? mensagemDeErro(copy.error) : null}
+            erro={copy.error ? errorMessage(copy.error) : null}
             feito={copied}
             onCopiar={(day) => copy.mutate(day)}
             onVer={(day) => {

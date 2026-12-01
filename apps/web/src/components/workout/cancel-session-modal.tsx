@@ -11,7 +11,13 @@ import {
   DrawerDescription,
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
-import { invalidateSessionLists, workoutApi, type WorkoutSession } from '@fatia/api-client';
+import {
+  ApiError,
+  friendlyErrorMessage,
+  invalidateSessionLists,
+  workoutApi,
+  type WorkoutSession,
+} from '@fatia/api-client';
 
 interface Props {
   open: boolean;
@@ -28,8 +34,8 @@ export function CancelSessionModal({ open, onOpenChange, session }: Props) {
       try {
         await workoutApi.deleteSession(session.id);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : '';
-        if (!/not found/i.test(msg)) throw err;
+        // Sessão já apagada em outro aparelho: o resultado é o que se queria.
+        if (!(err instanceof ApiError && err.isNotFound)) throw err;
       }
     },
     onSuccess: () => {
@@ -55,8 +61,7 @@ export function CancelSessionModal({ open, onOpenChange, session }: Props) {
         <div className="mt-4 space-y-2">
           {cancel.error && (
             <p className="text-sm text-danger">
-              Erro ao cancelar treino:{' '}
-              {cancel.error instanceof Error ? cancel.error.message : 'Tente novamente.'}
+              Erro ao cancelar treino: {friendlyErrorMessage(cancel.error, 'Tente novamente.')}
             </p>
           )}
 

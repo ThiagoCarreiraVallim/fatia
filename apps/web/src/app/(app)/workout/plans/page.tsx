@@ -17,6 +17,7 @@ import {
   Users,
 } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   circuitBadge,
   circuitExerciseChips,
   circuitPlanSummary,
@@ -162,7 +163,7 @@ function PlansAndCircuits() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível carregar seus planos"
-          detail={plans.error instanceof Error ? plans.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(plans.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void plans.refetch()}
         />
@@ -185,7 +186,7 @@ function PlansAndCircuits() {
 
       {startError && (
         <p role="alert" className="text-sm text-danger">
-          Não foi possível começar o treino. {startError instanceof Error ? startError.message : ''}
+          Não foi possível começar o treino. {friendlyErrorMessage(startError, '')}
         </p>
       )}
 

@@ -101,6 +101,7 @@ describe('NutritionController — GET foods/barcode/:code', () => {
   it('código malformado vira 400', async () => {
     const { ctrl } = controller({ status: 'invalid_barcode' });
     await expect(ctrl.lookupBarcode(USER, 'abc')).rejects.toBeInstanceOf(BadRequestException);
+    await expect(ctrl.lookupBarcode(USER, 'abc')).rejects.toThrow('Código de barras inválido.');
   });
 
   it('OFF fora do ar vira 503, e não 404', async () => {
@@ -108,6 +109,9 @@ describe('NutritionController — GET foods/barcode/:code', () => {
     const { ctrl } = controller({ status: 'unavailable' });
     await expect(ctrl.lookupBarcode(USER, '7891000100103')).rejects.toBeInstanceOf(
       ServiceUnavailableException,
+    );
+    await expect(ctrl.lookupBarcode(USER, '7891000100103')).rejects.toThrow(
+      'O Open Food Facts não respondeu. Tente de novo.',
     );
   });
 

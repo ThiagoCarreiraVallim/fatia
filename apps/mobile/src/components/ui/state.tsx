@@ -4,6 +4,7 @@ import { Text } from './text';
 import { Button } from './button';
 import { cn } from './utils';
 import { colors } from '@/theme/colors';
+import { friendlyErrorMessage } from '@fatia/api-client';
 
 /**
  * Estados de carregamento, erro e vazio.
@@ -32,8 +33,8 @@ export function ErrorState({
   onRetry?: () => void;
   className?: string;
 }) {
-  const message =
-    error instanceof Error && error.message ? error.message : 'Não foi possível carregar';
+  // Nunca o texto cru: "Network request failed" e afins viram frase (#493).
+  const message = friendlyErrorMessage(error, 'Não foi possível carregar');
   return (
     <View className={cn('items-center gap-3 py-10 px-6', className)}>
       <Text accessibilityRole="alert" className="text-center text-sm text-muted-foreground">

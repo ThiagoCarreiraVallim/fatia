@@ -4,7 +4,7 @@ import { useEffect, useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  ApiError,
+  friendlyErrorMessage,
   canCreateCommunity,
   COMMUNITY_KIND_OPTIONS,
   COMMUNITY_SHORT_HOST,
@@ -144,9 +144,7 @@ export default function NewCommunityPage() {
 
       {create.isError && (
         <p role="alert" className="text-sm text-danger">
-          {create.error instanceof ApiError && create.error.status < 500
-            ? create.error.message
-            : 'Não deu para criar agora. Tente de novo.'}
+          {friendlyErrorMessage(create.error, 'Não deu para criar agora. Tente de novo.')}
         </p>
       )}
 

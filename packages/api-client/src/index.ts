@@ -17,6 +17,7 @@ export {
   getConfiguredTransport,
   resetApiClient,
 } from './http';
+export * from './errors';
 
 export * from './billing';
 export * from './pro-block-copy';

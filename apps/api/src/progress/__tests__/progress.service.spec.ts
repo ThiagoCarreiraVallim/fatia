@@ -227,6 +227,9 @@ describe('ProgressService', () => {
       await expect(service.strengthProgress(2, 30, 'estimated_1rm', ctx)).rejects.toBeInstanceOf(
         BadRequestException,
       );
+      await expect(service.strengthProgress(2, 30, 'estimated_1rm', ctx)).rejects.toThrow(
+        'Exercício de cardio tem o progresso de cardio.',
+      );
     });
 
     it('returns the max estimated 1RM per session (Epley formula)', async () => {
@@ -320,6 +323,9 @@ describe('ProgressService', () => {
 
       await expect(service.cardioProgress(1, 30, 'distance', ctx)).rejects.toBeInstanceOf(
         BadRequestException,
+      );
+      await expect(service.cardioProgress(1, 30, 'distance', ctx)).rejects.toThrow(
+        'Esse exercício não é de cardio.',
       );
     });
 

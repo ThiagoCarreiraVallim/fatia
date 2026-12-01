@@ -1,4 +1,22 @@
 import type { ApiTransport } from './transport';
+import { NetworkError, networkErrorKind } from './errors';
+import { createDevLogger } from './dev-log';
+
+// Escopo do módulo: não briga com o `process` global de quem tem `@types/node`. O Next e o
+// babel do Expo trocam `process.env.NODE_ENV` pelo valor na build.
+declare const process: { env: { NODE_ENV?: string } };
+
+const warnOnce = createDevLogger({ warn: (message, detail) => console.warn(message, detail) });
+
+/** O detalhe cru do erro só vai para o console em desenvolvimento, nunca para a tela. */
+function logInDev(message: string, error: unknown): void {
+  try {
+    if (process.env.NODE_ENV === 'production' || process.env.NODE_ENV === 'test') return;
+  } catch {
+    return;
+  }
+  warnOnce(message, error);
+}
 
 const DEFAULT_TIMEOUT_MS = 15_000;
 
@@ -102,7 +120,17 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
   const { timeoutMs, ...requestInit } = init ?? {};
 
   const headers = new Headers(init?.headers);
-  const extra = await t.headers?.(path);
+  let extra: HeadersInit | undefined;
+  try {
+    extra = await t.headers?.(path);
+  } catch (err) {
+    // Renovar o token é uma requisição também: sem rede, ela falha antes do `fetch` daqui, e o
+    // cru ("Network request failed") chegava à tela. Outro erro (sessão inválida) segue igual.
+    const kind = networkErrorKind(err);
+    if (!kind) throw err;
+    logInDev(`[api] ${init?.method ?? 'GET'} ${path}: cabeçalhos falharam (${kind})`, err);
+    throw new NetworkError(kind, { cause: err });
+  }
   if (extra) {
     new Headers(extra).forEach((value, key) => headers.set(key, value));
   }
@@ -126,12 +154,12 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
       signal: controller.signal,
     });
   } catch (err) {
-    // `cause` preserva o AbortError original. Sem ela, o stack para aqui e o
-    // relatório de erro perde de onde a requisição saiu.
-    if (controller.signal.aborted) {
-      throw new Error('Tempo de resposta excedido', { cause: err });
-    }
-    throw err;
+    // Toda falha antes da resposta vira `NetworkError`, com a frase da tela na `message` (#493):
+    // muita tela ainda lê `error.message`, e o cru ("fetch failed: java.net.ConnectException…
+    // /192.168.x.x:3000") não pode chegar nela. O cru fica na `cause` e no log de dev.
+    const kind = controller.signal.aborted ? 'timeout' : (networkErrorKind(err) ?? 'offline');
+    logInDev(`[api] ${init?.method ?? 'GET'} ${path} falhou (${kind})`, err);
+    throw new NetworkError(kind, { cause: err });
   } finally {
     clearTimeout(timeoutId);
   }
@@ -157,6 +185,7 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
     const message = Array.isArray(body?.message)
       ? body.message.join(', ')
       : (body?.message ?? `HTTP ${res.status}`);
+    if (res.status >= 500) logInDev(`[api] ${init?.method ?? 'GET'} ${path} → ${res.status}`, body);
     throw new ApiError(message, res.status, body);
   }
 

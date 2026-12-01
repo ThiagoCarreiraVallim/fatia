@@ -5,7 +5,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 import { toast } from 'sonner';
 import { Copy, MailCheck, MessageCircle, RefreshCw, Search, Send, UserPlus } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   SMALL_SAMPLE,
   inviteOriginLabel,
   invitedAgoLabel,
@@ -38,8 +38,8 @@ import { cn } from '@/lib/utils';
 
 type Origem = InviteOrigin | 'NONE' | undefined;
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 async function copyText(text: string, ok: string) {
@@ -89,7 +89,7 @@ export default function ActivationPage() {
   )?.url;
 
   const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
-  const falhou = (padrao: string) => (err: unknown) => toast(erroDaApi(err, padrao));
+  const fail = (fallback: string) => (err: unknown) => toast(apiErrorMessage(err, fallback));
   const fechar = () => (painel ? painel.close() : setEmLinha(null));
   const convidar = () => {
     const c: SidePanelContent = {
@@ -107,7 +107,7 @@ export default function ActivationPage() {
       toast(`Convite reenviado para ${i.email}`);
       refrescar();
     },
-    onError: falhou('Não deu para reenviar agora.'),
+    onError: fail('Não deu para reenviar agora.'),
   });
   const renovar = useMutation({
     mutationFn: (i: PendingInviteItem) => orgApi.renewInvite(g.id, i.id),
@@ -115,7 +115,7 @@ export default function ActivationPage() {
       toast(`Convite novo enviado para ${i.email}`);
       refrescar();
     },
-    onError: falhou('Não deu para renovar agora.'),
+    onError: fail('Não deu para renovar agora.'),
   });
   const revogar = useMutation({
     mutationFn: (i: PendingInviteItem) => orgApi.revokeInvite(g.id, i.id),
@@ -124,7 +124,7 @@ export default function ActivationPage() {
       setSel((s) => s.filter((x) => x !== i.id));
       refrescar();
     },
-    onError: falhou('Não deu para revogar agora.'),
+    onError: fail('Não deu para revogar agora.'),
   });
   const emLote = useMutation({
     mutationFn: () => orgApi.resendInvites(g.id, sel),
@@ -133,7 +133,7 @@ export default function ActivationPage() {
       setSel([]);
       refrescar();
     },
-    onError: falhou('Não deu para reenviar agora.'),
+    onError: fail('Não deu para reenviar agora.'),
   });
   // O link novo só existe depois da chamada: copiar direto seria bloqueado
   // pelo navegador (clipboard fora do gesto). A mensagem abre num diálogo.
@@ -143,7 +143,7 @@ export default function ActivationPage() {
       setZap({ email: i.email, message: whatsappInviteMessage(g.name, r.url), reused: r.reused });
       refrescar();
     },
-    onError: falhou('Não deu para gerar o link agora.'),
+    onError: fail('Não deu para gerar o link agora.'),
   });
 
   const d = lista.data;

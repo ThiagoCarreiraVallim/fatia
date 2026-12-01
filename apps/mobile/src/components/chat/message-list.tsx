@@ -28,6 +28,7 @@ import {
   toolCallStatusOf,
   toolLineLabel,
   webSearchLineLabel,
+  friendlyErrorMessage,
   type ChatToolPart,
   type ToolCallStatus,
   quotaResetLabel,
@@ -467,6 +468,8 @@ function ToolLine({
     );
   }
 
+  // O detalhe só aparece se for frase para a pessoa; cru técnico some (#493).
+  const errorDetail = tool.errorText ? friendlyErrorMessage(tool.errorText, '') : '';
   // A escrita feita diz "gravado" (o app não guarda a hora de cada fala para dizer "às 15:02").
   const rotulo = busca
     ? webSearchLineLabel(status, cartao?.kind === 'sources' ? cartao.sources.length : undefined)
@@ -481,10 +484,10 @@ function ToolLine({
   return (
     <View className="gap-2">
       <Pressable
-        accessibilityRole={cartao || tool.errorText ? 'button' : undefined}
+        accessibilityRole={cartao || errorDetail ? 'button' : undefined}
         accessibilityState={cartao ? { expanded: aberto } : undefined}
         accessibilityLabel={rotulo}
-        disabled={!cartao && !tool.errorText}
+        disabled={!cartao && !errorDetail}
         onPress={() => (cartao ? setAberto((v) => !v) : setDetalhe((v) => !v))}
         className={CAIXA_DA_LINHA}
       >
@@ -502,7 +505,7 @@ function ToolLine({
           }
         />
         <LineLabel text={rotulo} failed={status === 'error'} />
-        {status === 'error' && tool.errorText ? (
+        {status === 'error' && errorDetail ? (
           <Text className="text-xs text-muted-foreground underline">
             {detalhe ? 'ocultar' : 'ver detalhe'}
           </Text>
@@ -516,9 +519,9 @@ function ToolLine({
         ) : null}
       </Pressable>
       {aviso}
-      {detalhe && tool.errorText ? (
+      {detalhe && errorDetail ? (
         <Text className="rounded-xl bg-secondary px-3 py-2 text-xs text-muted-foreground">
-          {tool.errorText}
+          {errorDetail}
         </Text>
       ) : null}
       {cartao && aberto ? <ArtifactCard artifact={cartao} tool={titulo} /> : null}

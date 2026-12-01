@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { usePathname, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   activePanelSection,
   ApiError,
   canOpenPanel,
@@ -40,7 +41,7 @@ export const orgKeys = {
 
 /** A mensagem da API quando é recado para a pessoa (4xx); senão, a padrão. */
 export function apiMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /**

@@ -4,6 +4,7 @@ import { Text } from '@/components/ui/text';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   approvalResume,
   getConversation,
   listConversations,
@@ -155,7 +156,7 @@ export function AiPendingCard({ enabled, bottom }: { enabled: boolean; bottom: n
 
       {save.isError ? (
         <Text accessibilityRole="alert" className="text-sm text-danger">
-          {save.error instanceof Error ? save.error.message : 'Não deu para gravar.'}
+          {friendlyErrorMessage(save.error, 'Não deu para gravar.')}
         </Text>
       ) : null}
 

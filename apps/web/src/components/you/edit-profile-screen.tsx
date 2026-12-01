@@ -5,6 +5,7 @@ import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
+  friendlyErrorMessage,
   ApiError,
   AVATAR_VISIBILITY_OPTIONS,
   avatarUploadNotice,
@@ -91,9 +92,9 @@ function EditProfileForm({ me }: { me: MeUser }) {
       toast(
         err instanceof ApiError && err.status === 503
           ? 'O envio de fotos não está disponível agora.'
-          : err instanceof Error && !(err instanceof ApiError)
-            ? err.message
-            : 'Não deu para enviar a foto. Tente de novo.',
+          : err instanceof ApiError
+            ? 'Não deu para enviar a foto. Tente de novo.'
+            : friendlyErrorMessage(err, 'Não deu para enviar a foto. Tente de novo.'),
       ),
   });
 
@@ -118,8 +119,7 @@ function EditProfileForm({ me }: { me: MeUser }) {
       toast('Perfil salvo');
       router.push('/you');
     },
-    onError: (err) =>
-      toast(err instanceof ApiError ? err.message : 'Não deu para salvar. Tente de novo.'),
+    onError: (err) => toast(friendlyErrorMessage(err, 'Não deu para salvar. Tente de novo.')),
   });
 
   const pick = (from: 'camera' | 'gallery') => (e: React.ChangeEvent<HTMLInputElement>) => {

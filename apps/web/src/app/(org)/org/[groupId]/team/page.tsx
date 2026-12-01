@@ -6,7 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { Search, ShieldCheck, UserPlus } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   OWNER_ROLE_NOTE,
   PRO_SEES_CHOICES,
   SPECIALTY_NOTE,
@@ -42,8 +42,8 @@ import { Chip } from '@/components/ui/selection';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-function erroDaApi(err: unknown, padrao: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : padrao;
+function apiErrorMessage(err: unknown, fallback: string): string {
+  return friendlyErrorMessage(err, fallback);
 }
 
 function iniciais(nome: string): string {
@@ -120,7 +120,7 @@ export default function OrgTeamPage() {
       toast(`${firstNameOf(v.p.name) ?? v.p.name} agora é ${staffRoleWord(v.role)}.`);
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para mudar o papel agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para mudar o papel agora.')),
   });
   const especialidade = useMutation({
     mutationFn: (v: { p: StaffView; specialty: TeamSpecialty | null }) =>
@@ -133,7 +133,7 @@ export default function OrgTeamPage() {
       );
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar a especialidade agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar a especialidade agora.')),
   });
   const veem = useMutation({
     mutationFn: (onlyAssigned: boolean) =>
@@ -142,7 +142,7 @@ export default function OrgTeamPage() {
       toast('Salvo.');
       refrescar();
     },
-    onError: (err) => toast(erroDaApi(err, 'Não deu para salvar agora.')),
+    onError: (err) => toast(apiErrorMessage(err, 'Não deu para salvar agora.')),
   });
 
   if (!pode) {

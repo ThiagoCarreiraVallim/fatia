@@ -8,6 +8,7 @@ import { toast } from 'sonner';
 import { ChevronRight, Copy } from 'lucide-react';
 import { checkBrandColor, type IconName } from '@fatia/design';
 import {
+  friendlyErrorMessage,
   ApiError,
   COMMUNITY_KIND_OPTIONS,
   COMMUNITY_SECTIONS,
@@ -73,7 +74,7 @@ import { cn } from '@/lib/utils';
 type Visibility = 'PUBLIC' | 'PRIVATE';
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 const sameList = (a: readonly string[], b: readonly string[]) => a.join() === b.join();

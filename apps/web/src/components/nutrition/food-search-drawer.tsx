@@ -16,6 +16,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  friendlyErrorMessage,
   addTargetLabel,
   mealForLabel,
   amountGrams,
@@ -502,7 +503,7 @@ export function FoodSearchDrawer({
             initial={createInitial}
             submitLabel="Salvar e registrar"
             pending={createFood.isPending}
-            error={createFood.error?.message}
+            error={createFood.error ? friendlyErrorMessage(createFood.error) : undefined}
             onSubmit={(input) => createFood.mutate({ input, register: true })}
             saveOnly={{
               label: 'Só salvar',

@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import {
+  friendlyErrorMessage,
   ApiError,
   workoutApi,
   type CircuitSessionData,
@@ -61,7 +62,7 @@ export default function CircuitRunPage() {
         <ErrorState
           className="max-w-none"
           title="Não foi possível abrir o circuito"
-          detail={query.error instanceof Error ? query.error.message : 'Tente de novo.'}
+          detail={friendlyErrorMessage(query.error, 'Tente de novo.')}
           retryLabel="Tentar de novo"
           onRetry={() => void query.refetch()}
         />

@@ -10,7 +10,7 @@ import {
   DrawerDescription,
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
-import { getRpeInfo, workoutApi, type SessionSet } from '@fatia/api-client';
+import { friendlyErrorMessage, getRpeInfo, workoutApi, type SessionSet } from '@fatia/api-client';
 interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -114,7 +114,7 @@ export function RpeModal({ open, onOpenChange, sessionId, set, onConfirmed }: Pr
 
         {save.error && (
           <p className="mt-2 text-sm text-danger">
-            Erro: {save.error instanceof Error ? save.error.message : 'Tente novamente.'}
+            Erro: {friendlyErrorMessage(save.error, 'Tente novamente.')}
           </p>
         )}
 

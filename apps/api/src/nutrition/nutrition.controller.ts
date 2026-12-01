@@ -232,13 +232,13 @@ export class NutritionController {
 
     switch (resultado.status) {
       case 'invalid_barcode':
-        throw new BadRequestException('Invalid barcode');
+        throw new BadRequestException('Código de barras inválido.');
       case 'not_found':
         throw new NotFoundException('Barcode not found');
       case 'unavailable':
         // 503 e não 404: "não respondeu" convida a tentar de novo, "não existe"
         // manda cadastrar à mão um produto que o OFF talvez conheça.
-        throw new ServiceUnavailableException('Open Food Facts unavailable');
+        throw new ServiceUnavailableException('O Open Food Facts não respondeu. Tente de novo.');
       default:
         return { ...resultado, attribution: atribuicaoDoOff(code) };
     }

@@ -16,7 +16,7 @@ import {
   Star,
 } from 'lucide-react';
 import {
-  ApiError,
+  friendlyErrorMessage,
   catalogGuideLabel,
   equipmentLabel,
   groupCan,
@@ -48,7 +48,7 @@ const muscleLabel = (m: string) =>
   (MUSCLE_GROUP_LABEL as Record<string, string>)[m] ?? m.charAt(0).toUpperCase() + m.slice(1);
 
 function apiErrorMessage(err: unknown, fallback: string): string {
-  return err instanceof ApiError && err.status < 500 && err.message ? err.message : fallback;
+  return friendlyErrorMessage(err, fallback);
 }
 
 /**

@@ -6,6 +6,7 @@ import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Pencil, Play, Clock, Dumbbell, Plus } from 'lucide-react';
 import {
+  friendlyErrorMessage,
   findQuickTemplate,
   isCardioExercise,
   workoutApi,
@@ -311,7 +312,7 @@ export default function QuickTemplatePage() {
         {start.isError && (
           <p role="alert" className="text-center text-xs text-danger">
             Não foi possível iniciar o treino
-            {start.error instanceof Error ? `: ${start.error.message}` : '.'}
+            {`: ${friendlyErrorMessage(start.error)}`}
           </p>
         )}
 

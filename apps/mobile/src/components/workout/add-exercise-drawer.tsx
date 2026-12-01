@@ -113,7 +113,7 @@ export function AddExerciseDrawer({
 
   const addBatch = useMutation({
     mutationFn: (ids: number[]) => {
-      if (!planId) throw new Error('planId required');
+      if (!planId) throw new Error('Escolha o plano antes de adicionar o exercício.');
       return workoutApi.addPlanExercises(planId, ids);
     },
     onSuccess: (plan) => {

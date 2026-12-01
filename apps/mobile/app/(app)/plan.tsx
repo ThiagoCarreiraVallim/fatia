@@ -29,7 +29,7 @@ import {
 } from '@/components/billing/store-offer';
 import { JoinByCodeDrawer } from '@/components/community/join-by-code-drawer';
 import { Screen } from '@/components/layout/screen';
-import { mensagemDeErro } from '@/components/nutrition/helpers';
+import { errorMessage } from '@/components/nutrition/helpers';
 import { DrawerLayer, ErrorState, LoadingState } from '@/components/ui';
 import { Text } from '@/components/ui/text';
 
@@ -92,7 +92,7 @@ export default function PlanScreen() {
       atualizar(novo);
       setBought(novo.tier === 'PRO');
     },
-    onError: (e) => setErro(mensagemDeErro(e)),
+    onError: (e) => setErro(errorMessage(e)),
   });
 
   const restaurar = useMutation({
@@ -103,7 +103,7 @@ export default function PlanScreen() {
     },
     onMutate: () => setErro(null),
     onSuccess: atualizar,
-    onError: (e) => setErro(mensagemDeErro(e)),
+    onError: (e) => setErro(errorMessage(e)),
   });
 
   const openAi = () => router.push('/chat');

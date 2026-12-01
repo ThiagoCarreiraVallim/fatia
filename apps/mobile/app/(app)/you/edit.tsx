@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
+  friendlyErrorMessage,
   ApiError,
   AVATAR_VISIBILITY_OPTIONS,
   avatarUploadNotice,
@@ -109,9 +110,7 @@ function EditForm({ me }: { me: MeUser }) {
             ? err.status === 503
               ? 'O envio de fotos não está disponível agora.'
               : 'Não deu para enviar a foto. Tente de novo.'
-            : err instanceof Error
-              ? err.message
-              : 'Não deu para enviar a foto. Tente de novo.',
+            : friendlyErrorMessage(err, 'Não deu para enviar a foto. Tente de novo.'),
       }),
   });
 
@@ -138,7 +137,7 @@ function EditForm({ me }: { me: MeUser }) {
     },
     onError: (err) =>
       toast.show({
-        message: err instanceof ApiError ? err.message : 'Não deu para salvar. Tente de novo.',
+        message: friendlyErrorMessage(err, 'Não deu para salvar. Tente de novo.'),
       }),
   });
 
