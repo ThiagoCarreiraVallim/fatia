@@ -27,7 +27,8 @@ export const communityKeys = {
   benefits: (groupId: string) => ['community', 'benefits', groupId] as const,
   /** A agenda (#397): o prefixo cobre todos os períodos e o detalhe de cada ocorrência. */
   agenda: (groupId: string) => ['community', 'agenda', groupId] as const,
-  agendaRange: (groupId: string, from: string) => ['community', 'agenda', groupId, 'range', from] as const,
+  agendaRange: (groupId: string, from: string) =>
+    ['community', 'agenda', groupId, 'range', from] as const,
   agendaOccurrence: (groupId: string, id: string) =>
     ['community', 'agenda', groupId, 'occurrence', id] as const,
   agendaPreferences: (groupId: string) => ['community', 'agenda', groupId, 'preferences'] as const,
@@ -85,6 +86,11 @@ export const orgKeys = {
   exercise: (groupId: string, id: number) =>
     ['community', 'org', groupId, 'exercises', id] as const,
   agent: (groupId: string) => ['community', 'org', groupId, 'agent'] as const,
+  assistant: (groupId: string) => ['community', 'org', groupId, 'assistant'] as const,
+  assistantConversations: (groupId: string, q: string) =>
+    ['community', 'org', groupId, 'assistant', 'conversations', q] as const,
+  assistantConversation: (groupId: string, id: string) =>
+    ['community', 'org', groupId, 'assistant', 'conversation', id] as const,
   benefits: (groupId: string) => ['community', 'org', groupId, 'benefits'] as const,
   /** A fila "Para revisar" dos desafios (Pn-13): só a equipe que revisa. */
   challengeReview: (groupId: string) =>

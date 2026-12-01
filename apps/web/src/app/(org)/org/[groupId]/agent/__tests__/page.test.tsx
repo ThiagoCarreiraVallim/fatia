@@ -22,6 +22,9 @@ const agente = (p: Partial<GroupAgent> = {}): GroupAgent => ({
   enabled: true,
   avatar: { id: 'av1', kind: 'IMAGE', url: 'https://cdn.test/av1.webp', width: 1, height: 1 },
   updatedAt: '2026-10-17T00:00:00Z',
+  acceptedAt: '2026-10-17T00:00:00Z',
+  acceptedBy: 'Bruno Lima',
+  provider: 'OpenRouter',
   ...p,
 });
 
@@ -37,20 +40,53 @@ function abrir(role: MyGroup['role'] = 'OWNER', atual: GroupAgent = agente()) {
 describe('painel › agente', () => {
   afterEach(() => vi.clearAllMocks());
 
-  it('sem configuração, sugere o nome da comunidade e já vem ligado', async () => {
+  it('sem configuração, sugere o nome da comunidade e nasce desligado, até o aceite', async () => {
     abrir(
       'OWNER',
-      agente({ configured: false, name: '', instructions: '', enabled: false, avatar: null }),
+      agente({
+        configured: false,
+        name: '',
+        instructions: '',
+        enabled: false,
+        avatar: null,
+        acceptedAt: null,
+        acceptedBy: null,
+      }),
     );
 
     expect(await screen.findByLabelText('Nome')).toHaveValue('Assistente Academia Demo');
-    expect(screen.getByRole('switch', { name: /Ligado no chat/ })).toBeChecked();
+    expect(screen.getByRole('switch', { name: /Ligado no chat/ })).not.toBeChecked();
     expect(screen.getByRole('button', { name: 'Salvar' })).toBeEnabled();
+  });
+
+  it('ligar pela primeira vez abre o aceite (Pn-12b) e só liga depois de "Li e vou informar"', async () => {
+    abrir('OWNER', agente({ enabled: false, acceptedAt: null, acceptedBy: null }));
+    await userEvent.click(await screen.findByRole('switch', { name: /Ligado no chat/ }));
+
+    expect(await screen.findByText('Quem recebe a mensagem')).toBeInTheDocument();
+    expect(screen.getByText(/OpenRouter · processa e não guarda/)).toBeInTheDocument();
+    const ligar = screen.getByRole('button', { name: 'Ligar agente' });
+    expect(ligar).toBeDisabled();
+    expect(groupAgentApi.put).not.toHaveBeenCalled();
+
+    await userEvent.click(screen.getByRole('checkbox', { name: 'Li e vou informar meus alunos' }));
+    await userEvent.click(ligar);
+    await waitFor(() =>
+      expect(groupAgentApi.put).toHaveBeenCalledWith(
+        'g1',
+        expect.objectContaining({ enabled: true, accepted: true }),
+      ),
+    );
+  });
+
+  it('a agenda entra no que o agente conhece', async () => {
+    abrir();
+    expect(await screen.findByText('Agenda e eventos')).toBeInTheDocument();
   });
 
   it('salva só o que mudou, sem mexer no avatar que ficou', async () => {
     abrir();
-    const orientacoes = await screen.findByLabelText('Orientações');
+    const orientacoes = await screen.findByLabelText(/^Orientações/);
     const salvar = screen.getByRole('button', { name: 'Salvar' });
     expect(salvar).toBeDisabled();
 
