@@ -1,3 +1,4 @@
+import { requestTitle } from '../../assessments/assessment-notices';
 import { BadRequestException, Injectable } from '@nestjs/common';
 import { z, type ZodError } from 'zod';
 import { PrismaService } from '../../common/prisma.service';
@@ -527,6 +528,16 @@ export class PreviaDaAcaoService {
         if (!resposta) return null;
         const { title, author } = resposta.dispatch;
         return author?.name ? `${title}, de ${author.name}` : title;
+      }
+      // Avaliação pedida pela equipe (#383): só o pedido da própria pessoa.
+      case 'avaliacaoPedida': {
+        const pedido = await this.prisma.assessmentRequest.findFirst({
+          where: { id, userId },
+          select: { dueOn: true, requestedBy: { select: { name: true } } },
+        });
+        if (!pedido) return null;
+        const titulo = requestTitle(pedido.dueOn);
+        return pedido.requestedBy?.name ? `${titulo}, de ${pedido.requestedBy.name}` : titulo;
       }
       case 'sessaoDaAgenda': {
         const sessao = await this.prisma.plannedSession.findFirst({
