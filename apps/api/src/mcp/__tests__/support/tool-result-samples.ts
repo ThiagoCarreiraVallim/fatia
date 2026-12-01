@@ -760,7 +760,7 @@ export const TOOL_RESULT_SAMPLES: Record<string, ToolResultSample> = {
   list_assessment_requests: sample<ListAssessmentRequestsTool>([
     {
       id: 'ar2',
-      title: 'Avaliação física de dezembro',
+      title: 'Avaliação de dezembro',
       groupId: 'gr1',
       groupName: 'Academia',
       requestedByName: 'Helena Personal',

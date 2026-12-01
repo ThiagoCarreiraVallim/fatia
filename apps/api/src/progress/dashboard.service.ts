@@ -633,7 +633,7 @@ function planOfferTodo(offer: PendingOfferRow): TodoItem {
   };
 }
 
-/** "Avaliação física de novembro · pedida pela Helena · até 15 nov" (#383). Abre Al-G3b. */
+/** "Avaliação de novembro · pedida pela Helena · até 15 nov" (#383). Abre Al-G3b. */
 function assessmentRequestTodo(r: {
   id: string;
   dueOn: string;

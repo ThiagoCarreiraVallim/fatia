@@ -30,9 +30,9 @@ export function shortDay(ymd: string): string {
   return `${d} ${MONTHS[m! - 1]}`;
 }
 
-/** "Avaliação física de novembro": o nome do pedido, pelo mês do prazo. */
+/** "Avaliação de novembro": o nome do pedido, pelo mês do prazo. */
 export function requestTitle(dueOn: string): string {
-  return `Avaliação física de ${MONTHS_LONG[Number(dueOn.slice(5, 7)) - 1]}`;
+  return `Avaliação de ${MONTHS_LONG[Number(dueOn.slice(5, 7)) - 1]}`;
 }
 
 export function requestedNotice(p: {

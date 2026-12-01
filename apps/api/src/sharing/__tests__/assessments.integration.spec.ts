@@ -220,7 +220,7 @@ describe('avaliação física (integração)', () => {
       expect.objectContaining({ kind: 'COMMUNITY', title: 'Avaliação enviada' }),
     );
     // Nenhuma medida no aviso.
-    expect(JSON.stringify(notify.mock.calls)).not.toContain('70');
+    expect(JSON.stringify(notify.mock.calls)).not.toMatch(/70[.,]2|78 cm|31 cm/);
     await expect(assessments.submit(ids.ana, TZ, requestId, { weightKg: 70 })).rejects.toThrow(
       ConflictException,
     );

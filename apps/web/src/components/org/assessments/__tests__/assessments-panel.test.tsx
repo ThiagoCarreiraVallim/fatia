@@ -46,7 +46,7 @@ function wrap(node: ReactNode) {
 
 const pedido = (over: Partial<TeamAssessmentRequest>): TeamAssessmentRequest => ({
   id: 'r1',
-  title: 'Avaliação física de novembro',
+  title: 'Avaliação de novembro',
   membershipId: 'm-ana',
   memberName: 'Ana Dias',
   requestedByName: 'Helena Prado',
@@ -157,9 +157,7 @@ describe('Ficha: Corpo e avaliações', () => {
     });
     wrap(<FileBody file={ficha(['WORKOUT'])} firstName="Ana" />);
 
-    expect(
-      await screen.findByText('Avaliação física de novembro · feita em 11 nov'),
-    ).toBeInTheDocument();
+    expect(await screen.findByText('Avaliação de novembro · feita em 11 nov')).toBeInTheDocument();
     expect(screen.getByText('Ana não compartilha Corpo')).toBeInTheDocument();
     expect(screen.getByText(/O resultado fica só com a Ana/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Pedir avaliação/ })).toBeInTheDocument();

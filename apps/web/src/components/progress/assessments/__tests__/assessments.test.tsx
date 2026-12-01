@@ -67,7 +67,7 @@ const avaliacao = (over: Partial<Assessment>): Assessment => ({
 });
 const pedido: AssessmentRequest = {
   id: 'r1',
-  title: 'Avaliação física de novembro',
+  title: 'Avaliação de novembro',
   groupId: 'g1',
   groupName: 'Academia',
   requestedByName: 'Helena Prado',
