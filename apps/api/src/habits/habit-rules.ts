@@ -170,24 +170,64 @@ export function isDueToday(
   return weekProgress(rule, weekDates, valueOn).done < (rule.timesPerWeek ?? 1);
 }
 
-/** "8 copos", "10 min", "Sim/não": o que a meta diz, sem número de corpo. */
+const decimal = (n: number) =>
+  n.toLocaleString('pt-BR', { maximumFractionDigits: 1, minimumFractionDigits: 0 });
+
+/**
+ * Um valor na unidade do hábito, como a prancha escreve: minutos redondos
+ * viram horas ("7 h"), ml de 1 L para cima viram litros ("2,5 L"), milhar com
+ * ponto ("10.000 passos").
+ */
+export function amountLabel(value: number, unit: string | null): string {
+  if (unit === 'min' && value >= 60 && value % 30 === 0) return `${decimal(value / 60)} h`;
+  if (unit === 'ml' && value >= 1000) return `${decimal(value / 1000)} L`;
+  const n = value.toLocaleString('pt-BR');
+  return unit ? `${n} ${unit}` : n;
+}
+
+/** "10 min", "2,5 L", "8 copos"; nulo no sim/não. */
 export function targetLabel(
   rule: Pick<HabitRule, 'kind' | 'target'> & { unit: string | null },
 ): string | null {
   if (rule.kind === HabitKind.BOOLEAN || rule.target == null) return null;
-  return rule.unit ? `${rule.target} ${rule.unit}` : String(rule.target);
+  return amountLabel(rule.target, rule.unit);
 }
 
-/** "Todo dia", "Seg, qua e sex", "3x por semana". */
+/** "todo dia", "seg, qua e sex", "3× na semana" (Al-S2). */
 export function frequencyLabel(
   rule: Pick<HabitRule, 'frequency' | 'weekdays' | 'timesPerWeek'>,
 ): string {
-  if (rule.frequency === HabitFrequency.DAILY) return 'Todo dia';
-  if (rule.frequency === HabitFrequency.TIMES_PER_WEEK)
-    return `${rule.timesPerWeek ?? 1}x por semana`;
+  if (rule.frequency === HabitFrequency.DAILY) return 'todo dia';
+  if (rule.frequency === HabitFrequency.TIMES_PER_WEEK) {
+    return `${rule.timesPerWeek ?? 1}× na semana`;
+  }
   const names = ['seg', 'ter', 'qua', 'qui', 'sex', 'sáb', 'dom'];
   const list = rule.weekdays.map((d) => names[d - 1]!);
   if (list.length === 0) return '';
-  const joined = list.length === 1 ? list[0]! : `${list.slice(0, -1).join(', ')} e ${list.at(-1)}`;
-  return joined.charAt(0).toUpperCase() + joined.slice(1);
+  return list.length === 1 ? list[0]! : `${list.slice(0, -1).join(', ')} e ${list.at(-1)}`;
+}
+
+/** Até quantos dias para trás a sequência de um hábito olha. */
+export const HABIT_STREAK_WINDOW = 120;
+
+/**
+ * Os dias seguidos de um hábito ("13 dias", Al-S2): de hoje para trás, só nos
+ * dias em que ele vale. Hoje ainda não feito não quebra (o dia não acabou).
+ * "N vezes por semana" não tem sequência de dias: nulo.
+ */
+export function habitStreak(
+  rule: HabitRule,
+  today: string,
+  valueOn: (date: string) => number | undefined,
+  addDays: (date: string, n: number) => string,
+): number | null {
+  if (rule.frequency === HabitFrequency.TIMES_PER_WEEK) return null;
+  let n = 0;
+  for (let i = 0; i < HABIT_STREAK_WINDOW; i++) {
+    const d = addDays(today, -i);
+    if (!isScheduled(rule, d)) continue;
+    if (isDone(rule, valueOn(d))) n += 1;
+    else if (i > 0) break;
+  }
+  return n;
 }

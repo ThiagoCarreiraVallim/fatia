@@ -1,7 +1,10 @@
 import { BadRequestException } from '@nestjs/common';
 import { HabitFrequency, HabitKind } from '@fatia/db';
 import {
+  amountLabel,
   frequencyLabel,
+  habitStreak,
+  targetLabel,
   isDone,
   isDueToday,
   isoWeekday,
@@ -161,13 +164,47 @@ describe('regras do hábito (#390)', () => {
     expect(isDueToday(r, '2026-11-24', WEEK, (d) => marks.get(d))).toBe(true);
   });
 
-  it('frequência por extenso', () => {
-    expect(frequencyLabel(rule({}))).toBe('Todo dia');
+  it('frequência por extenso, como a Al-S2', () => {
+    expect(frequencyLabel(rule({}))).toBe('todo dia');
     expect(frequencyLabel(rule({ frequency: HabitFrequency.WEEKDAYS, weekdays: [1, 3, 5] }))).toBe(
-      'Seg, qua e sex',
+      'seg, qua e sex',
     );
     expect(
       frequencyLabel(rule({ frequency: HabitFrequency.TIMES_PER_WEEK, timesPerWeek: 3 })),
-    ).toBe('3x por semana');
+    ).toBe('3× na semana');
+  });
+
+  it('valores na unidade da prancha: horas, litros e milhar', () => {
+    expect(amountLabel(420, 'min')).toBe('7 h');
+    expect(amountLabel(90, 'min')).toBe('1,5 h');
+    expect(amountLabel(10, 'min')).toBe('10 min');
+    expect(amountLabel(2500, 'ml')).toBe('2,5 L');
+    expect(amountLabel(10000, 'passos')).toBe('10.000 passos');
+    expect(targetLabel({ kind: HabitKind.BOOLEAN, target: null, unit: null })).toBeNull();
+  });
+
+  describe('habitStreak', () => {
+    const add = (d: string, n: number) => {
+      const t = new Date(`${d}T12:00:00Z`);
+      t.setUTCDate(t.getUTCDate() + n);
+      return t.toISOString().slice(0, 10);
+    };
+    it('conta os dias seguidos para trás; hoje sem marca não quebra', () => {
+      const marks = new Set(['2026-11-27', '2026-11-28', '2026-11-25']);
+      const v = (d: string) => (marks.has(d) ? 1 : undefined);
+      expect(habitStreak(rule({}), '2026-11-29', v, add)).toBe(2);
+      marks.add('2026-11-29');
+      expect(habitStreak(rule({}), '2026-11-29', v, add)).toBe(3);
+    });
+    it('dias da semana pulam os dias em que o hábito não vale', () => {
+      // seg 23, qua 25, sex 27 feitos; hoje é sáb 28 (não vale).
+      const marks = new Set(['2026-11-23', '2026-11-25', '2026-11-27']);
+      const r = rule({ frequency: HabitFrequency.WEEKDAYS, weekdays: [1, 3, 5] });
+      expect(habitStreak(r, '2026-11-28', (d) => (marks.has(d) ? 1 : undefined), add)).toBe(3);
+    });
+    it('N vezes por semana não tem sequência', () => {
+      const r = rule({ frequency: HabitFrequency.TIMES_PER_WEEK, timesPerWeek: 3 });
+      expect(habitStreak(r, '2026-11-28', () => 1, add)).toBeNull();
+    });
   });
 });

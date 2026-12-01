@@ -125,7 +125,7 @@ describe('DashboardService', () => {
   let stepLogs: MockStepLogs;
   let weightLogs: MockWeightLogs;
   let waterLogs: MockWaterLogs;
-  let streaks: { streak: jest.Mock; days: jest.Mock };
+  let streaks: { streak: jest.Mock; days: jest.Mock; streakAt: jest.Mock };
   let habits: { weekSummary: jest.Mock };
   let achievements: { evaluate: jest.Mock; list: jest.Mock };
   let trainingBlocks: { getActive: jest.Mock };
@@ -142,6 +142,7 @@ describe('DashboardService', () => {
     streaks = {
       streak: jest.fn().mockResolvedValue(RESUMO_DE_STREAK),
       days: jest.fn().mockResolvedValue([]),
+      streakAt: jest.fn().mockResolvedValue({ periodos: 0 }),
     };
     habits = {
       weekSummary: jest.fn().mockResolvedValue({ done: 0, goal: 0, daysWithHabit: [], items: [] }),

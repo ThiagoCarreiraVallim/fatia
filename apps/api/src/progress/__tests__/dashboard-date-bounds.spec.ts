@@ -60,6 +60,7 @@ describe('DashboardService — fronteiras de dia e semana', () => {
     const streaks = {
       streak: jest.fn().mockResolvedValue(resumo),
       days: jest.fn().mockResolvedValue([]),
+      streakAt: jest.fn().mockResolvedValue({ periodos: 0 }),
     };
     const habits = {
       weekSummary: jest.fn().mockResolvedValue({ done: 0, goal: 0, daysWithHabit: [], items: [] }),
@@ -130,7 +131,8 @@ describe('DashboardService — fronteiras de dia e semana', () => {
       await service.week({ userId: 'user-A', timezone: TOKYO });
 
       for (const call of [prisma.meal.findMany, prisma.weightLog.findMany]) {
-        const range = Object.values(call.mock.calls[0][0].where).find(
+        // A última chamada é a da semana; a de refeição antes dela é a semana anterior.
+        const range = Object.values(call.mock.calls.at(-1)[0].where).find(
           (v) => v && typeof v === 'object' && 'gte' in v,
         ) as { gte: Date; lt: Date };
         expect(range.gte.toISOString()).toBe('2026-01-11T15:00:00.000Z');

@@ -303,9 +303,16 @@ export class DashboardService {
     };
   }
 
-  async week(ctx: UserCtx, now: Date = new Date()) {
-    const today = dateInTz(now, ctx.timezone);
-    const weekStart = weekStartInTz(new Date(`${today}T12:00:00Z`), ctx.timezone);
+  /**
+   * A semana de `date` (YYYY-MM-DD, padrão hoje), de segunda a domingo no fuso
+   * da pessoa. Semana que ainda não chegou vira a atual: "Sua semana" (Al-S1)
+   * anda para trás e volta até a de hoje.
+   */
+  async week(ctx: UserCtx, now?: Date, date?: string) {
+    const today = now ? dateInTz(now, ctx.timezone) : todayInTz(ctx.timezone);
+    const currentStart = weekStartInTz(new Date(`${today}T12:00:00Z`), ctx.timezone);
+    const asked = date ? weekStartInTz(new Date(`${date}T12:00:00Z`), 'UTC') : currentStart;
+    const weekStart = asked > currentStart ? currentStart : asked;
     const weekEnd = addDaysIso(weekStart, 6);
     // Semana e dias no fuso da pessoa, com `lt` na meia-noite seguinte como em `today`.
     const startDate = dayBoundsInTz(weekStart, ctx.timezone).start;
@@ -316,26 +323,40 @@ export class DashboardService {
     const prevEnd = addDaysIso(weekStart, -1);
     const prevDates = Array.from({ length: 7 }, (_, i) => addDaysIso(prevStart, i));
 
-    const [areas, prevAreas, habits, prevHabits, prevWorkouts, visits] = await Promise.all([
-      this.consistency.days(ctx, weekStart, weekEnd),
-      this.consistency.days(ctx, prevStart, prevEnd),
-      this.habits.weekSummary(ctx.userId, weekDates),
-      this.habits.weekSummary(ctx.userId, prevDates),
-      this.prisma.workoutSession.count({
-        where: {
-          userId: ctx.userId,
-          completedAt: {
-            gte: dayBoundsInTz(prevStart, ctx.timezone).start,
-            lt: dayBoundsInTz(prevEnd, ctx.timezone).end,
+    const lastDay = weekEnd < today ? weekEnd : today;
+    const [areas, prevAreas, habits, prevHabits, prevWorkouts, visits, streak, prevMeals] =
+      await Promise.all([
+        this.consistency.days(ctx, weekStart, weekEnd),
+        this.consistency.days(ctx, prevStart, prevEnd),
+        this.habits.weekSummary(ctx.userId, weekDates),
+        this.habits.weekSummary(ctx.userId, prevDates),
+        this.prisma.workoutSession.count({
+          where: {
+            userId: ctx.userId,
+            completedAt: {
+              gte: dayBoundsInTz(prevStart, ctx.timezone).start,
+              lt: dayBoundsInTz(prevEnd, ctx.timezone).end,
+            },
           },
-        },
-      }),
-      // A visita conta no dia da comunidade (`localDate`), o mesmo da recepção.
-      this.prisma.gymVisit.findMany({
-        where: { userId: ctx.userId, localDate: { gte: weekStart, lte: weekEnd } },
-        select: { localDate: true },
-      }),
-    ]);
+        }),
+        // A visita conta no dia da comunidade (`localDate`), o mesmo da recepção.
+        this.prisma.gymVisit.findMany({
+          where: { userId: ctx.userId, localDate: { gte: weekStart, lte: weekEnd } },
+          select: { localDate: true },
+        }),
+        // "Dias seguidos" até o último dia da semana que já chegou.
+        this.consistency.streakAt(ctx, lastDay),
+        this.prisma.meal.findMany({
+          where: {
+            userId: ctx.userId,
+            eatenAt: {
+              gte: dayBoundsInTz(prevStart, ctx.timezone).start,
+              lt: dayBoundsInTz(prevEnd, ctx.timezone).end,
+            },
+          },
+          select: { eatenAt: true, items: { select: { kcal: true } } },
+        }),
+      ]);
 
     const [meals, goals, sessions, weightLogs] = await Promise.all([
       this.prisma.meal.findMany({
@@ -374,6 +395,14 @@ export class DashboardService {
     const avgProteinG = days.length ? days.reduce((a, d) => a + d.proteinG, 0) / days.length : 0;
     const daysOnTrack = goals
       ? days.filter((d) => d.kcal >= goals.kcalMin && d.kcal <= goals.kcalMax).length
+      : 0;
+    const prevKcal = new Map<string, number>();
+    for (const m of prevMeals) {
+      const d = dateInTz(m.eatenAt, ctx.timezone);
+      prevKcal.set(d, (prevKcal.get(d) ?? 0) + m.items.reduce((a, i) => a + i.kcal, 0));
+    }
+    const prevDaysOnTrack = goals
+      ? [...prevKcal.values()].filter((k) => k >= goals.kcalMin && k <= goals.kcalMax).length
       : 0;
 
     const sessionInfos = sessions.map((s) => {
@@ -433,11 +462,16 @@ export class DashboardService {
       activeDays: prevAreas.filter((d) => d.count > 0).length,
       workouts: prevWorkouts,
       habitsDone: prevHabits.done,
+      daysOnTrack: prevDaysOnTrack,
     };
 
     return {
       weekStart,
       weekEnd,
+      /** A semana de hoje: "próxima semana" fica desligado (Al-S1). */
+      isCurrent: weekStart === currentStart,
+      /** Dias ativos seguidos até o último dia da semana que já chegou (#382). */
+      streak: streak.periodos,
       /** Dias com ao menos uma área cumprida: a mesma regra da sequência (#382). */
       activeDays,
       totalDays: 7,

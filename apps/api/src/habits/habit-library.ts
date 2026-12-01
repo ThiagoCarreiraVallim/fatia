@@ -2,10 +2,11 @@ import { HabitFrequency, HabitKind } from '@fatia/db';
 
 /**
  * A biblioteca padrão de hábitos (#390, Al-S2b e Pn-34), igual para todo
- * mundo. Fica no código, como as novidades (#387): muda com o app, sem linha
- * no banco. A comunidade monta a dela em `HabitTemplate`.
+ * mundo e na ordem da prancha. Fica no código, como as novidades (#387): muda
+ * com o app, sem linha no banco. A comunidade monta a dela em `HabitTemplate`.
  *
- * Nada aqui mede corpo nem comida (ADR 027): são hábitos de rotina.
+ * Água e passos aqui são hábitos marcados à mão; o registro de água e de
+ * passos do Hoje continua o mesmo, e o hábito não soma nele.
  */
 export interface LibraryHabit {
   key: string;
@@ -21,13 +22,14 @@ export interface LibraryHabit {
   reminderMinute: number | null;
 }
 
-const daily = (
+const habit = (
   key: string,
   name: string,
   emoji: string,
   kind: HabitKind,
   target: number | null,
   unit: string | null,
+  timesPerWeek: number | null,
   reminderMinute: number | null,
 ): LibraryHabit => ({
   key,
@@ -36,44 +38,21 @@ const daily = (
   kind,
   target,
   unit,
-  frequency: HabitFrequency.DAILY,
+  frequency: timesPerWeek ? HabitFrequency.TIMES_PER_WEEK : HabitFrequency.DAILY,
   weekdays: [],
-  timesPerWeek: null,
+  timesPerWeek,
   reminderMinute,
 });
 
 export const HABIT_LIBRARY: readonly LibraryHabit[] = [
-  daily('alongar', 'Alongar', '🧘', HabitKind.DURATION, 10, 'min', 19 * 60),
-  daily('dormir-cedo', 'Dormir antes das 23h', '😴', HabitKind.BOOLEAN, null, null, 22 * 60),
-  daily('ler', 'Ler', '📖', HabitKind.DURATION, 15, 'min', 21 * 60),
-  daily('meditar', 'Meditar', '🌿', HabitKind.DURATION, 5, 'min', 7 * 60),
-  daily('sem-tela', 'Sem tela antes de dormir', '📵', HabitKind.BOOLEAN, null, null, 22 * 60),
-  daily('frutas', 'Comer frutas', '🍎', HabitKind.COUNT, 2, 'porções', null),
-  daily('vitamina', 'Tomar a vitamina', '💊', HabitKind.BOOLEAN, null, null, 8 * 60),
-  {
-    key: 'caminhar',
-    name: 'Caminhar 30 min',
-    emoji: '🚶',
-    kind: HabitKind.BOOLEAN,
-    target: null,
-    unit: null,
-    frequency: HabitFrequency.TIMES_PER_WEEK,
-    weekdays: [],
-    timesPerWeek: 3,
-    reminderMinute: 18 * 60,
-  },
-  {
-    key: 'mobilidade',
-    name: 'Mobilidade',
-    emoji: '🤸',
-    kind: HabitKind.DURATION,
-    target: 10,
-    unit: 'min',
-    frequency: HabitFrequency.WEEKDAYS,
-    weekdays: [1, 3, 5],
-    timesPerWeek: null,
-    reminderMinute: null,
-  },
+  habit('agua', 'Beber 2,5 L de água', '💧', HabitKind.COUNT, 2500, 'ml', null, null),
+  habit('dormir', 'Dormir 7 h', '😴', HabitKind.DURATION, 420, 'min', null, 22 * 60 + 30),
+  habit('creatina', 'Creatina', '💊', HabitKind.BOOLEAN, null, null, null, 8 * 60),
+  habit('alongar', 'Alongar 10 min', '🧘', HabitKind.DURATION, 10, 'min', 3, 19 * 60),
+  habit('passos', '10 mil passos', '🚶', HabitKind.COUNT, 10_000, 'passos', null, null),
+  habit('refrigerante', 'Sem refrigerante', '🥤', HabitKind.BOOLEAN, null, null, null, null),
+  habit('ler', 'Ler 20 min', '📖', HabitKind.DURATION, 20, 'min', null, 21 * 60),
+  habit('fruta', 'Comer fruta no lanche', '🍎', HabitKind.BOOLEAN, null, null, 5, null),
 ];
 
 export function libraryHabit(key: string): LibraryHabit | undefined {

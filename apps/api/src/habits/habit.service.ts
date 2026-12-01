@@ -1,11 +1,11 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import {
   HabitFrequency,
+  HabitKind,
   HabitStatus,
   ReminderKind,
   ReminderMode,
   type Habit,
-  type HabitKind,
   type Prisma,
 } from '@fatia/db';
 import { PrismaService } from '../common/prisma.service';
@@ -19,7 +19,10 @@ import {
 import { HABIT_LIBRARY, libraryHabit, type LibraryHabit } from './habit-library';
 import {
   HABITS_MAX,
+  HABIT_STREAK_WINDOW,
   HABIT_VALUE_MAX,
+  amountLabel,
+  habitStreak,
   frequencyLabel,
   isDone,
   isDueToday,
@@ -72,6 +75,10 @@ export interface HabitView {
   suggestedReminderTime: string | null;
   today: { date: string; value: number; done: boolean; due: boolean };
   week: { done: number; goal: number };
+  /** Dias seguidos ("13 dias", Al-S2); nulo no "N vezes por semana". */
+  streak: number | null;
+  /** O valor de hoje sobre a meta: "12/20 min"; nulo no sim/não. */
+  progressLabel: string | null;
 }
 
 export interface HabitsToday {
@@ -141,7 +148,7 @@ export class HabitService {
     const logs = await this.logsFor(
       ctx.userId,
       rows.map((r) => r.id),
-      week[0]!,
+      streakFrom(date, week[0]!),
       week[6]!,
     );
     const views = rows.map((r) => toView(r, date, week, logs));
@@ -350,7 +357,7 @@ export class HabitService {
   private async viewOf(ctx: UserCtx, row: HabitRow): Promise<HabitView> {
     const date = todayInTz(ctx.timezone);
     const week = weekDatesOf(weekStartInTz(new Date(`${date}T12:00:00Z`), ctx.timezone));
-    const logs = await this.logsFor(ctx.userId, [row.id], week[0]!, week[6]!);
+    const logs = await this.logsFor(ctx.userId, [row.id], streakFrom(date, week[0]!), week[6]!);
     return toView(row, date, week, logs);
   }
 
@@ -421,6 +428,21 @@ function parseReminder(time: string | null | undefined): number | null {
   return minute;
 }
 
+/** Os logs desde o começo da janela da sequência (ou da semana, se vier antes). */
+function streakFrom(today: string, weekStart: string): string {
+  const from = addDaysIso(today, -HABIT_STREAK_WINDOW);
+  return from < weekStart ? from : weekStart;
+}
+
+/** "12/20 min", "1,2/2,5 L": o valor e a meta na mesma unidade. */
+function progressOf(value: number, target: number, unit: string | null): string {
+  const t = amountLabel(target, unit);
+  const v = amountLabel(value, unit);
+  const [tn, ...tu] = t.split(' ');
+  const [vn, ...vu] = v.split(' ');
+  return tu.join(' ') === vu.join(' ') && tu.length ? `${vn}/${tn} ${tu.join(' ')}` : `${v}/${t}`;
+}
+
 function suggestedOf(row: HabitRow): string | null {
   const minute =
     row.fromTemplate?.reminderMinute ??
@@ -461,5 +483,10 @@ function toView(
     suggestedReminderTime: suggestedOf(row),
     today: { date, value, done: isDone(row, value), due: isDueToday(row, date, week, valueOn) },
     week: weekProgress(row, week, valueOn),
+    streak: habitStreak(row, date, valueOn, addDaysIso),
+    progressLabel:
+      row.kind === HabitKind.BOOLEAN || row.target == null
+        ? null
+        : progressOf(value, row.target, row.unit),
   };
 }

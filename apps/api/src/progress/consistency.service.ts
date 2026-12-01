@@ -72,6 +72,12 @@ export class ConsistencyService {
     return { activeDays: currentStreak(active, today) };
   }
 
+  /** A sequência como estava no fim de `date` (a "Sua semana" de uma semana passada, #390). */
+  async streakAt(ctx: UserCtx, date: string): Promise<StreakResult> {
+    const { active } = await this.load(ctx, addDaysIso(date, -(JANELA_DIAS - 1)), date);
+    return currentStreak(active, date);
+  }
+
   async report(ctx: UserCtx, range: ConsistencyRange): Promise<ConsistencyReport> {
     const today = todayInTz(ctx.timezone);
     const { from, to } = consistencyWindow(range, today);
