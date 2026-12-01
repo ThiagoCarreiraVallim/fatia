@@ -42,7 +42,7 @@ describe('POST /api/public/demo-requests (HTTP)', () => {
     whatsapp: '(11) 90000-0000',
     gym: 'Academia do Bairro',
     city: 'Campinas',
-    studentRange: '100-300',
+    studentRange: '150-500',
     consent: 'on',
   };
 
@@ -54,7 +54,7 @@ describe('POST /api/public/demo-requests (HTTP)', () => {
       whatsapp: '(11) 90000-0000',
       gym: 'Academia do Bairro',
       city: 'Campinas',
-      studentRange: '100-300',
+      studentRange: '150-500',
     });
   });
 

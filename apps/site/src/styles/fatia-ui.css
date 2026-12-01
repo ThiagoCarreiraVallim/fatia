@@ -70,7 +70,6 @@
   background: var(--fu-bg);
   border: 1px solid var(--fu-line);
   border-radius: 20px;
-  overflow: hidden;
   box-shadow:
     0 1px 2px rgb(0 0 0 / 0.12),
     0 24px 56px -24px rgb(0 0 0 / 0.45);
@@ -456,7 +455,6 @@
 }
 .fu-table > .th {
   border-top: 0;
-  background: var(--fu-card);
   color: var(--fu-tx3);
   font-size: 12px;
 }
@@ -531,7 +529,7 @@
    fica com o membro e o tipo */
 @media (max-width: 639px) {
   .fu-more {
-    display: none;
+    display: none !important;
   }
   .fu-table {
     grid-template-columns: max-content minmax(0, 1fr);

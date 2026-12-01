@@ -1,11 +1,13 @@
 /**
- * Calculadora de evasão da página Academias (#415, prancha Site-Academias).
+ * Calculadora de evasão da página Academias (#415), com a conta da prancha Site-Academias:
  *
- * A conta é a da prancha, de propósito simples para o dono conferir de cabeça: cada aluno que sai
- * é uma mensalidade a menos por mês, nos 12 meses do ano. Não supõe aluno novo entrando nem
- * reajuste. A fração que o Fatia ajudaria a manter é fixa em 1 em 5 (a da prancha) e a página diz
- * que é uma suposição. A conta da #344 ("quantos alunos para o Fatia se pagar") ficou de fora,
- * como a issue recomenda.
+ * - saem por mês = alunos ativos × % que sai, arredondado para pessoas inteiras;
+ * - em um ano = 12 vezes isso;
+ * - receita que sai por mês = quem sai × mensalidade;
+ * - se o Fatia mantiver 1 em 5 de quem sairia, volta essa fração em mensalidades por mês.
+ *
+ * Não supõe aluno novo entrando nem reajuste, e a página diz que é uma conta ilustrativa. A conta
+ * da #344 ("quantos alunos para o Fatia se pagar") ficou de fora, como a issue recomenda.
  */
 
 export const RECOVERED_SHARE = 0.2;
@@ -20,8 +22,8 @@ export interface ChurnInput {
 export interface ChurnEstimate {
   leavingPerMonth: number;
   leavingPerYear: number;
-  lostPerYearCents: number;
-  recoveredPerYearCents: number;
+  lostPerMonthCents: number;
+  recoveredPerMonthCents: number;
 }
 
 /** Número válido e dentro da faixa; o resto vira 0 (campo vazio não mostra "NaN"). */
@@ -35,12 +37,11 @@ export function churnEstimate(input: ChurnInput): ChurnEstimate {
   const fee = within(input.monthlyFeeCents, 100_000_000);
   const rate = within(input.monthlyChurnPercent, 100) / 100;
 
-  const perMonth = students * rate;
-  const lostPerYear = perMonth * fee * 12;
+  const perMonth = Math.round(students * rate);
   return {
-    leavingPerMonth: Math.round(perMonth),
-    leavingPerYear: Math.round(perMonth * 12),
-    lostPerYearCents: Math.round(lostPerYear),
-    recoveredPerYearCents: Math.round(lostPerYear * RECOVERED_SHARE),
+    leavingPerMonth: perMonth,
+    leavingPerYear: perMonth * 12,
+    lostPerMonthCents: Math.round(perMonth * fee),
+    recoveredPerMonthCents: Math.round(Math.round(perMonth * RECOVERED_SHARE) * fee),
   };
 }

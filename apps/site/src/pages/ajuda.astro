@@ -5,11 +5,12 @@ import Arrow from '../components/site/Arrow.astro';
 import Shot from '../components/site/Shot.astro';
 import { site } from '../lib/site';
 import { HELP_CATEGORIES } from '../lib/help';
+import type { AppScreen } from '../components/site/types';
 
 /**
  * Central de ajuda (#415, prancha Site-Ajuda; parte da #345), pela taste skill. Sorteio: herói
  * triptych, momento marquee-row (os assuntos mais procurados, no fim do herói de busca), ritmo
- * space, fechamento close-word.
+ * space, fechamento close-type (o close-word sorteado não cabia no rodapé).
  *
  * As respostas ficam todas abertas (a skill não usa acordeão) e a busca só filtra a página, no
  * navegador. O que a prancha pedia e mudou (REDESIGN_PROGRESS, #415): sem contagem de artigos,
@@ -18,9 +19,8 @@ import { HELP_CATEGORIES } from '../lib/help';
  */
 const primary = { label: 'Abrir o app', href: site.appUrl };
 const all = HELP_CATEGORIES.flatMap((c) => c.articles);
-const TERMS = ['cancelar o PRO', 'exportar dados', 'código de barras', 'entrar na comunidade', 'apagar a conta', 'conectar o Claude', 'metas', 'treino por tempo'];
-// Duas categorias por seção, cada seção do tamanho de uma tela.
-const pairs = [HELP_CATEGORIES.slice(0, 2), HELP_CATEGORIES.slice(2, 4), HELP_CATEGORIES.slice(4, 6)];
+const TERMS = ['foto do prato', 'carência', 'apagar a conta', 'convite expirado', 'cancelar o PRO', 'exportar dados', 'conectar o Claude', 'treino por tempo'];
+const SCREENS: Record<string, AppScreen> = { comecar: 'today', nutricao: 'meal', treino: 'workout', pro: 'chat', comunidade: 'consent', equipe: 'risk' };
 const contacts: { href: string; label: string }[] = [{ href: `${site.repoUrl}/issues`, label: 'Abrir uma issue no GitHub' }];
 if (site.supportWhatsappUrl) contacts.unshift({ href: site.supportWhatsappUrl, label: 'Falar no WhatsApp' });
 if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, label: 'Mandar um e-mail' });
@@ -32,11 +32,11 @@ if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, l
   path="/ajuda/"
   current="ajuda"
   primary={primary}
-  close={{ type: 'word', title: 'Não achou a resposta?', line: 'Abra uma issue no GitHub: a resposta fica pública para os próximos.' }}
+  close={{ type: 'type', title: 'Não achou a resposta?', line: 'Abra uma issue no GitHub: a resposta fica pública para os próximos.' }}
   share="/share/ajuda.jpg"
   faq={all}
 >
-  <!-- type: software · deal: hero triptych, nav nav-cards, close close-word, footer footer-dark,
+  <!-- type: software · deal: hero triptych, nav nav-cards, close close-type (re-dealt from close-word), footer footer-dark,
        rhythm space, buttons tonal · moment: marquee-row em #busca -->
   <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
     <div class="wrap">
@@ -47,8 +47,8 @@ if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, l
         </div>
         <div class="ly-collage span-6 start-4" role="img" aria-label="A tela de ajuda do app ao lado do Meu plano">
           <div class="ly-collage__set is-on" aria-hidden="true">
-            <div class="ly-piece ly-piece--ui" style="left: 4%; top: 6%; width: 50%; height: 88%"><AppUI screen="help" /></div>
-            <div class="ly-piece ly-piece--ui" style="left: 46%; top: 20%; width: 50%; height: 76%"><AppUI screen="plan" /></div>
+            <div class="ly-piece ly-piece--ui" style="left: 2%; top: 6%; width: 46%; height: 88%"><AppUI screen="help" /></div>
+            <div class="ly-piece ly-piece--ui" style="left: 52%; top: 18%; width: 46%; height: 78%"><AppUI screen="plan" /></div>
           </div>
         </div>
         <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a></div>
@@ -60,7 +60,7 @@ if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, l
     <div class="wrap">
       <div class="grid grid--top">
         <div class="span-5 stack-5">
-          <h2 id="busca-h">Busca nas respostas</h2>
+          <h2 id="busca-h">Busca na central de ajuda</h2>
           <form class="help-search" role="search" action="/ajuda/" method="get">
             <div class="field"><label for="q">O que você procura?</label>
               <input id="q" name="q" type="search" autocomplete="off" placeholder="Ex.: cancelar o PRO" /></div>
@@ -69,43 +69,42 @@ if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, l
           <ul class="rows" id="busca-lista"></ul>
         </div>
         <div class="span-6 start-7 stack-5">
-          <div class="help-cats">
+          <nav class="help-cats" aria-label="Assuntos da ajuda">
             {
               HELP_CATEGORIES.map((c) => (
-                <a class="card help-cat" href={`#${c.id}`}>
+                <a href={`#${c.id}`}>
                   <span class="t-card">{c.title}</span>
                   <span class="t-small muted">{c.audience}</span>
                 </a>
               ))
             }
-          </div>
-          <div data-moment="marquee-row" data-moment-opts='{"speed": 32}' class="help-terms">
-            <ul class="mo-mq__track">{TERMS.map((t) => <li><a href={`/ajuda/?q=${encodeURIComponent(t)}#busca`}>{t}</a></li>)}</ul>
-          </div>
+          </nav>
         </div>
       </div>
+      <div data-moment="marquee-row" data-moment-opts='{"speed": 32}' class="help-terms">
+            <ul class="mo-mq__track">{TERMS.map((t) => <li><a href={`/ajuda/?q=${encodeURIComponent(t)}#busca`}>{t}</a></li>)}</ul>
+          </div>
     </div>
   </section>
 
   {
-    pairs.map((pair, i) => (
-      <section class="section help-pair" id={`assuntos-${i + 1}`} aria-label={pair.map((c) => c.title).join(' e ')}>
+    HELP_CATEGORIES.map((c, i) => (
+      <section class="section section--faq help-cat-sec" id={c.id} aria-labelledby={`${c.id}-h`}>
         <div class="wrap">
           <div class="grid grid--top">
-            {pair.map((c) => (
-              <div class="span-6 stack-5" id={c.id}>
-                <h2>{c.title}</h2>
-                <p class="t-small muted">{c.audience}</p>
-                <div class="faq">
-                  {c.articles.map((a) => (
-                    <div class="faq__item" data-help>
-                      <h3>{a.question}</h3>
-                      <p>{a.answer}</p>
-                    </div>
-                  ))}
+            <div class="span-5 stack-4">
+              <h2 id={`${c.id}-h`}>{c.heading}</h2>
+              <p class="t-lead muted">{c.audience}</p>
+              <Shot screen={SCREENS[c.id] ?? 'help'} w={340} as={i % 2 ? 'plain' : 'frame'} class="faq__visual" />
+            </div>
+            <div class="faq span-6 start-7">
+              {c.articles.map((a) => (
+                <div class="faq__item" data-help>
+                  <h3>{a.question}</h3>
+                  <p>{a.answer}</p>
                 </div>
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </div>
       </section>

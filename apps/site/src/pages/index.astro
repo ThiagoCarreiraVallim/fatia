@@ -21,24 +21,24 @@ const primary = { label: 'Criar conta grátis', href: site.signupUrl };
 
 const FAQ = [
   {
-    question: 'O app é pago?',
-    answer: `Não. Registrar, as metas, o progresso e as comunidades são grátis. O PRO, com a IA, custa ${prices.proMonthly} por mês.`,
+    question: 'O app é grátis mesmo?',
+    answer: 'É. Registrar comida, treino, água, passos e peso é grátis para sempre, sem limite de dias. Você só paga se quiser a IA dentro do app, o PRO.',
+  },
+  {
+    question: 'O que a IA faz no PRO?',
+    answer: 'Registra pela foto do prato, pela voz ou por mensagem e responde sobre o seu histórico. Antes de salvar, mostra o que entendeu para você confirmar.',
+  },
+  {
+    question: 'Quem vê meus treinos e refeições?',
+    answer: 'Ninguém, até você entrar numa comunidade. Lá dentro você escolhe por categoria o que a equipe vê, e muda quando quiser.',
   },
   {
     question: 'O app conhece a comida brasileira?',
     answer: 'Conhece. Arroz, feijão, farofa e pão de queijo já estão lá, com medida caseira como concha e colher, e o código de barras lê os produtos de mercado.',
   },
   {
-    question: 'A IA grava a refeição sozinha?',
-    answer: 'Só no modo automático, se você escolher. Por padrão ela mostra o registro e espera o Gravar.',
-  },
-  {
-    question: 'Quem vê meus treinos e refeições?',
-    answer: 'Só você. Numa comunidade, a equipe vê as categorias que você liberou, e você tira quando quiser.',
-  },
-  {
-    question: 'Posso exportar meus dados do app?',
-    answer: 'Pode. Você exporta tudo em JSON e apaga a conta pelo app, sem formulário. O código do Fatia é aberto, sob a licença MIT.',
+    question: 'Posso apagar tudo do app?',
+    answer: 'Pode. Em Você, exporte tudo o que registrou ou apague a conta na hora, sem formulário.',
   },
 ];
 ---
@@ -51,8 +51,8 @@ const FAQ = [
   primary={primary}
   close={{
     type: 'type',
-    title: 'Comece a registrar refeições e treinos hoje',
-    line: `Grátis para sempre. Quem nunca assinou testa o PRO por ${prices.trialDays} dias.`,
+    title: 'Comece a registrar hoje, leva um minuto',
+    line: 'Crie a conta, conte o seu objetivo e registre a primeira refeição. Se a sua academia usa o Fatia, entre pelo código dela.',
   }}
   share="/share/home.jpg"
   faq={FAQ}
@@ -88,11 +88,11 @@ const FAQ = [
   <section class="section" id="dia" aria-labelledby="dia-h">
     <div class="wrap">
       <div class="grid grid--top">
-        <h2 class="span-5" id="dia-h">Refeição, treino e água no mesmo dia</h2>
+        <h2 class="span-5" id="dia-h">Um dia no app: menos anotar, mais fazer</h2>
         <div class="span-6 start-7 stack-4">
           <p class="t-lead muted">
-            O Hoje mostra quanto falta de cada meta. Abra uma refeição para ver cada item com as
-            calorias, copiar para amanhã ou salvar como refeição pronta.
+            Café pela foto às 7:30, almoço por voz às 12:40, treino do plano às 18:02. O Hoje mostra
+            quanto falta de cada meta, e cada refeição abre com os itens e as calorias.
           </p>
           <a class="link" href="/docs/">Abrir o guia do app</a>
         </div>
@@ -101,11 +101,11 @@ const FAQ = [
         <div class="app__pane app__pane--list">
           <div class="fu fu-screen day-list" role="img" aria-label="O dia no Fatia: as refeições, o treino, a água, os passos e o peso de hoje">
             <div class="fu-row"><span class="fu-h fu-h--lg fu-sp">Hoje</span><span class="fu-muted">963 de 2.100 kcal</span></div>
-            <div class="fu-row"><span class="fu-sp">Café da manhã<div class="fu-faint">3 itens</div></span><span>301 kcal</span></div>
-            <div class="fu-row is-on"><span class="fu-sp">Almoço<div class="fu-faint">4 itens</div></span><span>473 kcal</span></div>
+            <div class="fu-row"><span class="fu-sp">Café da manhã<div class="fu-faint">07:30 · pela foto</div></span><span>301 kcal</span></div>
+            <div class="fu-row is-on"><span class="fu-sp">Almoço<div class="fu-faint">12:40 · por voz</div></span><span>473 kcal</span></div>
             <div class="fu-row"><span class="fu-sp">Lanche<div class="fu-faint">2 itens</div></span><span>189 kcal</span></div>
             <div class="fu-row"><span class="fu-sp">Jantar<div class="fu-faint">nada ainda</div></span><span class="fu-muted">registrar</span></div>
-            <div class="fu-row"><span class="fu-sp">Treino A<div class="fu-faint">5 exercícios · 48 min</div></span><span class="fu-chip fu-chip--lime">feito</span></div>
+            <div class="fu-row"><span class="fu-sp">Treino A<div class="fu-faint">18:02 · 5 exercícios · 48 min</div></span><span class="fu-chip fu-chip--lime">feito</span></div>
             <div class="fu-row"><span class="fu-sp">Água<div class="fu-faint">meta de 2,5 L</div></span><span>1,5 L</span></div>
             <div class="fu-row"><span class="fu-sp">Passos<div class="fu-faint">meta de 8.000</div></span><span>5.210</span></div>
             <div class="fu-row"><span class="fu-sp">Peso<div class="fu-faint">última pesagem</div></span><span>70,2 kg</span></div>
@@ -181,8 +181,8 @@ const FAQ = [
     <div class="wrap">
       <h2 class="mo-la__type" id="corpo-h">Ninguém compara corpo</h2>
       <p class="mo-la__sub t-lead">
-        Nos desafios das comunidades, cada pessoa corre atrás da própria meta de constância. Peso,
-        medida e foto nunca entram no ranking.
+        Registrar é grátis, para sempre. Você escolhe quem vê o quê, e a IA trabalha para você.
+        Nos desafios, cada pessoa corre atrás da própria meta: peso, medida e foto nunca entram.
       </p>
     </div>
   </section>
@@ -199,13 +199,13 @@ const FAQ = [
         <div class="span-5 stack-5">
           <h2 id="dados-h">A comunidade vê só o que você libera</h2>
           <p class="t-lead">
-            Ao entrar numa academia ou comunidade, você liga cada categoria: treinos, refeições,
-            peso, fotos. A equipe só lê o que estiver ligado, e cada leitura fica registrada.
+            Entre pela comunidade da sua academia, do seu personal ou de quem você segue e receba
+            planos e desafios. Você liga cada categoria; a equipe só lê o que estiver ligado.
           </p>
           <ul class="rows">
-            <li><span class="rows__name">Exportar tudo em JSON, em Você</span></li>
-            <li><span class="rows__name">Apagar a conta sem formulário</span></li>
-            <li><span class="rows__name">Sem anúncio e sem rastreamento</span></li>
+            <li><span class="rows__name">Números do grupo só com 5 pessoas ou mais</span></li>
+            <li><span class="rows__name">A conversa com a equipe fica no WhatsApp</span></li>
+            <li><span class="rows__name">Exportar ou apagar tudo, sem formulário</span></li>
           </ul>
           <a class="link" href={site.privacyUrl}>Ler a política de privacidade</a>
         </div>
@@ -226,8 +226,8 @@ const FAQ = [
         <div class="span-5 stack-5">
           <h2 id="sua-ia-h">Use o Fatia pela sua própria IA</h2>
           <p class="t-lead">
-            Conecte ao Claude ou a outro cliente com MCP e registre conversando. É grátis: a IA é
-            sua, e o Fatia guarda só o que você mandou gravar.
+            Conecte o Fatia ao ChatGPT, ao Claude ou a outra IA com MCP e registre conversando. É
+            grátis, sem PRO, e você desliga o acesso quando quiser.
           </p>
           <a class="link" href="/claude-connect/">Ver como conectar</a>
         </div>
@@ -280,29 +280,16 @@ const FAQ = [
     </div>
   </section>
 
-  <Faq
-    title="Perguntas sobre o app"
-    line="O que mais perguntam antes de criar a conta."
-    link={{ href: '/ajuda/', label: 'Abrir a central de ajuda' }}
-    items={FAQ}
-  >
-    <Shot screen="help" w={340} class="faq__visual" />
-  </Faq>
   <section class="section section--pricing" id="planos" aria-labelledby="planos-h">
     <div class="wrap">
       <div class="section-head--split">
         <div>
           <h2 id="planos-h">Planos do Fatia</h2>
-          <p class="t-lead muted">Os dois registram tudo, no app e na web, e entram em comunidades.</p>
+          <p class="t-lead muted">Registrar é grátis. A IA é opcional, e alguém pode pagar por você.</p>
         </div>
         <a class="link" href="/planos/">Comparar todos os planos</a>
       </div>
       <div class="grid plans">
-        <div class="frame frame--lit span-4">
-          <div class="stage stage--fade-b">
-            <div class="at-rise to-edge shot" style="--w:300px;--ay:32px"><AppUI screen="plan" /></div>
-          </div>
-        </div>
         <article class="card card--plan span-4">
           <h3>Grátis</h3>
           <p>Para registrar sem IA, do jeito rápido.</p>
@@ -325,8 +312,27 @@ const FAQ = [
             <li><span class="rows__name">{prices.trialDays} dias grátis para quem nunca assinou</span></li>
           </ul>
         </article>
+        <article class="card card--plan span-4">
+          <h3>Pago pela equipe</h3>
+          <p>Quando a academia ou o personal dá o PRO.</p>
+          <div class="price"><span class="t-stat">R$ 0</span><span class="muted">para você</span></div>
+          <a class="btn btn--secondary" href="/academias/">Mostrar para a academia</a>
+          <ul class="rows">
+            <li><span class="rows__name">PRO enquanto estiver na comunidade</span></li>
+            <li><span class="rows__name">Se sair, segue no grátis com tudo</span></li>
+          </ul>
+        </article>
       </div>
+      <p class="t-small muted plans__note">Falta de pagamento nunca apaga registro nem histórico: só a IA pausa, depois de 7 dias.</p>
     </div>
   </section>
 
+  <Faq
+    title="Perguntas sobre o app"
+    line="O que mais perguntam antes de criar a conta."
+    link={{ href: '/ajuda/', label: 'Abrir a central de ajuda' }}
+    items={FAQ}
+  >
+    <Shot screen="help" w={340} class="faq__visual" />
+  </Faq>
 </Site>

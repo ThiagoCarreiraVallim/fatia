@@ -4209,7 +4209,7 @@ model DemoRequest {
   whatsapp     String
   gym          String
   city         String
-  /// Faixa de alunos ativos que a pessoa marcou: `ate-100`, `100-300`, `300-1000`, `mais-1000`.
+  /// Faixa de alunos ativos que a pessoa marcou: `ate-150`, `150-500`, `500-1500`, `mais-1500`.
   studentRange String
   /// Quando a pessoa aceitou ser contatada sobre a demonstração (o envio do formulário).
   consentAt    DateTime

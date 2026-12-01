@@ -303,8 +303,8 @@ const REVIEW = [
         <div class="fu-item"><span>Supino Reto com Barra - Pegada Média</span><small>4 séries · 42,5 kg × 10, 9, 8, 8</small><span>+2,5 kg</span></div>
         <div class="fu-item"><span>Supino Inclinado com Barra - Pegada Média</span><small>3 séries · 30 kg × 10</small><span>igual</span></div>
         <div class="fu-item"><span>Crucifixo na Polia (Iron Cross)</span><small>3 séries · 12,5 kg × 12</small><span>igual</span></div>
-        <div class="fu-item"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 séries · 15 kg × 12</small><span>+1 série</span></div>
-        <div class="fu-item"><span>Rosca Direta com Barra</span><small>3 séries · 20 kg × 10</small><span>igual</span></div>
+        <div class="fu-item fu-more"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 séries · 15 kg × 12</small><span>+1 série</span></div>
+        <div class="fu-item fu-more"><span>Rosca Direta com Barra</span><small>3 séries · 20 kg × 10</small><span>igual</span></div>
       </div>
       <div class="fu-card" aria-hidden="true" style="display:grid;gap:10px">
         <span class="fu-muted">Comentar a sessão</span>
@@ -342,12 +342,12 @@ const REVIEW = [
       <div class="fu-card fu-list" aria-hidden="true">
         <div class="fu-item"><span>Supino Reto com Barra - Pegada Média</span><small>4 × 8 a 10 · descanso 90 s</small><span>⋮</span></div>
         <div class="fu-item"><span>Supino Inclinado com Barra - Pegada Média</span><small>3 × 10 · descanso 90 s</small><span>⋮</span></div>
-        <div class="fu-item"><span>Crucifixo na Polia (Iron Cross)</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
+        <div class="fu-item fu-more"><span>Crucifixo na Polia (Iron Cross)</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
         {screen === 'editor' && (
           <>
-            <div class="fu-item"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
-            <div class="fu-item"><span>Rosca Direta com Barra</span><small>3 × 10 · descanso 60 s</small><span>⋮</span></div>
-            <div class="fu-row"><span class="fu-btn fu-btn--ghost">Adicionar exercício</span><span class="fu-btn fu-btn--ghost">Circuito</span></div>
+            <div class="fu-item fu-more"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
+            <div class="fu-item fu-more"><span>Rosca Direta com Barra</span><small>3 × 10 · descanso 60 s</small><span>⋮</span></div>
+            <div class="fu-row fu-more"><span class="fu-btn fu-btn--ghost">Adicionar exercício</span><span class="fu-btn fu-btn--ghost">Circuito</span></div>
           </>
         )}
       </div>
@@ -422,6 +422,11 @@ const REVIEW = [
         <div class="fu-row"><span class="fu-sp">Ditado</span><span class="fu-switch is-on"></span></div>
       </div>
       <div class="fu-row" aria-hidden="true" style="gap:6px"><span class="fu-chip">Pix</span><span class="fu-chip">Boleto</span><span class="fu-chip">Cartão</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Mensal</span><span>{prices.proMonthly}</span></div>
+        <div class="fu-row"><span class="fu-sp">Anual</span><span>{prices.proYearly}</span></div>
+        <div class="fu-row"><span class="fu-sp">Cancelar</span><span class="fu-muted">quando quiser</span></div>
+      </div>
     </div>
   )
 }
@@ -431,7 +436,7 @@ const REVIEW = [
     <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
       <div aria-hidden="true"><div class="fu-h">Convidar para a comunidade</div><div class="fu-faint">Quem entra escolhe o que compartilhar</div></div>
       <div class="fu-card fu-row" aria-hidden="true"><span class="fu-sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">app.{site.domain}/c/…</span><span class="fu-btn">Copiar link</span></div>
-      <div class="fu-card fu-row" aria-hidden="true"><span class="fu-sp">Código da comunidade</span><span class="fu-num" style="font-size:20px;letter-spacing:.08em">K7Q2M</span></div>
+      <div class="fu-row" aria-hidden="true" style="padding:4px 2px"><span class="fu-sp fu-muted">Código da comunidade</span><span class="fu-num" style="font-size:20px;letter-spacing:.08em">K7Q2M</span></div>
       <div class="fu-row" aria-hidden="true"><span class="fu-btn fu-btn--ghost" style="flex:1">Por e-mail</span><span class="fu-btn fu-btn--ghost" style="flex:1">Lista em CSV</span></div>
     </div>
   )
@@ -500,7 +505,7 @@ const REVIEW = [
         <span>Primeira semana com os 3 treinos feitos. Obrigada pelo plano!</span>
         <div class="fu-row" style="gap:6px"><span class="fu-chip">💪 14</span><span class="fu-chip">👏 9</span><span class="fu-chip">3 comentários</span></div>
       </div>
-      <div class="fu-card" aria-hidden="true" style="display:grid;gap:8px">
+      <div class="fu-card fu-more" aria-hidden="true" style="display:grid;gap:8px">
         <div class="fu-row"><span class="fu-av">DL</span><div class="fu-sp"><div>Diego Lima</div><div class="fu-faint">ontem</div></div></div>
         <span>Alguém treina às 6h? Bora fazer o treino B juntos.</span>
       </div>

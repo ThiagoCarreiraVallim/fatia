@@ -258,23 +258,24 @@
   max-width: 420px;
 }
 .calc__out {
-  --ratio: 0px;
   padding: var(--s-7);
-  align-items: stretch;
+}
+.calc__shot {
+  --ratio: 0px;
+  height: 240px;
 }
 .calc__rows {
   display: grid;
   gap: var(--s-5);
   align-content: start;
   width: 100%;
-  color: var(--ground-ink);
 }
 .calc__rows .rows > div {
   display: flex;
   justify-content: space-between;
   gap: var(--s-4);
   padding: var(--s-4) 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--ground-ink) 16%, transparent);
+  border-bottom: 1px solid var(--line);
 }
 .calc__rows dt {
   font-size: var(--t-body);
@@ -286,7 +287,7 @@
   white-space: nowrap;
 }
 .calc__rows .t-small {
-  color: var(--ground-muted);
+  color: var(--ink);
 }
 @media (max-width: 639px) {
   .calc__out {
@@ -439,4 +440,156 @@
   .help-cats {
     grid-template-columns: 1fr;
   }
+}
+.plans__note {
+  margin-top: var(--s-5);
+}
+.t-stat {
+  font-variant-numeric: normal;
+}
+
+/* a moldura simples: o chão da página, um passo acima, sem a luz */
+.frame--plain {
+  --ratio: 0px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+/* o link sob o título de uma seção fica do tamanho dele */
+.section-head > .link {
+  justify-self: start;
+}
+/* o botão do herói triptych na altura de todos os botões da página (a mesma ação em um só desenho) */
+.hero--triptych .hero__cta .btn {
+  height: var(--btn-h);
+  padding-inline: var(--s-5);
+  font-size: var(--t-body);
+}
+/* a tela desenhada não corta o próprio texto: quem corta é a moldura, com o fade */
+.fu-screen {
+  overflow: visible;
+}
+.ly-collage .ly-piece--ui > .fu-screen {
+  height: auto;
+  min-height: 100%;
+}
+@media (max-width: 639px) {
+  .ly-collage .ly-piece--ui:not(:first-child) {
+    display: none;
+  }
+  .ly-collage .ly-piece--ui:first-child {
+    left: 0 !important;
+    width: 100% !important;
+  }
+}
+
+/* as peças do colagem e da arte do herói cortam a tela que seguram (o texto nunca passa da peça) */
+.hero__art > .ly-piece {
+  overflow: hidden;
+}
+.frame--plain {
+  min-height: 420px;
+}
+@media (max-width: 1023px) {
+  .frame--plain {
+    min-height: 360px;
+  }
+}
+/* Planos: a tabela no celular põe o recurso numa linha e as quatro colunas embaixo */
+@media (max-width: 639px) {
+  .compare__row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    row-gap: var(--s-1);
+    padding-block: var(--s-3);
+  }
+  .compare__row > :first-child {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+  .compare__head > :first-child {
+    display: none;
+  }
+}
+/* Ajuda: os assuntos numa lista de links */
+.help-cats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: var(--s-5);
+}
+.help-cats a {
+  display: grid;
+  gap: var(--s-1);
+  padding: var(--s-4) 0;
+  border-bottom: 1px solid var(--line);
+  min-height: 44px;
+}
+@media (max-width: 639px) {
+  .help-cats {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* a nota do herói collage fica na metade de baixo da arte, sem passar por cima do topo da janela */
+.hero__art > .ly-piece--note {
+  max-height: 46%;
+}
+.steps4__shot {
+  height: 420px;
+}
+@media (max-width: 639px) {
+  .steps4__shot {
+    height: 260px;
+  }
+}
+.compare__head {
+  border-bottom: 0;
+}
+.compare svg {
+  width: 24px;
+  height: 24px;
+  margin-inline: auto;
+}
+.plan-ic {
+  width: 24px;
+  height: 24px;
+  color: var(--accent);
+}
+
+.help-terms {
+  margin-top: var(--s-7);
+}
+@media (max-width: 639px) {
+  .compare__head span {
+    overflow-wrap: anywhere;
+  }
+}
+/* 320 px: o botão do cabeçalho e o botão grande do fechamento cabem na tela */
+@media (max-width: 359px) {
+  .nav:not(.is-open) .nav__actions .btn {
+    padding-inline: var(--s-2);
+    font-size: 13px;
+  }
+  .closing__cta .btn--xl {
+    white-space: normal;
+    text-align: left;
+    height: auto;
+    min-height: 48px;
+    padding-block: var(--s-3);
+  }
+}
+
+/* no celular: as seções que passam de uma tela ficam com duas, e os painéis de Registrar mais baixos */
+@media (max-width: 639px) {
+  #equipes,
+  #perguntas {
+    --hm: 2;
+  }
+  #registrar .fu-rec .fu-kv > :nth-child(n + 7) {
+    display: none;
+  }
+  #registrar .panel {
+    --p-h: 200px;
+  }
+}
+.price .t-stat {
+  white-space: nowrap;
 }

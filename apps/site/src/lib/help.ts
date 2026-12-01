@@ -19,6 +19,8 @@ export interface HelpCategory {
   /** Âncora da categoria na página (`/ajuda/#<id>`). */
   id: string;
   title: string;
+  /** O título da seção na página. */
+  heading: string;
   /** Para quem é, numa linha. */
   audience: string;
   articles: HelpArticle[];
@@ -28,6 +30,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'comecar',
     title: 'Começar',
+    heading: 'Começar no app',
     audience: 'Conta, app e web',
     articles: [
       {
@@ -50,6 +53,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'nutricao',
     title: 'Nutrição',
+    heading: 'Ajuda com refeição e nutrição',
     audience: 'Para quem registra refeições',
     articles: [
       {
@@ -72,6 +76,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'treino',
     title: 'Treino',
+    heading: 'Ajuda com o treino',
     audience: 'Para quem treina',
     articles: [
       {
@@ -94,6 +99,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'pro',
     title: 'PRO e IA',
+    heading: 'Ajuda com o PRO e a IA',
     audience: 'Assinatura e conectar sua IA',
     articles: [
       {
@@ -121,6 +127,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'comunidade',
     title: 'Comunidades e dados',
+    heading: 'Ajuda com comunidade e dados',
     audience: 'Para quem entra numa academia ou comunidade',
     articles: [
       {
@@ -132,6 +139,11 @@ export const HELP_CATEGORIES: HelpCategory[] = [
         question: 'O que a equipe vê de mim?',
         answer:
           'Só as categorias que você liberou, como treinos ou refeições, e você tira a permissão quando quiser. Cada leitura da equipe fica registrada.',
+      },
+      {
+        question: 'O convite expirou. E agora?',
+        answer:
+          'Peça um link novo para quem convidou: a equipe gera outro no painel, em Convites. O código da comunidade também serve para entrar.',
       },
       {
         question: 'Os desafios comparam corpo?',
@@ -148,6 +160,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
   {
     id: 'equipe',
     title: 'Painel da equipe',
+    heading: 'Ajuda com o painel da academia',
     audience: 'Para academias, profissionais e criadores',
     articles: [
       {

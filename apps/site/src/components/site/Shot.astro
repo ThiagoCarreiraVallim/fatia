@@ -12,12 +12,12 @@ interface Props {
   /** Largura da tela dentro da moldura. */
   w?: number;
   /** `frame`: a moldura solta de uma divisão; `panel`: o painel de um cartão. */
-  as?: 'frame' | 'panel';
+  as?: 'frame' | 'plain' | 'panel';
   class?: string;
 }
 
 const { screen, w = 380, as = 'frame', class: extra = '' } = Astro.props;
-const box = as === 'frame' ? `frame frame--lit ${extra}` : `panel ${extra}`;
+const box = as === 'frame' ? `frame frame--lit ${extra}` : as === 'plain' ? `frame frame--plain ${extra}` : `panel ${extra}`;
 ---
 
 <div class={box}>

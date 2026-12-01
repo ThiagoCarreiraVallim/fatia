@@ -3,14 +3,15 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../common/prisma.service';
 import { EmailService } from '../notifications/email.service';
 
-export const STUDENT_RANGES = ['ate-100', '100-300', '300-1000', 'mais-1000'] as const;
+/** As faixas de alunos ativos da prancha Site-Academias. */
+export const STUDENT_RANGES = ['ate-150', '150-500', '500-1500', 'mais-1500'] as const;
 export type StudentRange = (typeof STUDENT_RANGES)[number];
 
 const RANGE_LABEL: Record<string, string> = {
-  'ate-100': 'até 100',
-  '100-300': '100 a 300',
-  '300-1000': '300 a 1.000',
-  'mais-1000': 'mais de 1.000',
+  'ate-150': 'até 150',
+  '150-500': '150 a 500',
+  '500-1500': '500 a 1.500',
+  'mais-1500': 'mais de 1.500',
 };
 
 export interface DemoRequestInput {

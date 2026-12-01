@@ -4,11 +4,12 @@ import AppUI from '../components/site/AppUI.astro';
 import Arrow from '../components/site/Arrow.astro';
 import Faq from '../components/site/Faq.astro';
 import Shot from '../components/site/Shot.astro';
+import DsIcon from '../components/DsIcon.astro';
 import { site, prices } from '../lib/site';
 
 /**
  * Planos (#415, prancha Site-Planos), pela taste skill. Sorteio: herói split, momento
- * letters-assemble (#garantia), ritmo dark-band (#quem-paga), fechamento close-word.
+ * letters-assemble (#garantia), ritmo dark-band (#quem-paga), fechamento close-type (re-sorteado: o "Fatia" grande não cabia no rodapé de uma tela).
  *
  * Todo preço sai de `site.ts` (os mesmos `BILLING_*_CENTS` da API). O anual existe no billing
  * (`BILLING_PRO_YEARLY_CENTS`, a página /pro já vende), então a alternância mensal/anual fica, e o
@@ -20,24 +21,24 @@ const off = prices.yearlyDiscountPercent;
 
 const FAQ = [
   {
-    question: 'Como pago o PRO pela web?',
-    answer: 'Por Pix, boleto ou cartão, na página de pagamento do Asaas. O CPF vai direto para lá e não fica no Fatia.',
+    question: 'O que acontece se eu parar de pagar o plano?',
+    answer: 'A IA pausa depois da carência de 7 dias. Tudo o que você registrou continua lá, e o registro manual segue grátis.',
+  },
+  {
+    question: 'Uso minha própria IA. Preciso do PRO?',
+    answer: 'Não. Pelo MCP você usa a sua IA para registrar e consultar, sem pagar nada ao Fatia.',
+  },
+  {
+    question: 'A academia paga meu PRO. E se eu sair?',
+    answer: 'O assento volta para a academia e você segue no plano grátis, com todo o seu histórico.',
   },
   {
     question: 'Como funciona o teste grátis do PRO?',
-    answer: `Quem nunca assinou tem ${prices.trialDays} dias de PRO. A primeira cobrança vence no fim do teste; sem pagar, a conta volta ao grátis.`,
+    answer: `Quem nunca assinou tem ${prices.trialDays} dias de PRO. Pela web, a primeira cobrança vence no fim do teste, por Pix, boleto ou cartão.`,
   },
   {
-    question: 'Posso cancelar o PRO quando quiser?',
-    answer: 'Pode. O PRO vale até o fim do período pago. Quem assinou pela App Store ou pelo Google Play cancela na loja.',
-  },
-  {
-    question: 'O que acontece se o pagamento atrasar?',
-    answer: 'O PRO segue por 7 dias. Depois só a IA pausa: registros, histórico e metas ficam como estão.',
-  },
-  {
-    question: 'A academia paga o PRO de alguns alunos?',
-    answer: `Paga, por assento: ${prices.seatMonthly} por aluno por mês, sem mínimo. O aluno com assento não precisa assinar.`,
+    question: 'Assinei pela loja do celular. Como cancelo o PRO?',
+    answer: 'Pela App Store ou pelo Google Play, nas assinaturas da sua conta. Assinou na web? Em Você › Meu plano, e o PRO vale até o fim do período pago.',
   },
 ];
 ---
@@ -48,17 +49,17 @@ const FAQ = [
   path="/planos/"
   current="planos"
   primary={primary}
-  close={{ type: 'word', title: 'Comece pelo plano grátis', line: `Quem nunca assinou testa o PRO por ${prices.trialDays} dias.` }}
+  close={{ type: 'type', title: 'Comece pelo plano grátis', line: 'Registre por uma semana. Se quiser a IA dentro do app, assine depois.' }}
   share="/share/planos.jpg"
   faq={FAQ}
 >
-  <!-- type: software · deal: hero split, nav nav-cards, close close-word, footer footer-dark,
+  <!-- type: software · deal: hero split, nav nav-cards, close close-type (re-dealt from close-word), footer footer-dark,
        rhythm dark-band (#quem-paga), buttons tonal · moment: letters-assemble em #garantia -->
   <section class="hero hero--split" data-enter aria-labelledby="hero-h">
     <div class="wrap">
       <div class="hero-text grid hero__grid">
         <div class="hero__text span-5">
-          <h1 id="hero-h">Planos do Fatia para alunos e equipes</h1>
+          <h1 id="hero-h">Planos do app: registrar é grátis, para sempre</h1>
           <p class="hero__lead">
             Registrar é grátis para sempre. O PRO liga a IA por {prices.proMonthly} por mês, e a
             academia pode dar o PRO aos alunos por {prices.seatMonthly} o assento.
@@ -93,6 +94,7 @@ const FAQ = [
       </div>
       <div class="grid plans4">
         <article class="card card--plan span-3">
+          <DsIcon name="apple" class="plan-ic" />
           <h3>Grátis</h3>
           <p>Registrar refeição, treino, água e peso.</p>
           <div class="price"><span class="t-stat">R$ 0</span><span class="muted">sempre</span></div>
@@ -104,6 +106,7 @@ const FAQ = [
           </ul>
         </article>
         <article class="card card--plan is-featured span-3">
+          <DsIcon name="spark" class="plan-ic" />
           <h3>PRO</h3>
           <p>A IA do Fatia registra e consulta por você.</p>
           <div class="price" id="pro-mes" role="tabpanel" aria-labelledby="tab-mes"><span class="t-stat">{prices.proMonthly}</span><span class="muted">por mês</span></div>
@@ -116,19 +119,21 @@ const FAQ = [
           </ul>
         </article>
         <article class="card card--plan span-3">
+          <DsIcon name="users" class="plan-ic" />
           <h3>Comunidade</h3>
-          <p>Para criadores de conteúdo e seus seguidores.</p>
+          <p>Para personais, nutris e criadores.</p>
           <div class="price"><span class="t-stat">R$ 0</span><span class="muted">pela comunidade</span></div>
           <a class="btn btn--secondary" href={site.createCommunityUrl}>Criar comunidade</a>
           <ul class="rows">
             <li><span class="rows__name">Mural, desafios e enquetes</span></li>
-            <li><span class="rows__name">Planos e dicas para os seguidores</span></li>
-            <li><span class="rows__name">Convite por link, código ou QR</span></li>
+            <li><span class="rows__name">Biblioteca de planos e envios</span></li>
+            <li><span class="rows__name">Ficha de cada aluno com consentimento</span></li>
           </ul>
         </article>
         <article class="card card--plan span-3">
+          <DsIcon name="dumbbell" class="plan-ic" />
           <h3>Academia</h3>
-          <p>Academias, personais e nutris dão o PRO a quem escolherem.</p>
+          <p>PRO pago pela academia, por aluno, por mês.</p>
           <div class="price"><span class="t-stat">{prices.seatMonthly}</span><span class="muted">por assento ao mês</span></div>
           <a class="btn btn--secondary" href="/academias/#demo">Agendar demonstração</a>
           <ul class="rows">
@@ -159,7 +164,7 @@ const FAQ = [
     </div>
   </section>
 
-  <section class="section" id="comparar" aria-labelledby="comparar-h">
+  <section class="section section--pricing" id="comparar" aria-labelledby="comparar-h">
     <div class="wrap">
       <div class="section-head"><h2 id="comparar-h">Comparação dos planos</h2></div>
       <div class="compare" role="table" aria-label="O que cada plano tem">
@@ -180,7 +185,7 @@ const FAQ = [
             <div class="compare__row" role="row">
               <span role="rowheader">{name}</span>
               {cols.map((on) => (
-                <span role="cell">{on ? <span aria-label="Incluído">✓</span> : <span class="muted" aria-label="Não incluído">—</span>}</span>
+                <span role="cell">{on ? <span role="img" aria-label="Incluído"><DsIcon name="check" /></span> : <span class="muted">não</span>}</span>
               ))}
             </div>
           ))
@@ -193,13 +198,13 @@ const FAQ = [
     <div class="wrap">
       <h2 class="mo-la__type" id="garantia-h">Atrasou? O registro continua</h2>
       <p class="mo-la__sub t-lead">
-        Pagamento atrasado tira só a IA, depois de 7 dias. Refeições, treinos, histórico e metas
-        ficam, e você exporta ou apaga a conta quando quiser.
+        Falta de pagamento nunca apaga registro nem histórico: a IA segue por 7 dias e depois pausa.
+        Pix, boleto ou cartão, ou pela loja do celular. Cancele quando quiser, sem multa.
       </p>
     </div>
   </section>
 
-  <Faq title="Perguntas sobre pagamento" line="Pix, boleto, cartão, teste e cancelamento." items={FAQ}>
-    <Shot screen="plan" w={300} class="faq__visual" />
+  <Faq title="Perguntas sobre o pagamento dos planos" line="Pix, boleto, cartão, teste e cancelamento." items={FAQ}>
+    <Shot screen="plan" w={300} as="plain" class="faq__visual" />
   </Faq>
 </Site>

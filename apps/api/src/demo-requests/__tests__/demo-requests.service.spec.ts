@@ -13,7 +13,7 @@ const INPUT = {
   whatsapp: '(11) 90000-0000',
   gym: 'Academia do Bairro',
   city: 'Campinas',
-  studentRange: '100-300' as const,
+  studentRange: '150-500' as const,
 };
 
 function build(env: Record<string, string | undefined>, opts: { emailOk?: boolean } = {}) {
