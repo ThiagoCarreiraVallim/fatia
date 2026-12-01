@@ -28,10 +28,10 @@
 - [x] permission-matrix + PERMISSIONS.md
 - [x] MCP guards + docs
 - [x] user-isolation.spec.ts (prova vermelha: mutação em assertResponseReader derruba "só quem pediu lê")
-- [ ] api-client
-- [ ] web aluno (/questionnaires/[id], pós-treino na sessão)
-- [ ] web painel (/org/[id]/questionnaires, Pn-18 kind QUESTIONNAIRE, ficha)
-- [ ] app (/questionnaires/[id], pós-treino)
+- [x] api-client
+- [x] web aluno (/questionnaires/[id], pós-treino na sessão)
+- [x] web painel (/org/[id]/questionnaires, Pn-18 kind QUESTIONNAIRE, ficha)
+- [x] app (/questionnaires/[id], pós-treino)
 - [ ] docs (PERMISSIONS, DATA_RETENTION, REDESIGN_PROGRESS)
 - [ ] visual
 - [ ] PR + CI
@@ -41,4 +41,11 @@
 Commit d67fda78 + não commitado: review kind param 'questionnaire', PANEL_SCREENS questionnaires. Processo caiu por OOM (outro agente); retomado.
 
 ## Pausa (2026-11-30)
+
 O Kiro atingiu o limite mensal de uso e o agente parou no meio. O orquestrador fez um commit wip do que estava na árvore (pode estar incompleto ou com teste vermelho). Retome lendo este HANDOFF, git log e git diff do último commit; as regras de memória da seção 3b de ~/.cache/fatia-briefs/kiro-redesign.md valem.
+
+## Retomada (pós-pausa)
+
+- api-client, web (aluno, painel, ficha, Para revisar, Pn-18) e app feitos e commitados; mobile 724 ok, web 1330 ok, api-client ok.
+- Última suíte da API: falhas em specs unitários (dashboard.service, account.service exportData, membership leave, rótulos do cartão de confirmação). Corrigir.
+- Falta: docs (DATA_RETENTION, REDESIGN_PROGRESS), visual, rebase em origin/main (#372 entrou), PR.
