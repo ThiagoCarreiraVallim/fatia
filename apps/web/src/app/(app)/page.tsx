@@ -2,22 +2,20 @@
 
 import { useState, useSyncExternalStore } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
-  dayShareCard,
-  dayShareMessage,
   goalsApi,
   goalsChipLabel,
   greetingLine,
   todayDateLine,
   INBOX_EMPTY_TOAST,
   progressApi,
+  shareCardHref,
   usersApi,
   waterAddedToast,
   WATER_GLASS_ML,
-  whatsappShareUrl,
-  type ShareTarget,
   type TodaySummary,
 } from '@fatia/api-client';
 import { AgendaTodayCards } from '@/components/agenda/agenda-today';
@@ -26,8 +24,6 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import { Skeleton } from '@/components/ui/skeleton';
 import { BodyLogSheet } from '@/components/progress/body-log-sheet';
-import { ShareSheet } from '@/components/sharing/share-sheet';
-import type { ShareIdentity } from '@/components/sharing/share-card';
 import {
   EventCard,
   KcalCard,
@@ -50,11 +46,7 @@ import { cn } from '@/lib/utils';
 
 const noSubscription = () => () => undefined;
 
-function shareInput(data: TodaySummary) {
-  return { ...data, streakDays: data.streak.activeDays.periodos };
-}
-
-type Sheet = 'goals' | 'water' | 'weight' | 'steps' | 'share' | 'inbox' | null;
+type Sheet = 'goals' | 'water' | 'weight' | 'steps' | 'inbox' | null;
 
 const DASHBOARD_KEY = ['dashboard', 'today'] as const;
 
@@ -65,6 +57,7 @@ const DASHBOARD_KEY = ['dashboard', 'today'] as const;
  */
 export default function HomePage() {
   const qc = useQueryClient();
+  const router = useRouter();
   const me = useQuery({ queryKey: ['users', 'me'], queryFn: () => usersApi.me() });
   // A saudação depende da hora local: no servidor (UTC) sairia "Boa noite" para
   // quem lê às 18h em São Paulo, e a hidratação quebrava. Só o cliente a calcula.
@@ -118,27 +111,6 @@ export default function HomePage() {
       return;
     }
     setSheet('inbox');
-  }
-
-  async function share(target: ShareTarget, identity: ShareIdentity) {
-    if (!data) return;
-    const card = dayShareCard(shareInput(data));
-    const text = dayShareMessage(card, identity.as === 'none' ? null : identity.value);
-    setSheet(null);
-    if (target === 'whatsapp') {
-      window.open(whatsappShareUrl(text), '_blank', 'noopener');
-      return;
-    }
-    try {
-      if (typeof navigator.share === 'function') {
-        await navigator.share({ text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      toast('Texto copiado');
-    } catch {
-      // A pessoa fechou a folha do sistema: nada a avisar.
-    }
   }
 
   const goals = data?.dailyGoals;
@@ -242,7 +214,7 @@ export default function HomePage() {
             goals={data.dailyGoals}
             onWater={() => setSheet('water')}
             onSteps={() => setSheet('steps')}
-            onShare={() => setSheet('share')}
+            onShare={() => router.push(shareCardHref('day'))}
           />
           <WaterSheet
             open={sheet === 'water'}
@@ -256,13 +228,6 @@ export default function HomePage() {
             onClose={() => setSheet(null)}
           />
           <InboxSheet open={sheet === 'inbox'} onOpenChange={closeOn} />
-          <ShareSheet
-            open={sheet === 'share'}
-            onOpenChange={closeOn}
-            data={dayShareCard(shareInput(data))}
-            person={{ name: me.data?.name ?? 'Você', handle: null }}
-            onShare={(t, id) => void share(t, id)}
-          />
         </>
       )}
     </div>

@@ -29,6 +29,7 @@ export interface ProfileUpdate {
   bio?: string | null;
   avatarVisibility?: AvatarVisibility;
   keepMealPhotos?: boolean;
+  shareShowBody?: boolean;
   /** Vazio apaga o número (e desliga o "equipe pode me chamar"). */
   whatsapp?: string | null;
   whatsappOptIn?: boolean;
@@ -91,6 +92,7 @@ export function profileUpdateData(input: ProfileUpdate, timezone: string): Prism
     ...(input.bio !== undefined && { bio: input.bio === null ? null : cleanBio(input.bio) }),
     ...(input.avatarVisibility !== undefined && { avatarVisibility: input.avatarVisibility }),
     ...(input.keepMealPhotos !== undefined && { keepMealPhotos: input.keepMealPhotos }),
+    ...(input.shareShowBody !== undefined && { shareShowBody: input.shareShowBody }),
     // Apagar o número desliga a permissão junto: a equipe não tem como chamar sem ele.
     ...(whatsapp !== undefined && { whatsapp }),
     ...(whatsapp === null && { whatsappOptIn: false }),

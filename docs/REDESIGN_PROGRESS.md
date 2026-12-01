@@ -1105,7 +1105,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | ----- | ------------------------------ | --------- | -------------------------------------------------- |
 | #390  | Sua semana, hábitos e check-in | PR aberto | api, db, MCP (6 tools), api-client, web, app, docs |
 | #383  | Avaliação                      | a fazer   |                                                    |
-| #392  | Cards para o Instagram         | a fazer   |                                                    |
+| #392  | Cards para o Instagram         | PR aberto | api, db, api-client, web, app, docs                |
 
 #390 (branch `redesign/390-semana-habitos-qr`; migration `20261201100000_habits_gym_visits`, só aditiva; nenhuma env nova (o QR usa `WEB_ORIGIN`); MCP: `list_habits`, `create_habit`, `update_habit`, `log_habit`, `delete_habit` e `list_gym_visits`, e `get_week_summary` ganha dias, comparação e hábitos; ações novas `habit.send` (dono, profissional, criador) e `checkin.manage` (dono, admin, recepção); ADR nova 052):
 
@@ -1125,9 +1125,9 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** api 4569 testes (jest, banco descartável `fatia_t390`), web 1389, api-client 1407, mobile 774; lint e typecheck de api, web, mobile, api-client e db. De ponta a ponta no banco descartável, pela web da branch: a dona cria a comunidade, abre o QR, lê com o próprio token e vê "Visita registrada · 1ª no mês"; hábitos da biblioteca criados, marcados e com sequência.
 - **Passada visual (2026-11-30):** pranchas renderizadas com o dc-runtime (Al-S1, S2, S2b, S2c, S2d, S5, S6, Pn-20, Pn-34, Pn-34b) e a web da branch em 390 (Sua semana, Hábitos, Novo hábito, Check-in) e 1440 (Recepção, Hábitos do painel), no escuro; prints em `~/.cache/fatia-vis/390/` (`board/`, `web/`). Corrigidos: as telas do aluno e do painel refeitas pelas pranchas, e o gráfico "Por hora" escondia a visita das 23h. O app não foi conferido em imagem nesta rodada (emulador): coberto pelos testes de lógica e pelo typecheck.
 - **Fica para depois:** o card e o compartilhar da semana (#392); visitas e hábitos na ficha da pessoa (#402) e a frequência no relatório mensal (#400), que pedem leitura nova da API; o editor de hábitos e a recepção no painel do app (#414); o e-mail opcional do resumo de domingo (#389); a regra de localização da Pn-20.
-| Issue | Título           | Estado    | Superfícies                                 |
-| ----- | ---------------- | --------- | ------------------------------------------- |
-| #383  | Avaliação física | PR aberto | api, db, api-client, web, mobile, mcp, docs |
+  | Issue | Título           | Estado    | Superfícies                                 |
+  | ----- | ---------------- | --------- | ------------------------------------------- |
+  | #383  | Avaliação física | PR aberto | api, db, api-client, web, mobile, mcp, docs |
 
 #383 (branch `redesign/383-avaliacao-fisica`; migration `20261130100000_body_assessments`, só aditiva; nenhuma env nova; MCP: `list_assessments`, `get_assessment`, `log_assessment`, `compare_assessments`, `list_assessment_requests`, `submit_assessment_request`; permissão nova `member.assessments` (dono e profissional); sem ADR nova, segue a 010, a 014 e a 026):
 
@@ -1145,6 +1145,21 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** api (jest, banco descartável `fatia_t383`), api-client, web e mobile (vitest), lint e typecheck. Integração no Postgres com o critério de pronto: Helena pede com métrica própria, Ana envia peso, medidas e salto, com Corpo Helena compara e baixa o PDF e tudo fica na trilha; sem Corpo, só "feita em".
 - **Passada visual (2026-11-30):** web 1440 e 390, escuro e claro, lado a lado com Al-G2, G3, G3b, G4, Pn-17, Pn-17c, Pn-05b e Pn-05c; prints em `~/.cache/fatia-vis/383/` (`board/`, `web/`). Corrigidos contra as pranchas recém-sincronizadas: seções e resumo da linha, bloco pedido em linhas, chips e barras da comparação, os quatro números e os status da tabela do painel, o painel lateral do pedido, a escala do gráfico de peso da ficha. App: não conferido em imagem (o emulador estava preso em outra sessão); coberto pelo typecheck e pelos testes de lógica do api-client.
 - **Fica para depois:** prints do app; "alvo" no gráfico de peso da ficha e a meta de calorias na energia; a tabela e o pedido de avaliação no painel do celular (#414, `assessments` em `MOBILE_MISSING_SECTIONS`); escolher a data B na comparação.
+
+#392 (branch `t3/instagram-cards`; migration `20261201120000_share_show_body`, só aditiva; nenhuma env nova; MCP: nada muda, sem tool de imagem, a IA lê os mesmos dados por `get_today_summary`, `get_week_summary` e `get_workout_session` (o `get_week_summary` ganha os campos novos da semana); ADR nova 053):
+
+- **O que entrou:** tela "Criar card" (Al-S6) em `/share?card=&session=&date=` na web e no app, com os 5 modelos (Al-IG1 a IG5), as setas e os pontos, a chave "Mostrar peso e medidas", o nome no card (nenhum, apelido ou nome) e Stories, Salvar e Mais. O card é um SVG de 1080×1920 montado no api-client (`buildShareCardSvg`), o mesmo nas duas pontas: a web desenha num canvas (fontes Sora e Manrope embutidas) e o app exporta pelo `toDataURL` do `react-native-svg`. `GET /dashboard/week` ganhou, só de leitura, `nutrition.kcalRange`, `nutrition.byDay`, `nutrition.mealsLogged`, `nutrition.topFood`, `water.avgDailyMl` e `durationSeconds`/`cardioOnly` em cada sessão. `User.shareShowBody` (padrão desligado) lembra a última escolha, por `PATCH /users/me`, e entra no export. Entradas: "Criar card para o Instagram" em Sua semana (abre na semana da tela), "Compartilhar meu dia" na folha Metas de hoje (no lugar da folha de texto antiga) e o compartilhar do "Treino feito", na web e no app. A flag `WEEK_CARD_ENABLED` e o `weekCardAction` da #390 saíram.
+- **Decisões (recomendações da issue):**
+  - **Calorias liberadas, corpo escondido por padrão** (ADR 053): peso e variação de peso só no IG5 e só com a chave ligada; sem peso na semana, o quadro "Corpo" vira Hábitos ou Água. A chave começa desligada mesmo que a prancha mostre ligada.
+  - **Imagem no aparelho**, sem `POST /share/cards`: nada vai ao servidor, nada fica guardado. Os dados vêm de rotas que já existem e só leem a conta logada; nenhum id de outra pessoa entra.
+  - **Stories:** no Expo Go não há intent direto do Instagram; "Stories" e "Mais" abrem a folha do sistema com o PNG (o Instagram e o WhatsApp aparecem nela). "Salvar" grava na galeria (`expo-media-library`, só escrita); sem permissão, cai na folha. Na web, Web Share com o arquivo quando há; senão, baixa o PNG.
+  - **Só 9:16 e só a marca do Fatia**; "fat.ia.br" também no card do treino (a prancha IG2 só tinha "feito no Fatia").
+  - **Meta de peso do IG5** ("Meta: chegar a 68 kg") fica de fora: não há meta de peso no modelo.
+  - "Mais repetida da semana" virou o alimento que mais apareceu em refeições (a refeição não tem nome).
+  - **"Meu dia" é sempre de hoje** (review do PR #510): aberta de uma semana passada (`?date=`), a tela busca também a semana atual, só para o treino do dia no card "Meu dia"; os cards da semana seguem a semana pedida.
+- **Verificado:** testes novos no api (semana, preferência), api-client (cards, privacidade, rota), web (tela) e app (exportar); suítes, lint e typecheck no fim. Na web da branch (API 3192, banco `fatia_t392`), logado como a demo, com dados de uma semana semeados.
+- **Passada visual (2026-12-01):** pranchas renderizadas (Al-IG1 a IG5, Al-S1, Al-S6); os 5 cards gerados em 1080×1920 lado a lado com as pranchas e os casos de texto longo e número grande; a tela na web em 390 no escuro e no claro e em 1440. Prints em `~/.cache/fatia-vis/392/`. Corrigidos: a barra flutuante cobria os botões (a rota virou de foco) e o nome longo do treino passou a quebrar em duas linhas. No app (Expo Go, emulador): os 5 cards e a chave de peso em `app/`; corrigidos o "Nome no card", que saía da tela, e o nome do treino livre, que vinha vazio na semana (`planName` da sessão). "Salvar" no Expo Go: o Android não dá a galeria ao Expo Go, então a permissão volta negada e abre a folha do sistema (o caminho de reserva); a galeria de verdade só num build de desenvolvimento.
+- **Fica para depois:** marca da comunidade e cards de desafio, conquista e marco (#395 ou issue futura); formato 1:1; atalho direto para os Stories num build nativo; a meta de peso no IG5 quando houver meta de peso; conferir "Salvar na galeria" num build de desenvolvimento.
 
 ## Etapa 12: Site e fora de tela (em andamento)
 

@@ -102,6 +102,7 @@ export class AccountService {
         bio: true,
         avatarVisibility: true,
         keepMealPhotos: true,
+        shareShowBody: true,
         whatsapp: true,
         whatsappOptIn: true,
         loadUnit: true,

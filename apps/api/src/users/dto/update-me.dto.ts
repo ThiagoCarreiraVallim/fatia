@@ -50,6 +50,7 @@ export class UpdateMeDto {
   @IsOptional() @IsString() @MaxLength(400) bio?: string | null;
   @IsOptional() @IsEnum(AvatarVisibility) avatarVisibility?: AvatarVisibility;
   @IsOptional() @IsBoolean() keepMealPhotos?: boolean;
+  @IsOptional() @IsBoolean() shareShowBody?: boolean;
   @IsOptional() @IsString() @MaxLength(30) whatsapp?: string | null;
   @IsOptional() @IsBoolean() whatsappOptIn?: boolean;
   @IsOptional() @IsEnum(LoadUnit) loadUnit?: LoadUnit;

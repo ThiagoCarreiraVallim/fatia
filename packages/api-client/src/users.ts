@@ -42,6 +42,8 @@ export interface MeUser {
   mediaUploadEnabled?: boolean;
   /** "Guardar fotos das refeições" (ADR 038). Nulo = ainda não respondeu. */
   keepMealPhotos: boolean | null;
+  /** "Mostrar peso e medidas" nos cards (#392). Ausente na API de antes: desligado. */
+  shareShowBody?: boolean;
   /** Só dígitos, com o DDI (`5565998123456`). */
   whatsapp: string | null;
   whatsappOptIn: boolean;
@@ -70,6 +72,7 @@ export interface UpdateMeInput {
   bio?: string | null;
   avatarVisibility?: AvatarVisibility;
   keepMealPhotos?: boolean;
+  shareShowBody?: boolean;
   whatsapp?: string | null;
   whatsappOptIn?: boolean;
   loadUnit?: LoadUnit;

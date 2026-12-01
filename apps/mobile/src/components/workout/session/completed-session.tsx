@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Pressable, Share, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import * as Haptics from 'expo-haptics';
@@ -20,6 +20,7 @@ import {
   questionsTitle,
   recordsTitle,
   summaryFacts,
+  shareCardHref,
   summaryHeadline,
   workoutApi,
   type WorkoutSession,
@@ -124,13 +125,9 @@ function Summary({
     },
   });
 
+  // O card do treino para o Instagram (#392, Al-IG2).
   function share() {
-    const lines = [
-      `Treino feito! ${headline}`,
-      facts.map((f) => `${f.value} ${f.label}`).join(' · '),
-      ...summary.records.map((r) => `🏆 ${r.exerciseName}`),
-    ];
-    void Share.share({ message: lines.join('\n') });
+    router.push(shareCardHref('workout', { session: session.id }) as never);
   }
 
   return (

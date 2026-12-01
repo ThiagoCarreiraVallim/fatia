@@ -5,7 +5,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { Check, Plus, Share2, Trophy } from 'lucide-react';
-import { toast } from 'sonner';
 import {
   friendlyErrorMessage,
   invalidateSessionLists,
@@ -16,17 +15,16 @@ import {
   feelingOf,
   formatBestSet,
   lastWorkoutWhen,
-  formatTrainingVolume,
   howItWentBody,
   muscleGroupLabel,
   noteShortcutsFor,
   questionsAudience,
   questionsTitle,
   recordsTitle,
+  shareCardHref,
   summaryFacts,
   summaryHeadline,
   workoutApi,
-  type LoadUnit,
   type PostWorkoutQuestion,
   type WorkoutCheckinInput,
   type WorkoutSessionSummary,
@@ -322,12 +320,12 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
 
       {/* TODO(#desafios): o check-in do desafio da comunidade entra aqui. */}
 
-      <HowItWent summary={summary} unit={unit} />
+      <HowItWent summary={summary} />
     </div>
   );
 }
 
-function HowItWent({ summary, unit }: { summary: WorkoutSessionSummary; unit: LoadUnit }) {
+function HowItWent({ summary }: { summary: WorkoutSessionSummary }) {
   const router = useRouter();
   const qc = useQueryClient();
   const [feeling, setFeeling] = useState<number | null>(summary.feeling);
@@ -344,23 +342,6 @@ function HowItWent({ summary, unit }: { summary: WorkoutSessionSummary; unit: Lo
       router.push('/workout');
     },
   });
-
-  async function share() {
-    const text = [
-      `Treino feito! ${summaryHeadline(summary)}`,
-      `${summary.sets} séries · ${formatTrainingVolume(summary.volumeKg, unit)}`,
-    ].join('\n');
-    try {
-      if (typeof navigator !== 'undefined' && navigator.share) {
-        await navigator.share({ text });
-        return;
-      }
-      await navigator.clipboard.writeText(text);
-      toast('Resumo copiado.');
-    } catch {
-      // Compartilhar cancelado pela pessoa: nada a fazer.
-    }
-  }
 
   const shortcuts = noteShortcutsFor(note);
 
@@ -402,14 +383,14 @@ function HowItWent({ summary, unit }: { summary: WorkoutSessionSummary; unit: Lo
       )}
       {/* Fora do cartão, como na prancha Al-T5: são a saída da tela. */}
       <div className="grid grid-cols-[auto_1fr] gap-2">
-        <button
-          type="button"
-          onClick={() => void share()}
+        {/* O card do treino para o Instagram (#392, Al-IG2). */}
+        <Link
+          href={shareCardHref('workout', { session: summary.sessionId })}
           aria-label="Compartilhar"
           className="anim-press flex h-14 w-14 items-center justify-center rounded-field bg-muted text-foreground"
         >
           <Share2 size={18} aria-hidden />
-        </button>
+        </Link>
         <button
           type="button"
           disabled={save.isPending}

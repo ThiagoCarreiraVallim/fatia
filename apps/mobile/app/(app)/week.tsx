@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { router } from 'expo-router';
 import {
+  shareCardHref,
   shiftWeek,
   weekActiveLine,
   weekApi,
@@ -16,14 +18,14 @@ import { Button, ErrorState, Skeleton, SkeletonGroup } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/components/ui/utils';
-import { WEEK_KEY, weekCardAction, weekStrip, weekToday } from '@/components/week/week-view';
+import { WEEK_KEY, weekStrip, weekToday } from '@/components/week/week-view';
 import { colors } from '@/theme/colors';
 import { listEntering } from '@/theme/motion';
 
 /**
  * Sua semana (#390, prancha Al-S1): a semana anda para trás e volta até a de
  * hoje; "6/7" dias ativos comparados com a anterior, os 7 dias, quatro
- * cartões e o card para o Instagram (desligado até a #392). Só frequência:
+ * cartões e o card para o Instagram (#392). Só frequência:
  * nada de peso nem o que a pessoa comeu.
  */
 export default function WeekScreen() {
@@ -82,8 +84,6 @@ function NavButton({
 
 function WeekBody({ w, onWeek }: { w: WeekSummary; onWeek: (date: string) => void }) {
   const strip = weekStrip(w, weekToday(w));
-  // O card para o Instagram (Al-S6) é da #392: até lá o botão fica desligado.
-  const card = weekCardAction();
 
   return (
     <>
@@ -187,17 +187,14 @@ function WeekBody({ w, onWeek }: { w: WeekSummary; onWeek: (date: string) => voi
         ))}
       </View>
 
-      <View className="items-center gap-1.5">
-        <Button
-          size="xl"
-          className="w-full"
-          disabled={card.disabled}
-          accessibilityHint={card.caption ?? undefined}
-        >
-          {card.label}
-        </Button>
-        {card.caption ? <Text className="text-xs text-faint">{card.caption}</Text> : null}
-      </View>
+      {/* O card para o Instagram (Al-S6, #392), aberto na semana que está na tela. */}
+      <Button
+        size="xl"
+        className="w-full"
+        onPress={() => router.push(shareCardHref('week', { date: w.weekStart }) as never)}
+      >
+        Criar card para o Instagram
+      </Button>
     </>
   );
 }

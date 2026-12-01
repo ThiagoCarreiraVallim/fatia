@@ -71,6 +71,9 @@ model User {
   /// "Guardar fotos das refeições" (ADR 038). Nulo = ainda não respondeu, e a
   /// foto é usada e descartada como antes. Só `true` guarda (#374).
   keepMealPhotos   Boolean?
+  /// "Mostrar peso e medidas" nos cards do Instagram (#392): a última escolha,
+  /// desligada por padrão. O card só mostra corpo com ela ligada.
+  shareShowBody    Boolean          @default(false)
   /// WhatsApp para a equipe chamar (o Fatia não tem chat entre pessoas). Só
   /// aparece para a equipe com `whatsappOptIn` ligado.
   whatsapp         String?

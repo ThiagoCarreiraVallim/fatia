@@ -98,7 +98,14 @@ const makeWaterLogs = (): MockWaterLogs => ({ getForDate: jest.fn() });
 
 const makeItem = (
   overrides: Partial<Record<string, number>> = {},
-): { kcal: number; proteinG: number; carbsG: number; fatG: number; nutrients?: unknown } => ({
+): {
+  kcal: number;
+  proteinG: number;
+  carbsG: number;
+  fatG: number;
+  nutrients?: unknown;
+  foodName?: string;
+} => ({
   kcal: 500,
   proteinG: 30,
   carbsG: 60,
@@ -871,6 +878,110 @@ describe('DashboardService', () => {
       expect(result.weight.startKg).toBeNull();
       expect(result.weight.currentKg).toBeNull();
       expect(result.weight.deltaKg).toBeNull();
+    });
+
+    describe('cards do Instagram (#392)', () => {
+      it('devolve as calorias por dia, a faixa, as refeições e o alimento mais repetido', async () => {
+        stubWeek();
+        prisma.meal.findMany.mockImplementation(async (args: { include?: unknown }) =>
+          args.include
+            ? [
+                makeMeal(
+                  [makeItem({ kcal: 1200 }), { ...makeItem({ kcal: 300 }), foodName: 'Ovo' }],
+                  new Date('2026-01-12T08:00:00Z'),
+                ),
+                makeMeal(
+                  [{ ...makeItem({ kcal: 800 }), foodName: 'Ovo' }],
+                  new Date('2026-01-13T12:00:00Z'),
+                ),
+              ]
+            : [],
+        );
+        prisma.userGoals.findUnique.mockResolvedValue(makeGoals({ kcalMin: 1800, kcalMax: 2200 }));
+
+        const result = await service.week(ctx);
+
+        expect(result.nutrition.kcalRange).toEqual({ min: 1800, max: 2200 });
+        expect(result.nutrition.byDay).toHaveLength(7);
+        expect(result.nutrition.byDay[0]).toEqual({ date: '2026-01-12', kcal: 1500 });
+        expect(result.nutrition.byDay[1]).toEqual({ date: '2026-01-13', kcal: 800 });
+        expect(result.nutrition.byDay[2]).toEqual({ date: '2026-01-14', kcal: 0 });
+        expect(result.nutrition.mealsLogged).toBe(2);
+        expect(result.nutrition.topFood).toBe('Ovo');
+      });
+
+      it('sem metas, a faixa é nula e sem refeição não há alimento mais repetido', async () => {
+        stubWeek();
+
+        const result = await service.week(ctx);
+
+        expect(result.nutrition.kcalRange).toBeNull();
+        expect(result.nutrition.topFood).toBeNull();
+        expect(result.nutrition.mealsLogged).toBe(0);
+      });
+
+      it('devolve a média de água por dia da semana que já chegou', async () => {
+        stubWeek();
+        // Hoje é quinta (15): segunda a quinta contam, sexta a domingo não.
+        waterLogs.getForDate.mockImplementation(async (d: string) => ({
+          date: d,
+          totalMl: d <= '2026-01-15' ? 2000 : 9999,
+          logCount: 1,
+        }));
+
+        const result = await service.week(ctx);
+
+        expect(result.water.avgDailyMl).toBe(2000);
+      });
+
+      it('cada sessão traz a duração e se foi só cardio', async () => {
+        stubWeek();
+        prisma.workoutSession.findMany.mockResolvedValue([
+          {
+            id: 's1',
+            startedAt: new Date('2026-01-13T09:00:00Z'),
+            completedAt: new Date('2026-01-13T09:50:00Z'),
+            plan: { name: 'Legs' },
+            sets: [
+              {
+                weightKg: 100,
+                reps: 5,
+                durationSeconds: null,
+                distanceMeters: null,
+                exercise: { muscleGroup: 'quads' },
+              },
+            ],
+          },
+          {
+            id: 's2',
+            startedAt: new Date('2026-01-14T09:00:00Z'),
+            completedAt: new Date('2026-01-14T09:30:00Z'),
+            plan: null,
+            planName: 'Esteira',
+            sets: [
+              {
+                weightKg: null,
+                reps: null,
+                durationSeconds: 1800,
+                distanceMeters: 5000,
+                exercise: { muscleGroup: 'cardio' },
+              },
+            ],
+          },
+        ]);
+
+        const result = await service.week(ctx);
+
+        expect(result.workouts.sessions).toEqual([
+          expect.objectContaining({ date: '2026-01-13', durationSeconds: 3000, cardioOnly: false }),
+          expect.objectContaining({
+            date: '2026-01-14',
+            planName: 'Esteira',
+            durationSeconds: 1800,
+            cardioOnly: true,
+          }),
+        ]);
+      });
     });
 
     it('filters meals/sessions/weight queries by userId (isolation boundary)', async () => {

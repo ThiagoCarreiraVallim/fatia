@@ -3,7 +3,6 @@ export {
   weekToday,
   weekStrip,
   previousWeekLine,
-  weekCardAction,
   type WeekStripDay,
 } from '@fatia/api-client';
 import type { IconTone, WeekTheme } from '@fatia/api-client';

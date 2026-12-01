@@ -4,7 +4,6 @@ import {
   activeDaysLabel,
   previousWeekLine,
   THEME_VISUAL,
-  weekCardAction,
   weekStrip,
   weekToday,
 } from '../week-view';
@@ -91,24 +90,6 @@ describe('previousWeekLine', () => {
     expect(previousWeekLine(week({ activeDays: 1 }))).toBe(
       '2 dias ativos a menos que na semana passada',
     );
-  });
-});
-
-describe('weekCardAction (o card é da #392)', () => {
-  it('desligado, o botão aparece desabilitado com "em breve"', () => {
-    expect(weekCardAction(false)).toEqual({
-      label: 'Criar card para o Instagram',
-      disabled: true,
-      caption: 'em breve',
-    });
-  });
-
-  it('ligado, sem legenda', () => {
-    expect(weekCardAction(true)).toEqual({
-      label: 'Criar card para o Instagram',
-      disabled: false,
-      caption: null,
-    });
   });
 });
 

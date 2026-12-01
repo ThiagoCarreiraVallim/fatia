@@ -231,6 +231,14 @@ describe('Você: perfil, conta e novidades (integração)', () => {
       });
     });
 
+    it('"mostrar peso e medidas" no card (#392): desligado por padrão e lembra a escolha', async () => {
+      const ana = await pessoa();
+      expect(await profile.getMe(ana)).toMatchObject({ shareShowBody: false });
+      expect(await profile.updateMe(ana, { shareShowBody: true }, 'UTC')).toMatchObject({
+        shareShowBody: true,
+      });
+    });
+
     it('recusa bio acima de 140, WhatsApp sem DDD e opt-in sem número', async () => {
       const ana = await pessoa();
       await expect(profile.updateMe(ana, { bio: 'x'.repeat(141) }, 'UTC')).rejects.toBeInstanceOf(

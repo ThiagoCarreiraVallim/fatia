@@ -277,6 +277,8 @@ const FOCUS_ROUTES = [
   '/nutrition/goals',
   '/you/edit',
   '/you/delete',
+  // Criar card (Al-S6, #392): Stories, Salvar e Mais ficam no fim, sem a barra.
+  '/share',
   '/you/email',
   '/community/new',
   // #372: a Marca (passo 2 de criar) tem "Salvar e abrir o painel" embaixo.
@@ -473,6 +475,8 @@ export const ROUTES: readonly RouteDef[] = [
   { pattern: '/habits/:id', title: 'Hábito', parent: '/habits', dismiss: true },
   { pattern: '/checkin', title: 'Check-in', parent: '/', dismiss: true },
   { pattern: '/checkin/:id', title: 'Check-in', parent: '/', dismiss: true },
+  // Cards para o Instagram (#392, Al-S6).
+  { pattern: '/share', title: 'Criar card', parent: '/', dismiss: true },
   // O perfil virou Você (#387): `/profile` só redireciona para lá.
   { pattern: '/profile', title: 'Perfil', parent: '/you' },
   { pattern: '/profile/connect', title: 'Conectar sua IA', parent: '/you' },

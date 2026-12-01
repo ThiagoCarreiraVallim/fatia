@@ -128,6 +128,17 @@ const config: ExpoConfig = {
       },
     ],
     [
+      // Cards do Instagram (#392): "Salvar" grava o PNG do card na galeria. Só
+      // escrita, sem ler as fotos da pessoa.
+      'expo-media-library',
+      {
+        photosPermission: false,
+        savePhotosPermission: 'O Fatia salva na sua galeria o card que você criou.',
+        isAccessMediaLocationEnabled: false,
+        granularPermissions: ['photo'],
+      },
+    ],
+    [
       // Galeria (#139): a issue pede câmera **e** galeria, para quem fotografou
       // o prato antes de abrir o app. Só leitura — o Fatia nunca escreve na
       // galeria, e por isso não pede a permissão de gravação.

@@ -42,11 +42,29 @@ export interface WeekSummary {
   };
   visits: { count: number };
   summary: string;
-  nutrition: { avgKcal: number; avgProteinG: number; daysOnTrack: number };
+  nutrition: {
+    avgKcal: number;
+    avgProteinG: number;
+    daysOnTrack: number;
+    /** Os campos abaixo são dos cards (#392); opcionais para respostas antigas. */
+    kcalRange?: { min: number; max: number } | null;
+    byDay?: { date: string; kcal: number }[];
+    mealsLogged?: number;
+    /** O alimento que apareceu em mais refeições da semana. */
+    topFood?: string | null;
+  };
+  water?: { avgDailyMl: number };
   workouts: {
     completed: number;
     target: number;
-    sessions: { date: string; planName: string | null; volumeKg: number }[];
+    sessions: {
+      date: string;
+      planName: string | null;
+      volumeKg: number;
+      /** #392. Opcional para respostas antigas em cache. */
+      durationSeconds?: number;
+      cardioOnly?: boolean;
+    }[];
   };
   cardio: { sessionCount: number; totalDurationSeconds: number; totalDistanceMeters: number };
   steps: {
@@ -161,12 +179,6 @@ export function weekThemes(w: WeekSummary): WeekThemeRow[] {
   return rows;
 }
 
-/**
- * O card para o Instagram (Al-S6) é da #392: até lá o botão aparece desligado.
- * Ligar aqui quando a tela existir.
- */
-export const WEEK_CARD_ENABLED = false;
-
 /** "4/7 dias ativos". */
 export function activeDaysLabel(w: Pick<WeekSummary, 'activeDays' | 'totalDays'>): string {
   return `${w.activeDays}/${w.totalDays} dias ativos`;
@@ -207,22 +219,6 @@ export function previousWeekLine(w: Pick<WeekSummary, 'activeDays' | 'previous'>
   if (diff === 0) return 'Igual à semana passada';
   const n = Math.abs(diff);
   return `${n} ${n === 1 ? 'dia ativo' : 'dias ativos'} a ${diff > 0 ? 'mais' : 'menos'} que na semana passada`;
-}
-
-/**
- * O botão do card para o Instagram (Al-S6). O card é da #392: até lá o botão
- * aparece desligado, com "em breve" (`WEEK_CARD_ENABLED` no api-client).
- */
-export function weekCardAction(enabled: boolean = WEEK_CARD_ENABLED): {
-  label: string;
-  disabled: boolean;
-  caption: string | null;
-} {
-  return {
-    label: 'Criar card para o Instagram',
-    disabled: !enabled,
-    caption: enabled ? null : 'em breve',
-  };
 }
 
 /** "dias ativos · melhor que a anterior" (Al-S1). */
