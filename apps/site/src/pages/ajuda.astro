@@ -1,0 +1,168 @@
+---
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import Shot from '../components/site/Shot.astro';
+import { site } from '../lib/site';
+import { HELP_CATEGORIES } from '../lib/help';
+import type { AppScreen } from '../components/site/types';
+
+/**
+ * Central de ajuda (#415, prancha Site-Ajuda; parte da #345), pela taste skill. Sorteio: herói
+ * triptych, momento marquee-row (os assuntos mais procurados, no fim do herói de busca), ritmo
+ * space, fechamento close-type (o close-word sorteado não cabia no rodapé).
+ *
+ * As respostas ficam todas abertas (a skill não usa acordeão) e a busca só filtra a página, no
+ * navegador. O que a prancha pedia e mudou (REDESIGN_PROGRESS, #415): sem contagem de artigos,
+ * sem vídeos e sem "Tudo funcionando" (não há página de status nem vídeo gravado ainda); o
+ * WhatsApp e o e-mail aparecem quando o build recebe o contato.
+ */
+const primary = { label: 'Abrir o app', href: site.appUrl };
+const all = HELP_CATEGORIES.flatMap((c) => c.articles);
+const TERMS = ['foto do prato', 'carência', 'apagar a conta', 'convite expirado', 'cancelar o PRO', 'exportar dados', 'conectar o Claude', 'treino por tempo'];
+const SCREENS: Record<string, AppScreen> = { comecar: 'today', nutricao: 'meal', treino: 'workout', pro: 'chat', comunidade: 'consent', equipe: 'risk' };
+const contacts: { href: string; label: string }[] = [{ href: `${site.repoUrl}/issues`, label: 'Abrir uma issue no GitHub' }];
+if (site.supportWhatsappUrl) contacts.unshift({ href: site.supportWhatsappUrl, label: 'Falar no WhatsApp' });
+if (site.supportEmail) contacts.unshift({ href: `mailto:${site.supportEmail}`, label: 'Mandar um e-mail' });
+---
+
+<Site
+  title="Ajuda do Fatia: dúvidas do app, do PRO e das comunidades"
+  description={`${all.length} respostas sobre registrar refeição e treino, o PRO, as comunidades e o painel da equipe.`}
+  path="/ajuda/"
+  current="ajuda"
+  primary={primary}
+  close={{ type: 'type', title: 'Não achou a resposta?', line: 'Abra uma issue no GitHub: a resposta fica pública para os próximos.' }}
+  share="/share/ajuda.jpg"
+  faq={all}
+>
+  <!-- type: software · deal: hero triptych, nav nav-cards, close close-type (re-dealt from close-word), footer footer-dark,
+       rhythm space, buttons tonal · moment: marquee-row em #busca -->
+  <section class="hero hero--triptych" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="span-3">
+          <h1 id="hero-h">Central de ajuda do Fatia</h1>
+          <p class="hero__lead">{all.length} respostas em 6 assuntos, do primeiro registro ao painel da academia.</p>
+        </div>
+        <div class="ly-collage span-6 start-4" role="img" aria-label="A tela de ajuda do app ao lado do Meu plano">
+          <div class="ly-collage__set is-on" aria-hidden="true">
+            <div class="ly-piece ly-piece--ui" style="left: 2%; top: 6%; width: 46%; height: 88%"><AppUI screen="help" /></div>
+            <div class="ly-piece ly-piece--ui" style="left: 52%; top: 18%; width: 46%; height: 78%"><AppUI screen="plan" /></div>
+          </div>
+        </div>
+        <div class="span-3 start-10 hero__cta"><a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="busca" aria-labelledby="busca-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="busca-h">Busca na central de ajuda</h2>
+          <form class="help-search" role="search" action="/ajuda/" method="get">
+            <div class="field"><label for="q">O que você procura?</label>
+              <input id="q" name="q" type="search" autocomplete="off" placeholder="Ex.: cancelar o PRO" /></div>
+          </form>
+          <p class="t-small muted" id="busca-status" role="status"></p>
+          <ul class="rows" id="busca-lista"></ul>
+        </div>
+        <div class="span-6 start-7 stack-5">
+          <nav class="help-cats" aria-label="Assuntos da ajuda">
+            {
+              HELP_CATEGORIES.map((c) => (
+                <a href={`#${c.id}`}>
+                  <span class="t-card">{c.title}</span>
+                  <span class="t-small muted">{c.audience}</span>
+                </a>
+              ))
+            }
+          </nav>
+        </div>
+      </div>
+      <div data-moment="marquee-row" data-moment-opts='{"speed": 32}' class="help-terms">
+            <ul class="mo-mq__track">{TERMS.map((t) => <li><a href={`/ajuda/?q=${encodeURIComponent(t)}#busca`}>{t}</a></li>)}</ul>
+          </div>
+    </div>
+  </section>
+
+  {
+    HELP_CATEGORIES.map((c, i) => (
+      <section class="section section--faq help-cat-sec" id={c.id} aria-labelledby={`${c.id}-h`}>
+        <div class="wrap">
+          <div class="grid grid--top">
+            <div class="span-5 stack-4">
+              <h2 id={`${c.id}-h`}>{c.heading}</h2>
+              <p class="t-lead muted">{c.audience}</p>
+              <Shot screen={SCREENS[c.id] ?? 'help'} w={340} as={i % 2 ? 'plain' : 'frame'} class="faq__visual" />
+            </div>
+            <div class="faq span-6 start-7">
+              {c.articles.map((a) => (
+                <div class="faq__item" data-help>
+                  <h3>{a.question}</h3>
+                  <p>{a.answer}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      </section>
+    ))
+  }
+
+  <section class="section" id="contato-ajuda" aria-labelledby="contato-ajuda-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="contato-ajuda-h">Contato com a equipe do Fatia</h2>
+          <p class="t-lead muted">Dúvida, problema ou sugestão. O Fatia é mantido em aberto: a issue e a resposta ficam públicas.</p>
+          <ul class="rows">{contacts.map((c) => <li><a class="link" href={c.href}>{c.label}</a></li>)}</ul>
+          <a class="link" href="/docs/">Abrir o guia do app</a>
+        </div>
+        <Shot screen="help" w={380} class="span-6 start-7 tall__shot" />
+      </div>
+    </div>
+  </section>
+</Site>
+
+<script>
+  import { HELP_CATEGORIES, matchesQuery } from '../lib/help';
+
+  // A busca filtra as respostas da página e lista as que batem, com o link para cada uma.
+  const input = document.getElementById('q') as HTMLInputElement | null;
+  const status = document.getElementById('busca-status');
+  const list = document.getElementById('busca-lista');
+  const items = [...document.querySelectorAll<HTMLElement>('[data-help]')];
+  items.forEach((el, i) => (el.id = `resposta-${i + 1}`));
+  const articles = HELP_CATEGORIES.flatMap((c) => c.articles);
+  const run = (q: string) => {
+    if (!status || !list) return;
+    list.replaceChildren();
+    if (!q.trim()) {
+      status.textContent = '';
+      return;
+    }
+    const hits = articles.map((a, i) => ({ a, i })).filter(({ a }) => matchesQuery(a, q));
+    status.textContent = hits.length ? `${hits.length} ${hits.length === 1 ? 'resposta' : 'respostas'} para “${q}”` : `Nada para “${q}”. Tente outra palavra.`;
+    for (const { a, i } of hits.slice(0, 5)) {
+      const li = document.createElement('li');
+      const link = document.createElement('a');
+      link.className = 'link';
+      link.href = `#resposta-${i + 1}`;
+      link.textContent = a.question;
+      li.append(link);
+      list.append(li);
+    }
+  };
+  input?.closest('form')?.addEventListener('submit', (e) => {
+    e.preventDefault();
+    run(input.value);
+  });
+  input?.addEventListener('input', () => run(input.value));
+  const start = new URLSearchParams(location.search).get('q');
+  if (input && start) {
+    input.value = start;
+    run(start);
+  }
+</script>

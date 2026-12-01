@@ -1,0 +1,15 @@
+---
+/**
+ * O logo do Fatia: o ícone do app e o nome. Igual no cabeçalho e no rodapé; é o único lugar do site
+ * com a Sora, a fonte do nome no app.
+ */
+interface Props {
+  class?: string;
+}
+const { class: className = 'nav__logo' } = Astro.props;
+---
+
+<a class={className} href="/" aria-label="Fatia">
+  <img src="/icons/icon-48.png" width="24" height="24" alt="" />
+  <span class="logo__name" aria-hidden="true">Fatia</span>
+</a>

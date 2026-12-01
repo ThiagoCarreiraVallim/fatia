@@ -31,7 +31,7 @@ export const SECTIONS: DocSection[] = [
     icon: 'lucide:apple',
     title: { pt: 'Nutrição', en: 'Nutrition' },
     intro: {
-      pt: 'Registre o que comeu falando normalmente. Os alimentos vêm da tabela TACO, feita para comida brasileira, então "arroz cozido" e "feijão carioca" existem com os valores certos.',
+      pt: 'Registre o que comeu falando normalmente. A base de alimentos é brasileira, então "arroz cozido" e "feijão carioca" existem com os valores certos.',
       en: 'Log what you ate in plain language. Foods come from the Brazilian TACO table, so local dishes are covered with accurate values.',
     },
     examples: {

@@ -1,206 +1,338 @@
 ---
-import DsIcon from '../components/DsIcon.astro';
-import type { IconName } from '@fatia/design';
-import Base from '../layouts/Base.astro';
-import { site } from '../lib/site';
+import Site from '../layouts/Site.astro';
+import AppUI from '../components/site/AppUI.astro';
+import Arrow from '../components/site/Arrow.astro';
+import Faq from '../components/site/Faq.astro';
+import Shot from '../components/site/Shot.astro';
+import { site, prices } from '../lib/site';
 
 /**
- * Home institucional (issue #96).
+ * Home "para você" (#415, prancha Site-Home), montada pela taste skill (plano de software).
  *
- * Conteúdo genérico e verificável, escrito para a revisão do diretório de
- * conectores da Anthropic: o que o produto é, o que ele faz, quem responde por
- * ele e como falar com o suporte. Nada aqui é aspiracional — cada afirmação
- * corresponde a algo que já existe no código hoje.
+ * Sorteio: herói split, momentos letters-assemble (#corpo) e line-carries-colour (#dados), ritmo
+ * surface-pairs (#dados e #sua-ia), fechamento close-type. A prancha deu o conteúdo (registrar por
+ * foto, voz e texto; o dia; conectar sua IA; comunidade e consentimento; privacidade; equipes;
+ * planos; perguntas); a forma é a da skill. As divergências estão em REDESIGN_PROGRESS (#415).
  *
- * Divisão de papéis entre as duas páginas: esta responde "o que é o Fatia?";
- * /claude-connect responde "como uso pelo Claude?" e é para onde vai quem chega
- * pelo diretório. Não repita o passo a passo de conexão aqui.
- *
- * É a tela de exemplo do site para o design system v2 (#368): só tokens, Sora/
- * Manrope e os ícones do canvas (`DsIcon`), nos dois temas do sistema.
+ * Esta página também é a que o diretório de conectores da Anthropic lê: diz o que o produto é, o
+ * que faz, quem responde por ele e como falar com o suporte (no rodapé e na Ajuda).
  */
+const primary = { label: 'Criar conta grátis', href: site.signupUrl };
 
-const FEATURES: { icon: IconName; title: string; body: string }[] = [
+const FAQ = [
   {
-    icon: 'apple',
-    title: 'Nutrição',
-    body: 'Refeições, itens e macros com a tabela TACO, feita para comida brasileira. Metas de calorias, macronutrientes e micronutrientes, com resumo do dia e da semana.',
+    question: 'O app é grátis mesmo?',
+    answer: 'É. Registrar comida, treino, água, passos e peso é grátis para sempre, sem limite de dias. Você só paga se quiser a IA dentro do app, o PRO.',
   },
   {
-    icon: 'dumbbell',
-    title: 'Treino',
-    body: 'Planos, biblioteca de exercícios e sessões guiadas. Registro de séries, cargas e repetições para musculação, e de tempo, distância e frequência cardíaca para cardio.',
+    question: 'O que a IA faz no PRO?',
+    answer: 'Registra pela foto do prato, pela voz ou por mensagem e responde sobre o seu histórico. Antes de salvar, mostra o que entendeu para você confirmar.',
   },
   {
-    icon: 'chart',
-    title: 'Progresso',
-    body: 'Evolução de força por exercício, recordes pessoais, consistência de treino, peso, passos e água — com histórico e gráficos.',
+    question: 'Quem vê meus treinos e refeições?',
+    answer: 'Ninguém, até você entrar numa comunidade. Lá dentro você escolhe por categoria o que a equipe vê, e muda quando quiser.',
   },
   {
-    icon: 'target',
-    title: 'Metas',
-    body: 'Metas de peso, composição corporal e frequência, com acompanhamento do quanto falta e do que já foi concluído.',
-  },
-];
-
-const PRINCIPLES: { icon: IconName; title: string; body: string }[] = [
-  {
-    icon: 'shield',
-    title: 'Sem rastreamento',
-    body: 'Sem analytics, sem pixel de anúncio, sem perfilamento. O único cookie é o de sessão, necessário para manter você logado.',
+    question: 'O app conhece a comida brasileira?',
+    answer: 'Conhece. Arroz, feijão, farofa e pão de queijo já estão lá, com medida caseira como concha e colher, e o código de barras lê os produtos de mercado.',
   },
   {
-    icon: 'download',
-    title: 'Seus dados saem quando você quiser',
-    body: 'Exportação completa em JSON e exclusão definitiva da conta, ambas disponíveis dentro do app — sem formulário e sem espera.',
-  },
-  {
-    icon: 'link',
-    title: 'Código aberto',
-    body: 'O Fatia é software livre sob licença MIT. Auto-hospedar é um caminho de primeira classe, não um plano B.',
+    question: 'Posso apagar tudo do app?',
+    answer: 'Pode. Em Você, exporte tudo o que registrou ou apague a conta na hora, sem formulário.',
   },
 ];
 ---
 
-<Base
-  title="Fatia — nutrição e treino, sem planilha"
-  description="O Fatia registra o que você come e treina, com a tabela TACO brasileira. Use pelo app ou conversando com o Claude."
-  canonical="/"
+<Site
+  title="Fatia: app de nutrição e treino com comida brasileira"
+  description="Registre o arroz com feijão por concha e o treino série por série, grátis. A IA do PRO registra por foto, texto ou voz."
+  path="/"
+  current="app"
+  primary={primary}
+  close={{
+    type: 'type',
+    title: 'Comece a registrar hoje, leva um minuto',
+    line: 'Crie a conta, conte o seu objetivo e registre a primeira refeição. Se a sua academia usa o Fatia, entre pelo código dela.',
+  }}
+  share="/share/home.jpg"
+  faq={FAQ}
 >
-  <!-- Hero -->
-  <section class="mx-auto flex max-w-5xl flex-col items-start px-6 pb-16 pt-24 sm:pt-32">
-    <h1
-      class="font-display max-w-3xl text-4xl font-bold leading-[1.1] tracking-tight sm:text-6xl"
-    >
-      Nutrição e treino, <span class="text-primary">sem planilha</span>.
-    </h1>
-    <p class="mt-6 max-w-2xl text-lg leading-relaxed text-muted-foreground">
-      O Fatia registra o que você come e treina, com a tabela TACO brasileira. Use pelo app ou
-      conversando com o Claude.
-    </p>
-
-    <div class="mt-10 flex flex-wrap items-center gap-4">
-      <a
-        href={site.appUrl}
-        class="font-display rounded-field bg-primary px-6 py-3.5 font-bold text-primary-foreground transition-opacity hover:opacity-90"
-      >
-        Criar conta grátis
-      </a>
-      <a
-        href="/claude-connect/"
-        class="group inline-flex items-center gap-2 rounded-field border border-border px-6 py-3.5 font-semibold transition-colors hover:bg-muted"
-      >
-        Usar com o Claude
-        <DsIcon name="arrowR" class="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-      </a>
-    </div>
-  </section>
-
-  <!-- O que o Fatia faz -->
-  <section class="mx-auto max-w-5xl px-6 py-12">
-    <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-      O que o Fatia faz
-    </h2>
-    <div class="mt-8 grid gap-5 sm:grid-cols-2">
-      {
-        FEATURES.map(({ icon, title, body }) => (
-          <div class="rounded-card border border-border/60 bg-card/40 p-6">
-            <DsIcon name={icon} class="h-6 w-6 text-primary" />
-            <h3 class="font-display mt-3 font-bold">{title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+  <!-- type: software · deal: hero split, nav nav-cards, close close-type, footer footer-dark,
+       rhythm surface-pairs, buttons tonal, mark: o logo do Fatia, ground sky; sem efeito de shader
+       (ver REDESIGN_PROGRESS) · moments: letters-assemble em #corpo, line-carries-colour em #dados -->
+  <section class="hero hero--split" data-enter aria-labelledby="hero-h">
+    <div class="wrap">
+      <div class="hero-text grid hero__grid">
+        <div class="hero__text span-5">
+          <h1 id="hero-h">App de nutrição e treino com comida brasileira</h1>
+          <p class="hero__lead">
+            Registre o almoço por concha e colher, entre 597 alimentos brasileiros, e o treino série por
+            série. É grátis; a IA que registra por você é do PRO, {prices.proMonthly} por mês.
+          </p>
+          <div class="btn-row">
+            <a class="btn btn--primary" href={primary.href}>{primary.label}<Arrow /></a>
+            <a class="btn btn--secondary" href="/planos/">Ver os planos</a>
           </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- Duas formas de usar -->
-  <section class="mx-auto max-w-5xl px-6 py-12">
-    <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-      Duas formas de usar
-    </h2>
-    <p class="mt-3 max-w-2xl text-muted-foreground">
-      As duas mexem nos mesmos dados, na mesma conta. Use uma, a outra, ou as duas no mesmo dia.
-    </p>
-    <div class="mt-8 grid gap-5 md:grid-cols-2">
-      <div class="rounded-card border border-border/60 p-6">
-        <DsIcon name="phone" class="h-6 w-6 text-primary" />
-        <h3 class="font-display mt-3 font-bold">Pelo aplicativo</h3>
-        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Aplicativo web instalável no celular, pensado para uso com uma mão — inclusive no meio da
-          série, entre um exercício e outro.
-        </p>
-        <a
-          href={site.appUrl}
-          class="mt-5 inline-block text-sm font-semibold text-primary underline underline-offset-4"
-        >
-          Abrir o app
-        </a>
-      </div>
-      <div class="rounded-card border border-border/60 p-6">
-        <DsIcon name="chat" class="h-6 w-6 text-primary" />
-        <h3 class="font-display mt-3 font-bold">Conversando com o Claude</h3>
-        <p class="mt-2 text-sm leading-relaxed text-muted-foreground">
-          Conecte o Fatia ao Claude e registre falando: “comi 200 g de frango no almoço”, “supino 4
-          × 8 com 70 kg”. Ele também responde sobre o seu histórico.
-        </p>
-        <a
-          href="/claude-connect/"
-          class="mt-5 inline-block text-sm font-semibold text-primary underline underline-offset-4"
-        >
-          Como conectar
-        </a>
+        </div>
+        <div class="hero__media hero__media--app span-6 start-7">
+          <AppUI screen="today" />
+          <div class="ly-float" aria-hidden="true">
+            <div class="ly-float__row"><span class="ly-live">Almoço</span><span>12:40</span></div>
+            <div class="ly-float__title">Gravado: 469 kcal e 56 g de proteína</div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <!-- Princípios -->
-  <section class="mx-auto max-w-5xl px-6 py-12">
-    <h2 class="font-display text-2xl font-bold tracking-tight sm:text-3xl">
-      Como tratamos seus dados
-    </h2>
-    <div class="mt-8 grid gap-5 md:grid-cols-3">
-      {
-        PRINCIPLES.map(({ icon, title, body }) => (
-          <div class="rounded-card border border-border/60 p-6">
-            <DsIcon name={icon} class="h-6 w-6 text-primary" />
-            <h3 class="font-display mt-3 font-bold">{title}</h3>
-            <p class="mt-2 text-sm leading-relaxed text-muted-foreground">{body}</p>
+  <section class="section" id="dia" aria-labelledby="dia-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <h2 class="span-5" id="dia-h">Um dia no app: menos anotar, mais fazer</h2>
+        <div class="span-6 start-7 stack-4">
+          <p class="t-lead muted">
+            Café pela foto às 7:30, almoço por voz às 12:40, treino do plano às 18:02. O Hoje mostra
+            quanto falta de cada meta, e cada refeição abre com os itens e as calorias.
+          </p>
+          <a class="link" href="/docs/">Abrir o guia do app</a>
+        </div>
+      </div>
+      <div class="ui fu app fill">
+        <div class="app__pane app__pane--list">
+          <div class="fu fu-screen day-list" role="img" aria-label="O dia no Fatia: as refeições, o treino, a água, os passos e o peso de hoje">
+            <div class="fu-row"><span class="fu-h fu-h--lg fu-sp">Hoje</span><span class="fu-muted">963 de 2.100 kcal</span></div>
+            <div class="fu-row"><span class="fu-sp">Café da manhã<div class="fu-faint">07:30 · pela foto</div></span><span>301 kcal</span></div>
+            <div class="fu-row is-on"><span class="fu-sp">Almoço<div class="fu-faint">12:40 · por voz</div></span><span>473 kcal</span></div>
+            <div class="fu-row"><span class="fu-sp">Lanche<div class="fu-faint">2 itens</div></span><span>189 kcal</span></div>
+            <div class="fu-row"><span class="fu-sp">Jantar<div class="fu-faint">nada ainda</div></span><span class="fu-muted">registrar</span></div>
+            <div class="fu-row"><span class="fu-sp">Treino A<div class="fu-faint">18:02 · 5 exercícios · 48 min</div></span><span class="fu-chip fu-chip--lime">feito</span></div>
+            <div class="fu-row"><span class="fu-sp">Água<div class="fu-faint">meta de 2,5 L</div></span><span>1,5 L</span></div>
+            <div class="fu-row"><span class="fu-sp">Passos<div class="fu-faint">meta de 8.000</div></span><span>5.210</span></div>
+            <div class="fu-row"><span class="fu-sp">Peso<div class="fu-faint">última pesagem</div></span><span>70,2 kg</span></div>
           </div>
-        ))
-      }
+        </div>
+        <div class="app__pane app__pane--open">
+          <AppUI screen="meal" />
+        </div>
+      </div>
     </div>
-    <p class="mt-6 text-sm text-muted-foreground">
-      Detalhes na <a href={site.privacyUrl} class="text-foreground underline underline-offset-4"
-        >Política de Privacidade</a
-      > e nos <a href={site.termsUrl} class="text-foreground underline underline-offset-4"
-        >Termos de Serviço</a
-      >.
-    </p>
   </section>
 
-  <!-- Suporte -->
-  <section class="mx-auto max-w-5xl px-6 pb-20 pt-12">
-    <div class="rounded-card border border-border/60 bg-card/40 p-8">
-      <h2 class="font-display text-xl font-bold tracking-tight">Suporte e contato</h2>
-      <p class="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
-        O Fatia é mantido de forma aberta. Dúvidas, problemas e sugestões vão para as issues do
-        repositório, onde ficam públicas e rastreáveis — inclusive a resposta.
+  <section class="section g2" id="registrar" aria-labelledby="registrar-h">
+    <div class="wrap">
+      <div class="group">
+        <div class="section-head">
+          <h2 id="registrar-h">Quatro jeitos de registrar refeição e treino. <span class="muted">Dois deles sem IA nenhuma.</span></h2>
+          <a class="link" href="/ajuda/#nutricao">Ler como registrar mais rápido</a>
+        </div>
+        <div class="grid">
+          <article class="card card--row card--open span-6">
+            <h3>Lê a foto do prato</h3>
+            <p>No PRO, a IA separa os itens do prato e você confere a quantidade antes de gravar.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit shot" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:40px;--ay-sm:24px">
+                  <AppUI screen="photo" />
+                </div>
+              </div>
+            </div>
+          </article>
+          <article class="card card--row card--open span-6">
+            <h3>Grava a refeição que você escreve ou fala</h3>
+            <p>Escreva ou dite o almoço. A IA monta o registro e espera você tocar em Gravar.</p>
+            <div class="panel">
+              <div class="stage stage--fade-b">
+                <div class="at-rise fit shot" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px;--ay-sm:24px">
+                  <AppUI screen="chat" />
+                </div>
+              </div>
+            </div>
+          </article>
+        </div>
+      </div>
+      <div class="grid">
+        <article class="card card--row card--open span-6">
+          <h3>Marca o treino série por série</h3>
+          <p>A carga da última vez aparece ao lado de cada série, e o descanso conta sozinho.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit shot" style="--fit-max:400px;--ax:max(24px, 50% - 200px);--ay:40px;--ay-sm:24px">
+                <AppUI screen="workout" />
+              </div>
+            </div>
+          </div>
+        </article>
+        <article class="card card--row card--open span-6">
+          <h3>Conta a sequência de dias com registro</h3>
+          <p>Vale refeição, treino, água ou passos na meta. São 10 conquistas, até a de 100 treinos.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit shot" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:40px;--ay-sm:24px">
+                <AppUI screen="streak" />
+              </div>
+            </div>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="corpo" data-moment="letters-assemble" aria-labelledby="corpo-h">
+    <div class="wrap">
+      <h2 class="mo-la__type" id="corpo-h">Ninguém compara corpo</h2>
+      <p class="mo-la__sub t-lead">
+        Registrar é grátis, para sempre. Você escolhe quem vê o quê, e a IA trabalha para você.
+        Nos desafios, cada pessoa corre atrás da própria meta: peso, medida e foto nunca entram.
       </p>
-      <div class="mt-6 flex flex-wrap gap-4">
-        <a
-          href={`${site.repoUrl}/issues`}
-          class="rounded-field border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted"
-        >
-          Abrir uma issue
+    </div>
+  </section>
+
+  <section
+    class="section ground-surface"
+    id="dados"
+    data-moment="line-carries-colour"
+    data-moment-opts='{"from": "base"}'
+    aria-labelledby="dados-h"
+  >
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="dados-h">A comunidade vê só o que você libera</h2>
+          <p class="t-lead">
+            Entre pela comunidade da sua academia, do seu personal ou de quem você segue e receba
+            planos e desafios. Você liga cada categoria; a equipe só lê o que estiver ligado.
+          </p>
+          <ul class="rows">
+            <li><span class="rows__name">Números do grupo só com 5 pessoas ou mais</span></li>
+            <li><span class="rows__name">A conversa com a equipe fica no WhatsApp</span></li>
+            <li><span class="rows__name">Exportar ou apagar tudo, sem formulário</span></li>
+          </ul>
+          <a class="link" href={site.privacyUrl}>Ler a política de privacidade</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="stage stage--fade-b">
+            <div class="at-rise to-edge shot" style="--w:380px;--ay:48px">
+              <AppUI screen="consent" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section ground-surface" id="sua-ia" aria-labelledby="sua-ia-h">
+    <div class="wrap">
+      <div class="grid grid--top">
+        <div class="span-5 stack-5">
+          <h2 id="sua-ia-h">Use o Fatia pela sua própria IA</h2>
+          <p class="t-lead">
+            Conecte o Fatia ao ChatGPT, ao Claude ou a outra IA com MCP e registre conversando. É
+            grátis, sem PRO, e você desliga o acesso quando quiser.
+          </p>
+          <a class="link" href="/claude-connect/">Ver como conectar</a>
+        </div>
+        <div class="frame frame--split frame--lit span-6 start-7">
+          <div class="stage stage--fade-b">
+            <div class="at-rise to-edge shot" style="--w:400px;--ay:48px">
+              <AppUI screen="mcp" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="equipes" aria-labelledby="equipes-h">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="equipes-h">O Fatia para quem acompanha alunos</h2>
+        <p>Academias, personais, nutricionistas e criadores montam uma comunidade e veem o que cada aluno compartilha.</p>
+      </div>
+      <div class="grid">
+        <a class="card card--row card--open span-4" href="/academias/">
+          <h3>Academias</h3>
+          <p>Quem sumiu, quem treinou e o desafio do mês.</p>
+          <div class="panel">
+            <div class="stage stage--fade-br">
+              <div class="at-corner shot" style="--ax:24px;--ay:32px;--w:560px"><AppUI screen="nav-review" /></div>
+            </div>
+          </div>
         </a>
-        <a
-          href={site.repoUrl}
-          class="rounded-field border border-border px-5 py-3 text-sm font-semibold transition-colors hover:bg-muted"
-        >
-          Ver o código
+        <a class="card card--row card--open span-4" href="/personais/">
+          <h3>Personais e nutricionistas</h3>
+          <p>Treino e dieta enviados para o app do aluno.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit shot" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:32px"><AppUI screen="nav-editor" /></div>
+            </div>
+          </div>
+        </a>
+        <a class="card card--row card--open span-4" href="/criadores/">
+          <h3>Criadores de conteúdo</h3>
+          <p>Uma comunidade grátis com desafios e enquetes.</p>
+          <div class="panel">
+            <div class="stage stage--fade-b">
+              <div class="at-rise fit shot" style="--fit-max:380px;--ax:max(24px, 50% - 190px);--ay:32px"><AppUI screen="nav-challenge" /></div>
+            </div>
+          </div>
         </a>
       </div>
     </div>
   </section>
-</Base>
+
+  <section class="section section--pricing" id="planos" aria-labelledby="planos-h">
+    <div class="wrap">
+      <div class="section-head--split">
+        <div>
+          <h2 id="planos-h">Planos do Fatia</h2>
+          <p class="t-lead muted">Registrar é grátis. A IA é opcional, e alguém pode pagar por você.</p>
+        </div>
+        <a class="link" href="/planos/">Comparar todos os planos</a>
+      </div>
+      <div class="grid plans">
+        <article class="card card--plan span-4">
+          <h3>Grátis</h3>
+          <p>Para registrar sem IA, do jeito rápido.</p>
+          <div class="price"><span class="t-stat">R$ 0</span><span class="muted">para sempre</span></div>
+          <a class="btn btn--secondary" href={primary.href}>{primary.label}</a>
+          <ul class="rows">
+            <li><span class="rows__name">Comida brasileira, medida caseira e código de barras</span></li>
+            <li><span class="rows__name">Treinos, circuitos e progresso</span></li>
+            <li><span class="rows__name">Sua própria IA pelo MCP</span></li>
+          </ul>
+        </article>
+        <article class="card card--plan is-featured span-4">
+          <h3>PRO</h3>
+          <p>A IA do Fatia registra e consulta por você.</p>
+          <div class="price"><span class="t-stat">{prices.proMonthly}</span><span class="muted">por mês</span></div>
+          <a class="btn btn--primary" href="/pro/">Assinar o PRO</a>
+          <ul class="rows">
+            <li><span class="rows__name">Chat que registra e consulta</span></li>
+            <li><span class="rows__name">Foto do prato e ditado</span></li>
+            <li><span class="rows__name">{prices.trialDays} dias grátis para quem nunca assinou</span></li>
+          </ul>
+        </article>
+        <article class="card card--plan span-4">
+          <h3>Pago pela equipe</h3>
+          <p>Quando a academia ou o personal dá o PRO.</p>
+          <div class="price"><span class="t-stat">R$ 0</span><span class="muted">para você</span></div>
+          <a class="btn btn--secondary" href="/academias/">Mostrar para a academia</a>
+          <ul class="rows">
+            <li><span class="rows__name">PRO enquanto estiver na comunidade</span></li>
+            <li><span class="rows__name">Se sair, segue no grátis com tudo</span></li>
+          </ul>
+        </article>
+      </div>
+      <p class="t-small muted plans__note">Falta de pagamento nunca apaga registro nem histórico: só a IA pausa, depois de 7 dias.</p>
+    </div>
+  </section>
+
+  <Faq
+    title="Perguntas sobre o app"
+    line="O que mais perguntam antes de criar a conta."
+    link={{ href: '/ajuda/', label: 'Abrir a central de ajuda' }}
+    items={FAQ}
+  >
+    <Shot screen="help" w={340} class="faq__visual" />
+  </Faq>
+</Site>

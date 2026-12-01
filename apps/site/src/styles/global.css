@@ -90,7 +90,12 @@
     }
   }
 
-  * {
+  /* O preflight está desligado (tailwind.config.ts): sem ele a borda do Tailwind não aparece. */
+  .legacy *,
+  .legacy ::before,
+  .legacy ::after {
+    border-width: 0;
+    border-style: solid;
     @apply border-border;
   }
 

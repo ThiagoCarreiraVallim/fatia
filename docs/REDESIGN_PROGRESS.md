@@ -1054,6 +1054,34 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 - **Verificado:** api 4549 testes (jest, banco `fatia_t391`), web 1362, api-client 1418, mobile 724, lint e typecheck. Prova de vermelho: mutação em `assertResponseReader` derruba "só quem pediu lê" em `user-isolation.spec.ts`; tirar o envio ao reconectar derruba o teste do Al-S7e na web.
 - **Passada visual (2026-11-30):** pranchas Al-S7 a S7e e Pn-29/29b renderizadas com o `dc-runtime` (`~/.cache/fatia-vis/391/board/`), web 390 e 1440, escuro e claro (`web/`). Corrigidos: topo do Al-S7 (fechar, título e "Helena · todo mês", sem a barra do app), rótulo "Escala · obrigatória", cor da comunidade nos botões, "Prazo encerrado" e "Enviado" com ícone no meio, faixa "Sem conexão", resumo "4 de 5" com "Editar" em texto; Pn-29 com a lista à esquerda (tocar abre a edição), chips de recorrência, "Ligar a um plano" com chave e "Usar modelo"; a página do construtor no celular rolava de lado (min-w-0).
 - **Fica para depois:** prints do app no emulador (coberto por typecheck e testes); construtor no app (painel no celular, #414); tipo data; envio por segmento e "automático ao entrar" (#409); comentário de quem pediu na resposta.
+## Etapa 12: Site e fora de tela (em andamento)
+
+| Issue | Título                               | Estado    | Superfícies         |
+| ----- | ------------------------------------ | --------- | ------------------- |
+| #415  | Site: home, públicos, planos e ajuda | PR aberto | site, api, db, docs |
+| #416  | Página pública e convite             | a fazer   |                     |
+| #417  | E-mail e lojas                       | a fazer   |                     |
+
+#415 (branch `redesign/415-site`; migration `20261130100000_demo_requests`, só aditiva; envs novas na API `SITE_ORIGIN`, `DEMO_REQUEST_EMAIL_TO` e `DEMO_REQUEST_WEBHOOK_URL`, e no build do site `PUBLIC_SEAT_MONTHLY_CENTS`, `PUBLIC_PRO_TRIAL_DAYS`, `PUBLIC_APP_STORE_URL`, `PUBLIC_PLAY_STORE_URL`, `PUBLIC_SUPPORT_EMAIL`, `PUBLIC_SUPPORT_WHATSAPP_URL`, `PUBLIC_COMPANY_NAME` e `PUBLIC_COMPANY_CNPJ`; MCP: nada muda; sem ADR nova):
+
+- **O que entrou:** o site (`apps/site`, Astro estático) refeito com o kit da taste skill (`public/assets/`, copiado sem mudança): Home, Academias, Personais, Criadores, Planos, Ajuda, 404 e Créditos, com `sitemap.xml`, `robots.txt`, título, descrição, OG (imagens 1200×630 em `public/share/`), `lang="pt-BR"` e JSON-LD (Organization e FAQPage). Cabeçalho e rodapé são componentes documentados em `src/components/site/` (`Header`, `Footer`, `Logo`, tipos em `types.ts`), para a #416 reaproveitar. A interface do produto é desenhada em HTML com dado de verdade (`AppUI.astro`, `fatia-ui.css`): valores da TACO, exercícios do catálogo, Ana Exemplo e "Constância 30 dias" da demo (#412), preços da config. As páginas antigas (`docs`, `claude-connect`, `pro`, `apagar-conta`) seguem no Tailwind, sem preflight, dentro de `div.legacy` no shell novo. API: `POST /api/public/demo-requests` (público, multipart, honeypot, 5 por hora por IP, e-mail para `DEMO_REQUEST_EMAIL_TO` e webhook https opcional; falha no envio não perde o pedido), tabela `DemoRequest`, e CORS só para `SITE_ORIGIN` e só em `/api/public/`, sem credenciais.
+- **A skill manda mais que as pranchas (decisão do dono).** As pranchas Site-\* deram o conteúdo e as funções; layout, tipografia, fotos, movimento, copy e checagens seguem a skill. Divergências:
+  - **Layout e ritmo:** heróis sorteados pela skill (Home e Planos split, Academias e Ajuda tríptico, Personais e 404 colagem, Criadores centrado), um momento por página (letras que se montam, linha que leva a cor, palavra que acende, capítulos presos, faixa de termos) e fechamento `close-type`. O "Fatia" gigante do fechamento (`close-word`) cortava e virou `close-type` em Personais, Planos e Ajuda; em Criadores, o momento foi sorteado de novo duas vezes, porque o palco dele encostava na borda da faixa escura.
+  - **Tipo:** Schibsted Grotesk (par sorteado), hospedada no site com @fontsource, sem Google Fonts; Sora só no nome do logo.
+  - **Cor:** a marca passou pelo `start.mjs brand` nos dois temas. Escuro é o padrão (`#131313`, ação `#2ce500`); no claro a ação é a tinta `#141613`, porque o lima não tem contraste no fundo claro.
+  - **Menu:** "App, Equipes (cartões), Planos, Ajuda" e "Entrar", com rodapé escuro; o ícone do app é a marca no lugar do símbolo sorteado.
+  - **Fotos:** só pelo `photos.mjs`. Uma foto de apoio (prato de arroz, feijão e legumes, Mike Peel, CC BY-SA 4.0, Wikimedia) no mock da foto do prato, com crédito em `/creditos/` e a linha "Fotografia via Wikimedia Commons" no rodapé.
+  - **Copy:** "tabela TACO" sai do texto para quem só treina ("comida brasileira", "concha e colher"); fica em Personais, onde é termo da profissão.
+- **Tirado das pranchas (inventado ou inexistente):** números de evasão da ACAD Brasil (60%, 5×), "78% ativos", "3.420 membros", "+38 hoje"; QR de check-in, relatório "todo dia 1º", "Busca, automações e integrações"; nota fiscal; vídeos, contagem de artigos e o status "Tudo funcionando"; programas pagos por Pix para criadores (social não compra assento e a venda de ofertas está desligada, #421); sincronizar com Apple Saúde e Health Connect (não existe, `health-steps.ts`); promessas de Agenda (#397); QR para baixar. WhatsApp e e-mail de suporte, razão social, CNPJ e links das lojas vêm de env e somem quando vazios. Sem aviso de cookies: o site não grava cookie nem mede nada (o Umami sem cookie que a issue sugere não entrou).
+- **Calculadora de Academias:** a fórmula da prancha, mensal: saem por mês = alunos × %, perdido por mês = saem × mensalidade, recuperado = (saem ÷ 5) × mensalidade, ano = × 12; padrão 300 alunos, R$ 150 e 4%, com "Conta ilustrativa". Formulário da demo com as faixas da prancha (`ate-150`, `150-500`, `500-1500`, `mais-1500`) e aceite.
+- **Planos:** a aba mensal/anual fica, porque o anual existe (`BILLING_PRO_YEARLY_CENTS`, já vendido em /pro); o desconto (25%) é calculado. Assento de R$ 14,90 da `BILLING_SEAT_MONTHLY_CENTS`. O app nunca vende fora da loja: os botões levam ao cadastro e às lojas.
+- **Verificado:** site 16 testes (vitest: preços, calculadora, ajuda), api 27 nos arquivos novos e no prefixo global (jest), design 228 (paridade do CSS), lint e typecheck de site e api, `astro check` sem erro, build. Testes vermelhos antes do código em `~/.cache/fatia-vis/415/red-*.txt`.
+- **Checagens da skill** em `~/.cache/fatia-vis/415/taste/`: copy-lint 0 FAIL nas páginas, perf da Home 0 FAIL (2 WARN, ícone de 48 px em lazy), gate da Home fechado depois das 3 rodadas (`.taste-skill/waivers.json` dispensa o `#corpo` esparso, que é a frase das letras).
+- **Passada visual (2026-11-30):** pranchas renderizadas (dobras, página inteira e vídeo da Home) em `~/.cache/fatia-vis/415/board/`; site no escuro e no claro em 1440, 1024, 768, 390 e 320 em `web/`; lado a lado Home, Academias e Planos em 1440 e 390 em `compare/`.
+- **Fica para depois:**
+  - FAILs abertos do checker de consistência: Academias sem visual em `#calculadora` e item fora da tela no 320; Criadores sem visual em `#como`; Ajuda com cartões repetidos (`card-layout`) e perguntas do FAQ como títulos (`copy-headings`); no 1200, o cartão "Em risco" do herói de Academias corta o selo à direita.
+  - Medição sem cookie (Umami), vídeos, página de status, telas dos artigos da ajuda (#345), fotos reais do produto e das academias no lugar dos mocks.
+  - Preencher no deploy as envs de lojas, CNPJ e contatos.
 
 ## Etapas seguintes
 
@@ -1068,7 +1096,7 @@ Sobras da conferência da etapa 6 (branch `fix/chat-etapa6-sobras`, sem migratio
 | 9 · Painel: conta e conteúdo            | #403 assentos e faturas · #404 equipe · #405 biblioteca · #406 editor de treino · #407 editor de alimentação · #408 dicas e catálogo       | mergeado     |
 | 10 · Painel: IA, configuração e celular | #409 automações · #410 boas-vindas · #411 assistente · #412 demo · #413 configurações · #414 painel no celular · #372 onboarding da equipe | em andamento |
 | 11 · Aluno e equipe                     | #383 avaliação · #390 semana, hábitos e QR · #391 questionários · #392 cards · #397 agenda                                                 | a fazer      |
-| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | a fazer      |
+| 12 · Site e fora de tela                | #415 site · #416 página pública e convite · #417 e-mail e lojas                                                                            | em andamento |
 
 A #418 ("Sobras das issues absorvidas") é revisada no fim da história.
 

@@ -10,6 +10,7 @@ import { Logger } from 'nestjs-pino';
 import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app.module';
+import { corsFor } from './common/cors';
 import { registrarCorposDoWebhook } from './billing/corpos-do-webhook';
 import { registrarCorposDoChat } from './chat/corpos-do-chat';
 
@@ -27,11 +28,10 @@ async function bootstrap() {
   registrarCorposDoChat(app);
   registrarCorposDoWebhook(app);
 
-  app.enableCors({
-    origin: webOrigin,
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  });
+  // A web com cookie em toda rota; o site só nas rotas /api/public/ (common/cors.ts, #415).
+  app.enableCors(
+    corsFor({ webOrigin, siteOrigin: config.get<string>('SITE_ORIGIN') || undefined }),
+  );
 
   app.useGlobalPipes(
     new ValidationPipe({

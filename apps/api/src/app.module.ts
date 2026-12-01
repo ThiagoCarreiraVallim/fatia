@@ -22,6 +22,7 @@ import { InsightsModule } from './insights/insights.module';
 import { ChatModule } from './chat/chat.module';
 import { McpModule } from './mcp/mcp.module';
 import { IntegrationsModule } from './integrations/integrations.module';
+import { DemoRequestsModule } from './demo-requests/demo-requests.module';
 
 @Module({
   imports: [
@@ -65,6 +66,7 @@ import { IntegrationsModule } from './integrations/integrations.module';
     ChatModule,
     McpModule,
     IntegrationsModule,
+    DemoRequestsModule,
   ],
 })
 export class AppModule {}

@@ -4390,3 +4390,21 @@ model QuestionnaireResponse {
   @@index([groupId, userId])
   @@index([questionnaireId])
 }
+
+/// Pedido de demonstração do site (#415, /academias): quem a equipe do Fatia chama no WhatsApp.
+/// Não é conta nem membro de nada; os dados servem só para o contato da demonstração e saem a
+/// pedido (LGPD), à mão, pelo id.
+model DemoRequest {
+  id           String   @id @default(uuid())
+  name         String
+  whatsapp     String
+  gym          String
+  city         String
+  /// Faixa de alunos ativos que a pessoa marcou: `ate-150`, `150-500`, `500-1500`, `mais-1500`.
+  studentRange String
+  /// Quando a pessoa aceitou ser contatada sobre a demonstração (o envio do formulário).
+  consentAt    DateTime
+  createdAt    DateTime @default(now())
+
+  @@index([createdAt])
+}

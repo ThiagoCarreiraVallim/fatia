@@ -1,0 +1,564 @@
+---
+import { site, prices } from '../../lib/site';
+import { brl } from '../../lib/pricing';
+import type { AppScreen } from './types';
+
+/**
+ * Telas do Fatia em HTML (#415), no lugar de print ou mock genérico: é a "UI real do produto" que a
+ * taste skill pede nas páginas de software. Estilo em `src/styles/fatia-ui.css`.
+ *
+ * Os dados vêm do produto: alimentos e valores da TACO (por 100 g, `packages/db/prisma/data/taco.csv`),
+ * medidas caseiras da mesma base, nomes do catálogo de exercícios, a aluna fictícia Ana Exemplo e o
+ * desafio "Constância 30 dias" da demonstração (#412), preços de `site.ts`. Os outros nomes de alunos
+ * são de exemplo, como numa tela de demonstração.
+ *
+ * Cada tela é uma figura: `role="img"` com o que ela mostra em `aria-label`, e o resto escondido
+ * do leitor de tela.
+ */
+
+interface Props {
+  screen: AppScreen;
+  class?: string;
+  label?: string;
+}
+
+const { screen, class: extra = '', label } = Astro.props;
+
+const LABELS: Record<AppScreen, string> = {
+  today: 'A tela Hoje do Fatia: 963 de 2.100 kcal, as barras de proteína, carboidrato e gordura e as refeições do dia',
+  meal: 'O almoço aberto no Fatia: frango grelhado, arroz, uma concha de feijão e alface, com as calorias de cada item',
+  chat: 'O chat da IA do Fatia separando o almoço em itens e pedindo confirmação antes de gravar',
+  photo: 'A foto de um prato de arroz, feijão, abobrinha e alface, com os quatro itens que a IA leu para revisar',
+  workout: 'Uma série de supino no Fatia, com a carga da última vez ao lado de cada série',
+  streak: 'A sequência de 12 dias ativos e as conquistas do Fatia',
+  mcp: 'O Claude registrando dois ovos cozidos no Fatia pelo conector MCP',
+  consent: 'A tela de consentimento ao entrar numa comunidade, com cada categoria ligada ou desligada',
+  review: 'O painel da academia em Para revisar, com o que cada aluno fez',
+  session: 'A sessão de treino da Ana Exemplo aberta no painel, com o campo para comentar',
+  challenge: 'O ranking do desafio Constância 30 dias, pela própria meta de cada um',
+  editor: 'O editor de treino do painel com o Treino A e o botão de enviar para o aluno',
+  swap: 'O plano alimentar com as trocas de arroz por batata ou pão francês calculadas pela TACO',
+  ficha: 'A ficha da Ana Exemplo no painel, com o que ela compartilha, o peso dos últimos 30 dias e o WhatsApp',
+  poll: 'Uma enquete no mural da comunidade com os votos de cada horário',
+  program: 'Um programa de PRO por 8 semanas para quem entrar no desafio, com o valor pelos assentos',
+  plan: 'O Meu plano do Fatia com o PRO, o teste grátis e as formas de pagamento',
+  invite: 'O convite da comunidade por link e por código',
+  'nav-review': 'Para revisar no painel',
+  'nav-editor': 'O editor de treino do painel',
+  'nav-challenge': 'O ranking de um desafio de constância',
+  offer: 'O plano enviado à Ana Exemplo, aceito, com o que mudou da versão 1 para a 2',
+  agent: 'O assistente da comunidade respondendo um aluno com as orientações da equipe',
+  contact: 'A ficha com o botão que abre a conversa no WhatsApp e o comentário da sessão',
+  feed: 'O mural da comunidade com um comunicado fixado e um post com reações',
+  seat: 'Os assentos de PRO da academia: em uso, preço por assento e a próxima fatura',
+  help: 'A tela de ajuda do app com os atalhos para dúvidas, privacidade e apagar a conta',
+  risk: 'Os alunos em risco no painel: há quantos dias cada um não treina',
+};
+
+const name = label ?? LABELS[screen];
+const mcpHost = site.mcpUrl.replace(/^https:\/\//, '');
+const seat = prices.seatMonthly;
+// 8 semanas = 56 dias = 2 meses começados de 31 dias (`programPrice`, BILLING.md), 20 assentos
+const programTotal = brl(site.seatMonthlyCents * 20 * 2);
+
+const REVIEW = [
+  ['AE', 'Ana Exemplo', 'treino', 'Treino A · 48 min', 'Ver sessão'],
+  ['DL', 'Diego Lima', 'treino', 'Treino livre · 45 min', 'Ver sessão'],
+  ['CS', 'Carla Souza', 'plano', 'Aceitou o Treino A/B', 'Ver ficha'],
+  ['HP', 'Hugo Prado', 'desafio', 'Check-in para revisar', 'Revisar'],
+  ['JM', 'Júlia Martins', 'treino', 'Treino B · 61 min', 'Ver sessão'],
+  ['RA', 'Rafael Alves', 'risco', 'Sem treino há 9 dias', 'Ver ficha'],
+  ['BR', 'Bianca Rocha', 'treino', 'Circuito · AMRAP 12 min', 'Ver sessão'],
+  ['PL', 'Pedro Lins', 'plano', 'Recusou a versão 2', 'Ver ficha'],
+  ['LC', 'Lívia Castro', 'treino', 'Treino A · 52 min', 'Ver sessão'],
+  ['MV', 'Marcos Vieira', 'treino', 'Treino livre · 38 min', 'Ver sessão'],
+] as const;
+---
+
+{
+  screen === 'today' && (
+    <div class={`ui fu fu-screen fu-phone ${extra}`} role="img" aria-label={name}>
+      <div class="fu-phone__top" aria-hidden="true">
+        <span class="fu-h fu-h--lg">Hoje</span>
+        <span class="fu-chip fu-chip--lime">12 dias seguidos</span>
+      </div>
+      <div class="fu-card fu-row" aria-hidden="true" style="gap:14px">
+        <div class="fu-ring" style="--p:46%">
+          <span>963<small>de 2.100</small></span>
+        </div>
+        <div class="fu-sp" style="display:grid;gap:8px">
+          <div class="fu-bar" style="--c:var(--fu-prot);--v:53%"><span>Proteína</span><i></i><span>79 g</span></div>
+          <div class="fu-bar" style="--c:var(--fu-carb);--v:56%"><span>Carbo</span><i></i><span>128 g</span></div>
+          <div class="fu-bar" style="--c:var(--fu-fat);--v:20%"><span>Gordura</span><i></i><span>14 g</span></div>
+        </div>
+      </div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-item"><span>Café da manhã</span><small>Pão francês, ovo cozido, banana</small><span>301 kcal</span></div>
+        <div class="fu-item"><span>Almoço</span><small>Frango grelhado, arroz, feijão</small><span>473 kcal</span></div>
+        <div class="fu-item"><span>Lanche</span><small>Iogurte natural, aveia</small><span>189 kcal</span></div>
+        <div class="fu-row"><span class="fu-sp">Jantar</span><span class="fu-btn fu-btn--ghost">Registrar</span></div>
+      </div>
+      <div class="fu-card fu-row" aria-hidden="true">
+        <span class="fu-dot" style="background:var(--fu-water)"></span>
+        <span class="fu-sp">Água</span><span class="fu-muted">1,5 de 2,5 L</span>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'meal' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:18px;display:grid;gap:14px;align-content:start">
+      <div class="fu-row" aria-hidden="true">
+        <div class="fu-sp"><div class="fu-h fu-h--lg">Almoço</div><div class="fu-faint">hoje, 12:40 · 4 itens</div></div>
+        <div style="text-align:right"><div class="fu-num">473</div><div class="fu-faint">kcal</div></div>
+      </div>
+      <div class="fu-row" aria-hidden="true" style="gap:8px">
+        <span class="fu-chip" style="color:var(--fu-prot)">Proteína 56 g</span>
+        <span class="fu-chip" style="color:var(--fu-carb)">Carbo 48 g</span>
+        <span class="fu-chip" style="color:var(--fu-fat)">Gordura 5 g</span>
+      </div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-item"><span>Frango, peito, sem pele, grelhado</span><small>150 g</small><span>239 kcal</span></div>
+        <div class="fu-item"><span>Arroz, tipo 1, cozido</span><small>120 g</small><span>154 kcal</span></div>
+        <div class="fu-item"><span>Feijão, carioca, cozido</span><small>1 concha média · 100 g</small><span>76 kcal</span></div>
+        <div class="fu-item"><span>Alface, crespa, crua</span><small>40 g</small><span>4 kcal</span></div>
+      </div>
+      <div class="fu-row" aria-hidden="true"><span class="fu-btn fu-btn--ghost">Copiar refeição</span><span class="fu-btn fu-btn--ghost">Salvar como refeição</span></div>
+    </div>
+  )
+}
+
+{
+  screen === 'chat' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-h">Registro do almoço</span><span class="fu-sp"></span><span class="fu-chip">PRO</span></div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">almocei 150 g de frango grelhado, 120 g de arroz e uma concha de feijão</div>
+      <div class="fu-muted" aria-hidden="true">Separei o almoço em itens. Confere antes de gravar?</div>
+      <div class="fu-rec" aria-hidden="true">
+        <div class="fu-kv">
+          <span>Refeição</span><span>Almoço</span>
+          <span>Quando</span><span>hoje, 12:40</span>
+          <span>Item</span><span>150 g de Frango, peito, sem pele, grelhado</span>
+          <span>Item</span><span>120 g de Arroz, tipo 1, cozido</span>
+          <span>Item</span><span>100 g de Feijão, carioca, cozido</span>
+          <span>Total</span><span>469 kcal</span>
+        </div>
+        <div class="fu-row"><span class="fu-btn fu-btn--lime" style="flex:1">Gravar</span><span class="fu-btn fu-btn--ghost">Ajustar</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'photo' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:14px;display:grid;gap:12px;align-content:start">
+      <div class="fu-photo" aria-hidden="true">
+        <img
+          src="/assets/img/photo-f64268272-500.webp"
+          srcset="/assets/img/photo-f64268272-500.webp 500w, /assets/img/photo-f64268272-960.webp 960w"
+          sizes="(max-width: 639px) 320px, 400px"
+          width="500"
+          height="376"
+          alt=""
+          loading="lazy"
+          decoding="async"
+          data-source="stand-in"
+          data-subject="um prato de arroz, feijão, abobrinha e alface"
+        />
+      </div>
+      <div class="fu-row" aria-hidden="true"><span class="fu-sp">Li 4 itens. Revise antes de gravar.</span><span class="fu-chip">291 kcal</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-item"><span>Arroz, tipo 1, cozido</span><small>150 g</small><span>192 kcal</span></div>
+        <div class="fu-item"><span>Feijão, carioca, cozido</span><small>100 g</small><span>76 kcal</span></div>
+        <div class="fu-item"><span>Abobrinha, italiana, refogada</span><small>80 g</small><span>20 kcal</span></div>
+        <div class="fu-item"><span>Alface, crespa, crua</span><small>30 g</small><span>3 kcal</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'workout' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">Supino Reto com Barra - Pegada Média</div><div class="fu-faint">Treino A · exercício 1 de 5 · descanso 1:30</div></div>
+      <div class="fu-sets" aria-hidden="true">
+        <span class="th">Série</span><span class="th">Anterior</span><span class="th">kg</span><span class="th">Reps</span><span class="th"></span>
+        <span>1</span><span class="fu-muted">40 × 10</span><span class="cell">42,5</span><span class="cell">10</span><span class="ok is-on">✓</span>
+        <span>2</span><span class="fu-muted">40 × 10</span><span class="cell">42,5</span><span class="cell">9</span><span class="ok is-on">✓</span>
+        <span>3</span><span class="fu-muted">40 × 8</span><span class="cell">42,5</span><span class="cell">8</span><span class="ok">✓</span>
+        <span>4</span><span class="fu-muted">40 × 8</span><span class="cell">42,5</span><span class="cell">8</span><span class="ok">✓</span>
+      </div>
+      <div class="fu-card fu-row" aria-hidden="true"><span class="fu-sp">Descanso</span><span class="fu-num" style="font-size:22px">1:12</span><span class="fu-btn fu-btn--ghost">+15 s</span></div>
+      <div class="fu-card fu-list fu-more" aria-hidden="true">
+        <div class="fu-item"><span>Supino Inclinado com Barra - Pegada Média</span><small>3 × 10 · última vez 30 kg</small><span>2</span></div>
+        <div class="fu-item"><span>Crucifixo na Polia (Iron Cross)</span><small>3 × 12 · última vez 12,5 kg</small><span>3</span></div>
+        <div class="fu-item"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 × 12 · última vez 15 kg</small><span>4</span></div>
+        <div class="fu-item"><span>Rosca Direta com Barra</span><small>3 × 10 · última vez 20 kg</small><span>5</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'streak' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><div class="fu-sp"><div class="fu-num">12 dias</div><div class="fu-faint">dias ativos seguidos</div></div><span class="fu-chip fu-chip--lime">recorde</span></div>
+      <div aria-hidden="true" style="display:grid;grid-template-columns:repeat(7,1fr);gap:6px">
+        {Array.from({ length: 14 }, (_, i) => (
+          <span style={`height:28px;border-radius:8px;background:${i < 2 ? 'var(--fu-s2)' : 'var(--fu-lime)'};opacity:${i < 2 ? 1 : 0.35 + (i / 14) * 0.65}`} />
+        ))}
+      </div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:8px">
+        <div class="fu-row"><span class="fu-sp">Conquistas</span><span class="fu-muted">4 de 10</span></div>
+        <div class="fu-row" style="flex-wrap:wrap;gap:6px">
+          <span class="fu-chip fu-chip--lime">Primeiro treino</span><span class="fu-chip fu-chip--lime">7 dias</span><span class="fu-chip fu-chip--lime">Primeiro recorde</span><span class="fu-chip fu-chip--lime">Meta de água</span><span class="fu-chip">100 treinos</span>
+        </div>
+      </div>
+      <div class="fu-card fu-list fu-more" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Segunda</span><span class="fu-muted">treino e 3 refeições</span></div>
+        <div class="fu-row"><span class="fu-sp">Terça</span><span class="fu-muted">água na meta</span></div>
+        <div class="fu-row"><span class="fu-sp">Quarta</span><span class="fu-muted">treino e 4 refeições</span></div>
+        <div class="fu-row"><span class="fu-sp">Quinta</span><span class="fu-muted">passos na meta</span></div>
+        <div class="fu-row"><span class="fu-sp">Sexta</span><span class="fu-muted">treino e 3 refeições</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'mcp' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-card fu-row" aria-hidden="true"><span class="fu-dot" style="background:var(--fu-lime)"></span><span class="fu-sp">Fatia<div class="fu-faint">{mcpHost}</div></span><span class="fu-chip fu-chip--lime">conectado</span></div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">registra 2 ovos cozidos no café da manhã</div>
+      <div class="fu-row fu-faint" aria-hidden="true" style="gap:6px"><span class="fu-chip">search_food</span><span class="fu-chip">log_meal</span></div>
+      <div class="fu-msg" aria-hidden="true">Registrei 100 g de Ovo, de galinha, inteiro, cozido no café da manhã: 146 kcal e 13 g de proteína.</div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">quanto falta de proteína hoje?</div>
+      <div class="fu-row fu-faint" aria-hidden="true" style="gap:6px"><span class="fu-chip">get_today_summary</span></div>
+      <div class="fu-msg" aria-hidden="true">Você comeu 79 g de 150 g. Faltam 71 g: um peito de frango grelhado de 150 g dá 48 g.</div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">e o supino da semana passada?</div>
+      <div class="fu-row fu-faint" aria-hidden="true" style="gap:6px"><span class="fu-chip">get_last_set_for_exercise</span></div>
+      <div class="fu-msg" aria-hidden="true">Na quinta: 4 séries de 40 kg, com 10, 10, 8 e 8 repetições.</div>
+    </div>
+  )
+}
+
+{
+  screen === 'consent' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">O que a equipe pode ver</div><div class="fu-faint">Você muda isso quando quiser, em Comunidade</div></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Treinos</span><span class="fu-switch is-on"></span></div>
+        <div class="fu-row"><span class="fu-sp">Refeições</span><span class="fu-switch is-on"></span></div>
+        <div class="fu-row"><span class="fu-sp">Água e passos</span><span class="fu-switch is-on"></span></div>
+        <div class="fu-row"><span class="fu-sp">Peso e medidas</span><span class="fu-switch"></span></div>
+        <div class="fu-row"><span class="fu-sp">Fotos das refeições</span><span class="fu-switch"></span></div>
+        <div class="fu-row"><span class="fu-sp">Metas</span><span class="fu-switch is-on"></span></div>
+      </div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:6px">
+        <span class="fu-muted">Quem vê</span>
+        <span>A equipe: dono, profissionais e criadores. Cada leitura fica no seu histórico de acessos.</span>
+      </div>
+      <span class="fu-btn" aria-hidden="true">Entrar na comunidade</span>
+      <span class="fu-faint" aria-hidden="true" style="text-align:center">Dá para sair e apagar o que a equipe vê a qualquer hora</span>
+    </div>
+  )
+}
+
+{
+  (screen === 'review' || screen === 'nav-review') && (
+    <div class={`ui fu fu-screen fu-win ${extra}`} role="img" aria-label={name}>
+      <div class="fu-win__bar" aria-hidden="true"><span class="fu-av">SA</span><span>Sua academia</span><span class="fu-sp"></span><span class="fu-btn fu-btn--lime">Novo plano</span></div>
+      <div class="fu-win__body" aria-hidden="true">
+        <div class="fu-side">
+          <span class="lbl">Acompanhar</span><span>Visão geral</span><span class="is-on">Para revisar</span><span>Relatório</span>
+          <span class="lbl">Pessoas</span><span>Membros</span><span>Convites</span>
+          <span class="lbl">Conteúdo</span><span>Enviar para alunos</span><span>Planos e dicas</span><span>Exercícios</span>
+          <span class="lbl">Comunidade</span><span>Comunicados</span><span>Desafios</span>
+        </div>
+        <div class="fu-main">
+          <div class="fu-row"><span class="fu-h fu-h--lg">Para revisar</span><span class="fu-chip">10</span></div>
+          <div class="fu-table">
+            <span class="th">Membro</span><span class="th">Tipo</span><span class="th">O que aconteceu</span><span class="th"></span>
+            {(screen === 'nav-review' ? REVIEW.slice(0, 4) : REVIEW).map(([ini, who, kind, what, act]) => (
+              <>
+                <span><span class="fu-av">{ini}</span>{who}</span>
+                <span><span class={`fu-chip ${kind === 'risco' ? 'fu-chip--warn' : 'fu-chip--lime'}`}>{kind}</span></span>
+                <span class="fu-muted">{what}</span>
+                <span><span class="fu-btn fu-btn--ghost">{act}</span></span>
+              </>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'session' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:18px;display:grid;gap:12px;align-content:start;height:100%">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av">AE</span><div class="fu-sp"><div class="fu-h">Ana Exemplo · Treino A</div><div class="fu-faint">hoje, 7:10 · 48 min · 5 exercícios</div></div><span class="fu-chip fu-chip--lime">feito</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-item"><span>Supino Reto com Barra - Pegada Média</span><small>4 séries · 42,5 kg × 10, 9, 8, 8</small><span>+2,5 kg</span></div>
+        <div class="fu-item"><span>Supino Inclinado com Barra - Pegada Média</span><small>3 séries · 30 kg × 10</small><span>igual</span></div>
+        <div class="fu-item"><span>Crucifixo na Polia (Iron Cross)</span><small>3 séries · 12,5 kg × 12</small><span>igual</span></div>
+        <div class="fu-item fu-more"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 séries · 15 kg × 12</small><span>+1 série</span></div>
+        <div class="fu-item fu-more"><span>Rosca Direta com Barra</span><small>3 séries · 20 kg × 10</small><span>igual</span></div>
+      </div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:10px">
+        <span class="fu-muted">Comentar a sessão</span>
+        <span>Boa, Ana! Subiu a carga do supino. Na semana que vem tenta 45 kg na primeira série.</span>
+        <div class="fu-row"><span class="fu-sp"></span><span class="fu-btn fu-btn--ghost">Visto</span><span class="fu-btn">Enviar comentário</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  (screen === 'challenge' || screen === 'nav-challenge') && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><div class="fu-sp"><div class="fu-h">Constância 30 dias</div><div class="fu-faint">dia 12 de 30 · 3 treinos por semana</div></div><span class="fu-chip fu-chip--lime">participando</span></div>
+      <div class="fu-list" aria-hidden="true">
+        <div class="fu-rank"><span class="fu-muted">1</span><span class="fu-av">CS</span><span>Carla Souza</span><span class="pct">100%</span></div>
+        <div class="fu-rank"><span class="fu-muted">2</span><span class="fu-av">DL</span><span>Diego Lima</span><span class="pct">92%</span></div>
+        <div class="fu-rank is-me"><span class="fu-muted">3</span><span class="fu-av">AE</span><span>Ana Exemplo · você</span><span class="pct">83%</span></div>
+        {screen === 'challenge' && (
+          <>
+            <div class="fu-rank"><span class="fu-muted">4</span><span class="fu-av">JM</span><span>Júlia Martins</span><span class="pct">75%</span></div>
+            <div class="fu-rank"><span class="fu-muted">5</span><span class="fu-av">HP</span><span>Hugo Prado</span><span class="pct">67%</span></div>
+          </>
+        )}
+      </div>
+      {screen === 'challenge' && <div class="fu-faint" aria-hidden="true">A porcentagem é da meta de cada um. Peso, medida e foto não entram no ranking.</div>}
+    </div>
+  )
+}
+
+{
+  (screen === 'editor' || screen === 'nav-editor') && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><div class="fu-sp"><div class="fu-h">Treino A · Peito e tríceps</div><div class="fu-faint">Plano A/B · 3 vezes por semana</div></div><span class="fu-btn fu-btn--lime">Enviar para aluno</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-item"><span>Supino Reto com Barra - Pegada Média</span><small>4 × 8 a 10 · descanso 90 s</small><span>⋮</span></div>
+        <div class="fu-item"><span>Supino Inclinado com Barra - Pegada Média</span><small>3 × 10 · descanso 90 s</small><span>⋮</span></div>
+        <div class="fu-item fu-more"><span>Crucifixo na Polia (Iron Cross)</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
+        {screen === 'editor' && (
+          <>
+            <div class="fu-item fu-more"><span>Extensão de Tríceps Inclinada na Polia</span><small>3 × 12 · descanso 60 s</small><span>⋮</span></div>
+            <div class="fu-item fu-more"><span>Rosca Direta com Barra</span><small>3 × 10 · descanso 60 s</small><span>⋮</span></div>
+            <div class="fu-row fu-more"><span class="fu-btn fu-btn--ghost">Adicionar exercício</span><span class="fu-btn fu-btn--ghost">Circuito</span></div>
+          </>
+        )}
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'swap' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">Almoço · plano alimentar</div><div class="fu-faint">Trocas com o mesmo carboidrato, pela TACO</div></div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:10px">
+        <div class="fu-item"><span>Arroz, tipo 1, cozido</span><small>120 g · 34 g de carboidrato</small><span>154 kcal</span></div>
+        <div class="fu-faint">ou troque por</div>
+        <div class="fu-item"><span>Batata, inglesa, cozida</span><small>280 g · 33 g de carboidrato</small><span>144 kcal</span></div>
+        <div class="fu-item"><span>Pão, trigo, francês</span><small>58 g · 34 g de carboidrato</small><span>174 kcal</span></div>
+      </div>
+      <div class="fu-card fu-item" aria-hidden="true"><span>Frango, peito, sem pele, grelhado</span><small>150 g · 48 g de proteína</small><span>239 kcal</span></div>
+    </div>
+  )
+}
+
+{
+  screen === 'ficha' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av" style="width:40px;height:40px">AE</span><div class="fu-sp"><div class="fu-h">Ana Exemplo</div><div class="fu-faint">aluna · Plano A/B aceito</div></div><span class="fu-btn fu-btn--ghost">WhatsApp</span></div>
+      <div class="fu-row" aria-hidden="true" style="flex-wrap:wrap;gap:6px"><span class="fu-chip fu-chip--lime">treinos</span><span class="fu-chip fu-chip--lime">refeições</span><span class="fu-chip fu-chip--lime">peso</span><span class="fu-chip">fotos: não</span></div>
+      <div class="fu-card fu-row" aria-hidden="true"><div class="fu-sp"><div class="fu-faint">Peso em 30 dias</div><div class="fu-num" style="font-size:22px">72,7 → 70,2 kg</div></div><div style="text-align:right"><div class="fu-faint">Treinos</div><div class="fu-num" style="font-size:22px">6</div></div></div>
+      <div class="fu-row" aria-hidden="true"><span class="fu-btn" style="flex:1">Mandar treino</span><span class="fu-btn fu-btn--ghost" style="flex:1">Mandar dieta</span></div>
+    </div>
+  )
+}
+
+{
+  screen === 'poll' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av">SC</span><div class="fu-sp"><div>Sua comunidade</div><div class="fu-faint">enquete · fecha sábado</div></div></div>
+      <div aria-hidden="true">Que horário para o treino extra de sábado?</div>
+      <div class="fu-poll" aria-hidden="true">
+        <div style="--v:54%"><span>8h</span><span>54%</span></div>
+        <div style="--v:31%"><span>10h</span><span>31%</span></div>
+        <div style="--v:15%"><span>16h</span><span>15%</span></div>
+      </div>
+      <div class="fu-faint" aria-hidden="true">26 votos · 9 comentários</div>
+    </div>
+  )
+}
+
+{
+  screen === 'program' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">Programa · Desafio 8 semanas</div><div class="fu-faint">PRO para quem entrar no desafio, até acabarem os assentos</div></div>
+      <div class="fu-card fu-kv" aria-hidden="true">
+        <span>Assentos</span><span>20</span>
+        <span>Período</span><span>56 dias · 2 meses</span>
+        <span>Preço do assento</span><span>{seat} por mês</span>
+        <span>Total</span><span>{programTotal}</span>
+      </div>
+      <span class="fu-btn fu-btn--lime" aria-hidden="true">Criar programa</span>
+    </div>
+  )
+}
+
+{
+  screen === 'plan' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-h fu-h--lg">Meu plano</span><span class="fu-sp"></span><span class="fu-chip fu-chip--lime">PRO</span></div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:6px"><span class="fu-muted">Teste grátis</span><span class="fu-num" style="font-size:22px">{prices.trialDays} dias</span><span class="fu-faint">depois {prices.proMonthly} por mês ou {prices.proYearly} por ano</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Chat que registra e consulta</span><span class="fu-switch is-on"></span></div>
+        <div class="fu-row"><span class="fu-sp">Foto do prato</span><span class="fu-switch is-on"></span></div>
+        <div class="fu-row"><span class="fu-sp">Ditado</span><span class="fu-switch is-on"></span></div>
+      </div>
+      <div class="fu-row" aria-hidden="true" style="gap:6px"><span class="fu-chip">Pix</span><span class="fu-chip">Boleto</span><span class="fu-chip">Cartão</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Mensal</span><span>{prices.proMonthly}</span></div>
+        <div class="fu-row"><span class="fu-sp">Anual</span><span>{prices.proYearly}</span></div>
+        <div class="fu-row"><span class="fu-sp">Cancelar</span><span class="fu-muted">quando quiser</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'invite' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">Convidar para a comunidade</div><div class="fu-faint">Quem entra escolhe o que compartilhar</div></div>
+      <div class="fu-card fu-row" aria-hidden="true"><span class="fu-sp" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">app.{site.domain}/c/…</span><span class="fu-btn">Copiar link</span></div>
+      <div class="fu-row" aria-hidden="true" style="padding:4px 2px"><span class="fu-sp fu-muted">Código da comunidade</span><span class="fu-num" style="font-size:20px;letter-spacing:.08em">K7Q2M</span></div>
+      <div class="fu-row" aria-hidden="true"><span class="fu-btn fu-btn--ghost" style="flex:1">Por e-mail</span><span class="fu-btn fu-btn--ghost" style="flex:1">Lista em CSV</span></div>
+    </div>
+  )
+}
+
+{
+  screen === 'offer' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av">AE</span><div class="fu-sp"><div class="fu-h">Plano A/B · versão 2</div><div class="fu-faint">enviado para Ana Exemplo</div></div><span class="fu-chip fu-chip--lime">aceito</span></div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:8px">
+        <span class="fu-muted">O que mudou da versão 1</span>
+        <div class="fu-item"><span>Supino Reto com Barra - Pegada Média</span><small>4 × 8 a 10, era 3 × 10</small><span>alterado</span></div>
+        <div class="fu-item"><span>Crucifixo na Polia (Iron Cross)</span><small>3 × 12</small><span>novo</span></div>
+        <div class="fu-item"><span>Supino Inclinado com Halteres</span><small>saiu do Treino A</small><span>removido</span></div>
+      </div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Agenda</span><span class="fu-muted">seg, qua e sex</span></div>
+        <div class="fu-row"><span class="fu-sp">Próxima sessão</span><span class="fu-muted">Treino B · quarta</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'agent' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av">SC</span><div class="fu-sp"><div class="fu-h">Assistente da Sua comunidade</div><div class="fu-faint">segue as orientações da equipe</div></div></div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">posso trocar o arroz do almoço por batata?</div>
+      <div class="fu-msg" aria-hidden="true">Pode. No seu plano, 120 g de arroz trocam por 280 g de batata cozida, com o mesmo carboidrato. Quer que eu registre assim hoje?</div>
+      <div class="fu-row" aria-hidden="true"><span class="fu-btn fu-btn--lime">Registrar a troca</span><span class="fu-btn fu-btn--ghost">Agora não</span></div>
+      <div class="fu-msg fu-msg--me" aria-hidden="true">e se eu perder o treino de quarta?</div>
+      <div class="fu-msg" aria-hidden="true">Faça o Treino B na quinta e siga a semana. A equipe pediu para não juntar dois treinos no mesmo dia.</div>
+    </div>
+  )
+}
+
+{
+  screen === 'contact' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-av" style="width:40px;height:40px">AE</span><div class="fu-sp"><div class="fu-h">Ana Exemplo</div><div class="fu-faint">última sessão hoje, 7:10</div></div></div>
+      <span class="fu-btn fu-btn--lime" aria-hidden="true">Abrir conversa no WhatsApp</span>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:8px">
+        <span class="fu-muted">Comentário na sessão de hoje</span>
+        <span>Boa, Ana! Subiu a carga do supino. Na semana que vem tenta 45 kg na primeira série.</span>
+        <span class="fu-faint">A Ana lê no app, sem responder por lá</span>
+      </div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Treinos na semana</span><span>3 de 3</span></div>
+        <div class="fu-row"><span class="fu-sp">Refeições registradas</span><span>17</span></div>
+        <div class="fu-row"><span class="fu-sp">Água na meta</span><span>5 dias</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'feed' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-tabs" aria-hidden="true"><span class="is-on">Mural</span><span>Desafios</span><span>Conteúdo</span><span>Sobre</span></div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:6px;border:1px solid color-mix(in oklab, var(--fu-lime) 45%, transparent)">
+        <span class="fu-chip fu-chip--lime" style="justify-self:start">fixado</span>
+        <span>Desafio de dezembro começa segunda. Entre pela aba Desafios e marque sua meta de treinos por semana.</span>
+      </div>
+      <div class="fu-card" aria-hidden="true" style="display:grid;gap:8px">
+        <div class="fu-row"><span class="fu-av">JM</span><div class="fu-sp"><div>Júlia Martins</div><div class="fu-faint">há 2 h</div></div></div>
+        <span>Primeira semana com os 3 treinos feitos. Obrigada pelo plano!</span>
+        <div class="fu-row" style="gap:6px"><span class="fu-chip">💪 14</span><span class="fu-chip">👏 9</span><span class="fu-chip">3 comentários</span></div>
+      </div>
+      <div class="fu-card fu-more" aria-hidden="true" style="display:grid;gap:8px">
+        <div class="fu-row"><span class="fu-av">DL</span><div class="fu-sp"><div>Diego Lima</div><div class="fu-faint">ontem</div></div></div>
+        <span>Alguém treina às 6h? Bora fazer o treino B juntos.</span>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'seat' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div aria-hidden="true"><div class="fu-h">Assentos de PRO</div><div class="fu-faint">a IA para os membros que você escolher</div></div>
+      <div class="fu-card fu-kv" aria-hidden="true">
+        <span>Em uso</span><span>18 de 20</span>
+        <span>Preço do assento</span><span>{seat} por mês</span>
+        <span>Próxima fatura</span><span>{brl(site.seatMonthlyCents * 20)}</span>
+        <span>Pagamento</span><span>Pix</span>
+      </div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-av">AE</span><span class="fu-sp">Ana Exemplo</span><span class="fu-chip fu-chip--lime">PRO</span></div>
+        <div class="fu-row"><span class="fu-av">CS</span><span class="fu-sp">Carla Souza</span><span class="fu-chip fu-chip--lime">PRO</span></div>
+        <div class="fu-row"><span class="fu-av">HP</span><span class="fu-sp">Hugo Prado</span><span class="fu-btn fu-btn--ghost">Dar assento</span></div>
+      </div>
+    </div>
+  )
+}
+
+{
+  screen === 'help' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-h fu-h--lg" aria-hidden="true">Ajuda</div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-sp">Central de ajuda</span><span class="fu-muted">›</span></div>
+        <div class="fu-row"><span class="fu-sp">Conectar sua IA</span><span class="fu-muted">›</span></div>
+        <div class="fu-row"><span class="fu-sp">Exportar meus dados</span><span class="fu-muted">›</span></div>
+        <div class="fu-row"><span class="fu-sp">Privacidade</span><span class="fu-muted">›</span></div>
+        <div class="fu-row"><span class="fu-sp">Apagar minha conta</span><span class="fu-muted">›</span></div>
+      </div>
+      <div class="fu-faint" aria-hidden="true">Fatia · código aberto, licença MIT</div>
+    </div>
+  )
+}
+
+{
+  screen === 'risk' && (
+    <div class={`ui fu fu-screen ${extra}`} role="img" aria-label={name} style="padding:16px;display:grid;gap:12px;align-content:start">
+      <div class="fu-row" aria-hidden="true"><span class="fu-h fu-sp">Em risco</span><span class="fu-chip fu-chip--warn">5 alunos</span></div>
+      <div class="fu-card fu-list" aria-hidden="true">
+        <div class="fu-row"><span class="fu-av">RA</span><span class="fu-sp">Rafael Alves<div class="fu-faint">sem treino há 9 dias</div></span><span class="fu-btn fu-btn--ghost">WhatsApp</span></div>
+        <div class="fu-row"><span class="fu-av">PL</span><span class="fu-sp">Pedro Lins<div class="fu-faint">sem treino há 12 dias</div></span><span class="fu-btn fu-btn--ghost">WhatsApp</span></div>
+        <div class="fu-row"><span class="fu-av">MV</span><span class="fu-sp">Marcos Vieira<div class="fu-faint">1 treino em 3 semanas</div></span><span class="fu-btn fu-btn--ghost">WhatsApp</span></div>
+        <div class="fu-row"><span class="fu-av">LC</span><span class="fu-sp">Lívia Castro<div class="fu-faint">sem treino há 8 dias</div></span><span class="fu-btn fu-btn--ghost">WhatsApp</span></div>
+      </div>
+      <div class="fu-faint" aria-hidden="true">Só aparece quem compartilha os treinos com a equipe</div>
+    </div>
+  )
+}

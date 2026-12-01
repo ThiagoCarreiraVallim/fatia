@@ -1,0 +1,112 @@
+---
+import AppUI from './AppUI.astro';
+import Logo from './Logo.astro';
+import { site } from '../../lib/site';
+import type { NavWord } from './types';
+
+/**
+ * Cabeçalho do site (#415), o mesmo em todas as páginas, inclusive as da #416 (página pública da
+ * comunidade e convite por link).
+ *
+ * É o `nav-cards` da taste skill (`header.nav`, fixo e opaco, com a marcação do kit). O system.js do
+ * kit faz o resto: no celular o ☰ abre a folha de tela cheia, "Equipes" vira acordeão, Esc fecha.
+ *
+ * Uso:
+ *
+ *   <Header current="planos" primary={{ label: 'Criar conta grátis', href: site.signupUrl }} />
+ *
+ * - `current`: a palavra da página em que a pessoa está (`aria-current="page"`); vazio na 404 e nas
+ *   páginas que não estão no menu.
+ * - `primary`: o botão da direita, a ação principal da página. A skill pede que ele diga
+ *   exatamente o mesmo que o botão do herói e o do fechamento da página.
+ *
+ * "Equipes" abre os três públicos (Academias, Profissionais, Criadores) em cartões com a tela do
+ * painel de cada um; um clique na palavra leva ao bloco de equipes da Home.
+ */
+interface Props {
+  current?: NavWord | null;
+  primary: { label: string; href: string };
+}
+
+const { current = null, primary } = Astro.props;
+const here = (w: NavWord) => (current === w ? 'page' : undefined);
+
+const TEAMS = [
+  {
+    href: '/academias/',
+    title: 'Para academias',
+    line: 'Veja quem sumiu e rode desafios de constância',
+    screen: 'nav-review',
+  },
+  {
+    href: '/personais/',
+    title: 'Para personais e nutricionistas',
+    line: 'Treino e dieta no app, com o que o aluno registrou',
+    screen: 'nav-editor',
+  },
+  {
+    href: '/criadores/',
+    title: 'Para criadores de conteúdo',
+    line: 'Uma comunidade grátis com desafios e enquetes',
+    screen: 'nav-challenge',
+  },
+] as const;
+---
+
+<header class="nav">
+  <div class="wrap nav__bar">
+    <a class="skip-link" href="#top">Pular para o conteúdo</a>
+    <Logo />
+    <nav class="nav__links" aria-label="Principal">
+      <div class="nav__item"><a class="nav__link" href="/" aria-current={here('app')}>App</a></div>
+      <div class="nav__item">
+        <a class="nav__link" href="/#equipes" aria-current={here('equipes')}
+          >Equipes <svg class="chev" viewBox="0 0 12 12" aria-hidden="true"
+            ><path
+              d="M3 4.5l3 3 3-3"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+              stroke-linecap="round"
+              stroke-linejoin="round"></path></svg
+          ></a
+        >
+        <div class="nav__menu">
+          <div class="wrap grid">
+            {
+              TEAMS.map((t) => (
+                <a class="menu-card span-4" href={t.href}>
+                  <div class="panel">
+                    <div class="stage stage--fade-br">
+                      <div class="at-corner" style="--ax:24px;--ay:24px;width:440px">
+                        <AppUI screen={t.screen} />
+                      </div>
+                    </div>
+                  </div>
+                  <span class="t-card">{t.title}</span>
+                  <span class="t-small muted">{t.line}</span>
+                </a>
+              ))
+            }
+          </div>
+        </div>
+      </div>
+      <div class="nav__item">
+        <a class="nav__link" href="/planos/" aria-current={here('planos')}>Planos</a>
+      </div>
+      <div class="nav__item">
+        <a class="nav__link" href="/ajuda/" aria-current={here('ajuda')}>Ajuda</a>
+      </div>
+    </nav>
+    <div class="nav__actions">
+      <a class="nav__link" href={site.loginUrl}>Entrar</a>
+      <a class="btn btn--primary" href={primary.href}>{primary.label}</a>
+    </div>
+    <button class="nav__toggle" type="button" aria-expanded="false" aria-label="Abrir o menu">
+      <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"
+        ><path d="M2 5h14M2 13h14" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"
+        ></path></svg
+      >
+    </button>
+  </div>
+</header>
