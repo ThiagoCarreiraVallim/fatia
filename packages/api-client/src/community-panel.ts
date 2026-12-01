@@ -43,6 +43,7 @@ export type PanelSection =
   | 'programs'
   | 'questionnaires'
   | 'habits'
+  | 'automations'
   | 'exercises'
   | 'agenda'
   | 'challenges'
@@ -84,6 +85,7 @@ const SECTIONS: Record<PanelSection, PanelLink> = {
   questionnaires: { section: 'questionnaires', label: 'Questionários', path: '/questionnaires' },
   // A biblioteca e o envio de hábitos (#390, Pn-34): `habit.send`.
   habits: { section: 'habits', label: 'Hábitos', path: '/habits' },
+  automations: { section: 'automations', label: 'Automações', path: '/automations' },
   exercises: { section: 'exercises', label: 'Exercícios', path: '/exercises' },
   // Aulas fixas e eventos (#397, Pn-39): `agenda.manage`.
   agenda: { section: 'agenda', label: 'Agenda', path: '/agenda' },
@@ -178,6 +180,8 @@ export function panelSections(role: GroupRole): PanelLink[] {
       SECTIONS.agenda,
       SECTIONS.challenges,
       SECTIONS.welcome,
+      // Automações (#409, `automation.manage`): dono e profissional.
+      SECTIONS.automations,
       // Comunicar é do dono e do profissional (`announcement.publish`, #394).
       SECTIONS.announcements,
       SECTIONS.updates,

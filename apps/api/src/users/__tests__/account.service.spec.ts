@@ -73,6 +73,7 @@ const makePrisma = () => ({
   aiWriteModeSetting: { findMany: jest.fn().mockResolvedValue([]) },
   aiAutoWrite: { findMany: jest.fn().mockResolvedValue([]) },
   groupOfferPurchase: { findMany: jest.fn().mockResolvedValue([]) },
+  automationRun: { findMany: jest.fn().mockResolvedValue([]) },
 });
 
 const SCHEMA = resolve(__dirname, '../../../../../packages/db/prisma/schema.prisma');
@@ -209,6 +210,11 @@ const FORA_DO_EXPORT: Record<string, string> = {
   questionnaireDispatches:
     'Envios de questionário que a pessoa fez como equipe (#391): o retrato das perguntas é da ' +
     'comunidade e as respostas saem no export de cada aluno. Apagar a conta só zera o autor.',
+  automationsCreated:
+    'Automações que a pessoa criou como equipe (#409): são regras da comunidade, sem dado de ' +
+    'aluno. O que cada aluno recebeu sai no export DELE (automationRuns). Apagar a conta só zera o autor.',
+  automationsPaused:
+    'Quem pausou uma automação (#409): só o nome no cartão da regra. Apagar a conta zera o campo.',
   memberNotesAuthored:
     'Anotações que a pessoa, como equipe, escreveu sobre outros membros (#402): dado de terceiro.',
   reviewSeenAbout:
