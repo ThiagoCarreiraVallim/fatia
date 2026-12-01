@@ -8,9 +8,10 @@ import httpx
 import pytest
 
 from fatia_agent.providers.base import TextDelta, ToolCall, TurnEnd, Usage
+from fatia_agent.providers.errors import AIProviderTimeout
 from fatia_agent.settings import AgentSettings
 from fatia_agent.staff import StaffToolClient, StaffTurn, run_staff_turn, staff_api_base
-from fatia_agent.staff.loop import system_prompt
+from fatia_agent.staff.loop import StaffTurnInterrupted, summed_usage, system_prompt
 
 GRUPO = "11111111-1111-4111-8111-111111111111"
 CONVERSA = "22222222-2222-4222-8222-222222222222"
@@ -231,3 +232,35 @@ def test_base_da_api_vem_da_mcp_base_url() -> None:
 def test_prompt_traz_as_regras() -> None:
     p = system_prompt(turno())
     assert "5 pessoas" in p and "Nunca compare corpo" in p and "Nunca diga que enviou" in p
+
+
+class ProvedorQueCai(ProvedorRoteirizado):
+    """Responde o primeiro passo (com custo) e cai no segundo."""
+
+    async def stream_chat(self, messages, *, tools=(), capacidade="text"):  # type: ignore[no-untyped-def]
+        self.recebido.append([dict(m) for m in messages])
+        if len(self.recebido) > 1:
+            raise AIProviderTimeout("o provedor não respondeu")
+        yield TurnEnd(
+            tool_calls=(ToolCall("c1", "list_at_risk", "{}"),),
+            usage=Usage(model="m", input_units=120, output_units=8),
+        )
+
+
+@pytest.mark.asyncio
+async def test_falha_no_meio_devolve_o_custo_ja_gasto() -> None:
+    """Revisão do #513: o primeiro passo foi cobrado; o erro do segundo leva o custo junto."""
+    api = ApiDeMentira({"list_at_risk": (True, {"result": {}})})
+    with pytest.raises(StaffTurnInterrupted) as erro:
+        await run_staff_turn(ProvedorQueCai([]), api, turno())
+    assert isinstance(erro.value.cause, AIProviderTimeout)
+    assert [(u.model, u.input_units, u.output_units) for u in erro.value.usage] == [("m", 120, 8)]
+    assert summed_usage(erro.value.usage) == Usage(model="m", input_units=120, output_units=8)
+
+
+def test_soma_o_custo_dos_passos() -> None:
+    assert summed_usage([]) is None
+    soma = summed_usage(
+        [Usage(model="a", input_units=1, output_units=2), Usage(model="b", input_units=3)]
+    )
+    assert soma == Usage(model="b", input_units=4, output_units=2)

@@ -22,6 +22,8 @@ type MockPrisma = {
   groupSeatAssignment: { updateMany: jest.Mock; findMany: jest.Mock };
   groupAnnouncement: { updateMany: jest.Mock };
   memberNote: { deleteMany: jest.Mock };
+  staffAssistantAction: { deleteMany: jest.Mock };
+  conversation: { deleteMany: jest.Mock };
   agendaInterest: { deleteMany: jest.Mock };
   planOfferVersion: { updateMany: jest.Mock };
   sessionFeedback: { deleteMany: jest.Mock };
@@ -58,6 +60,8 @@ const makePrisma = (): MockPrisma => ({
   },
   groupAnnouncement: { updateMany: jest.fn().mockReturnValue({ count: 0 }) },
   memberNote: { deleteMany: jest.fn().mockReturnValue({ count: 0 }) },
+  staffAssistantAction: { deleteMany: jest.fn().mockReturnValue({ count: 0 }) },
+  conversation: { deleteMany: jest.fn().mockReturnValue({ count: 0 }) },
   agendaInterest: { deleteMany: jest.fn().mockReturnValue({ count: 0 }) },
   planOfferVersion: { updateMany: jest.fn().mockReturnValue({ count: 0 }) },
   sessionFeedback: { deleteMany: jest.fn().mockReturnValue({ count: 0 }) },
@@ -351,8 +355,8 @@ describe('MembershipService', () => {
       // acompanhava, em membros e em convites, (#402) notas e planos pendentes
       // e (#399) comentários da equipe e "Visto", e (#404) os convites de equipe
       // que ela criou, (#391) as respostas de questionário dela ali e (#397)
-      // os "Vou" na agenda, e (#383) os pedidos de avaliação em aberto.
-      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(15);
+      // os "Vou" na agenda, e (#383) os pedidos de avaliação em aberto; (#411) as conversas e os cartões do assistente da equipe.
+      expect(prisma.$transaction.mock.calls[0][0]).toHaveLength(17);
       expect(prisma.questionnaireResponse.deleteMany).toHaveBeenCalledWith({
         where: { groupId: GROUP, userId: ALUNO },
       });

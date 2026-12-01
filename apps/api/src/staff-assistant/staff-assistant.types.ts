@@ -15,6 +15,9 @@ export const STAFF_MESSAGE_MAX = 2000;
 /** O teto padrão do mês por comunidade, em micro-dólares (US$ 5). */
 export const STAFF_MONTHLY_MICROS_DEFAULT = 5_000_000;
 
+/** Quanto um turno reserva da cota antes de rodar (US$ 0,05), acertado depois pelo custo real. */
+export const STAFF_TURN_RESERVE_MICROS_DEFAULT = 50_000;
+
 export interface StaffQuotaView {
   /** 0 a 100. */
   usedPercent: number;

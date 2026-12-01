@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from typing import Any, Protocol
 
 from ..providers.base import ReasoningDelta, TextDelta, ToolChatCapability, TurnEnd, Usage
+from ..providers.errors import AIProviderError
 from .tools import STAFF_TOOLS
 
 MAX_PASSOS = 6
@@ -51,6 +52,31 @@ class StaffTurnResult:
     text: str
     steps: list[StaffStep] = field(default_factory=list)
     usage: list[Usage] = field(default_factory=list)
+
+
+class StaffTurnInterrupted(Exception):
+    """O provedor caiu no meio do turno. `usage` é o que os passos anteriores gastaram."""
+
+    def __init__(self, cause: AIProviderError, usage: list[Usage]) -> None:
+        super().__init__(cause.message)
+        self.cause = cause
+        self.usage = usage
+
+
+def summed_usage(usage: list[Usage]) -> Usage | None:
+    """Uma linha só para o corpo do erro: unidades somadas, o modelo do último passo."""
+    if not usage:
+        return None
+
+    def soma(campo: str) -> int | None:
+        valores = [getattr(u, campo) for u in usage if getattr(u, campo) is not None]
+        return sum(valores) if valores else None
+
+    return Usage(
+        model=usage[-1].model,
+        input_units=soma("input_units"),
+        output_units=soma("output_units"),
+    )
 
 
 def system_prompt(turno: StaffTurn) -> str:
@@ -104,13 +130,18 @@ async def run_staff_turn(
     for _ in range(MAX_PASSOS):
         texto: list[str] = []
         fim: TurnEnd | None = None
-        async for pedaco in provider.stream_chat(mensagens, tools=STAFF_TOOLS):
-            if isinstance(pedaco, TextDelta):
-                texto.append(pedaco.text)
-            elif isinstance(pedaco, ReasoningDelta):
-                continue
-            elif isinstance(pedaco, TurnEnd):
-                fim = pedaco
+        try:
+            async for pedaco in provider.stream_chat(mensagens, tools=STAFF_TOOLS):
+                if isinstance(pedaco, TextDelta):
+                    texto.append(pedaco.text)
+                elif isinstance(pedaco, ReasoningDelta):
+                    continue
+                elif isinstance(pedaco, TurnEnd):
+                    fim = pedaco
+        except AIProviderError as erro:
+            # Os passos anteriores já foram cobrados pelo provedor: o custo vai
+            # junto com o erro, para a cota da comunidade (revisão do #513).
+            raise StaffTurnInterrupted(erro, list(resultado.usage)) from erro
         if fim is not None and fim.usage is not None:
             resultado.usage.append(fim.usage)
         if fim is None or not fim.tool_calls:

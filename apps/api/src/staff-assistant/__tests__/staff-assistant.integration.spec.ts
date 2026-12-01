@@ -7,6 +7,7 @@ import {
 import type { ConfigService } from '@nestjs/config';
 import { randomUUID } from 'node:crypto';
 import { FakeAgentAdapter } from '../../ai/__tests__/fake-agent.adapter';
+import { withSpentUsage } from '../../ai/agent.adapter';
 import type { AiAccessService } from '../../ai/ai-access.service';
 import { AiUsageService } from '../../ai/ai-usage.service';
 import { HostedAiService } from '../../ai/hosted-ai.service';
@@ -459,6 +460,120 @@ describe('assistente da equipe (integração, #411)', () => {
       expect((await assistant.state(u.helena!, g)).quota?.state).toBe('limit');
       delete env.STAFF_ASSISTANT_MONTHLY_MICROS;
       await prisma.aiUsage.deleteMany({ where: { groupId: g } });
+    });
+  });
+
+  describe('revisão do PR #513', () => {
+    const usoDaEquipe = (feature = 'staff_assistant') =>
+      prisma.aiUsage.count({ where: { groupId: g, feature } });
+
+    it('cota: turnos concorrentes não passam do teto do mês', async () => {
+      env.STAFF_ASSISTANT_MONTHLY_MICROS = '1000';
+      // Cada turno gasta o teto inteiro: depois do primeiro, a cota acabou.
+      // O turno real gasta o teto inteiro (o agente dublê lança o custo na hora).
+      agent.staffTurn.mockImplementation(async () => {
+        await prisma.aiUsage.create({
+          data: {
+            userId: u.bruno!,
+            feature: 'staff_assistant',
+            model: 'x',
+            costMicros: 1000,
+            paidBy: 'GROUP',
+            groupId: g,
+            pricingKnown: true,
+          },
+        });
+        await new Promise((r) => setTimeout(r, 200));
+        return { text: 'ok', steps: [], usage: [] };
+      });
+      try {
+        const res = await Promise.allSettled(
+          Array.from({ length: 5 }, () =>
+            assistant.send(u.bruno!, g, 'tok', { conversationId: randomUUID(), message: 'oi' }),
+          ),
+        );
+        expect(res.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+        const negados = res.filter((r) => r.status === 'rejected') as PromiseRejectedResult[];
+        for (const r of negados) expect((r.reason as HttpException).getStatus()).toBe(429);
+        // A reserva do turno sai quando o custo real entra.
+        expect(await usoDaEquipe('staff_assistant_reserve')).toBe(0);
+      } finally {
+        await prisma.aiUsage.deleteMany({ where: { groupId: g } });
+        delete env.STAFF_ASSISTANT_MONTHLY_MICROS;
+        agent.staffTurn.mockReset();
+        agent.staffTurn.mockResolvedValue({ text: '', steps: [], usage: [] });
+      }
+    });
+
+    it('custo: turno que falha no meio fica no AiUsage, com o que o agente reportou', async () => {
+      const erro = withSpentUsage(new Error('provedor caiu no 2º passo'), {
+        model: 'z-ai/glm-5.3-flash',
+        inputUnits: 300,
+        outputUnits: 40,
+      });
+      agent.staffTurn.mockRejectedValueOnce(erro);
+      await expect(
+        assistant.send(u.bruno!, g, 'tok', { conversationId: randomUUID(), message: 'oi' }),
+      ).rejects.toThrow('provedor caiu');
+      const uso = await prisma.aiUsage.findMany({
+        where: { groupId: g, feature: 'staff_assistant' },
+      });
+      expect(uso.map((x) => x.model)).toEqual(['z-ai/glm-5.3-flash']);
+      expect(await usoDaEquipe('staff_assistant_reserve')).toBe(0);
+
+      // Sem consumo reportado, fica um lançamento não medido.
+      agent.staffTurn.mockRejectedValueOnce(new Error('caiu'));
+      await expect(
+        assistant.send(u.bruno!, g, 'tok', { conversationId: randomUUID(), message: 'oi' }),
+      ).rejects.toThrow('caiu');
+      expect(await usoDaEquipe()).toBe(2);
+      await prisma.aiUsage.deleteMany({ where: { groupId: g } });
+    });
+
+    it('sair (leave) ou ser removido apaga as conversas e os cartões da equipe da pessoa', async () => {
+      const sai = await pessoa('Saulo Prof');
+      const tirada = await pessoa('Tina Prof');
+      await prisma.groupMembership.createMany({
+        data: [sai, tirada].map((userId) => ({
+          groupId: g,
+          userId,
+          role: 'PROFESSIONAL' as const,
+          status: 'ACTIVE' as const,
+        })),
+      });
+      const fica = await novaConversa(u.helena!);
+      const conversas: Record<string, string> = {};
+      for (const quem of [sai, tirada]) {
+        conversas[quem] = await novaConversa(quem);
+        await prisma.message.create({
+          data: {
+            conversationId: conversas[quem]!,
+            role: 'assistant',
+            content: 'Hugo Matos está em risco',
+          },
+        });
+        await prisma.staffAssistantAction.create({
+          data: {
+            conversationId: conversas[quem]!,
+            userId: quem,
+            groupId: g,
+            kind: 'send_plan',
+            payload: {},
+          },
+        });
+      }
+      await memberships.leave(sai, g);
+      const mTina = await prisma.groupMembership.findUniqueOrThrow({
+        where: { groupId_userId: { groupId: g, userId: tirada } },
+      });
+      await memberships.removeMember(u.bruno!, g, mTina.id);
+      for (const quem of [sai, tirada]) {
+        expect(await prisma.conversation.count({ where: { id: conversas[quem] } })).toBe(0);
+        expect(
+          await prisma.staffAssistantAction.count({ where: { userId: quem, groupId: g } }),
+        ).toBe(0);
+      }
+      expect(await prisma.conversation.count({ where: { id: fica } })).toBe(1);
     });
   });
 

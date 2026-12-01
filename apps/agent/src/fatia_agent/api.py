@@ -108,6 +108,7 @@ from .settings import (
     endpoint_host,
 )
 from .staff import StaffToolClient, StaffTurn, run_staff_turn, staff_api_base
+from .staff.loop import StaffTurnInterrupted, summed_usage
 from .tracing import (
     NOOP_TRACE,
     TracedProvider,
@@ -583,7 +584,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         payload: StaffChatRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
         authorization: Annotated[str | None, Header()] = None,
-    ) -> dict[str, object]:
+    ) -> dict[str, object] | JSONResponse:
         """Um turno do assistente da equipe (#411). Resposta inteira, sem SSE.
 
         As mesmas duas credenciais do `/chat`: a chave diz que é o `apps/api`, o
@@ -605,18 +606,33 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             transport=staff_transport,
         )
         try:
-            feito = await run_staff_turn(
-                provider,
-                tools,
-                StaffTurn(
-                    group_name=payload.group.name,
-                    viewer_name=payload.viewer.name,
-                    viewer_role=payload.viewer.role,
-                    timezone=payload.timezone,
-                    history=[m.model_dump() for m in payload.history],
-                    message=payload.message,
-                ),
-            )
+            try:
+                feito = await run_staff_turn(
+                    provider,
+                    tools,
+                    StaffTurn(
+                        group_name=payload.group.name,
+                        viewer_name=payload.viewer.name,
+                        viewer_role=payload.viewer.role,
+                        timezone=payload.timezone,
+                        history=[m.model_dump() for m in payload.history],
+                        message=payload.message,
+                    ),
+                )
+            except StaffTurnInterrupted as erro:
+                # O erro do provedor, com o custo dos passos que já rodaram: o
+                # `apps/api` o lança na cota mesmo sem resposta (revisão do #513).
+                status = next(
+                    (c for kind, c in _STATUS_BY_ERROR.items() if isinstance(erro.cause, kind)),
+                    502,
+                )
+                return JSONResponse(
+                    status_code=status,
+                    content={
+                        "error": {"code": erro.cause.code, "message": erro.cause.message},
+                        "usage": _usage_body(summed_usage(erro.usage)),
+                    },
+                )
         finally:
             await tools.aclose()
             await provider.aclose()

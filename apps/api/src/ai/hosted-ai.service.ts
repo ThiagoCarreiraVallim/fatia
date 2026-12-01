@@ -110,7 +110,20 @@ export class HostedAiService {
   async staffTurn(userId: string, groupId: string, input: StaffTurnInput): Promise<StaffTurnReply> {
     await this.usage.assertDentroDaCota(userId);
     const payer: Pagador = { paidBy: AiPaidBy.GROUP, groupId };
-    const reply = await this.agent.staffTurn(input);
+    let reply: StaffTurnReply;
+    try {
+      reply = await this.agent.staffTurn(input);
+    } catch (error) {
+      // O turno pode ter chegado ao provedor antes de cair (revisão do #513): o
+      // que o agente reportou entra; sem relato, um lançamento não medido.
+      await this.record(
+        userId,
+        payer,
+        STAFF_ASSISTANT_FEATURE,
+        ...modelAndUnits(spentUsage(error)),
+      );
+      throw error;
+    }
     if (reply.usage.length === 0) {
       await this.record(userId, payer, STAFF_ASSISTANT_FEATURE, null, {});
     }

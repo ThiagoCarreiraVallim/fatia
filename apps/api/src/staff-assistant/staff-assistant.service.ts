@@ -7,7 +7,13 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ConversationKind, MembershipStatus, Prisma, type GroupRole } from '@prisma/client';
+import {
+  AiPaidBy,
+  ConversationKind,
+  MembershipStatus,
+  Prisma,
+  type GroupRole,
+} from '@prisma/client';
 import { AiConsentService } from '../chat/consent/ai-consent.service';
 import { HostedAiService, STAFF_ASSISTANT_FEATURE } from '../ai/hosted-ai.service';
 import { PrismaService } from '../common/prisma.service';
@@ -19,6 +25,7 @@ import {
   STAFF_CONVERSATION_RETENTION_DAYS,
   STAFF_HISTORY_LIMIT,
   STAFF_MONTHLY_MICROS_DEFAULT,
+  STAFF_TURN_RESERVE_MICROS_DEFAULT,
   type StaffActionView,
   type StaffAssistantState,
   type StaffCard,
@@ -32,6 +39,11 @@ import {
 } from './staff-assistant.types';
 
 const DAY_MS = 86_400_000;
+
+/** A reserva de um turno em andamento no `AiUsage` (#411, revisão do #513). */
+const STAFF_RESERVE_FEATURE = 'staff_assistant_reserve';
+/** Turno que não acertou a reserva em 10 min caiu no meio: ela deixa de contar. */
+const RESERVE_TTL_MS = 10 * 60 * 1000;
 const TITLE_MAX = 60;
 
 interface Viewer {
@@ -191,7 +203,23 @@ export class StaffAssistantService {
         message: 'Ligue o assistente antes de conversar.',
       });
     }
-    await this.assertQuota(groupId, v.timezone);
+    const reserva = await this.reserveQuota(userId, groupId, v.timezone);
+    try {
+      return await this.turn(userId, groupId, bearer, v, input);
+    } finally {
+      // O custo real já entrou (ou o turno falhou e o parcial entrou): a
+      // reserva sai. Se o processo cair aqui, ela vence sozinha (RESERVE_TTL_MS).
+      await this.prisma.aiUsage.deleteMany({ where: { id: reserva } });
+    }
+  }
+
+  private async turn(
+    userId: string,
+    groupId: string,
+    bearer: string,
+    v: Viewer,
+    input: { conversationId: string; message: string },
+  ): Promise<StaffTurnView> {
     const texto = input.message.trim();
     const conversa = await this.openConversation(userId, groupId, input.conversationId, texto);
     const history = await this.prisma.message.findMany({
@@ -360,14 +388,81 @@ export class StaffAssistantService {
     return Number.isFinite(raw) && raw > 0 ? raw : STAFF_MONTHLY_MICROS_DEFAULT;
   }
 
-  private async spent(groupId: string, timezone: string, now: Date): Promise<number> {
+  /**
+   * O gasto do mês mais as reservas dos turnos em andamento. Reserva antiga é
+   * de um processo que caiu: deixa de contar depois de `RESERVE_TTL_MS`.
+   */
+  private async spent(
+    groupId: string,
+    timezone: string,
+    now: Date,
+    db: Pick<PrismaService, 'aiUsage'> = this.prisma,
+  ): Promise<number> {
     const month = usageMonth(now, timezone);
     const { start } = dayBoundsInTz(`${month}-01`, timezone);
-    const agg = await this.prisma.aiUsage.aggregate({
+    const agg = await db.aiUsage.aggregate({
       _sum: { costMicros: true },
-      where: { groupId, feature: STAFF_ASSISTANT_FEATURE, createdAt: { gte: start } },
+      where: {
+        groupId,
+        OR: [
+          { feature: STAFF_ASSISTANT_FEATURE, createdAt: { gte: start } },
+          {
+            feature: STAFF_RESERVE_FEATURE,
+            createdAt: { gte: new Date(now.getTime() - RESERVE_TTL_MS) },
+          },
+        ],
+      },
     });
     return agg._sum.costMicros ?? 0;
+  }
+
+  /**
+   * Confere a cota e reserva o custo estimado do turno, numa transação com
+   * trava por comunidade: turnos concorrentes passam um de cada vez pela
+   * conta, e cada um já vê a reserva dos outros. Sem isso, cinco turnos ao
+   * mesmo tempo liam o mesmo gasto e passavam todos do teto (revisão do #513).
+   * A reserva é o menor entre a estimativa e o que resta, e sai quando o
+   * custo real entra.
+   */
+  private async reserveQuota(userId: string, groupId: string, timezone: string): Promise<string> {
+    const limit = this.limit();
+    const estimate = this.turnEstimate();
+    const now = new Date();
+    const result = await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`staff-assistant-quota:${groupId}`}))`;
+      const used = await this.spent(groupId, timezone, now, tx);
+      if (used >= limit) return null;
+      const r = await tx.aiUsage.create({
+        data: {
+          userId,
+          groupId,
+          feature: STAFF_RESERVE_FEATURE,
+          model: '',
+          costMicros: Math.min(estimate, limit - used),
+          pricingKnown: true,
+          paidBy: AiPaidBy.GROUP,
+        },
+        select: { id: true },
+      });
+      return r.id;
+    });
+    if (result === null) {
+      const renewsOn = quotaRenewsOn(usageMonth(now, timezone));
+      throw new HttpException(
+        {
+          code: 'STAFF_ASSISTANT_QUOTA',
+          message: `A cota do mês do assistente acabou. Renova em ${renewsOn}.`,
+          renewsOn,
+        },
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    return result;
+  }
+
+  private turnEstimate(): number {
+    const raw = Number(this.config.get<string>('STAFF_ASSISTANT_TURN_RESERVE_MICROS', ''));
+    return Number.isFinite(raw) && raw > 0 ? raw : STAFF_TURN_RESERVE_MICROS_DEFAULT;
   }
 
   private async quota(
@@ -382,20 +477,6 @@ export class StaffAssistantService {
       renewsOn: quotaRenewsOn(usageMonth(now, timezone)),
       state: quotaState(used, limit),
     };
-  }
-
-  private async assertQuota(groupId: string, timezone: string): Promise<void> {
-    const q = await this.quota(groupId, timezone);
-    if (q.state === 'limit') {
-      throw new HttpException(
-        {
-          code: 'STAFF_ASSISTANT_QUOTA',
-          message: `A cota do mês do assistente acabou. Renova em ${q.renewsOn}.`,
-          renewsOn: q.renewsOn,
-        },
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
   }
 
   private consentOf(userId: string, groupId: string) {
