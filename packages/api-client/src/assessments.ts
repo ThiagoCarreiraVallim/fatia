@@ -1,5 +1,6 @@
 import { formatDecimal } from './format';
 import { apiFetch } from './http';
+import type { ChipTone } from './seats-panel';
 
 /**
  * Avaliação física (#383): Al-G2, G3, G3b e G4 no app e na web, e Pn-17 e a
@@ -280,6 +281,11 @@ export function assessmentDay(ymd: string): string {
   return `${d} ${MONTHS[(m ?? 1) - 1]}`;
 }
 
+/** "out", o mês do eixo do gráfico de Al-G4. */
+export function assessmentMonth(ymd: string): string {
+  return MONTHS[Number(ymd.slice(5, 7)) - 1] ?? '';
+}
+
 /** "sex, 7 nov". */
 export function assessmentWeekday(ymd: string): string {
   const [y, m, d] = ymd.split('-').map(Number);
@@ -349,14 +355,14 @@ export const PERFORMER_LABEL: Record<AssessmentPerformer, string> = {
 /** O status na tabela do painel (Pn-17): "agendada" é o pedido em que a equipe faz junto. */
 export function teamStatusLabel(r: Pick<TeamAssessmentRequest, 'status' | 'performer'>): {
   label: string;
-  tone: 'ok' | 'warn' | 'info' | 'neutral' | 'muted';
+  tone: ChipTone;
 } {
   if (r.status === 'DONE') return { label: 'feita', tone: 'ok' };
-  if (r.status === 'OVERDUE') return { label: 'atrasada', tone: 'warn' };
+  if (r.status === 'OVERDUE') return { label: 'atrasada', tone: 'danger' };
   if (r.status === 'CANCELLED') return { label: 'cancelada', tone: 'muted' };
   return r.performer === 'TEAM'
     ? { label: 'agendada', tone: 'info' }
-    : { label: 'pendente', tone: 'neutral' };
+    : { label: 'pendente', tone: 'warn' };
 }
 
 /** Um número de medida em pt-BR: "70,2", "78", "1.390" para kcal. */
@@ -443,17 +449,32 @@ export function filledFormSections(form: AssessmentForm): AssessmentSection[] {
   );
 }
 
-/** "N/3" do pedido (Al-G3b): seções e métricas próprias pedidas já preenchidas. */
+/**
+ * "N/3" do pedido (Al-G3b): cada seção pedida conta uma, os testes contam um
+ * por teste (são linhas no bloco), e cada métrica própria conta uma.
+ */
 export function requestedProgress(
   r: Pick<AssessmentRequest, 'sections' | 'customMetrics'>,
   form: AssessmentForm,
   custom: Record<string, string>,
 ): { done: number; total: number } {
   const filled = new Set(filledFormSections(form));
+  const body = r.sections.filter((s) => s !== 'TESTS');
+  const tests = r.sections.includes('TESTS') ? requestedRows(r) : [];
   const done =
-    r.sections.filter((s) => filled.has(s)).length +
+    body.filter((s) => filled.has(s)).length +
+    tests.filter((t) => parseMeasure(form[t.key]) !== null).length +
     r.customMetrics.filter((m) => parseMeasure(custom[m.id]) !== null).length;
-  return { done, total: r.sections.length + r.customMetrics.length };
+  return { done, total: body.length + tests.length + r.customMetrics.length };
+}
+
+/** As linhas de teste do bloco pedido (Al-G3b): salto, flexões e prancha. */
+export function requestedRows(
+  r: Pick<AssessmentRequest, 'sections'>,
+): Array<AssessmentField & { key: AssessmentInputKey }> {
+  return r.sections.includes('TESTS')
+    ? ASSESSMENT_INPUT_FIELDS.filter((x) => x.section === 'TESTS')
+    : [];
 }
 
 /**

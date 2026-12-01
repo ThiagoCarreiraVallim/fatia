@@ -10,6 +10,9 @@ import {
   formatMeasure,
   lockedCopy,
   assessmentMonthTitle,
+  compareDiffLabel,
+  compareDiffTone,
+  type AssessmentComparison,
   signedDelta,
   teamAssessmentsApi,
   type Assessment,
@@ -20,7 +23,6 @@ import { assessmentOrgKeys } from '@/components/org/assessments/keys';
 import { AssessmentRequestForm } from '@/components/org/assessments/request-form';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { usePanelMembers } from '@/components/org/use-panel-members';
-import { CompareTable } from '@/components/progress/assessments/compare-screen';
 import { AssessmentForm } from '@/components/progress/assessments/assessment-form';
 import { MeasureChart } from '@/components/progress/assessments/measure-chart';
 import { Banner } from '@/components/ui/banner';
@@ -75,13 +77,14 @@ export function FileBody({ file, firstName }: { file: MemberFile; firstName: str
         members={members.data ?? []}
         preselected={[file.membershipId]}
         onDone={close}
+        onCancel={close}
       />
     );
     if (panel) {
       panel.open({
-        title: `Pedir avaliação para a ${firstName}`,
-        subtitle: 'ela recebe em Para fazer',
-        body: <div className="min-h-0 flex-1 overflow-y-auto p-4">{form}</div>,
+        title: 'Pedir avaliação',
+        subtitle: 'Avaliações · chega em Para você',
+        body: form,
       });
     } else setInline('request');
   };
@@ -134,6 +137,7 @@ export function FileBody({ file, firstName }: { file: MemberFile; firstName: str
               members={members.data ?? []}
               preselected={[file.membershipId]}
               onDone={close}
+              onCancel={close}
             />
           ) : (
             recordForm
@@ -260,8 +264,8 @@ function SharedBody({
     mutationFn: async () => {
       const w = window.open('', '_blank');
       const { url } = await teamAssessmentsApi.comparePdf(file.membershipId, pair!.a, pair!.b);
-      if (w) w.location.href = url;
-      else window.location.href = url;
+      if (w) w.location.assign(url);
+      else window.location.assign(url);
     },
   });
 
@@ -403,7 +407,7 @@ function SharedBody({
                 : 'Uma avaliação só: falta a segunda para comparar.'}
             </p>
           ) : cmp.data ? (
-            <CompareTable cmp={cmp.data} items={list} />
+            <MeasuresTable cmp={cmp.data} />
           ) : (
             <Skeleton className="h-48 rounded-2xl bg-card" />
           )}
@@ -469,5 +473,67 @@ function AllAssessments({
         );
       })}
     </ul>
+  );
+}
+
+const PILL: Record<'ok' | 'warn' | 'neutral', string> = {
+  ok: 'border-[hsl(var(--success)/0.5)] text-success',
+  warn: 'border-[hsl(var(--warning)/0.5)] text-warning',
+  neutral: 'border-border text-muted-foreground',
+};
+
+/** "Medidas" de Pn-05b: medida, as duas datas e a diferença com unidade. */
+function MeasuresTable({ cmp }: { cmp: AssessmentComparison }) {
+  if (cmp.rows.length === 0) {
+    return (
+      <p className="rounded-2xl border border-subtle bg-card p-4 text-sm text-muted-foreground">
+        Nenhuma medida nas duas datas.
+      </p>
+    );
+  }
+  return (
+    <div className="overflow-x-auto rounded-2xl border border-subtle bg-card">
+      <table aria-label="Medidas entre as duas datas" className="w-full min-w-[420px] text-sm">
+        <thead>
+          <tr className="border-b border-subtle text-left text-[13px] text-muted-foreground">
+            <th scope="col" className="px-3 py-2.5 font-medium">
+              Medida
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-medium">
+              {assessmentDay(cmp.a.takenOn)}
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-medium">
+              {assessmentDay(cmp.b.takenOn)}
+            </th>
+            <th scope="col" className="px-3 py-2.5 font-medium">
+              Diferença
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-subtle">
+          {cmp.rows.map((r) => (
+            <tr key={r.key}>
+              <td className="px-3 py-2.5 font-semibold">{r.label}</td>
+              <td className="px-3 py-2.5 tabular-nums text-muted-foreground">
+                {r.a === null ? '—' : `${formatMeasure(r.a)} ${r.unit}`}
+              </td>
+              <td className="px-3 py-2.5 tabular-nums">
+                {r.b === null ? '—' : `${formatMeasure(r.b)} ${r.unit}`}
+              </td>
+              <td className="px-3 py-2.5">
+                <span
+                  className={cn(
+                    'inline-flex rounded-md border px-1.5 py-0.5 text-xs font-semibold tabular-nums',
+                    PILL[compareDiffTone(r)],
+                  )}
+                >
+                  {r.b !== null && r.a === null ? 'novo' : compareDiffLabel(r)}
+                </span>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }

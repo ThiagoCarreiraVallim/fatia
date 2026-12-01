@@ -125,8 +125,11 @@ describe('Nova avaliação (Al-G3)', () => {
     wrap(<AssessmentForm />);
 
     expect(screen.getByText('0/5')).toBeInTheDocument();
+    expect(screen.getByText('Tudo opcional. Toque numa seção para abrir.')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Peso'), '70,2');
     expect(screen.getByText('1/5')).toBeInTheDocument();
+    // A linha da seção mostra o que foi preenchido.
+    expect(screen.getByText('70,2 kg')).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: /Circunferências/ }));
     await user.type(screen.getByLabelText('Cintura'), '5');
     await user.tab();
@@ -145,20 +148,27 @@ describe('Nova avaliação (Al-G3)', () => {
 });
 
 describe('Avaliação pedida (Al-G3b)', () => {
-  it('"Ela vê só o que você enviar", N/3 com a métrica própria e "Enviar para a Helena"', async () => {
+  it('"Ela vê só o que você enviar", o bloco pedido com os testes e a métrica, e "Enviar para a Helena"', async () => {
     api.submit.mockResolvedValue(avaliacao({ id: 'feita' }));
     const user = userEvent.setup();
     wrap(<AssessmentForm request={pedido} />);
 
-    expect(screen.getByText(/Helena vê só o que você enviar aqui/)).toBeInTheDocument();
-    expect(screen.getByText('Pedidas por Helena')).toBeInTheDocument();
-    expect(screen.getByText('0/3')).toBeInTheDocument();
+    expect(screen.getByText('Pedida pela Helena · até 6 nov')).toBeInTheDocument();
+    expect(screen.getByText(/Ela vê só o que você enviar aqui/)).toBeInTheDocument();
+    expect(screen.getByText('Pedidas pela Helena')).toBeInTheDocument();
+    // Básico, os três testes em linha e a métrica própria.
+    const bloco = () => screen.getByText('Pedidas pela Helena').parentElement!;
+    expect(within(bloco()).getByText('0/5')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Peso'), '70,2');
     await user.type(screen.getByLabelText('Circunferência do tórax'), '92');
     await user.type(screen.getByLabelText('Salto vertical'), '31');
-    expect(screen.getByText('3/3')).toBeInTheDocument();
+    expect(within(bloco()).getByText('3/5')).toBeInTheDocument();
+    expect(screen.getByText('melhor de 3 tentativas')).toBeInTheDocument();
+    expect(
+      screen.getByText('Também pode enviar o resto, se quiser. Tudo opcional.'),
+    ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Enviar para Helena' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar para a Helena' }));
     expect(api.submit).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({
@@ -171,7 +181,7 @@ describe('Avaliação pedida (Al-G3b)', () => {
 });
 
 describe('Comparar (Al-G4)', () => {
-  it('as duas mais recentes, a tabela com a diferença e o PDF por link', async () => {
+  it('a data A nos chips (B é a mais recente), a diferença e o PDF por link', async () => {
     api.list.mockResolvedValue({
       assessments: [
         avaliacao({ id: 'nov', takenOn: '2026-11-11', values: { ...vazio, weightKg: 70.2 } }),
@@ -200,9 +210,14 @@ describe('Comparar (Al-G4)', () => {
     const user = userEvent.setup();
     wrap(<CompareScreen />);
 
-    expect(await screen.findByText('−1,6 kg')).toBeInTheDocument();
+    expect(await screen.findByText('−1,6')).toBeInTheDocument();
     expect(api.compare).toHaveBeenCalledWith('set', 'nov');
-    await user.click(screen.getByRole('button', { name: /Baixar PDF da comparação/ }));
+    expect(screen.getByRole('radio', { name: /12 set → 11 nov/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+    expect(screen.getByText('2 avaliações')).toBeInTheDocument();
+    await user.click(screen.getAllByRole('button', { name: /Baixar PDF da comparação/ })[1]!);
     expect(api.comparePdf).toHaveBeenCalledWith('set', 'nov');
     expect(janela.location.href).toBe('https://api/x.pdf');
   });

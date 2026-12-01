@@ -3,16 +3,16 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Plus } from 'lucide-react';
+import { ChevronRight, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 import {
-  REQUEST_STATUS_LABEL,
-  SECTION_LABEL,
+  ApiError,
   assessmentDay,
+  initialsOf,
   panelHref,
   repeatLabel,
   teamAssessmentsApi,
-  type AssessmentRequestStatus,
-  type ChipTone,
+  teamStatusLabel,
   type TeamAssessmentRequest,
 } from '@fatia/api-client';
 import { assessmentOrgKeys } from '@/components/org/assessments/keys';
@@ -31,21 +31,18 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 
-type Tab = 'all' | 'PENDING' | 'OVERDUE' | 'DONE';
-
-const TONE: Record<AssessmentRequestStatus, ChipTone> = {
-  PENDING: 'info',
-  OVERDUE: 'warn',
-  DONE: 'ok',
-  CANCELLED: 'muted',
-};
+type Tab = 'all' | 'todo' | 'OVERDUE' | 'DONE';
 
 const firstName = (n: string | null) => n?.trim().split(/\s+/)[0] ?? '—';
+const weekAhead = () => {
+  const d = new Date(Date.now() + 7 * 86_400_000);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+};
 
 /**
  * Avaliações da comunidade (Pn-17, #383): peça, registre junto e repita
  * sozinho. A tabela mostra o pedido e o status, nunca uma medida; o resultado
- * fica na ficha, e só com Corpo compartilhado.
+ * fica na ficha, só com Corpo compartilhado.
  */
 export default function OrgAssessmentsPage() {
   const g = useOrgGroup();
@@ -53,14 +50,25 @@ export default function OrgAssessmentsPage() {
   const panel = useOptionalSidePanel();
   const [tab, setTab] = useState<Tab>('all');
   const [inline, setInline] = useState(false);
+  // O "agora" do "Lembrado hoje": lido uma vez, fora do render.
+  const [now] = useState(() => Date.now());
   const members = usePanelMembers(g.id);
   const q = useQuery({
     queryKey: assessmentOrgKeys.requests(g.id),
     queryFn: () => teamAssessmentsApi.listRequests(g.id),
   });
+  const refresh = () => qc.invalidateQueries({ queryKey: ['community', 'org', g.id] });
+  const remind = useMutation({
+    mutationFn: (id: string) => teamAssessmentsApi.remind(g.id, id),
+    onSuccess: () => {
+      toast.success('Lembrete enviado');
+      return refresh();
+    },
+    onError: (e) => toast.error(e instanceof ApiError ? e.message : 'Não deu para lembrar.'),
+  });
   const cancel = useMutation({
     mutationFn: (id: string) => teamAssessmentsApi.cancel(g.id, id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['community', 'org', g.id] }),
+    onSuccess: refresh,
   });
 
   const openForm = () => {
@@ -69,13 +77,18 @@ export default function OrgAssessmentsPage() {
       setInline(false);
     };
     const body = (
-      <AssessmentRequestForm groupId={g.id} members={members.data ?? []} onDone={close} />
+      <AssessmentRequestForm
+        groupId={g.id}
+        members={members.data ?? []}
+        onDone={close}
+        onCancel={close}
+      />
     );
     if (panel) {
       panel.open({
         title: 'Pedir avaliação',
-        subtitle: 'o resultado fica na ficha',
-        body: <div className="min-h-0 flex-1 overflow-y-auto p-4">{body}</div>,
+        subtitle: 'Avaliações · chega em Para você',
+        body,
       });
     } else {
       setInline(true);
@@ -112,64 +125,98 @@ export default function OrgAssessmentsPage() {
   }
 
   const v = q.data;
+  const open = v.requests.filter((r) => r.status === 'PENDING' || r.status === 'OVERDUE');
+  const dueThisWeek = open.filter((r) => r.dueOn <= weekAhead()).length;
+  const overdue = v.requests.filter((r) => r.status === 'OVERDUE');
+  const doneBySelf = v.requests.filter((r) => r.status === 'DONE' && r.doneBy === 'self').length;
   const rows = v.requests.filter((r) =>
-    tab === 'all' ? r.status !== 'CANCELLED' : r.status === tab,
+    tab === 'all'
+      ? r.status !== 'CANCELLED'
+      : tab === 'todo'
+        ? r.status === 'PENDING' || r.status === 'OVERDUE'
+        : r.status === tab,
   );
 
   return (
     <div className="space-y-4">
       {head}
       {inline && (
-        <section className="rounded-2xl border border-subtle bg-card p-4">
-          <h2 className="mb-3 text-sm font-bold">Pedir avaliação</h2>
+        <section className="rounded-2xl border border-subtle bg-card">
           <AssessmentRequestForm
             groupId={g.id}
             members={members.data ?? []}
             onDone={() => setInline(false)}
+            onCancel={() => setInline(false)}
           />
         </section>
       )}
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-        <PanelStat label="Pedidas, no prazo" value={String(v.counts.pending)} />
+      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <PanelStat
+          label="Para fazer"
+          value={String(open.length)}
+          sub={`${dueThisWeek} ${dueThisWeek === 1 ? 'vence' : 'vencem'} esta semana`}
+        />
         <PanelStat
           label="Atrasadas"
           value={String(v.counts.overdue)}
           tone={v.counts.overdue > 0 ? 'warn' : undefined}
+          sub={
+            overdue[0]
+              ? `${overdue[0].memberName} · desde ${assessmentDay(overdue[0].dueOn)}`
+              : 'nenhuma'
+          }
         />
-        <PanelStat label="Feitas em 30 dias" value={String(v.counts.doneLast30)} tone="ok" />
+        <PanelStat
+          label="Feitas no mês"
+          value={String(v.counts.doneLast30)}
+          sub={`${doneBySelf} ${doneBySelf === 1 ? 'feita' : 'feitas'} pelo próprio aluno`}
+        />
+        <PanelStat
+          label="Repetem sozinhas"
+          value={String(v.counts.repeating)}
+          sub="pedido a cada 30, 60 ou 90 dias"
+        />
       </div>
 
       {v.requests.length === 0 ? (
         <EmptyState
           title="Nenhuma avaliação pedida"
-          description="Peça peso, medidas, dobras, bioimpedância, testes ou uma métrica sua. A pessoa recebe em Para fazer, e o pedido se repete sozinho se você quiser."
+          description="Peça peso, medidas, dobras, bioimpedância, pressão, testes ou uma métrica sua. A pessoa recebe em Para fazer, e o pedido se repete sozinho se você quiser."
         />
       ) : (
         <>
-          <CountTabs
-            label="Status"
-            value={tab}
-            onChange={setTab}
-            tabs={[
-              { key: 'all', label: 'Todas' },
-              { key: 'PENDING', label: 'Pedidas', count: v.counts.pending },
-              { key: 'OVERDUE', label: 'Atrasadas', count: v.counts.overdue },
-              { key: 'DONE', label: 'Feitas' },
-            ]}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            <CountTabs
+              label="Status"
+              value={tab}
+              onChange={setTab}
+              tabs={[
+                { key: 'all', label: 'Todas' },
+                { key: 'todo', label: 'Para fazer' },
+                { key: 'OVERDUE', label: 'Atrasadas' },
+                { key: 'DONE', label: 'Feitas' },
+              ]}
+            />
+            <p className="ml-auto text-xs text-muted-foreground">
+              Feitas abrem o resultado, com comparação e PDF
+            </p>
+          </div>
           <PanelTable
             label="Avaliações pedidas"
             minWidth={820}
-            head={['Pessoa', 'Pedida por', 'O que', 'Prazo', 'Repete', 'Status', '']}
+            head={['Aluno', 'Pedida por', 'Prazo', 'Repete', 'Status', '']}
           >
             {rows.map((r) => (
               <Row
                 key={r.id}
                 r={r}
                 groupId={g.id}
+                onRemind={() => remind.mutate(r.id)}
+                reminding={remind.isPending && remind.variables === r.id}
                 onCancel={() => cancel.mutate(r.id)}
                 cancelling={cancel.isPending && cancel.variables === r.id}
+                now={now}
               />
             ))}
           </PanelTable>
@@ -190,56 +237,89 @@ export default function OrgAssessmentsPage() {
 function Row({
   r,
   groupId,
+  onRemind,
+  reminding,
   onCancel,
   cancelling,
+  now,
 }: {
   r: TeamAssessmentRequest;
+  now: number;
   groupId: string;
+  onRemind: () => void;
+  reminding: boolean;
   onCancel: () => void;
   cancelling: boolean;
 }) {
   const ficha = r.membershipId
     ? `${panelHref(groupId, 'members')}/${r.membershipId}?tab=body`
     : null;
-  const what = [
-    ...r.sections.map((s) => SECTION_LABEL[s]),
-    ...r.customMetrics.map((m) => m.name),
-  ].join(', ');
+  const status = teamStatusLabel(r);
+  const prazo =
+    r.status === 'DONE' && r.doneAt
+      ? `feita ${assessmentDay(r.doneAt.slice(0, 10))}${r.doneBy === 'self' ? ' · por ela' : ''}`
+      : r.status === 'OVERDUE'
+        ? `venceu ${assessmentDay(r.dueOn)}`
+        : `até ${assessmentDay(r.dueOn)}`;
+  const remindedToday = !!r.remindedAt && now - new Date(r.remindedAt).getTime() < 86_400_000;
   return (
     <tr>
-      <td className="px-3 py-2 font-semibold">
-        {ficha ? (
-          <Link href={ficha} className="hover:underline">
-            {r.memberName}
-          </Link>
-        ) : (
-          r.memberName
-        )}
+      <td className="px-3 py-2">
+        <span className="flex items-center gap-2.5">
+          <span
+            aria-hidden
+            className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground"
+          >
+            {initialsOf(r.memberName)}
+          </span>
+          {ficha ? (
+            <Link href={ficha} className="font-semibold hover:underline">
+              {r.memberName}
+            </Link>
+          ) : (
+            <span className="font-semibold">{r.memberName}</span>
+          )}
+        </span>
       </td>
       <td className="px-3 py-2">{r.isMine ? 'você' : firstName(r.requestedByName)}</td>
-      <td className="max-w-[220px] truncate px-3 py-2 text-muted-foreground" title={what}>
-        {what}
+      <td className="whitespace-nowrap px-3 py-2 tabular-nums">{prazo}</td>
+      <td className="whitespace-nowrap px-3 py-2 text-muted-foreground">
+        {repeatLabel(r.repeatEveryDays)}
       </td>
-      <td className="whitespace-nowrap px-3 py-2 tabular-nums">
-        {r.status === 'DONE' && r.doneAt
-          ? `feita ${assessmentDay(r.doneAt.slice(0, 10))}`
-          : `até ${assessmentDay(r.dueOn)}`}
-      </td>
-      <td className="whitespace-nowrap px-3 py-2">{repeatLabel(r.repeatEveryDays)}</td>
       <td className="px-3 py-2">
-        <StatusChip label={REQUEST_STATUS_LABEL[r.status]} tone={TONE[r.status]} />
+        <StatusChip label={status.label} tone={status.tone} />
       </td>
       <td className="whitespace-nowrap px-3 py-2 text-right">
-        {r.status === 'DONE' && ficha && (
-          <Link href={ficha} className="text-sm font-semibold text-primary hover:underline">
-            Ver resultado
-          </Link>
-        )}
-        {r.canCancel && (
-          <Button variant="text" size="sm" disabled={cancelling} onClick={onCancel}>
-            {cancelling ? 'Cancelando...' : 'Cancelar'}
-          </Button>
-        )}
+        <span className="inline-flex items-center gap-1">
+          {r.status === 'DONE' && ficha && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={ficha}>
+                Ver resultado <ChevronRight size={14} aria-hidden />
+              </Link>
+            </Button>
+          )}
+          {r.status === 'OVERDUE' && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={reminding || remindedToday}
+              onClick={onRemind}
+              title={remindedToday ? 'Já lembrado hoje' : undefined}
+            >
+              {reminding ? 'Lembrando...' : remindedToday ? 'Lembrado' : 'Lembrar'}
+            </Button>
+          )}
+          {r.status === 'PENDING' && ficha && (
+            <Button asChild variant="outline" size="sm">
+              <Link href={ficha}>Registrar</Link>
+            </Button>
+          )}
+          {r.canCancel && (
+            <Button variant="text" size="sm" disabled={cancelling} onClick={onCancel}>
+              {cancelling ? 'Cancelando...' : 'Cancelar'}
+            </Button>
+          )}
+        </span>
       </td>
     </tr>
   );

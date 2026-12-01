@@ -1,4 +1,4 @@
-import { assessmentDay, formatMeasure } from '@fatia/api-client';
+import { assessmentDay, assessmentMonth, formatMeasure } from '@fatia/api-client';
 import { cn } from '@/lib/utils';
 
 /**
@@ -77,5 +77,64 @@ export function MeasureChart({
         );
       })}
     </svg>
+  );
+}
+
+/**
+ * As barras da medida tocada (Al-G4): uma por avaliação, da mais antiga à mais
+ * nova, a última em verde, com o mês embaixo. A altura vai de 40% a 100%, como
+ * a prancha, para a menor barra não sumir.
+ */
+export function MeasureBars({
+  points,
+  unit,
+  className,
+}: {
+  points: Array<{ id: string; takenOn: string; value: number }>;
+  unit: string;
+  className?: string;
+}) {
+  if (points.length === 0) {
+    return (
+      <p className={cn('py-6 text-center text-[13px] text-muted-foreground', className)}>
+        Sem esta medida nas avaliações.
+      </p>
+    );
+  }
+  const values = points.map((p) => p.value);
+  const max = Math.max(...values);
+  const min = Math.min(...values);
+  const shown = points.slice(-6);
+  return (
+    <div
+      role="img"
+      aria-label={points
+        .map((p) => `${assessmentDay(p.takenOn)}: ${formatMeasure(p.value)} ${unit}`)
+        .join(', ')}
+      className={cn('flex flex-col gap-2', className)}
+    >
+      <div className="flex h-[120px] items-end gap-2">
+        {shown.map((p, i) => (
+          <div
+            key={p.id}
+            title={`${formatMeasure(p.value)} ${unit}`}
+            className={cn(
+              'flex-1 rounded-[14px]',
+              i === shown.length - 1 ? 'bg-primary' : 'bg-surface-3',
+            )}
+            style={{
+              height: `${40 + (max === min ? 60 : ((p.value - min) / (max - min)) * 60)}%`,
+            }}
+          />
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {shown.map((p) => (
+          <span key={p.id} className="flex-1 text-center text-[13px] text-muted-foreground">
+            {assessmentMonth(p.takenOn)}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }

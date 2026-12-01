@@ -59,6 +59,8 @@ const pedido = (over: Partial<TeamAssessmentRequest>): TeamAssessmentRequest => 
   performer: 'MEMBER',
   status: 'DONE',
   doneAt: '2026-11-11T12:00:00.000Z',
+  doneBy: 'self',
+  remindedAt: null,
   createdAt: '2026-11-01T12:00:00.000Z',
   ...over,
 });
@@ -75,7 +77,7 @@ describe('Avaliações do painel (Pn-17)', () => {
   it('o texto fixo, os contadores e a tabela com "Ver resultado" nas feitas, sem medida', async () => {
     members.mockReturnValue([]);
     team.listRequests.mockResolvedValue({
-      counts: { pending: 1, overdue: 1, doneLast30: 1 },
+      counts: { pending: 1, overdue: 1, doneLast30: 1, repeating: 1 },
       requests: [
         pedido({ id: 'r2', memberName: 'Bruno', status: 'OVERDUE', doneAt: null, canCancel: true }),
         pedido({}),
@@ -88,10 +90,12 @@ describe('Avaliações do painel (Pn-17)', () => {
         'Peça, registre junto e repita sozinho. Sem comparar corpo entre pessoas.',
       ),
     ).toBeInTheDocument();
+    expect(screen.getByText('Repetem sozinhas')).toBeInTheDocument();
     const tabela = screen.getByRole('table', { name: 'Avaliações pedidas' });
-    expect(within(tabela).getByText('Atrasada')).toBeInTheDocument();
-    expect(within(tabela).getByText('feita 11 nov')).toBeInTheDocument();
-    expect(within(tabela).getByRole('link', { name: 'Ver resultado' })).toHaveAttribute(
+    expect(within(tabela).getByText('atrasada')).toBeInTheDocument();
+    expect(within(tabela).getByText('feita 11 nov · por ela')).toBeInTheDocument();
+    expect(within(tabela).getByRole('button', { name: 'Lembrar' })).toBeInTheDocument();
+    expect(within(tabela).getByRole('link', { name: /Ver resultado/ })).toHaveAttribute(
       'href',
       '/org/g1/members/m-ana?tab=body',
     );
@@ -101,10 +105,17 @@ describe('Avaliações do painel (Pn-17)', () => {
 
   it('pedir com métrica própria (Pn-17c), prazo, repetição e quem faz', async () => {
     members.mockReturnValue([
-      { membershipId: 'm-ana', name: 'Ana Dias', role: 'MEMBER', status: 'ACTIVE', joinedAt: null },
+      {
+        membershipId: 'm-ana',
+        name: 'Ana Dias',
+        role: 'MEMBER',
+        status: 'ACTIVE',
+        joinedAt: null,
+        scopesGrantedToMe: ['BODY'],
+      },
     ]);
     team.listRequests.mockResolvedValue({
-      counts: { pending: 0, overdue: 0, doneLast30: 0 },
+      counts: { pending: 0, overdue: 0, doneLast30: 0, repeating: 0 },
       requests: [],
     });
     team.createRequests.mockResolvedValue([]);
@@ -113,15 +124,16 @@ describe('Avaliações do painel (Pn-17)', () => {
 
     await user.click(await screen.findByRole('button', { name: /Pedir avaliação/ }));
     await user.click(screen.getByRole('checkbox', { name: 'Ana Dias' }));
+    await user.click(screen.getByRole('button', { name: 'Métrica própria' }));
     await user.type(
       screen.getByPlaceholderText('Ex.: Circunferência do tórax'),
       'Circunferência do tórax',
     );
-    await user.click(screen.getByRole('button', { name: 'Adicionar métrica' }));
+    await user.click(screen.getByRole('button', { name: 'Adicionar' }));
     expect(screen.getByText('Circunferência do tórax (cm)')).toBeInTheDocument();
-    await user.click(screen.getByRole('radio', { name: /A equipe, junto/ }));
-    const form = screen.getByRole('checkbox', { name: 'Ana Dias' }).closest('form')!;
-    await user.click(within(form).getByRole('button', { name: 'Pedir avaliação' }));
+    expect(screen.getByText('métrica própria')).toBeInTheDocument();
+    await user.click(screen.getByRole('radio', { name: 'Com a equipe' }));
+    await user.click(screen.getByRole('button', { name: 'Pedir para Ana' }));
 
     expect(team.createRequests).toHaveBeenCalledWith(
       'g1',
@@ -140,7 +152,7 @@ describe('Ficha: Corpo e avaliações', () => {
   it('sem Corpo (Pn-05c): só "feita em 11 nov" e "Pedir avaliação", sem valores nem leitura', async () => {
     members.mockReturnValue([]);
     team.listRequests.mockResolvedValue({
-      counts: { pending: 0, overdue: 0, doneLast30: 1 },
+      counts: { pending: 0, overdue: 0, doneLast30: 1, repeating: 0 },
       requests: [pedido({})],
     });
     wrap(<FileBody file={ficha(['WORKOUT'])} firstName="Ana" />);
@@ -159,7 +171,7 @@ describe('Ficha: Corpo e avaliações', () => {
   it('com Corpo (Pn-05b): energia, medidas entre duas datas, histórico e "PDF para a Ana"', async () => {
     members.mockReturnValue([]);
     team.listRequests.mockResolvedValue({
-      counts: { pending: 0, overdue: 0, doneLast30: 1 },
+      counts: { pending: 0, overdue: 0, doneLast30: 1, repeating: 0 },
       requests: [pedido({})],
     });
     const base = {
@@ -223,7 +235,8 @@ describe('Ficha: Corpo e avaliações', () => {
     expect(await screen.findByText('1.390 kcal')).toBeInTheDocument();
     expect(screen.getByText('2.080 kcal')).toBeInTheDocument();
     expect(screen.getByText('só da Ana · nunca comparado com outras pessoas')).toBeInTheDocument();
-    expect(await screen.findByText('−2,5 kg', { selector: 'span.font-bold' })).toBeInTheDocument();
+    const medidas = await screen.findByRole('table', { name: 'Medidas entre as duas datas' });
+    expect(within(medidas).getByText('−2,5 kg')).toBeInTheDocument();
     expect(team.compare).toHaveBeenCalledWith('m-ana', 'set', 'nov');
     expect(screen.getAllByText('comparando')).toHaveLength(2);
     expect(screen.getByRole('button', { name: /PDF para a Ana/ })).toBeInTheDocument();
