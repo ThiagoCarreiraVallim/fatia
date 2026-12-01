@@ -47,17 +47,6 @@ export function agendaError(err: unknown, fallback: string): string {
   return fallback;
 }
 
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || '?'
-  );
-}
-
 /** As fotos (só com 5+ e de quem ligou) e o "N vão" (Cm-24, Cm-24g). */
 export function GoingSummary({ going, interested }: { going: AgendaGoing; interested: boolean }) {
   return (
@@ -71,18 +60,18 @@ export function GoingSummary({ going, interested }: { going: AgendaGoing; intere
           {going.avatars.slice(0, 5).map((a, i) =>
             a.avatarUrl ? (
               <Image
-                key={`${a.name}-${i}`}
+                key={`${a.initials}-${i}`}
                 source={{ uri: a.avatarUrl }}
                 accessibilityIgnoresInvertColors
                 style={{ width: 28, height: 28, borderRadius: 14, marginLeft: i ? -8 : 0 }}
               />
             ) : (
               <View
-                key={`${a.name}-${i}`}
+                key={`${a.initials}-${i}`}
                 style={{ marginLeft: i ? -8 : 0 }}
                 className="h-7 w-7 items-center justify-center rounded-full border-2 border-background bg-brand-soft"
               >
-                <Text className="text-[10px] font-bold text-brand">{initials(a.name)}</Text>
+                <Text className="text-[10px] font-bold text-brand">{a.initials}</Text>
               </View>
             ),
           )}

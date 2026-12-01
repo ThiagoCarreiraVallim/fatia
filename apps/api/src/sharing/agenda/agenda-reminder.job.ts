@@ -68,6 +68,8 @@ export class AgendaReminderJob implements OnModuleInit, OnModuleDestroy {
         groupClass: { include: { exceptions: true } },
         event: true,
       },
+      // Os mais próximos primeiro: num lote cheio, quem tem aula agora não fica para trás.
+      orderBy: [{ occurrenceDate: 'asc' }, { createdAt: 'asc' }],
       take: BATCH,
     });
     let enviados = 0;

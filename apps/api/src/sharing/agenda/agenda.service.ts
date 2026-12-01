@@ -19,7 +19,7 @@ import {
 } from '../../workout/workout-finished.hook';
 import { blockedUserIds } from '../block.service';
 import { COMMUNITY_NAME_USER_SELECT, communityName } from '../display-name';
-import { TEAM_ROLES } from '../permissions';
+import { STAFF_ROLES } from '../permissions';
 import {
   REGISTER_WINDOW_MS,
   REMINDER_LEAD_MS,
@@ -51,6 +51,18 @@ import type {
 
 /** "Próximos eventos" da Cm-23. */
 const UPCOMING_EVENTS = 5;
+
+/** "Ana Prado" → "AP": o avatar sem foto, sem mandar o nome. */
+function initialsOf(name: string): string {
+  return (
+    name
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase() ?? '')
+      .join('') || '?'
+  );
+}
 
 /** A chave da URL, ou 400. */
 export function refOf(key: string): OccurrenceRef {
@@ -446,14 +458,15 @@ export class CommunityAgendaService {
 
   /**
    * As fotos de quem ligou "Mostrar minha foto", só nas ocorrências com 5 ou
-   * mais. Segue a visibilidade da foto do perfil (`avatarVisibility`) e o
-   * bloqueio nos dois sentidos, como no mural.
+   * mais, e só para membro: a equipe vê só a contagem (PERMISSIONS.md, ADR
+   * 042). Nunca o nome: a prancha mostra as iniciais. A foto segue a
+   * visibilidade do perfil (`avatarVisibility`) e o bloqueio nos dois sentidos.
    */
   private async photos(
     me: AgendaMember,
     keys: readonly string[],
   ): Promise<Map<string, GoingView['avatars']>> {
-    if (keys.length === 0) return new Map();
+    if (keys.length === 0 || STAFF_ROLES.includes(me.role)) return new Map();
     const bloqueados = new Set(await blockedUserIds(this.prisma, me.userId));
     const rows = await this.prisma.agendaInterest.findMany({
       where: {
@@ -483,12 +496,10 @@ export class CommunityAgendaService {
       const m = r.membership;
       if (bloqueados.has(m.userId)) continue;
       const podeVer =
-        m.user.avatarVisibility === AvatarVisibility.COMMUNITIES ||
-        m.userId === me.userId ||
-        TEAM_ROLES.includes(me.role);
+        m.user.avatarVisibility === AvatarVisibility.COMMUNITIES || m.userId === me.userId;
       const foto = podeVer ? await this.media.viewOrNull(m.user.avatarFile) : null;
       const lista = out.get(r.occurrenceKey) ?? [];
-      lista.push({ name: communityName(m), avatarUrl: foto?.url ?? null });
+      lista.push({ initials: initialsOf(communityName(m)), avatarUrl: foto?.url ?? null });
       out.set(r.occurrenceKey, lista);
     }
     return out;

@@ -387,6 +387,10 @@ export class MembershipService {
       // relatório (#400) e aviso diário de em risco (#399) recomeçam desligados.
       reportEmail: false,
       riskDigest: false,
+      // Nem as preferências do "Vou" (#397): foto desligada e lembrete ligado.
+      agendaShowPhoto: false,
+      agendaRemind1h: true,
+      agendaSheetSeenAt: null,
       // Nem a especialidade (#404): quem volta para a equipe recomeça sem ela,
       // e o leque inverso abaixo sai coerente com isso.
       specialty: null,
@@ -925,6 +929,9 @@ export class MembershipService {
       }),
       // Os comunicados que a pessoa agendou não saem depois que ela saiu (#394).
       cancelScheduledAnnouncementsOp(this.prisma, membershipId, agora),
+      // Os "Vou" dela na agenda (#397): sem eles, ninguém conta, lembra nem mostra
+      // a foto dela, e voltar não os ressuscita. O treino registrado é dela e fica.
+      this.prisma.agendaInterest.deleteMany({ where: { membershipId } }),
       // Quem ela acompanhava fica sem responsável (#401).
       ...releaseAccompaniedOps(this.prisma, membershipId),
       // As anotações da equipe sobre ela moram na comunidade e saem com ela (#402).

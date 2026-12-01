@@ -40,6 +40,16 @@ export class ListGroupAgendaTool implements McpToolDef {
     { userId }: McpToolContext,
   ) {
     const { groupId, ...q } = input;
-    return this.agenda.list(userId, groupId, q);
+    const view = await this.agenda.list(userId, groupId, q);
+    // Ao modelo vai só a contagem: nada de foto nem iniciais de quem vai.
+    const semFotos = <T extends { going: { count: number | null } }>(o: T) => ({
+      ...o,
+      going: { count: o.going.count },
+    });
+    return {
+      ...view,
+      occurrences: view.occurrences.map(semFotos),
+      upcomingEvents: view.upcomingEvents.map(semFotos),
+    };
   }
 }

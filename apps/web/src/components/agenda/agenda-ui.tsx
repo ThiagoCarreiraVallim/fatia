@@ -43,16 +43,6 @@ export function agendaError(err: unknown, fallback: string): string {
 }
 
 /** Iniciais para o avatar sem foto. */
-function initials(name: string): string {
-  return (
-    name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((p) => p[0]?.toUpperCase() ?? '')
-      .join('') || '?'
-  );
-}
 
 /** As fotos de quem vai (só com 5+ e de quem ligou "Mostrar minha foto") e o "N vão". */
 export function GoingSummary({
@@ -72,17 +62,17 @@ export function GoingSummary({
             a.avatarUrl ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img
-                key={`${a.name}-${i}`}
+                key={`${a.initials}-${i}`}
                 src={a.avatarUrl}
                 alt=""
                 className="size-7 rounded-full object-cover ring-2 ring-background"
               />
             ) : (
               <span
-                key={`${a.name}-${i}`}
+                key={`${a.initials}-${i}`}
                 className="inline-flex size-7 items-center justify-center rounded-full bg-brand-soft text-[10px] font-bold text-brand ring-2 ring-background"
               >
-                {initials(a.name)}
+                {a.initials}
               </span>
             ),
           )}

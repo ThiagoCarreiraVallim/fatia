@@ -179,7 +179,7 @@ describe('/community/[groupId]/agenda/[occurrenceId] (Cm-24, #397)', () => {
     params.value = { groupId: 'g1', occurrenceId: 'e.ev1' };
     vi.mocked(communityAgendaApi.detail).mockResolvedValue(
       detalhe({
-        going: { count: 7, avatars: [{ name: 'Bia', avatarUrl: null }] },
+        going: { count: 7, avatars: [{ initials: 'B', avatarUrl: null }] },
         bookingUrl: 'https://app.academia.example/reservar',
       }),
     );

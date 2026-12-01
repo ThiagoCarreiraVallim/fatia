@@ -16,7 +16,7 @@ export type AgendaStatus = 'DRAFT' | 'PUBLISHED' | 'CANCELED';
 /** "N vão": nulo e sem fotos abaixo de 5. Nunca há lista de nomes. */
 export interface AgendaGoing {
   count: number | null;
-  avatars: { name: string; avatarUrl: string | null }[];
+  avatars: { initials: string; avatarUrl: string | null }[];
 }
 
 export interface AgendaPreferences {

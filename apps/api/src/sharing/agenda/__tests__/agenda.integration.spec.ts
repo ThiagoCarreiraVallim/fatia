@@ -266,10 +266,15 @@ describe('agenda da comunidade (integração)', () => {
     const manage4 = await admin.manage(dono, groupId, { from: '2026-12-02', to: '2026-12-02' });
     expect(manage4.occurrences.find((o) => o.id === key)!.going).toBeNull();
 
-    await agenda.setInterest(await add('Fabi'), groupId, key);
+    const fabi = await add('Fabi Lima');
+    await agenda.setInterest(fabi, groupId, key);
+    // A equipe (a dona) vê só o número; o membro vê as iniciais de quem ligou a foto.
     const cinco = await agenda.detail(dono, groupId, key);
-    expect(cinco.going.count).toBe(5);
-    expect(cinco.going.avatars.map((a) => a.name)).toEqual(['Bia']);
+    expect(cinco.going).toEqual({ count: 5, avatars: [] });
+    const visto = await agenda.detail(fabi, groupId, key);
+    expect(visto.going.count).toBe(5);
+    expect(visto.going.avatars).toEqual([{ initials: 'B', avatarUrl: null }]);
+    expect(JSON.stringify(visto.going)).not.toContain('Bia');
     const manage5 = await admin.manage(dono, groupId, { from: '2026-12-02', to: '2026-12-02' });
     expect(manage5.occurrences.find((o) => o.id === key)!.going).toBe(5);
     // A visão da equipe nunca traz nomes.

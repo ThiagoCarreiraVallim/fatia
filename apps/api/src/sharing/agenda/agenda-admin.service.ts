@@ -687,7 +687,12 @@ export class AgendaAdminService {
   private async classTimeChanged(c: GroupClass, group: AgendaGroup): Promise<void> {
     const hoje = localClock(this.clock(), group.timezone).date;
     const comHoraPropria = await this.prisma.groupAgendaException.findMany({
-      where: { classId: c.id, date: { gte: hoje }, startMinute: { not: null } },
+      // A ocorrência com horário próprio não mudou, e a cancelada não acontece.
+      where: {
+        classId: c.id,
+        date: { gte: hoje },
+        OR: [{ startMinute: { not: null } }, { canceled: true }],
+      },
       select: { date: true },
     });
     const where: Prisma.AgendaInterestWhereInput = {

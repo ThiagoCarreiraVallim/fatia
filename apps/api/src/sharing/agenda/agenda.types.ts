@@ -11,8 +11,8 @@ export type AgendaStatusView = 'DRAFT' | 'PUBLISHED' | 'CANCELED';
 /** "N vão": nulo e sem fotos abaixo de 5 (Cm-24g). Nunca há lista de nomes. */
 export interface GoingView {
   count: number | null;
-  /** Só de quem ligou "Mostrar minha foto", e só com 5 ou mais. */
-  avatars: { name: string; avatarUrl: string | null }[];
+  /** Só de quem ligou "Mostrar minha foto", só com 5 ou mais e só para membro. Sem nome. */
+  avatars: { initials: string; avatarUrl: string | null }[];
 }
 
 export interface AgendaPreferencesView {
