@@ -102,3 +102,13 @@ as comunidades que já existiam continuam assim.
   O que a pessoa já compartilhava e passou a ser obrigatório fica travado. Pedido pendente feito
   antes da mudança é aprovado com o que tinha. É a regra mais simples sem expulsar ninguém nem
   mudar consentimento sem ato do titular.
+
+## Sessão presencial: escrita por aceite de cada sessão (#414)
+
+O vínculo continua só de leitura. A única escrita da equipe na conta do aluno é a sessão
+presencial, e ela não nasce de um escopo novo: cada sessão pede o aceite do aluno, pelo aviso, e só
+o "Salvar" depois do aceite grava o treino sob o `userId` dele, com `recordedByUserId`. Antes
+disso as séries ficam num rascunho (`InPersonSession`) que o aluno não vê no histórico; recusar ou
+desfazer o aceite apaga o rascunho, e o pedido vence em 2 h. Quem conduz precisa do vínculo com
+Treino, conferido pela porta única a cada chamada, e cada chamada fica na trilha que o aluno lê.
+Permissão permanente de escrita foi descartada: ela tiraria do aluno a decisão de cada treino.
