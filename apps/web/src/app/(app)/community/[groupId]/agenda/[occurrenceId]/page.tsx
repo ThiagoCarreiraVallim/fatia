@@ -135,7 +135,9 @@ export default function AgendaOccurrencePage() {
 
       <header className="space-y-1">
         <p className="text-eb uppercase text-brand">{o.online ? `${tipo} · online` : tipo}</p>
-        <h1 className={`font-display text-h2 font-bold ${o.canceled ? 'line-through text-faint' : ''}`}>
+        <h1
+          className={`font-display text-h2 font-bold ${o.canceled ? 'line-through text-faint' : ''}`}
+        >
           {o.title}
         </h1>
       </header>

@@ -84,7 +84,10 @@ export default function CommunityAgendaPage() {
     <div className="space-y-5 p-4 pb-28">
       <CommunityTabs groupId={groupId} />
       {agenda.isError && (
-        <p role="status" className="rounded-2xl bg-surface-3 px-4 py-3 text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="rounded-2xl bg-surface-3 px-4 py-3 text-sm text-muted-foreground"
+        >
           Sem conexão agora. A agenda abaixo pode ter mudado.
         </p>
       )}
@@ -102,7 +105,11 @@ export default function CommunityAgendaPage() {
             onSelect={setDay}
           />
           {view.modalities.length > 1 && (
-            <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1" role="group" aria-label="Modalidade">
+            <div
+              className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
+              role="group"
+              aria-label="Modalidade"
+            >
               <Chip selected={modality === null} onClick={() => setModality(null)}>
                 Todas
               </Chip>
@@ -155,7 +162,7 @@ export default function CommunityAgendaPage() {
 
       <p className="px-1 text-xs text-faint">Vou é só interesse. Não reserva vaga.</p>
       <InterestSheet
-        key={sheet ? "aberta" : "fechada"}
+        key={sheet ? 'aberta' : 'fechada'}
         groupId={groupId}
         preferences={sheet}
         onClose={closeSheet}

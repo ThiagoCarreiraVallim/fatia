@@ -136,6 +136,7 @@ describe('/community/[groupId] (o mural)', () => {
         .map((a) => [a.textContent, a.getAttribute('href')]),
     ).toEqual([
       ['Mural', '/community/g1'],
+      ['Agenda', '/community/g1/agenda'],
       ['Para você', '/community/g1/for-you'],
       ['Desafios', '/community/g1/challenges'],
       ['Conteúdo', '/community/g1/content'],

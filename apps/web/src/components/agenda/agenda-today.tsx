@@ -49,7 +49,10 @@ export function AgendaTodayCards() {
               key={key}
               aria-label={item.occurrence.title}
               style={stagger(1)}
-              className={cn(todayCard, 'gap-2.5 px-4 py-3.5 shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]')}
+              className={cn(
+                todayCard,
+                'gap-2.5 px-4 py-3.5 shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]',
+              )}
             >
               <div className="flex items-center gap-3">
                 <ChipIcon icon="cal" tone="lime" />
@@ -83,7 +86,10 @@ export function AgendaTodayCards() {
               'flex-row items-center gap-3 px-4 py-3.5 shadow-[inset_0_0_0_1.5px_hsl(var(--brand))]',
             )}
           >
-            <ChipIcon icon={c.action === 'view_session' ? 'check' : 'cal'} tone={c.action === 'view_session' ? 'lime' : 'brand'} />
+            <ChipIcon
+              icon={c.action === 'view_session' ? 'check' : 'cal'}
+              tone={c.action === 'view_session' ? 'lime' : 'brand'}
+            />
             <span className="min-w-0 flex-1">
               <span className="block text-xs font-semibold uppercase text-faint">{c.eyebrow}</span>
               <span className="block font-bold">{c.title}</span>

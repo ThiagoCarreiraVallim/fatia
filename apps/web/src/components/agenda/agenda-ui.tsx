@@ -161,7 +161,9 @@ export function VouButton({
       onClick={() => onToggle(!on)}
       className={cn(
         'anim-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-chip font-bold transition-colors duration-fast disabled:opacity-60',
-        size === 'lg' ? 'h-[52px] w-full rounded-field text-[15px]' : 'h-9 min-w-[72px] px-3.5 text-sm',
+        size === 'lg'
+          ? 'h-[52px] w-full rounded-field text-[15px]'
+          : 'h-9 min-w-[72px] px-3.5 text-sm',
         on
           ? 'bg-primary text-primary-foreground'
           : 'bg-transparent text-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--border))]',
@@ -227,7 +229,11 @@ export function InterestSheet({
             <Switch checked={remind1h} onCheckedChange={setRemind1h} label="Lembrar 1 h antes" />
           </label>
         </div>
-        <Button className="mt-5 h-[52px] w-full" disabled={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          className="mt-5 h-[52px] w-full"
+          disabled={save.isPending}
+          onClick={() => save.mutate()}
+        >
           Pronto
         </Button>
       </DrawerContent>
@@ -310,13 +316,20 @@ export function OccurrenceRow({
     <li className="flex items-center gap-3 rounded-card bg-card px-4 py-3">
       <Link href={agendaHref(groupId, o.id)} className="flex min-w-0 flex-1 items-center gap-3">
         <span className="w-14 shrink-0">
-          <span className={cn('block font-display text-[17px] font-bold', o.canceled && 'line-through text-faint')}>
+          <span
+            className={cn(
+              'block font-display text-[17px] font-bold',
+              o.canceled && 'line-through text-faint',
+            )}
+          >
             {formatMinute(o.startMinute)}
           </span>
           <span className="block text-xs text-faint">{o.durationMin} min</span>
         </span>
         <span className="min-w-0 flex-1">
-          <span className={cn('block truncate font-semibold', o.canceled && 'line-through text-faint')}>
+          <span
+            className={cn('block truncate font-semibold', o.canceled && 'line-through text-faint')}
+          >
             {o.title}
           </span>
           <span className="block truncate text-xs text-muted-foreground">
@@ -343,15 +356,25 @@ export function OccurrenceRow({
 }
 
 /** Um evento em "Próximos eventos" (Cm-23). */
-export function UpcomingEventCard({ groupId, event: e }: { groupId: string; event: AgendaOccurrence }) {
+export function UpcomingEventCard({
+  groupId,
+  event: e,
+}: {
+  groupId: string;
+  event: AgendaOccurrence;
+}) {
   return (
     <Link
       href={agendaHref(groupId, e.id)}
       className="flex items-center gap-3 rounded-card bg-card px-4 py-3 hover:bg-accent/40"
     >
       <span className="flex size-11 shrink-0 flex-col items-center justify-center rounded-field bg-brand-soft text-brand">
-        <span className="text-[10px] font-bold uppercase">{shortDateLabel(e.date).split(',')[0]}</span>
-        <span className="font-display text-base font-bold leading-none">{Number(e.date.slice(8, 10))}</span>
+        <span className="text-[10px] font-bold uppercase">
+          {shortDateLabel(e.date).split(',')[0]}
+        </span>
+        <span className="font-display text-base font-bold leading-none">
+          {Number(e.date.slice(8, 10))}
+        </span>
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{e.title}</span>
