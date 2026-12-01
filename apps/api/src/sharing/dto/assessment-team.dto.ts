@@ -44,7 +44,7 @@ export class CreateAssessmentRequestDto {
   membershipIds!: string[];
 
   @IsArray()
-  @ArrayMaxSize(5)
+  @ArrayMaxSize(Object.values(AssessmentSection).length)
   @ArrayUnique()
   @IsEnum(AssessmentSection, { each: true })
   sections!: AssessmentSection[];

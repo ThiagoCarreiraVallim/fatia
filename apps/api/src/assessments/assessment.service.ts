@@ -11,7 +11,7 @@ import {
   ShareScope,
   type AssessmentPerformer,
   type AssessmentSection,
-  type Prisma,
+  Prisma,
 } from '@fatia/db';
 import { PrismaService } from '../common/prisma.service';
 import { apiPublicUrl } from '../common/public-url';
@@ -268,7 +268,11 @@ export class AssessmentService {
    * O que a avaliação confirmada faz no resto do produto: o peso vira registro
    * de peso (e a meta de peso o lê dali) e o pedido de origem fica feito.
    */
-  private async settle(tx: Prisma.TransactionClient, id: string, timezone: string): Promise<void> {
+  private async settle(
+    tx: Prisma.TransactionClient,
+    id: string,
+    timezone: string,
+  ): Promise<boolean> {
     const a = await tx.bodyAssessment.findUniqueOrThrow({
       where: { id },
       select: { userId: true, takenOn: true, weightKg: true, weightLogId: true, requestId: true },
@@ -284,12 +288,13 @@ export class AssessmentService {
       });
       await tx.bodyAssessment.update({ where: { id }, data: { weightLogId: log.id } });
     }
-    if (a.requestId) {
-      await tx.assessmentRequest.updateMany({
-        where: { id: a.requestId, status: 'PENDING' },
-        data: { status: 'DONE', doneAt: new Date() },
-      });
-    }
+    if (!a.requestId) return false;
+    // Só um pedido ainda aberto vira feito: o cancelado não volta, nem avisa a equipe.
+    const done = await tx.assessmentRequest.updateMany({
+      where: { id: a.requestId, status: 'PENDING' },
+      data: { status: 'DONE', doneAt: new Date() },
+    });
+    return done.count > 0;
   }
 
   /** A pessoa aceita a avaliação que a equipe registrou junto. */
@@ -300,11 +305,16 @@ export class AssessmentService {
     });
     if (!row || row.userId !== userId) throw new NotFoundException(NOT_FOUND);
     if (row.confirmedAt) return this.get(userId, id);
-    await this.prisma.$transaction(async (tx) => {
-      await tx.bodyAssessment.update({ where: { id }, data: { confirmedAt: new Date() } });
-      await this.settle(tx, id, timezone);
+    const markedDone = await this.prisma.$transaction(async (tx) => {
+      // Dois "Confirmar" juntos: só o primeiro confirma e grava o peso.
+      const claimed = await tx.bodyAssessment.updateMany({
+        where: { id, confirmedAt: null },
+        data: { confirmedAt: new Date() },
+      });
+      if (claimed.count === 0) return false;
+      return this.settle(tx, id, timezone);
     });
-    if (row.requestId) await this.notifyDone(userId, row.requestId);
+    if (markedDone && row.requestId) await this.notifyDone(userId, row.requestId);
     return this.get(userId, id);
   }
 
@@ -384,11 +394,17 @@ export class AssessmentService {
       );
     }
     const custom = customOf(dto, r.customMetrics);
+    // `requestId` é único na avaliação: o segundo envio simultâneo é 409, não 500.
     const id = await this.write(userId, timezone, dto, {
       authorId: userId,
       confirmed: true,
       requestId,
       custom,
+    }).catch((err: unknown) => {
+      if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+        throw new ConflictException('Este pedido já foi respondido.');
+      }
+      throw err;
     });
     await this.notifyDone(userId, requestId);
     return this.get(userId, id);

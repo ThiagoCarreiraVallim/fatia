@@ -239,25 +239,34 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
       where: { id: viewerId },
       select: { name: true },
     });
-    const created = await this.prisma.$transaction((tx) =>
-      Promise.all(
-        ok.map((m) =>
-          tx.assessmentRequest.create({
-            data: {
-              groupId,
-              userId: m.userId,
-              requestedById: viewerId,
-              sections: dto.sections,
-              dueOn: dto.dueOn,
-              repeatEveryDays: dto.repeatEveryDays ?? null,
-              performer: dto.performer,
-              customMetrics: { create: metrics.map((c, position) => ({ ...c, position })) },
-            },
-            include: TEAM_REQUEST_INCLUDE,
-          }),
+    // O índice único parcial (um pedido aberto por pessoa e comunidade) segura
+    // dois "Pedir" juntos: o segundo cai aqui como 409, e a transação desfaz tudo.
+    const created = await this.prisma
+      .$transaction((tx) =>
+        Promise.all(
+          ok.map((m) =>
+            tx.assessmentRequest.create({
+              data: {
+                groupId,
+                userId: m.userId,
+                requestedById: viewerId,
+                sections: dto.sections,
+                dueOn: dto.dueOn,
+                repeatEveryDays: dto.repeatEveryDays ?? null,
+                performer: dto.performer,
+                customMetrics: { create: metrics.map((c, position) => ({ ...c, position })) },
+              },
+              include: TEAM_REQUEST_INCLUDE,
+            }),
+          ),
         ),
-      ),
-    );
+      )
+      .catch((err: unknown) => {
+        if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2002') {
+          throw new ConflictException('Já há uma avaliação pedida em aberto para essa pessoa.');
+        }
+        throw err;
+      });
     for (const r of created) {
       this.notifications.notify(
         [r.userId],
@@ -305,14 +314,19 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
       orderBy: [{ dueOn: 'desc' }, { createdAt: 'desc' }],
       take: LIST_LIMIT,
     });
+    // Só quem ainda está na comunidade: o pedido de quem saiu foi cancelado na saída.
     const memberships = await this.prisma.groupMembership.findMany({
-      where: { groupId, userId: { in: [...new Set(rows.map((r) => r.userId))] } },
+      where: {
+        groupId,
+        status: MembershipStatus.ACTIVE,
+        userId: { in: [...new Set(rows.map((r) => r.userId))] },
+      },
       select: { id: true, userId: true },
     });
     const membershipOf = new Map(memberships.map((m) => [m.userId, m.id]));
     const visible = rows.filter((r) => {
       const id = membershipOf.get(r.userId);
-      return !meus || (id !== undefined && meus.has(id));
+      return id !== undefined && (!meus || meus.has(id));
     });
     const views = visible.map((r) =>
       this.requestView(r, viewerId, role, membershipOf.get(r.userId) ?? null),
@@ -363,7 +377,9 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
         requestedBy: { select: { name: true } },
       },
     });
-    if (!r || r.groupId !== groupId) throw new NotFoundException('Pedido não encontrado.');
+    if (!r || r.groupId !== groupId || !(await this.reaches(viewerId, groupId, r.userId))) {
+      throw new NotFoundException('Pedido não encontrado.');
+    }
     if (r.status !== 'PENDING') throw new ConflictException('Este pedido não está mais em aberto.');
     const now = new Date();
     if (r.remindedAt && now.getTime() - r.remindedAt.getTime() < REMIND_EVERY_MS) {
@@ -390,6 +406,21 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
       }),
     );
     return { ok: true };
+  }
+
+  /**
+   * Quem olha alcança a pessoa: membro ativo desta comunidade e, com
+   * "profissionais veem só quem acompanham", acompanhado por quem olha. A
+   * mesma regra da listagem.
+   */
+  private async reaches(viewerId: string, groupId: string, userId: string): Promise<boolean> {
+    const m = await this.prisma.groupMembership.findUnique({
+      where: { groupId_userId: { groupId, userId } },
+      select: { id: true, status: true },
+    });
+    if (!m || m.status !== MembershipStatus.ACTIVE) return false;
+    const meus = await accompaniedOnly(this.prisma, viewerId, groupId);
+    return !meus || meus.has(m.id);
   }
 
   /** Cancelar um pedido em aberto: quem pediu ou o dono. Para a repetição junto. */
@@ -422,7 +453,16 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
    */
   async runRepeats(now: Date): Promise<number> {
     const done = await this.prisma.assessmentRequest.findMany({
-      where: { status: 'DONE', repeatEveryDays: { not: null }, doneAt: { not: null }, next: null },
+      // Só os que ainda podem gerar o próximo: a pessoa ativa na comunidade e quem
+      // pediu ainda com vínculo com ela. Os parados não ocupam o lote.
+      where: {
+        status: 'DONE',
+        repeatEveryDays: { not: null },
+        doneAt: { not: null },
+        next: null,
+        requestedById: { not: null },
+      },
+      orderBy: { doneAt: 'asc' },
       include: {
         customMetrics: { orderBy: { position: 'asc' } },
         user: { select: { timezone: true } },
@@ -438,6 +478,17 @@ export class AssessmentTeamService implements OnModuleInit, OnModuleDestroy {
       if (dateInTz(now, tz) < addDaysIso(dueOn, -REPEAT_LEAD_DAYS)) continue;
       const still = r.group.memberships.find((m) => m.userId === r.userId);
       if (still?.status !== MembershipStatus.ACTIVE) continue;
+      const asker = r.group.memberships.find((m) => m.userId === r.requestedById);
+      if (asker?.status !== MembershipStatus.ACTIVE) continue;
+      const linked = await this.prisma.professionalLink.count({
+        where: {
+          professionalId: r.requestedById!,
+          subjectUserId: r.userId,
+          groupId: r.groupId,
+          revokedAt: null,
+        },
+      });
+      if (linked === 0) continue;
       try {
         const next = await this.prisma.assessmentRequest.create({
           data: {
