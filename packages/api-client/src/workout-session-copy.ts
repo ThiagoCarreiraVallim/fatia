@@ -2,6 +2,7 @@ import { ApiError } from './http';
 import { formatDecimal } from './format';
 import { kgToLoad, loadUnitLabel, type LoadUnit } from './units';
 import { bodyTones, musclesOfGroups, type MuscleTone } from './workout-cards';
+import { estimatePlanMinutes } from './workout/plan-config';
 import type {
   RestedMuscle,
   StrengthMuscleGroup,
@@ -90,7 +91,12 @@ export function musclesByRestTone(rested: readonly RestedMuscle[]): Record<strin
   return out;
 }
 
-/** "4 exercícios · 12 séries · ~31 min" (2,6 min por série, como o canvas). */
+/**
+ * "4 exercícios · 12 séries · ~26 min". Os minutos saem da mesma conta do
+ * detalhe do plano ({@link estimatePlanMinutes}, com o descanso de cada linha):
+ * antes o cartão fazia 2,6 min por série e o mesmo Push aparecia com ~26 min no
+ * cartão e ~22 min ao abrir.
+ */
 export function planCardInfo(plan: Pick<WorkoutPlan, 'exercises'>): string {
   const exercises = plan.exercises?.length ?? 0;
   const sets = (plan.exercises ?? []).reduce((acc, e) => acc + (e.targetSets ?? 0), 0);
@@ -98,7 +104,9 @@ export function planCardInfo(plan: Pick<WorkoutPlan, 'exercises'>): string {
     `${exercises} ${exercises === 1 ? 'exercício' : 'exercícios'}`,
     `${sets} ${sets === 1 ? 'série' : 'séries'}`,
   ];
-  if (sets > 0) parts.push(`~${Math.round(sets * 2.6)} min`);
+  const lines = (plan.exercises ?? []).filter((e) => e.exercise);
+  if (sets > 0)
+    parts.push(`~${estimatePlanMinutes(lines as Parameters<typeof estimatePlanMinutes>[0])} min`);
   return parts.join(' · ');
 }
 

@@ -89,12 +89,12 @@ describe('Histórico de treinos', () => {
       ]),
     );
     renderPage();
-    const list = await screen.findByRole('list', { name: 'Sessões' });
+    const lists = await screen.findAllByRole('list', { name: /^Sessões de / });
     expect(screen.getByText('12')).toBeInTheDocument();
     expect(screen.getByText('52′')).toBeInTheDocument();
     expect(screen.getByText('62 t')).toBeInTheDocument();
 
-    const rows = within(list).getAllByRole('link');
+    const rows = lists.flatMap((l) => within(l).getAllByRole('link'));
     expect(rows[0]).toHaveAttribute('href', '/workout/history/s1');
     expect(rows[0]).toHaveTextContent('Treino A');
     expect(rows[0]).toHaveTextContent('plano');
@@ -110,7 +110,7 @@ describe('Histórico de treinos', () => {
     getHistory.mockResolvedValue(page([item({})]));
     const user = userEvent.setup();
     renderPage();
-    await screen.findByRole('list', { name: 'Sessões' });
+    await screen.findAllByRole('list', { name: /^Sessões de / });
     expect(getHistory).toHaveBeenLastCalledWith({ kind: undefined, cursor: undefined });
 
     getHistory.mockResolvedValue(page([]));
@@ -152,6 +152,8 @@ describe('Histórico de treinos', () => {
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('button', { name: 'Tentar de novo' }));
-    expect(await screen.findByRole('list', { name: 'Sessões' })).toBeInTheDocument();
+    expect((await screen.findAllByRole('list', { name: /^Sessões de / })).length).toBeGreaterThan(
+      0,
+    );
   });
 });

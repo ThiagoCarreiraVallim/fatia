@@ -12,6 +12,7 @@ import {
   planExercisePreview,
   planMuscleBars,
   QUICK_TEMPLATES,
+  quickTemplateMuscles,
   trainingWeekLabel,
   WEEKDAY_LETTERS,
   workoutApi,
@@ -26,6 +27,7 @@ import { cn } from '@/lib/utils';
 import { BlockTimeline } from './block-timeline';
 import { WorkoutCardsCarousel } from './cards/workout-cards';
 import { groupTone } from './group-tone';
+import { MuscleDiagram } from './muscle-diagram';
 import { ReceivedOfferNotice } from './received-offer-notice';
 
 const sectionTitle = 'font-display text-[17px] font-semibold text-foreground';
@@ -270,25 +272,30 @@ function QuickTemplates() {
         <CarouselContent>
           {QUICK_TEMPLATES.map((q) => (
             <CarouselItem key={q.id} className="basis-[72%] sm:basis-1/2">
+              {/* Capa à moda do Befit: o corpo com os músculos do treino em
+                  verde, no lugar da ilustração genérica. Diz de relance o que o
+                  treino pega, com a mesma figura do "Seus músculos hoje", e
+                  funciona nos dois temas (o texto branco sobre a ilustração não). */}
               <Link
                 href={`/workout/quick/${q.id}`}
-                className={`relative block h-40 w-full overflow-hidden rounded-3xl bg-gradient-to-br ${q.gradient}`}
+                aria-label={`${q.title}. ${q.level}, ${q.duration}, ${q.location}`}
+                className="anim-press relative flex h-40 w-full overflow-hidden rounded-card bg-card"
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={q.image}
-                  alt=""
-                  aria-hidden
-                  className="absolute inset-0 h-full w-full object-cover opacity-80"
-                />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 to-transparent p-4">
-                  <p className="text-[10px] font-bold text-white/70">{q.level}</p>
-                  <p className="mt-1 text-base font-extrabold leading-tight text-white">
+                <div className="flex min-w-0 flex-1 flex-col justify-end p-4">
+                  <p className="text-eb font-bold uppercase text-primary">{q.level}</p>
+                  <p className="mt-1 font-display text-base font-bold leading-tight text-foreground">
                     {q.title}
                   </p>
-                  <p className="mt-1 text-[11px] text-white/70">
-                    {q.duration} • {q.location}
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    {q.duration} · {q.location}
                   </p>
+                </div>
+                <div aria-hidden className="flex shrink-0 items-center pr-3">
+                  <MuscleDiagram
+                    primaryMuscles={quickTemplateMuscles(q)}
+                    view="both"
+                    sizeClassName="w-12"
+                  />
                 </div>
               </Link>
             </CarouselItem>

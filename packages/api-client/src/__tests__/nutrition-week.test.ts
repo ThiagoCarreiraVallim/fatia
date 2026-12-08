@@ -74,7 +74,7 @@ describe('refeição ainda vazia no "De onde veio"', () => {
   });
 
   it('diz quanto ainda cabe até o máximo', () => {
-    expect(emptyMealHint(kcal({}))).toBe('cabem até 1.374 kcal');
+    expect(emptyMealHint(kcal({}))).toBe('restam 1.374 kcal no dia');
   });
 
   it('acima do máximo, diz que passou; sem máximo, convida a registrar', () => {

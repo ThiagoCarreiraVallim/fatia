@@ -365,7 +365,7 @@ describe('metas pessoais (Al-G9, Al-G10)', () => {
   });
 
   it('linha de baixo de cada tipo, como na prancha', () => {
-    expect(goalSubtitle(goal({}))).toBe('70,2 kg · alvo 68 · até 31 dez');
+    expect(goalSubtitle(goal({}))).toBe('70,2 kg · alvo 68 kg · até 31 dez');
     expect(
       goalSubtitle(
         goal({
@@ -376,7 +376,7 @@ describe('metas pessoais (Al-G9, Al-G10)', () => {
           deadline: null,
         }),
       ),
-    ).toBe('3,0 de 4 · sem prazo');
+    ).toBe('3 de 4 na semana · sem prazo');
     expect(
       goalSubtitle(
         goal({

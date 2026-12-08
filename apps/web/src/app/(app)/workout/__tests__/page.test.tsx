@@ -649,7 +649,7 @@ describe('WorkoutPage — início do Treino (#377)', () => {
     renderPage();
     const plans = await screen.findByRole('region', { name: 'Seus planos' });
     expect(
-      await within(plans).findByText('4 exercícios · 12 séries · ~31 min'),
+      await within(plans).findByText('4 exercícios · 12 séries · ~26 min'),
     ).toBeInTheDocument();
     expect(within(plans).getByText('Supino, Desenvolvimento, Crucifixo…')).toBeInTheDocument();
     expect(within(plans).getByRole('link', { name: /^Push/ })).toHaveAttribute(

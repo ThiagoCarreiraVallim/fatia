@@ -8,6 +8,7 @@ import {
   friendlyErrorMessage,
   HISTORY_FILTERS,
   feelingOf,
+  groupHistoryByMonth,
   historyDay,
   historyLine,
   historyTitle,
@@ -134,13 +135,21 @@ export default function WorkoutHistoryPage() {
         />
       )}
 
-      {items.length > 0 && (
-        <ol aria-label="Sessões" className="rounded-card bg-card px-4">
-          {items.map((item, i) => (
-            <Row key={item.id} item={item} first={i === 0} />
-          ))}
-        </ol>
-      )}
+      {/* Em blocos por mês: sem o separador, "Qua 2" vinha logo depois de
+          "Seg 30" e a virada do mês passava despercebida. */}
+      {items.length > 0 &&
+        groupHistoryByMonth(items).map((group) => (
+          <section key={group.month} aria-label={group.month} className="space-y-2">
+            <h2 className="px-1 text-eb font-bold uppercase tracking-wide text-faint">
+              {group.month}
+            </h2>
+            <ol aria-label={`Sessões de ${group.month}`} className="rounded-card bg-card px-4">
+              {group.items.map((item, i) => (
+                <Row key={item.id} item={item} first={i === 0} />
+              ))}
+            </ol>
+          </section>
+        ))}
 
       {history.hasNextPage && (
         <button

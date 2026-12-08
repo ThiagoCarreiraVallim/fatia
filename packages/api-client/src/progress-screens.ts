@@ -483,11 +483,12 @@ function goalValue(goal: Goal): string {
   const showTarget = goal.status === 'active' || goal.status === 'archived';
   switch (goal.kind) {
     case 'weight':
-      return `${cur === null ? '—' : formatDecimal(cur)} kg${showTarget ? ` · alvo ${trimNumber(goal.targetValue)}` : ''}`;
+      return `${cur === null ? '—' : formatDecimal(cur)} kg${showTarget ? ` · alvo ${trimNumber(goal.targetValue)} kg` : ''}`;
     case 'body_fat':
       return `${cur === null ? '—' : trimNumber(cur)}%${showTarget ? ` · alvo ${trimNumber(goal.targetValue)}%` : ''}`;
     case 'workout_frequency':
-      return `${cur === null ? '—' : formatDecimal(cur)} de ${trimNumber(goal.targetValue)}`;
+      // "3 de 4 na semana", e não "3,0 de 4": treino se conta inteiro.
+      return `${cur === null ? '—' : trimNumber(cur)} de ${trimNumber(goal.targetValue)} na semana`;
     case 'step_count':
       return `média ${cur === null ? '—' : formatInteger(cur)}${showTarget ? ` · alvo ${formatInteger(goal.targetValue)}` : ''}`;
     default:

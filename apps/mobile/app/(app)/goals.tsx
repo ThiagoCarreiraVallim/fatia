@@ -206,7 +206,8 @@ function GoalCard({
             {goalSubtitle(goal)}
           </Text>
         </View>
-        <ToneBadge tone={badge.tone} label={badge.label} />
+        {/* "Ativa" na aba Ativas só repetia a aba; o selo fica para o que avisa algo. */}
+        {goal.status !== 'active' ? <ToneBadge tone={badge.tone} label={badge.label} /> : null}
       </View>
       <ProgressBar
         percent={percent}

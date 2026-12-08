@@ -136,13 +136,13 @@ export interface FlowOption<T> {
 
 /** Onb-04: cada objetivo com uma linha. */
 export const ONBOARDING_OBJECTIVES: (FlowOption<BodyObjective> & {
-  icon: 'trend' | 'scale' | 'dumbbell';
+  icon: 'flame' | 'scale' | 'dumbbell';
 })[] = [
   {
     value: 'LOSE',
     label: 'Perder gordura',
     description: 'Um pouco abaixo do gasto',
-    icon: 'trend',
+    icon: 'flame',
   },
   {
     value: 'MAINTAIN',

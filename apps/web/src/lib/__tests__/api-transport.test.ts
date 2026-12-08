@@ -27,13 +27,30 @@ describe('webTransport', () => {
     expect(webTransport.headers).toBeUndefined();
   });
 
-  it('no 401 apenas registra diagnóstico, sem redirecionar', () => {
+  it('no 401 registra o diagnóstico e refaz o login voltando à tela atual', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { pathname: '/nutrition', search: '?d=1', assign });
+    window.sessionStorage.clear();
     webTransport.onUnauthorized?.({ path: '/api/foo', body: { source: 'proxy-no-token' } });
     expect(spy).toHaveBeenCalledWith(
       '[apiFetch] 401 — sessão pode ter expirado',
       expect.objectContaining({ hint: expect.stringContaining('LOGTO_AUDIENCE') }),
     );
+    expect(assign).toHaveBeenCalledWith('/api/logto/sign-in?next=%2Fnutrition%3Fd%3D1');
     spy.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
+  it('não entra em laço: um segundo 401 no mesmo minuto não redireciona de novo', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const assign = vi.fn();
+    vi.stubGlobal('location', { pathname: '/', search: '', assign });
+    window.sessionStorage.clear();
+    webTransport.onUnauthorized?.({ path: '/api/a', body: null });
+    webTransport.onUnauthorized?.({ path: '/api/b', body: null });
+    expect(assign).toHaveBeenCalledTimes(1);
+    spy.mockRestore();
+    vi.unstubAllGlobals();
   });
 });

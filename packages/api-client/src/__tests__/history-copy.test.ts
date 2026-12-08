@@ -17,6 +17,8 @@ import {
   sessionHero,
   sessionKindLabel,
   setLine,
+  groupHistoryByMonth,
+  historyMonth,
 } from '../workout/history-copy';
 import type { WorkoutHistoryItem, WorkoutSessionSummary } from '../workout';
 
@@ -386,5 +388,27 @@ describe('montar o treino livre (Al-T17b)', () => {
     ]);
     // Os já escolhidos saem também da parte dos planos; o limite vale para tudo.
     expect(freeSuggestions([fav, abd], [agach], 3, plans)).toEqual([fav, supino, puxada]);
+  });
+});
+
+describe('separador de mês do histórico', () => {
+  const now = new Date(2026, 11, 8, 12);
+  const at = (y: number, m: number, d: number) => new Date(y, m, d, 18).toISOString();
+
+  it('diz o mês, e o ano só quando não é o atual', () => {
+    expect(historyMonth(at(2026, 11, 2), now)).toBe('Dezembro');
+    expect(historyMonth(at(2025, 10, 30), now)).toBe('Novembro de 2025');
+  });
+
+  it('agrupa na ordem que veio, abrindo bloco a cada virada de mês', () => {
+    const items = [at(2026, 11, 5), at(2026, 11, 2), at(2026, 10, 30), at(2026, 10, 28)].map(
+      (startedAt, i) => ({ id: i, startedAt }),
+    );
+    expect(groupHistoryByMonth(items, now).map((g) => [g.month, g.items.map((i) => i.id)])).toEqual(
+      [
+        ['Dezembro', [0, 1]],
+        ['Novembro', [2, 3]],
+      ],
+    );
   });
 });

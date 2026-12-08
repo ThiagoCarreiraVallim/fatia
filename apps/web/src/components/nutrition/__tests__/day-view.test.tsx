@@ -179,7 +179,7 @@ describe('DayMealSources (De onde veio)', () => {
     const dinner = screen.getByRole('button', { name: 'Registrar Jantar' });
     expect(within(dinner).getByText('20:00')).toBeInTheDocument();
     expect(
-      within(dinner).getByText(/^cabem até|acima do máximo|Toque para registrar/),
+      within(dinner).getByText(/^restam |acima do máximo|Toque para registrar/),
     ).toBeInTheDocument();
   });
 });

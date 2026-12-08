@@ -219,7 +219,8 @@ function GoalCard({
           <span className="truncate font-semibold">{goal.title}</span>
           <span className="truncate text-[12px] text-muted-foreground">{goalSubtitle(goal)}</span>
         </div>
-        <ToneBadge tone={badge.tone}>{badge.label}</ToneBadge>
+        {/* "Ativa" na aba Ativas só repetia a aba; o selo fica para o que avisa algo. */}
+        {goal.status !== 'active' && <ToneBadge tone={badge.tone}>{badge.label}</ToneBadge>}
       </div>
       <ProgressBar
         percent={percent}

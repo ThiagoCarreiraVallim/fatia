@@ -6,6 +6,7 @@ import { Heart } from 'lucide-react-native';
 import {
   HISTORY_FILTERS,
   feelingOf,
+  groupHistoryByMonth,
   historyDay,
   historyLine,
   historyTitle,
@@ -136,13 +137,27 @@ export default function WorkoutHistoryScreen() {
           />
         ) : null}
 
-        {items.length > 0 ? (
-          <View accessibilityLabel="Sessões" className="rounded-card bg-card px-4">
-            {items.map((item, i) => (
-              <Row key={item.id} item={item} first={i === 0} />
-            ))}
-          </View>
-        ) : null}
+        {/* Em blocos por mês, como no PWA: a virada do mês fica visível. */}
+        {items.length > 0
+          ? groupHistoryByMonth(items).map((group) => (
+              <View key={group.month} className="gap-2">
+                <Text
+                  accessibilityRole="header"
+                  className="px-1 text-eb font-sans-bold uppercase tracking-wide text-faint"
+                >
+                  {group.month}
+                </Text>
+                <View
+                  accessibilityLabel={`Sessões de ${group.month}`}
+                  className="rounded-card bg-card px-4"
+                >
+                  {group.items.map((item, i) => (
+                    <Row key={item.id} item={item} first={i === 0} />
+                  ))}
+                </View>
+              </View>
+            ))
+          : null}
 
         {history.hasNextPage ? (
           <Pressable

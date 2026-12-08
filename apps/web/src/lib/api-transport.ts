@@ -17,8 +17,11 @@ export const webTransport: ApiTransport = {
 
   requestInit: () => ({ credentials: 'include' }),
 
-  // Não redireciona automaticamente — durante debug, isso só atrapalha. Apenas
-  // registra a falha; a pessoa pode clicar em "Sair" se precisar refazer login.
+  // Sessão vencida: o proxy não consegue mais um access token (ou a API recusou
+  // o JWT). Antes só registrava no console, e a pessoa ficava presa em telas de
+  // "Não deu para carregar" com um "Tentar de novo" que nunca funciona. Agora
+  // refaz o login e volta para onde estava. A trava de 60 s evita laço quando o
+  // problema é configuração (LOGTO_AUDIENCE, por exemplo) e não sessão.
   onUnauthorized: ({ path, body }) => {
     if (typeof window === 'undefined') return;
     const source = (body as { source?: string } | null)?.source;
@@ -30,8 +33,25 @@ export const webTransport: ApiTransport = {
           ? 'Proxy não conseguiu obter access token do Logto (verifique LOGTO_AUDIENCE / faça sign-out + sign-in).'
           : 'Backend rejeitou o JWT (token inválido / expirado / audience errado).',
     });
+    redirectToSignIn();
   },
 };
+
+const REAUTH_KEY = 'fatia:reauth-at';
+const REAUTH_COOLDOWN_MS = 60_000;
+
+/** Leva ao login do Logto com `next` = a tela atual, no máximo uma vez por minuto. */
+export function redirectToSignIn(): void {
+  try {
+    const last = Number(window.sessionStorage.getItem(REAUTH_KEY) ?? 0);
+    if (Date.now() - last < REAUTH_COOLDOWN_MS) return;
+    window.sessionStorage.setItem(REAUTH_KEY, String(Date.now()));
+  } catch {
+    // Sem sessionStorage (modo privado antigo): segue sem a trava.
+  }
+  const next = window.location.pathname + window.location.search;
+  window.location.assign(`/api/logto/sign-in?next=${encodeURIComponent(next)}`);
+}
 
 export function installWebApiTransport(): void {
   configureApiClient(webTransport);

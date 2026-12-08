@@ -1,4 +1,5 @@
-import type { MuscleGroup } from '../workout';
+import type { MuscleGroup, StrengthMuscleGroup } from '../workout';
+import { musclesOfGroups } from '../workout-cards';
 
 export interface QuickTemplateExercise {
   nameQuery: string;
@@ -176,4 +177,28 @@ export const QUICK_TEMPLATES: QuickTemplate[] = [
 
 export function findQuickTemplate(id: string): QuickTemplate | undefined {
   return QUICK_TEMPLATES.find((t) => t.id === id);
+}
+
+const STRENGTH_GROUPS: readonly StrengthMuscleGroup[] = [
+  'peito',
+  'costas',
+  'pernas',
+  'ombro',
+  'braço',
+  'core',
+];
+
+/**
+ * Os músculos que o treino rápido trabalha (chaves `data-muscle` do diagrama),
+ * para a capa do card pintar o corpo, como o Befit faz nos planos: dá para ver
+ * de relance o que o treino pega, sem ler a lista. Cardio não tem músculo no
+ * desenho e fica de fora.
+ */
+export function quickTemplateMuscles(template: QuickTemplate): string[] {
+  const groups = new Set<StrengthMuscleGroup>();
+  for (const e of template.exercises) {
+    const g = STRENGTH_GROUPS.find((s) => s === e.muscleGroup);
+    if (g) groups.add(g);
+  }
+  return musclesOfGroups([...groups]);
 }

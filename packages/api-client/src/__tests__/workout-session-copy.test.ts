@@ -237,7 +237,17 @@ describe('cartões de plano', () => {
   } as WorkoutPlan;
 
   it('exercícios, séries e minutos estimados', () => {
-    expect(planCardInfo(plan)).toBe('4 exercícios · 12 séries · ~31 min');
+    // 12 séries × (40 s de trabalho + 90 s de descanso padrão) = 26 min.
+    expect(planCardInfo(plan)).toBe('4 exercícios · 12 séries · ~26 min');
+  });
+
+  it('o cartão usa o descanso do plano, como o detalhe', () => {
+    const curto = {
+      ...plan,
+      exercises: plan.exercises.map((e) => ({ ...e, restSeconds: 50 })),
+    } as WorkoutPlan;
+    // 12 × (40 + 50) = 18 min.
+    expect(planCardInfo(curto)).toBe('4 exercícios · 12 séries · ~18 min');
   });
 
   it('barra de músculos pela fração das séries', () => {

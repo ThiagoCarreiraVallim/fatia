@@ -152,11 +152,24 @@ function CommunityHome() {
           </button>
         </p>
       )}
+      {/* Sem comunidade: um bloco só, com as duas saídas. Antes o vazio e o
+          "Entrar numa comunidade" repetiam a mesma frase, um embaixo do outro. */}
       {groups.data && groups.data.length === 0 && (
         <EmptyState
           icon={Users}
-          title="Suas comunidades aparecem aqui"
-          description="Entre pelo QR da recepção, pelo convite ou pelo código que sua academia ou treinador divulgou, e escolha o que compartilhar."
+          title="Entre na sua academia ou turma"
+          description="Leia o QR Code da recepção ou digite o código que sua academia ou treinador divulgou."
+          action={
+            <div className="flex flex-col items-center gap-2">
+              <Button size="sm" onClick={() => setJoining(true)}>
+                <ScanLine size={16} aria-hidden />
+                Ler QR ou código
+              </Button>
+              <Button asChild size="sm" variant="ghost">
+                <Link href="/community/new">Criar uma comunidade</Link>
+              </Button>
+            </div>
+          }
         />
       )}
       {groups.data && groups.data.length > 0 && (
@@ -173,21 +186,23 @@ function CommunityHome() {
         </ul>
       )}
 
-      <section className="space-y-2.5 rounded-card bg-surface-3 p-4">
-        <p className="font-semibold">Entrar numa comunidade</p>
-        <p className="text-xs text-muted-foreground">
-          Leia o QR Code da recepção ou digite o código que sua academia ou treinador divulgou.
-        </p>
-        <div className="flex gap-2">
-          <Button size="sm" className="flex-1" onClick={() => setJoining(true)}>
-            <ScanLine size={16} aria-hidden />
-            Ler QR ou código
-          </Button>
-          <Button asChild size="sm" variant="outline">
-            <Link href="/community/new">Criar</Link>
-          </Button>
-        </div>
-      </section>
+      {groups.data && groups.data.length > 0 && (
+        <section className="space-y-2.5 rounded-card bg-surface-3 p-4">
+          <p className="font-semibold">Entrar numa comunidade</p>
+          <p className="text-xs text-muted-foreground">
+            Leia o QR Code da recepção ou digite o código que sua academia ou treinador divulgou.
+          </p>
+          <div className="flex gap-2">
+            <Button size="sm" className="flex-1" onClick={() => setJoining(true)}>
+              <ScanLine size={16} aria-hidden />
+              Ler QR ou código
+            </Button>
+            <Button asChild size="sm" variant="outline">
+              <Link href="/community/new">Criar</Link>
+            </Button>
+          </div>
+        </section>
+      )}
 
       <JoinByCodeDrawer
         open={joining}

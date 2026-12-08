@@ -13,17 +13,18 @@ import {
   planExercisePreview,
   planMuscleBars,
   QUICK_TEMPLATES,
+  quickTemplateMuscles,
   trainingWeekLabel,
   workoutApi,
   type QuickTemplate,
   type TrainingWeek,
   type WorkoutPlan,
 } from '@fatia/api-client';
+import { MuscleDiagram } from '@/components/workout/muscle-diagram';
 import { WorkoutCardsCarousel } from '@/components/workout/cards/workout-cards';
 import { Screen } from '@/components/layout/screen';
 import { Carousel, ErrorState, Skeleton, SkeletonGroup } from '@/components/ui';
 import { BlockTimeline } from '@/components/workout/block-timeline';
-import { quickVisual } from '@/components/workout/quick-template-visual';
 import {
   emptyTrainingWeek,
   followTodayWeek,
@@ -364,26 +365,33 @@ function BlockRow() {
 
 function QuickCard({ template, width }: { template: QuickTemplate; width: number }) {
   const router = useRouter();
-  const { tint, icon: Icon } = quickVisual(template.id);
 
+  // Capa à moda do Befit, igual ao PWA: o corpo com os músculos do treino em
+  // verde, no lugar do ícone genérico. Diz de relance o que o treino pega.
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${template.title}. ${template.level}, ${template.duration}, ${template.location}`}
       onPress={() => router.push(`/workout/quick/${template.id}`)}
-      style={{ width, backgroundColor: tint }}
-      className="h-36 justify-end overflow-hidden rounded-3xl p-4 active:opacity-80"
+      style={{ width }}
+      className="h-36 flex-row overflow-hidden rounded-card bg-card active:opacity-80"
     >
-      <View className="absolute right-3 top-3 opacity-30">
-        <Icon size={56} color={colors.foreground} />
+      <View className="flex-1 justify-end p-4">
+        <Text className="text-eb font-sans-bold uppercase text-primary">{template.level}</Text>
+        <Text className="mt-1 font-display text-base leading-tight text-foreground">
+          {template.title}
+        </Text>
+        <Text className="mt-1 text-xs text-muted-foreground">
+          {template.duration} · {template.location}
+        </Text>
       </View>
-      <Text className="text-[11px] font-sans-bold text-muted-foreground">{template.level}</Text>
-      <Text className="mt-1 text-base font-sans-bold leading-tight text-foreground">
-        {template.title}
-      </Text>
-      <Text className="mt-1 text-[12px] text-muted-foreground">
-        {template.duration} · {template.location}
-      </Text>
+      <View
+        className="justify-center pr-3"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <MuscleDiagram primaryMuscles={quickTemplateMuscles(template)} view="both" width={44} />
+      </View>
     </Pressable>
   );
 }

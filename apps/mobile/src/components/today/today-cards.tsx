@@ -219,12 +219,12 @@ export function KcalCard({ nutrition }: { nutrition: TodaySummary['nutrition'] }
           max={target || 1}
           size={132}
           stroke={13}
-          label={goals ? 'restam' : 'kcal hoje'}
+          label={goals ? 'kcal restam' : 'kcal hoje'}
         >
           <Text style={TABULAR} className="font-display text-d3 text-foreground">
             {formatInteger(goals ? remaining : consumed.kcal)}
           </Text>
-          <Text className="text-xs text-faint">{goals ? 'restam' : 'kcal hoje'}</Text>
+          <Text className="text-xs text-faint">{goals ? 'kcal restam' : 'kcal hoje'}</Text>
         </Ring>
         <View className="min-w-0 flex-1 gap-2">
           {goals ? (

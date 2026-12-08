@@ -1,7 +1,7 @@
 /**
  * A faixa de dias da Nutrição (prancha Al-N1): a semana, de segunda a domingo,
  * do dia escolhido, com o dia que teve refeição contornado. E o texto da
- * refeição ainda vazia do "De onde veio" ("20:00 · Jantar · cabem até…").
+ * refeição ainda vazia do "De onde veio" ("20:00 · Jantar · restam … no dia").
  * Igual no PWA e no app.
  */
 import { formatInteger } from './format';
@@ -90,10 +90,14 @@ export const MEAL_TYPICAL_TIME: Record<MealType, string> = {
   DINNER: '20:00',
 };
 
-/** A linha de baixo da refeição vazia: quanto ainda cabe do nutriente do dia. */
+/**
+ * A linha de baixo da refeição vazia: quanto ainda cabe do nutriente **no dia**.
+ * Antes dizia "cabem até 2.200 kcal" em toda refeição vazia, e lia como se cada
+ * uma pudesse levar o dia inteiro; "no dia" deixa claro que é o saldo do dia.
+ */
 export function emptyMealHint(n: DayNutrient): string {
   if (n.max == null) return 'Toque para registrar';
   if (n.value >= n.max) return 'acima do máximo de hoje';
   const left = n.max - n.value;
-  return `cabem até ${n.unit === 'kcal' ? `${formatInteger(left)} kcal` : formatNutrientAmount(left, n.unit)}`;
+  return `restam ${n.unit === 'kcal' ? `${formatInteger(left)} kcal` : formatNutrientAmount(left, n.unit)} no dia`;
 }

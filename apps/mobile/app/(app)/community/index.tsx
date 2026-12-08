@@ -152,9 +152,21 @@ export default function CommunityScreen() {
             <ErrorState error={groups.error} onRetry={() => void groups.refetch()} />
           ) : null}
           {groups.data && groups.data.length === 0 ? (
+            // Um bloco só, com as duas saídas (igual ao PWA): antes o vazio e o
+            // "Entrar numa comunidade" repetiam a mesma frase.
             <EmptyState
-              title="Suas comunidades aparecem aqui"
-              description="Entre pelo QR da recepção, pelo convite ou pelo código que sua academia ou treinador divulgou, e escolha o que compartilhar."
+              title="Entre na sua academia ou turma"
+              description="Leia o QR Code da recepção ou digite o código que sua academia ou treinador divulgou."
+              action={
+                <View className="items-center gap-2">
+                  <Button size="sm" onPress={() => setJoining(true)}>
+                    Ler QR ou código
+                  </Button>
+                  <Button size="sm" variant="ghost" onPress={() => router.push('/community/new')}>
+                    Criar uma comunidade
+                  </Button>
+                </View>
+              }
             />
           ) : null}
           {groups.data && groups.data.length > 0 ? (
@@ -169,22 +181,25 @@ export default function CommunityScreen() {
             </View>
           ) : null}
 
-          <View className="gap-2.5 rounded-card bg-surface-3 p-4">
-            <Text className="font-sans-bold text-foreground">Entrar numa comunidade</Text>
-            <Text className="text-xs text-muted-foreground">
-              Leia o QR Code da recepção ou digite o código que sua academia ou treinador divulgou.
-            </Text>
-            <View className="flex-row gap-2">
-              <View className="flex-1">
-                <Button size="sm" onPress={() => setJoining(true)}>
-                  Ler QR ou código
+          {groups.data && groups.data.length > 0 ? (
+            <View className="gap-2.5 rounded-card bg-surface-3 p-4">
+              <Text className="font-sans-bold text-foreground">Entrar numa comunidade</Text>
+              <Text className="text-xs text-muted-foreground">
+                Leia o QR Code da recepção ou digite o código que sua academia ou treinador
+                divulgou.
+              </Text>
+              <View className="flex-row gap-2">
+                <View className="flex-1">
+                  <Button size="sm" onPress={() => setJoining(true)}>
+                    Ler QR ou código
+                  </Button>
+                </View>
+                <Button size="sm" variant="outline" onPress={() => router.push('/community/new')}>
+                  Criar
                 </Button>
               </View>
-              <Button size="sm" variant="outline" onPress={() => router.push('/community/new')}>
-                Criar
-              </Button>
             </View>
-          </View>
+          ) : null}
         </View>
       </Screen>
 

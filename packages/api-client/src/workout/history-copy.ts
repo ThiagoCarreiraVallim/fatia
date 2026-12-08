@@ -91,6 +91,33 @@ export function historyDay(startedAt: string): { weekday: string; day: string } 
   };
 }
 
+/**
+ * O mês de uma sessão, para o separador da lista ("Dezembro", ou "Novembro de
+ * 2025" quando não é o ano de `now`). Sem ele, "Qua 2" vinha logo depois de
+ * "Seg 30" e não dava para saber que o mês tinha virado.
+ */
+export function historyMonth(startedAt: string, now: Date = new Date()): string {
+  const d = new Date(startedAt);
+  const month = d.toLocaleDateString('pt-BR', { month: 'long' });
+  const label = month.charAt(0).toUpperCase() + month.slice(1);
+  return d.getFullYear() === now.getFullYear() ? label : `${label} de ${d.getFullYear()}`;
+}
+
+/** As sessões em blocos por mês, na ordem em que vieram (mais recente primeiro). */
+export function groupHistoryByMonth<T extends { startedAt: string }>(
+  items: T[],
+  now: Date = new Date(),
+): { month: string; items: T[] }[] {
+  const groups: { month: string; items: T[] }[] = [];
+  for (const item of items) {
+    const month = historyMonth(item.startedAt, now);
+    const last = groups[groups.length - 1];
+    if (last && last.month === month) last.items.push(item);
+    else groups.push({ month, items: [item] });
+  }
+  return groups;
+}
+
 /** Os três números do topo: sessões, duração média e volume. */
 export function historyTotals(
   totals: WorkoutHistory['totals'],
