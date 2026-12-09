@@ -192,6 +192,42 @@ describe('Você: perfil, conta e novidades (integração)', () => {
       expect((await profile.setAvatar(ana, ultima)).avatarUrl).toEqual(expect.any(String));
     });
 
+    // Revisão #529: o teto apaga a linha da pendente cuja URL de envio ainda
+    // vale (`UPLOAD_URL_TTL_SEC`). O PUT que chega depois grava um objeto que
+    // nenhuma linha conhece: a faxina e o apagar da conta não o acham mais.
+    it('revisão #529: a pendente apagada pelo teto não deixa objeto órfão no bucket', async () => {
+      const ana = await pessoa();
+      // Pede a URL e ainda não enviou (rede lenta, foto grande).
+      const lenta = await media.requestUpload(ana, {
+        purpose: 'user_avatar',
+        mime: 'image/jpeg',
+        bytes: 1000,
+      });
+      const chave = (await prisma.mediaFile.findUniqueOrThrow({ where: { id: lenta.fileId } })).key;
+      for (let i = 0; i < USER_AVATAR_UNUSED_MAX; i += 1) await enviaFoto(ana);
+      // O PUT da primeira chega agora, dentro dos 10 min da URL assinada.
+      store.upload(chave, await jpegComExif(), 'image/jpeg');
+
+      await media.purgeOrphans(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000));
+      await account.deleteAccount(ana, APP_DELETE_CONFIRMATION, APP_DELETE_CONFIRMATION);
+
+      expect(store.objects.has(chave)).toBe(false);
+    });
+
+    // Revisão #529: o apagar e o criar não são atômicos; pedidos ao mesmo
+    // tempo veem a mesma lista e todos criam.
+    it('revisão #529: pedidos simultâneos não furam o teto de fotos soltas', async () => {
+      const ana = await pessoa();
+      await Promise.all(
+        Array.from({ length: 8 }, () =>
+          media.requestUpload(ana, { purpose: 'user_avatar', mime: 'image/jpeg', bytes: 1000 }),
+        ),
+      );
+      expect(
+        await prisma.mediaFile.count({ where: { uploaderId: ana, purpose: 'user_avatar' } }),
+      ).toBeLessThanOrEqual(USER_AVATAR_UNUSED_MAX);
+    });
+
     it('a foto de outra pessoa não vira a minha', async () => {
       const ana = await pessoa();
       const bia = await pessoa('Bia');

@@ -364,6 +364,33 @@ describe('lembretes pessoais (integração)', () => {
       expect(await rodada(new Date('2026-11-17T18:00:20Z'), id)).toHaveLength(1);
     });
 
+    it('revisão #529 (verde esperado): API fora do ar além do catch-up não prende o lembrete', async () => {
+      const id = await pessoa();
+      const r = await reminders.create(id, almoco);
+      // A rodada das 12:00 grava o próximo envio (12:30) e a API cai até 12:45.
+      expect(await rodada(segunda('12:00'), id)).toEqual([]);
+      expect(await rodada(segunda('12:45'), id)).toEqual([]);
+      expect((await prisma.reminder.findUniqueOrThrow({ where: { id: r.id } })).nextSendAt).toEqual(
+        new Date('2026-11-17T15:30:00Z'),
+      );
+      expect(await rodada(new Date('2026-11-17T15:30:20Z'), id)).toHaveLength(1);
+    });
+
+    it('revisão #529 (verde esperado): o teto conta o lembrete que a rodada não carregou', async () => {
+      const id = await pessoa();
+      const a = await reminders.create(id, agua);
+      await reminders.create(id, almoco);
+      await prisma.reminder.update({
+        where: { id: a.id },
+        data: {
+          sentDate: '2026-11-16',
+          sentCount: 12,
+          nextSendAt: new Date('2027-01-01T00:00:00Z'),
+        },
+      });
+      expect(await rodada(segunda('12:30'), id)).toEqual([]);
+    });
+
     it('teto do dia: quem já recebeu 12 não recebe o 13º', async () => {
       const id = await pessoa();
       const r = await reminders.create(id, almoco);

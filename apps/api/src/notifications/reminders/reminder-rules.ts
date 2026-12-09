@@ -184,7 +184,10 @@ function wallClockMs(at: number, timezone: string): number {
  */
 function instantsOf(day: number, minute: number, timezone: string): number[] {
   const naive = day + minute * 60_000;
-  const candidates = [naive - 12 * 3_600_000, naive + 12 * 3_600_000].map(
+  // ±36 h, não ±12 h: com o fuso a +12:45 ou +13 (Chatham, Auckland), o
+  // deslocamento medido a 12 h do horário cai do mesmo lado da troca do
+  // relógio e perde uma das duas vezes da hora repetida (revisão #529).
+  const candidates = [naive - 36 * 3_600_000, naive + 36 * 3_600_000].map(
     (ref) => naive - (wallClockMs(ref, timezone) - ref),
   );
   const exact = candidates.filter((c) => wallClockMs(c, timezone) === naive);

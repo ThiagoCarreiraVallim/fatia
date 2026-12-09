@@ -205,5 +205,40 @@ describe('regras dos lembretes (#389)', () => {
         }
       }
     });
+
+    // Revisão #529: em fuso de +12 h ou mais, a referência de ±12 h do
+    // `instantsOf` cai toda do lado de depois da troca, e a primeira vez da
+    // hora repetida some. Auckland volta de +13 para +12 em 05/04/2026 às 03:00.
+    it('revisão #529: a hora repetida inclui a primeira vez também em Auckland', () => {
+      const tz = 'Pacific/Auckland';
+      const r: ReminderRule = { ...lunch, times: [2 * 60 + 30], weekdays: [1, 2, 3, 4, 5, 6, 7] };
+      // 02:30 NZDT (+13) = 13:30Z; 02:30 NZST (+12) = 14:30Z.
+      expect(
+        dueSlot(
+          r,
+          localClock(new Date('2026-04-04T13:30:20Z'), tz),
+          new Date('2026-04-04T13:30:20Z'),
+          null,
+        ),
+      ).toBe(150);
+      expect(nextSendAt(r, tz, new Date('2026-04-04T12:00:00Z'))).toEqual(
+        new Date('2026-04-04T13:30:00Z'),
+      );
+    });
+
+    // Revisão #529: mesma causa, perda de verdade. Chatham (+12:45) adianta o
+    // relógio em 27/09/2026 às 02:45; 02:30 ainda existe (13:45Z), mas o
+    // `instantsOf` só vê o +13:45 e devolve 12:45Z. A rodada seguinte, sem
+    // horário vencido, empurra o próximo envio para o outro dia.
+    it('revisão #529: o horário antes do salto em Chatham não some', () => {
+      const tz = 'Pacific/Chatham';
+      const r: ReminderRule = { ...lunch, times: [2 * 60 + 30], weekdays: [1, 2, 3, 4, 5, 6, 7] };
+      const vence = new Date('2026-09-26T13:45:20Z');
+      expect(dueSlot(r, localClock(vence, tz), vence, null)).toBe(150);
+      // Uma rodada depois do valor errado (12:45Z): o próximo envio tem de ser o das 13:45Z.
+      expect(nextSendAt(r, tz, new Date('2026-09-26T12:46:00Z')).getTime()).toBeLessThanOrEqual(
+        vence.getTime(),
+      );
+    });
   });
 });
