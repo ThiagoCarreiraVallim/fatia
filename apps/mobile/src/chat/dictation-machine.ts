@@ -63,30 +63,56 @@ export function formatElapsed(ms: number): string {
 export function createDictation(deps: DictationDeps, cb: DictationCallbacks) {
   let snap: DictationSnapshot = IDLE;
   let limit: ReturnType<typeof setTimeout> | null = null;
+  // Cancelar espera o gravador parar; enquanto isso o Parar, ao lado, segue habilitado.
+  // A trava impede que os dois corram juntos (o Parar transcreveria o áudio cancelado).
+  let closing = false;
+  // A tela saiu: nada mais chega a ela, e o que estiver aberto é encerrado.
+  let disposed = false;
 
   const set = (next: Partial<DictationSnapshot>) => {
     snap = { ...snap, ...next };
-    cb.onChange(snap);
+    if (!disposed) cb.onChange(snap);
   };
   const clearLimit = () => {
     if (limit) clearTimeout(limit);
     limit = null;
   };
   const quiet = (p: Promise<unknown>) => p.catch(() => undefined);
-
-  /** Para o gravador e devolve o arquivo; `null` se não havia o que transcrever. */
-  const release = async (): Promise<string | null> => {
-    clearLimit();
+  const currentUri = () => {
     try {
-      await deps.stopRecorder();
       return deps.uri();
-    } finally {
-      await quiet(deps.setRecordingMode(false));
+    } catch {
+      return null;
     }
   };
 
+  /**
+   * Para o gravador e devolve o arquivo. Mesmo se o `stop` falhar, o arquivo é lido para ser
+   * apagado (ADR 020); `failed` diz que ele não serve para transcrever.
+   */
+  const release = async (): Promise<{ uri: string | null; failed: boolean }> => {
+    clearLimit();
+    let failed = false;
+    try {
+      await deps.stopRecorder();
+    } catch {
+      failed = true;
+    } finally {
+      await quiet(deps.setRecordingMode(false));
+    }
+    return { uri: currentUri(), failed };
+  };
+
+  /** Desfaz um começo que não vai virar gravação (falha, ou a tela saiu no meio). */
+  const abortStart = async () => {
+    await quiet(deps.stopRecorder());
+    await quiet(deps.setRecordingMode(false));
+    const uri = currentUri();
+    if (uri) await quiet(deps.discard(uri));
+  };
+
   const start = async () => {
-    if (snap.state !== 'idle') return;
+    if (snap.state !== 'idle' || closing || disposed) return;
     set({ state: 'starting', error: null, startedAt: null });
     try {
       const permission = await deps.requestPermission();
@@ -94,13 +120,21 @@ export function createDictation(deps: DictationDeps, cb: DictationCallbacks) {
         set({ ...IDLE, error: DICTATION_NO_MIC });
         return;
       }
+      if (disposed) {
+        set(IDLE);
+        return;
+      }
       await deps.setRecordingMode(true);
       await deps.prepare();
+      if (disposed) {
+        await abortStart();
+        set(IDLE);
+        return;
+      }
       deps.record();
     } catch {
       // O gravador pode ter ficado preparado: solta, para o próximo toque começar do zero.
-      await quiet(deps.stopRecorder());
-      await quiet(deps.setRecordingMode(false));
+      await abortStart();
       set({ ...IDLE, error: DICTATION_START_FAILED });
       return;
     }
@@ -109,15 +143,20 @@ export function createDictation(deps: DictationDeps, cb: DictationCallbacks) {
   };
 
   const stop = async () => {
-    if (snap.state !== 'recording') return;
+    if (snap.state !== 'recording' || closing) return;
     set({ state: 'transcribing', startedAt: null });
     let uri: string | null = null;
     let error: string | null = null;
     try {
-      uri = await release();
-      if (uri) {
+      const released = await release();
+      uri = released.uri;
+      if (released.failed) {
+        error = DICTATION_TRANSCRIBE_FAILED;
+      } else if (uri) {
         const outcome = await deps.transcribe(uri);
-        if (outcome.consentRequired && cb.onConsentRequired) cb.onConsentRequired();
+        if (disposed) {
+          // A tela saiu durante o envio: o texto não tem mais campo para onde ir.
+        } else if (outcome.consentRequired && cb.onConsentRequired) cb.onConsentRequired();
         else if (outcome.error) error = outcome.error;
         else if (outcome.text) cb.onText(outcome.text);
         else error = DICTATION_EMPTY;
@@ -133,15 +172,16 @@ export function createDictation(deps: DictationDeps, cb: DictationCallbacks) {
   };
 
   const cancel = async () => {
-    if (snap.state !== 'recording') return;
-    let uri: string | null = null;
+    if (snap.state !== 'recording' || closing) return;
+    closing = true;
     try {
-      uri = await release();
-    } catch {
-      // Cancelar não tem o que avisar: o áudio não ia ser usado mesmo.
+      // Cancelar não tem o que avisar: o áudio não ia ser usado mesmo. Só é apagado.
+      const { uri } = await release();
+      if (uri) await quiet(deps.discard(uri));
+    } finally {
+      closing = false;
+      set(IDLE);
     }
-    if (uri) await quiet(deps.discard(uri));
-    set(IDLE);
   };
 
   return {
@@ -150,7 +190,16 @@ export function createDictation(deps: DictationDeps, cb: DictationCallbacks) {
     cancel,
     dismissError: () => set({ error: null }),
     snapshot: () => snap,
-    /** A tela saiu: para o teto. Não para o gravador; o hook do `expo-audio` o solta. */
-    dispose: clearLimit,
+    /**
+     * A tela saiu. Para o teto e encerra a gravação aberta como um Cancelar: o `expo-audio`
+     * solta o gravador, mas não apaga o arquivo nem desliga o modo de gravação. Um começo em
+     * andamento se desfaz sozinho (`start` confere `disposed`), e uma transcrição em andamento
+     * termina sem entregar o texto.
+     */
+    dispose: () => {
+      disposed = true;
+      clearLimit();
+      if (snap.state === 'recording') void cancel();
+    },
   };
 }

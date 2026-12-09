@@ -1287,7 +1287,14 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - "Gravar de novo" troca o texto ditado se ele não foi editado; editado, o novo ditado entra no fim.
   - A barra aparece já no `starting`, com Parar e Cancelar esperando o gravador.
   - O menu da IA (Al-H6c7) usa o mesmo hook e ganha as correções de estado e de erro, mas não a barra.
-- **Verificado:** mobile 804 testes (vitest; novo `dictation-machine.test.ts`, 13 casos), lint e typecheck. Vermelho antes do código: a lógica da main copiada para a máquina deu 8 de 12 vermelhos (`~/.cache/fatia-vis/519/red.txt`; o `formatElapsed` foi testado junto com o código). No emulador: toque duplo grava sem erro, Cancelar não chama o `/chat/transcribe`, agente fora do ar mostra "Não deu para transcrever agora".
+- **Verificado:** mobile 810 testes (vitest; novos `dictation-machine.test.ts`, 13 casos, e `dictation-races.test.ts`, 6), lint e typecheck. Vermelho antes do código: a lógica da main copiada para a máquina deu 8 de 12 vermelhos (`~/.cache/fatia-vis/519/red.txt`; o `formatElapsed` foi testado junto com o código). No emulador: toque duplo grava sem erro, Cancelar não chama o `/chat/transcribe`, agente fora do ar mostra "Não deu para transcrever agora".
+- **Revisão adversarial (corrigido no PR):** 6 testes vermelhos em `dictation-races.test.ts`.
+  - Cancelar e logo Parar transcrevia o áudio cancelado, e o Parar que sobrava derrubava a gravação seguinte. Agora uma trava (`closing`) impede os dois juntos.
+  - Gravador que falha ao parar deixava o áudio no aparelho. Agora o arquivo é lido e apagado assim mesmo.
+  - Sair da tela gravando não parava o gravador nem apagava o arquivo. Agora o `dispose` faz um Cancelar.
+  - Sair durante o começo armava o teto de 2 min e transcrevia depois. Agora o `start` confere `disposed`.
+  - Na tela, o "Gravar de novo" entra ao lado da câmera, sem tirá-la: a foto com o texto ditado como legenda continua possível.
+  - A barra não é mais live region: o TalkBack lia o tempo a cada segundo, e a fala entrava na gravação. A entrada no estado é anunciada uma vez.
 - **Passada visual (2026-12-09):** prancha (estados e vídeo) em `~/.cache/fatia-vis/519/board/`; app no escuro e no claro (parado, gravando, transcrevendo, confira, cancelado, erro) e o vídeo do fluxo em `app/`; lado a lado em `side-*.png`.
 - **Fica para depois:** a barra no menu da IA; transcrição ao vivo; com silêncio, o modelo às vezes devolve frase inventada ou "Não consigo entender o que você falou." (o `clean_transcription` do agente não pega todas).
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated, {
   cancelAnimation,
   Easing,
@@ -133,10 +133,14 @@ export function RecordingBar({
   onCancel: () => void;
   onStop: () => void;
 }) {
+  // Sem live region na barra: o tempo muda a cada segundo, o TalkBack o leria sem parar e a fala
+  // dele entraria na gravação. A entrada no estado é anunciada uma vez só.
+  useEffect(() => {
+    AccessibilityInfo.announceForAccessibility('Gravando. Toque em Parar para transcrever.');
+  }, []);
   return (
     <Animated.View
       entering={enter}
-      accessibilityLiveRegion="polite"
       className="h-14 flex-row items-center gap-2 rounded-full pl-[18px] pr-1.5"
       style={{ backgroundColor: `${colors.danger}1F` }}
     >

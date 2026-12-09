@@ -96,6 +96,8 @@ export function Composer({
 
   const podeEnviar = !disabled && !running && texto.trim().length > 0;
   const podeFoto = !disabled && !running;
+  // "Gravar de novo" entra ao lado da câmera quando o texto ditado está para conferir.
+  const canRedictate = reviewing && dictationEnabled && !running;
 
   const podeEnfileirar = !disabled && running && texto.trim().length > 0;
 
@@ -256,14 +258,15 @@ export function Composer({
           ) : null}
           <View className="flex-row items-end gap-2">
             {/* A câmera fica dentro do campo, com a borda verde (prancha Al-M20). Com o texto
-            ditado, a borda acende e o lugar dela é do "Gravar de novo" (Al-M17). */}
+            ditado, a borda acende e o "Gravar de novo" (Al-M17) entra ao lado da câmera, sem
+            tirá-la: a foto com o texto ditado como legenda continua possível. */}
             <View
               className={cn(
                 'min-h-11 flex-1 flex-row items-end rounded-3xl bg-card',
                 reviewing ? 'border-[1.5px] border-primary' : 'border border-primary/35',
               )}
             >
-              {reviewing && dictationEnabled && !running ? (
+              {canRedictate ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Gravar de novo"
@@ -273,7 +276,8 @@ export function Composer({
                 >
                   <Mic size={20} color={colors.mutedForeground} />
                 </Pressable>
-              ) : photosEnabled ? (
+              ) : null}
+              {photosEnabled ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel="Tirar foto e mandar"
@@ -310,7 +314,7 @@ export function Composer({
                 placeholderTextColor={colors.mutedForeground}
                 className={cn(
                   'max-h-32 min-h-[44px] flex-1 py-2.5 pr-4 text-[15px] text-foreground',
-                  !photosEnabled && !reviewing && 'pl-4',
+                  !photosEnabled && !canRedictate && 'pl-4',
                 )}
               />
             </View>
