@@ -1,5 +1,5 @@
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, TextInput, View } from 'react-native';
+import { useCallback, useRef, useState } from 'react';
+import { Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import * as ImagePicker from 'expo-image-picker';
 import { ArrowUp, Camera, ListPlus, Mic, Square, X } from 'lucide-react-native';
@@ -9,6 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDictation } from '@/chat/dictation';
 import { AI_CONSENT_KEY } from '@/chat/ai-consent';
 import { colors } from '@/theme/colors';
+import { DictationPrivacyNote, RecordingBar, TranscribingBar } from './dictation-bar';
 
 /** O teto do agente por mensagem (`MAX_FOTOS_POR_MENSAGEM`). */
 const MAX_FOTOS = 3;
@@ -62,33 +63,54 @@ export function Composer({
 }) {
   const toast = useToast();
   const [texto, setTexto] = useState('');
-  const aoDitar = useCallback(
-    (ditado: string) => setTexto((t) => (t.trim() ? `${t.trimEnd()} ${ditado}` : ditado)),
-    [],
-  );
+  // "Confira e envie" (Al-M17): o texto ditado está no campo esperando a pessoa ler e mandar.
+  const [reviewing, setReviewing] = useState(false);
+  const lastDictated = useRef<string | null>(null);
+  const onDictated = useCallback((dictated: string) => {
+    setTexto((t) => {
+      // "Gravar de novo" com o texto ditado intocado troca o ditado; editado, soma no fim.
+      const base = t === lastDictated.current ? '' : t;
+      const next = base.trim() ? `${base.trimEnd()} ${dictated}` : dictated;
+      lastDictated.current = next;
+      return next;
+    });
+    setReviewing(true);
+  }, []);
+  const changeText = (next: string) => {
+    setTexto(next);
+    if (!next.trim()) setReviewing(false);
+  };
+  const clearText = () => {
+    setTexto('');
+    setReviewing(false);
+    lastDictated.current = null;
+  };
   const queryClient = useQueryClient();
   // O aceite caiu (403): relê os aceites e o cartão do aceite volta no lugar do campo.
-  const semAceite = useCallback(
+  const onConsentLost = useCallback(
     () => void queryClient.invalidateQueries({ queryKey: AI_CONSENT_KEY }),
     [queryClient],
   );
-  const ditado = useDictation(aoDitar, semAceite);
+  const dictation = useDictation(onDictated, onConsentLost);
+  const dictating = dictation.state !== 'idle';
 
   const podeEnviar = !disabled && !running && texto.trim().length > 0;
   const podeFoto = !disabled && !running;
+  // "Gravar de novo" entra ao lado da câmera quando o texto ditado está para conferir.
+  const canRedictate = reviewing && dictationEnabled && !running;
 
   const podeEnfileirar = !disabled && running && texto.trim().length > 0;
 
   const enfileirar = () => {
     if (!podeEnfileirar) return;
     onQueue(texto);
-    setTexto('');
+    clearText();
   };
 
   const send = (fotos: LocalChatPhoto[] = []) => {
     if (fotos.length ? !podeFoto : !podeEnviar) return;
     onSend(texto, fotos);
-    setTexto('');
+    clearText();
   };
 
   const sendPhoto = async (fonte: 'camera' | 'galeria') => {
@@ -122,21 +144,23 @@ export function Composer({
 
   return (
     <View className="gap-2 border-t border-border bg-background px-3 pt-2 pb-2">
-      {ditado.state === 'recording' ? (
-        // Prancha Al-M17: quem fala precisa saber que a voz não fica guardada.
-        <Text
-          accessibilityRole="text"
-          accessibilityLiveRegion="polite"
-          className="text-xs text-muted-foreground"
+      {dictation.error ? (
+        <View
+          accessibilityRole="alert"
+          accessibilityLiveRegion="assertive"
+          className="flex-row items-center gap-2 rounded-xl py-2 pl-3 pr-2"
+          style={{ backgroundColor: `${colors.danger}1A` }}
         >
-          <Text className="text-xs font-semibold text-danger">Ouvindo…</Text> O áudio vira texto e é
-          descartado.
-        </Text>
-      ) : null}
-      {ditado.error ? (
-        <Pressable accessibilityRole="alert" onPress={ditado.dismissError}>
-          <Text className="text-xs text-muted-foreground">{ditado.error}</Text>
-        </Pressable>
+          <Text className="flex-1 text-xs text-foreground">{dictation.error}</Text>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Fechar o aviso do ditado"
+            hitSlop={8}
+            onPress={dictation.dismissError}
+          >
+            <X size={14} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
       ) : null}
       {queue.length ? (
         <View className="gap-1" accessibilityLabel="Mensagens na fila">
@@ -206,109 +230,142 @@ export function Composer({
           </Pressable>
         </View>
       ) : null}
-      <View className="flex-row items-end gap-2">
-        {/* A câmera fica dentro do campo, com a borda verde (prancha Al-M20). */}
-        <View className="min-h-11 flex-1 flex-row items-end rounded-3xl border border-primary/35 bg-card">
-          {photosEnabled ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Tirar foto e mandar"
-              accessibilityHint="Segure para escolher da galeria"
-              accessibilityActions={[{ name: 'longpress', label: 'Escolher da galeria' }]}
-              onAccessibilityAction={(e) => {
-                if (e.nativeEvent.actionName === 'longpress') void sendPhoto('galeria');
-              }}
-              disabled={!podeFoto}
-              onPress={() => void sendPhoto('camera')}
-              onLongPress={() => void sendPhoto('galeria')}
+      {dictating ? (
+        // Prancha Al-M17: a barra do ditado fica no lugar do campo, e quem fala precisa saber
+        // que a voz não fica guardada.
+        <View className="gap-3 pb-1">
+          <DictationPrivacyNote />
+          {dictation.state === 'transcribing' ? (
+            <TranscribingBar />
+          ) : (
+            <RecordingBar
+              startedAt={dictation.startedAt}
+              ready={dictation.state === 'recording'}
+              onCancel={() => void dictation.cancel()}
+              onStop={() => void dictation.stop()}
+            />
+          )}
+        </View>
+      ) : (
+        <>
+          {reviewing ? (
+            <Text
+              accessibilityLiveRegion="polite"
+              className="self-end pr-1 text-xs text-muted-foreground"
+            >
+              Confira e envie
+            </Text>
+          ) : null}
+          <View className="flex-row items-end gap-2">
+            {/* A câmera fica dentro do campo, com a borda verde (prancha Al-M20). Com o texto
+            ditado, a borda acende e o "Gravar de novo" (Al-M17) entra ao lado da câmera, sem
+            tirá-la: a foto com o texto ditado como legenda continua possível. */}
+            <View
               className={cn(
-                'h-11 w-10 items-center justify-center pl-1',
-                !podeFoto && 'opacity-40',
+                'min-h-11 flex-1 flex-row items-end rounded-3xl bg-card',
+                reviewing ? 'border-[1.5px] border-primary' : 'border border-primary/35',
               )}
             >
-              <Camera size={20} color={colors.mutedForeground} />
-            </Pressable>
-          ) : null}
-          <TextInput
-            accessibilityLabel="Mensagem para o Fatia"
-            value={texto}
-            onChangeText={setTexto}
-            editable={!disabled && ditado.state === 'idle'}
-            multiline
-            maxLength={MAX_CARACTERES}
-            placeholder={
-              ditado.state === 'recording'
-                ? 'Ouvindo… toque no quadrado para parar'
-                : ditado.state === 'transcribing'
-                  ? 'Transcrevendo…'
-                  : blockedPlaceholder
+              {canRedictate ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Gravar de novo"
+                  disabled={disabled}
+                  onPress={() => void dictation.start()}
+                  className="h-11 w-10 items-center justify-center pl-1"
+                >
+                  <Mic size={20} color={colors.mutedForeground} />
+                </Pressable>
+              ) : null}
+              {photosEnabled ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Tirar foto e mandar"
+                  accessibilityHint="Segure para escolher da galeria"
+                  accessibilityActions={[{ name: 'longpress', label: 'Escolher da galeria' }]}
+                  onAccessibilityAction={(e) => {
+                    if (e.nativeEvent.actionName === 'longpress') void sendPhoto('galeria');
+                  }}
+                  disabled={!podeFoto}
+                  onPress={() => void sendPhoto('camera')}
+                  onLongPress={() => void sendPhoto('galeria')}
+                  className={cn(
+                    'h-11 w-10 items-center justify-center pl-1',
+                    !podeFoto && 'opacity-40',
+                  )}
+                >
+                  <Camera size={20} color={colors.mutedForeground} />
+                </Pressable>
+              ) : null}
+              <TextInput
+                accessibilityLabel="Mensagem para o Fatia"
+                value={texto}
+                onChangeText={changeText}
+                editable={!disabled}
+                multiline
+                maxLength={MAX_CARACTERES}
+                placeholder={
+                  blockedPlaceholder
                     ? blockedPlaceholder
                     : disabled
                       ? 'Abrindo a conversa…'
                       : 'Responda ou peça outra coisa'
-            }
-            placeholderTextColor={colors.mutedForeground}
-            className={cn(
-              'max-h-32 min-h-[44px] flex-1 py-2.5 pr-4 text-[15px] text-foreground',
-              !photosEnabled && 'pl-4',
-            )}
-          />
-        </View>
-        {dictationEnabled && !running && !texto.trim() ? (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={ditado.state === 'recording' ? 'Parar o ditado' : 'Ditar mensagem'}
-            disabled={disabled || ditado.state === 'transcribing'}
-            onPress={() => void (ditado.state === 'recording' ? ditado.stop() : ditado.start())}
-            className={cn(
-              'h-11 w-11 items-center justify-center rounded-full',
-              ditado.state === 'recording' ? 'bg-destructive' : 'bg-secondary',
-            )}
-          >
-            {ditado.state === 'transcribing' ? (
-              <ActivityIndicator size="small" color={colors.primaryText} />
-            ) : ditado.state === 'recording' ? (
-              <Square size={16} color={colors.foreground} fill={colors.foreground} />
-            ) : (
-              <Mic size={20} color={colors.foreground} />
-            )}
-          </Pressable>
-        ) : running ? (
-          <View className="flex-row gap-2">
-            {podeEnfileirar ? (
+                }
+                placeholderTextColor={colors.mutedForeground}
+                className={cn(
+                  'max-h-32 min-h-[44px] flex-1 py-2.5 pr-4 text-[15px] text-foreground',
+                  !photosEnabled && !canRedictate && 'pl-4',
+                )}
+              />
+            </View>
+            {dictationEnabled && !running && !texto.trim() ? (
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Pôr na fila"
-                onPress={enfileirar}
-                className="h-11 w-11 items-center justify-center rounded-full bg-primary"
+                accessibilityLabel="Ditar mensagem"
+                disabled={disabled}
+                onPress={() => void dictation.start()}
+                className="h-11 w-11 items-center justify-center rounded-full bg-secondary"
               >
-                <ListPlus size={20} color={colors.primaryForeground} />
+                <Mic size={20} color={colors.foreground} />
               </Pressable>
-            ) : null}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Parar resposta"
-              onPress={onStop}
-              className="h-11 w-11 items-center justify-center rounded-full bg-secondary"
-            >
-              <Square size={16} color={colors.foreground} fill={colors.foreground} />
-            </Pressable>
-          </View>
-        ) : (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Enviar mensagem"
-            disabled={!podeEnviar}
-            onPress={() => send()}
-            className={cn(
-              'h-11 w-11 items-center justify-center rounded-full bg-primary',
-              !podeEnviar && 'opacity-40',
+            ) : running ? (
+              <View className="flex-row gap-2">
+                {podeEnfileirar ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel="Pôr na fila"
+                    onPress={enfileirar}
+                    className="h-11 w-11 items-center justify-center rounded-full bg-primary"
+                  >
+                    <ListPlus size={20} color={colors.primaryForeground} />
+                  </Pressable>
+                ) : null}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Parar resposta"
+                  onPress={onStop}
+                  className="h-11 w-11 items-center justify-center rounded-full bg-secondary"
+                >
+                  <Square size={16} color={colors.foreground} fill={colors.foreground} />
+                </Pressable>
+              </View>
+            ) : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Enviar mensagem"
+                disabled={!podeEnviar}
+                onPress={() => send()}
+                className={cn(
+                  'h-11 w-11 items-center justify-center rounded-full bg-primary',
+                  !podeEnviar && 'opacity-40',
+                )}
+              >
+                <ArrowUp size={20} color={colors.primaryForeground} />
+              </Pressable>
             )}
-          >
-            <ArrowUp size={20} color={colors.primaryForeground} />
-          </Pressable>
-        )}
-      </View>
+          </View>
+        </>
+      )}
     </View>
   );
 }

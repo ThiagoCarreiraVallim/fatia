@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   RecordingPresets,
   requestRecordingPermissionsAsync,
@@ -9,6 +9,11 @@ import { FileSystemUploadType, deleteAsync, uploadAsync } from 'expo-file-system
 import { useAuth } from '@/auth/auth-context';
 import { env } from '@/env';
 import { readDictationResponse } from './dictation-response';
+import { createDictation, type DictationSnapshot } from './dictation-machine';
+
+type Dictation = ReturnType<typeof createDictation>;
+
+export type { DictationState } from './dictation-machine';
 
 /**
  * O ditado do chat no app (Fase 9e): grava, manda o áudio ao `/chat/transcribe`
@@ -16,75 +21,78 @@ import { readDictationResponse } from './dictation-response';
  * pessoa, depois de ler — como na web (#141).
  *
  * O áudio vai cru no corpo (`audio/mp4`, o AAC do preset) e o arquivo é apagado
- * do aparelho em seguida: nada dele fica guardado (ADR 020).
- */
-
-export type DictationState = 'idle' | 'recording' | 'transcribing';
-
-/** Ditado é curto; dois minutos já passam do que se fala para um campo de mensagem. */
-const MAX_MS = 120_000;
-
-/**
+ * do aparelho em seguida: nada dele fica guardado (ADR 020). Os estados e as
+ * falhas ficam em `dictation-machine.ts` (#519).
+ *
  * `onConsentRequired`: o servidor recusou com 403 `AI_CONSENT_REQUIRED` (o aceite caiu); quem
  * chama traz o aceite de volta em vez de mostrar erro.
  */
-export function useDictation(onText: (texto: string) => void, onConsentRequired?: () => void) {
+export function useDictation(onText: (text: string) => void, onConsentRequired?: () => void) {
   const { getAccessToken } = useAuth();
   const recorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
-  const [state, setState] = useState<DictationState>('idle');
-  const [error, setError] = useState<string | null>(null);
-  const limite = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [snapshot, setSnapshot] = useState<DictationSnapshot>({
+    state: 'idle',
+    error: null,
+    startedAt: null,
+  });
+  // Os callbacks mudam a cada render; a máquina os lê daqui na hora de usar.
+  const latest = useRef({ onText, onConsentRequired, getAccessToken });
+  useEffect(() => {
+    latest.current = { onText, onConsentRequired, getAccessToken };
+  });
 
-  const stop = useCallback(async () => {
-    if (limite.current) clearTimeout(limite.current);
-    limite.current = null;
-    await recorder.stop();
-    await setAudioModeAsync({ allowsRecording: false });
-    const uri = recorder.uri;
-    if (!uri) {
-      setState('idle');
-      return;
-    }
-    setState('transcribing');
-    try {
-      const token = await getAccessToken();
-      const resposta = await uploadAsync(`${env.apiUrl}/api/chat/transcribe`, uri, {
-        httpMethod: 'POST',
-        uploadType: FileSystemUploadType.BINARY_CONTENT,
-        headers: {
-          'Content-Type': 'audio/mp4',
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  // A máquina nasce no primeiro toque (fora do render) e vive enquanto o gravador for o mesmo.
+  const machineRef = useRef<Dictation | null>(null);
+  useEffect(
+    () => () => {
+      machineRef.current?.dispose();
+      machineRef.current = null;
+    },
+    [recorder],
+  );
+  const machine = useCallback((): Dictation => {
+    machineRef.current ??= createDictation(
+      {
+        requestPermission: requestRecordingPermissionsAsync,
+        setRecordingMode: (on) =>
+          setAudioModeAsync(
+            on ? { allowsRecording: true, playsInSilentMode: true } : { allowsRecording: false },
+          ),
+        prepare: () => recorder.prepareToRecordAsync(),
+        record: () => recorder.record(),
+        stopRecorder: () => recorder.stop(),
+        uri: () => recorder.uri,
+        transcribe: async (uri) => {
+          const token = await latest.current.getAccessToken();
+          const response = await uploadAsync(`${env.apiUrl}/api/chat/transcribe`, uri, {
+            httpMethod: 'POST',
+            uploadType: FileSystemUploadType.BINARY_CONTENT,
+            headers: {
+              'Content-Type': 'audio/mp4',
+              ...(token ? { Authorization: `Bearer ${token}` } : {}),
+            },
+          });
+          return readDictationResponse(response.status, response.body);
         },
-      });
-      const {
-        text,
-        error: falha,
-        consentRequired,
-      } = await readDictationResponse(resposta.status, resposta.body);
-      if (consentRequired && onConsentRequired) onConsentRequired();
-      else if (falha) setError(falha);
-      else if (text) onText(text);
-    } catch {
-      setError('Não deu para transcrever agora. Tente de novo ou digite.');
-    } finally {
-      await deleteAsync(uri, { idempotent: true }).catch(() => undefined);
-      setState('idle');
-    }
-  }, [getAccessToken, onConsentRequired, onText, recorder]);
+        discard: (uri) => deleteAsync(uri, { idempotent: true }),
+        now: Date.now,
+      },
+      {
+        onText: (text) => latest.current.onText(text),
+        // Sem quem traga o aceite de volta, o 403 aparece como erro.
+        onConsentRequired: latest.current.onConsentRequired
+          ? () => latest.current.onConsentRequired?.()
+          : undefined,
+        onChange: setSnapshot,
+      },
+    );
+    return machineRef.current;
+  }, [recorder]);
 
-  const start = useCallback(async () => {
-    setError(null);
-    const permissao = await requestRecordingPermissionsAsync();
-    if (!permissao.granted) {
-      setError('O Fatia precisa do microfone para o ditado. Libere nas configurações do sistema.');
-      return;
-    }
-    await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
-    await recorder.prepareToRecordAsync();
-    recorder.record();
-    setState('recording');
-    limite.current = setTimeout(() => void stop(), MAX_MS);
-  }, [recorder, stop]);
+  const start = useCallback(() => machine().start(), [machine]);
+  const stop = useCallback(() => machine().stop(), [machine]);
+  const cancel = useCallback(() => machine().cancel(), [machine]);
+  const dismissError = useCallback(() => machine().dismissError(), [machine]);
 
-  return { state, error, start, stop, dismissError: () => setError(null) };
+  return { ...snapshot, start, stop, cancel, dismissError };
 }
