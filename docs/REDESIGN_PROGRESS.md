@@ -1271,6 +1271,26 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Achados fora do escopo:** em Hoje, abaixo de água e passos, aparecem dois topos de cartão vazios atrás de Hábitos (a captura corta antes deles). Na primeira tentativa, "Sair da conta" no Expo Go ficou com a folha aberta e não saiu; na segunda saiu.
 - **Fica para depois:** refazer as capturas de dia ("Boa madrugada" vem do relógio do aparelho); "Fale e a IA registra" mostra a conversa digitada (a voz cai no mesmo cartão); e-mail multipart e o código em dois grupos pedem o conector HTTP do Logto com a API mandando o e-mail; os outros modelos do Logto (cadastro, entrar, genérico) seguem no desenho escuro antigo; o envio às lojas e as conferências são da produção (#358, #354).
 
+## Correções depois das etapas
+
+| Issue | Título                                   | Estado          | Superfícies  |
+| ----- | ---------------------------------------- | --------------- | ------------ |
+| #519  | Ditado no chat: gravando e transcrevendo | em revisão (PR) | mobile, docs |
+
+#519 (branch `fix/519-ditado-chat`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, segue a 020):
+
+- **Causa (reproduzida no emulador com o código da main):** o começo do ditado é assíncrono (permissão, modo de áudio, preparar o gravador) e o botão seguia "Ditar mensagem" nesse meio-tempo. Um segundo toque preparava o gravador de novo, que rejeita ("AudioRecorder has already been prepared"); sem `try`, a promessa sumia calada (no dev, LogBox). Do mesmo jeito sumiam a falha ao parar (o estado ficava em `recording` e o campo travado) e a transcrição vazia (silêncio: nada acontecia). O caminho feliz funcionava. Sem o agente no ar, o microfone nem aparece, por desenho.
+- **O que entrou:** `src/chat/dictation-machine.ts`, a máquina dos estados fora do React (`idle`, `starting`, `recording`, `transcribing`): só o `idle` começa, toda falha vira mensagem e volta a `idle`, Cancelar para o gravador e apaga o arquivo sem transcrever, e o áudio é apagado em toda saída. O `useDictation` só entrega o `expo-audio` e o upload. No composer (Al-M17), a barra do ditado fica no lugar do campo: gravando com o ponto pulsando, o tempo `m:ss`, a onda de dez barras, Cancelar e Parar; transcrevendo com o spinner e "Transcrevendo…"; acima das duas, "O áudio vira texto e é descartado.". Com o texto no campo, "Confira e envie", a borda verde acesa e "Gravar de novo" no lugar da câmera. Animações em Reanimated, paradas com "reduzir movimento". O aviso de erro ganhou fundo e botão de fechar.
+- **Decisões:**
+  - O texto vai para o campo e não é enviado (ADR 020, #141).
+  - As palavras aparecendo enquanto a pessoa fala (a prancha) pedem transcrição em streaming: ficam de fora. O servidor transcreve o arquivo inteiro.
+  - "Gravar de novo" troca o texto ditado se ele não foi editado; editado, o novo ditado entra no fim.
+  - A barra aparece já no `starting`, com Parar e Cancelar esperando o gravador.
+  - O menu da IA (Al-H6c7) usa o mesmo hook e ganha as correções de estado e de erro, mas não a barra.
+- **Verificado:** mobile 804 testes (vitest; novo `dictation-machine.test.ts`, 13 casos), lint e typecheck. Vermelho antes do código: a lógica da main copiada para a máquina deu 8 de 12 vermelhos (`~/.cache/fatia-vis/519/red.txt`; o `formatElapsed` foi testado junto com o código). No emulador: toque duplo grava sem erro, Cancelar não chama o `/chat/transcribe`, agente fora do ar mostra "Não deu para transcrever agora".
+- **Passada visual (2026-12-09):** prancha (estados e vídeo) em `~/.cache/fatia-vis/519/board/`; app no escuro e no claro (parado, gravando, transcrevendo, confira, cancelado, erro) e o vídeo do fluxo em `app/`; lado a lado em `side-*.png`.
+- **Fica para depois:** a barra no menu da IA; transcrição ao vivo; com silêncio, o modelo às vezes devolve frase inventada ou "Não consigo entender o que você falou." (o `clean_transcription` do agente não pega todas).
+
 ## Etapas seguintes
 
 | Etapa                                   | Issues                                                                                                                                     | Estado   |
