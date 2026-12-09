@@ -136,9 +136,7 @@ describe('DayMealSources (De onde veio)', () => {
     expect(within(lunch).getByText('33%')).toBeInTheDocument();
 
     const snack = screen.getByRole('link', { name: /Lanche/ });
-    expect(
-      within(snack).getByLabelText('reconhecida pela IA, foto não guardada'),
-    ).toBeInTheDocument();
+    expect(within(snack).getByLabelText('reconhecida pela IA')).toBeInTheDocument();
     expect(within(snack).queryByLabelText('com foto')).not.toBeInTheDocument();
   });
 

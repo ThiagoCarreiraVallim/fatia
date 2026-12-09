@@ -303,7 +303,7 @@ export function Composer({
           label="Imagens"
           listLabel="Imagens do post"
           addLabel="Adicionar imagens"
-          hint={`Até ${POST_MAX_IMAGES} imagens. Localização e dados da câmera são apagados.`}
+          hint={`Até ${POST_MAX_IMAGES} imagens.`}
         />
       )}
 

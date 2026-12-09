@@ -212,13 +212,6 @@ export const ToolCallPart: ToolCallMessagePartComponent = ({
     : hora
       ? `${titulo} · gravado às ${hora}`
       : stepLabel(titulo, estado, gravacao);
-  // A busca diz o que sai dela (prancha Al-M16): só a pergunta, sem nome nem dados.
-  const avisoDaBusca =
-    busca && (estado === 'rodando' || estado === 'feito' || estado === 'vazio') ? (
-      <p className="px-1 text-xs text-muted-foreground">
-        Só a pergunta vai a um serviço de busca, sem seu nome nem seus dados.
-      </p>
-    ) : null;
   // A escrita à espera do sim já está no cartão logo abaixo: uma linha a mais só repetiria.
   if (estado === 'aguardando') return null;
 
@@ -229,7 +222,6 @@ export const ToolCallPart: ToolCallMessagePartComponent = ({
     return (
       <div className="flex w-full flex-col gap-2">
         <ChatArtifactCard artifact={cartao} toolTitle={titulo} />
-        {avisoDaBusca}
       </div>
     );
   }
@@ -257,7 +249,6 @@ export const ToolCallPart: ToolCallMessagePartComponent = ({
             )}
           />
         </button>
-        {avisoDaBusca}
         {aberto ? <ChatArtifactCard artifact={cartao} toolTitle={titulo} /> : null}
       </div>
     );
@@ -307,7 +298,6 @@ export const ToolCallPart: ToolCallMessagePartComponent = ({
           </button>
         ) : null}
       </p>
-      {avisoDaBusca}
       {motivo && detalhe ? (
         <p className="max-w-full whitespace-pre-wrap break-words rounded-xl bg-foreground/[0.04] px-3 py-2 text-xs text-foreground/60">
           {motivo}

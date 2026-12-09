@@ -237,12 +237,13 @@ export function MealPhotoScreen() {
                   {MEAL_PHOTO_COPY.firstBody(aceites.data.processor.provider)}
                 </p>
               ) : null}
+              {/* O que é guardado fica só no aceite e na política, não a cada foto (#522). */}
+              <p className="text-xs text-muted-foreground">{MEAL_PHOTO_COPY.keepNote}</p>
+              <Link href="/privacy" className="text-sm font-semibold text-success underline">
+                {MEAL_PHOTO_COPY.dataLink}
+              </Link>
             </>
           ) : null}
-          <p className="text-xs text-muted-foreground">{MEAL_PHOTO_COPY.keepNote}</p>
-          <Link href="/privacy" className="text-sm font-semibold text-success underline">
-            {MEAL_PHOTO_COPY.dataLink}
-          </Link>
           {falha ? (
             <div role="alert" className="flex flex-col gap-2 text-sm">
               <p className="text-danger">

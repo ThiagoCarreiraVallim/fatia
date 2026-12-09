@@ -626,10 +626,9 @@ function Composer() {
         </p>
       ) : null}
       {gravando ? (
-        // Prancha Al-M17: quem fala precisa saber que a voz não fica guardada.
-        <p role="status" className="shrink-0 px-5 pb-1 text-xs text-muted-foreground">
-          <span className="font-semibold text-danger">Ouvindo…</span> O áudio vira texto e é
-          descartado.
+        // O aviso de descarte da voz fica só na política de privacidade (#522).
+        <p role="status" className="shrink-0 px-5 pb-1 text-xs font-semibold text-danger">
+          Ouvindo…
         </p>
       ) : null}
       <ComposerQueue

@@ -407,7 +407,7 @@ function ExerciseEditor({
             onChange={setPhotos}
             label="Fotos"
             addLabel="Foto"
-            hint="Início, meio e fim do movimento. JPEG, PNG ou WebP; localização e dados da câmera são apagados."
+            hint="Início, meio e fim do movimento. JPEG, PNG ou WebP."
           />
         </div>
 

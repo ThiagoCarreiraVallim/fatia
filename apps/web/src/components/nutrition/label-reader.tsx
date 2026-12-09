@@ -118,7 +118,7 @@ export function LabelReader({ barcode = '', locked, onRead }: Props) {
       <div className="rounded-2xl bg-card p-4 text-sm">
         <p className="font-medium">Fotografe a tabela nutricional</p>
         <p className="mt-1 text-xs text-muted-foreground">
-          A IA lê os valores e você confere antes de salvar. A foto não fica guardada.
+          A IA lê os valores e você confere antes de salvar.
         </p>
       </div>
       <input

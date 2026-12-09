@@ -42,7 +42,7 @@ export function QrCamera({ onRead, active }: { onRead: (raw: string) => void; ac
           O check-in precisa da câmera
         </Text>
         <Text className="text-center text-sm text-muted-foreground">
-          Ela só lê o QR da recepção. Nenhuma foto é tirada ou guardada.
+          Ela só lê o QR da recepção.
         </Text>
         {permission.canAskAgain ? (
           <Button onPress={() => void requestPermission()}>Permitir câmera</Button>

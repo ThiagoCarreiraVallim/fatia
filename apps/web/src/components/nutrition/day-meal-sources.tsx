@@ -94,7 +94,7 @@ export function DayMealSources({
                         <Icon
                           name="spark"
                           size={16}
-                          label="reconhecida pela IA, foto não guardada"
+                          label="reconhecida pela IA"
                           className="text-faint"
                         />
                       )

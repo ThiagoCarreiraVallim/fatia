@@ -133,9 +133,7 @@ export function ImageField({
           if (file) void enviar(file);
         }}
       />
-      <p className="text-xs text-muted-foreground">
-        JPEG, PNG ou WebP até 10 MB. Localização e dados da câmera são apagados.
-      </p>
+      <p className="text-xs text-muted-foreground">JPEG, PNG ou WebP até 10 MB.</p>
     </div>
   );
 }

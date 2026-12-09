@@ -84,10 +84,10 @@ function assistantMessages(
 
 /**
  * A foto mandada pelo caminho antigo não é guardada (ADR 020); depois de
- * recarregar, fica o aviso de que ela existiu. A guardada (ADR 046) volta como
+ * recarregar, fica a marca de que ela existiu. A guardada (ADR 046) volta como
  * imagem.
  */
-export const AVISO_DE_FOTO = '📷 Foto enviada — ela não fica guardada.';
+export const SENT_PHOTO_MARK = '📷 Foto enviada';
 
 /**
  * As linhas, em ordem cronológica, como mensagens do LangChain.
@@ -106,7 +106,7 @@ export function historyToMessages(linhas: readonly ChatHistoryMessage[]): LangCh
     if (linha.role === 'user') {
       if (!linha.content) return [];
       const avulsas = linha.metadata?.photos ?? 0;
-      const texto = avulsas > 0 ? `${linha.content}\n\n${AVISO_DE_FOTO}` : linha.content;
+      const texto = avulsas > 0 ? `${linha.content}\n\n${SENT_PHOTO_MARK}` : linha.content;
       const guardadas = (linha.photos ?? []).filter((foto) => foto.url);
       if (guardadas.length === 0) return [{ id: linha.id, type: 'human', content: texto }];
       return [
