@@ -181,7 +181,7 @@ export default function OrgTeamPage() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-start gap-2">
-        <div className="min-w-0 flex-1">
+        <div className="min-w-64 flex-1">
           <h1 className="font-display text-xl font-bold">Equipe e permissões</h1>
           <p className="text-sm text-muted-foreground">{teamHeadline(dados.staff.length)}</p>
         </div>

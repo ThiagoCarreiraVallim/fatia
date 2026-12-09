@@ -305,7 +305,7 @@ export default function OrgSeatsPage() {
 
         <section aria-labelledby="programas" className="min-w-0 space-y-2">
           <div className="flex flex-wrap items-start gap-3">
-            <div className="min-w-0 flex-1">
+            <div className="min-w-64 flex-1">
               <h2 id="programas" className="text-base font-semibold">
                 Programas
               </h2>
