@@ -123,7 +123,7 @@ export default function ReviewSessionPage() {
   const back = (
     <Link
       href={panelHref(g.id, 'review')}
-      className="inline-flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+      className="hidden items-center gap-1.5 text-sm md:inline-flex font-semibold text-muted-foreground hover:text-foreground"
     >
       <ArrowLeft aria-hidden className="h-4 w-4" /> Para revisar
     </Link>

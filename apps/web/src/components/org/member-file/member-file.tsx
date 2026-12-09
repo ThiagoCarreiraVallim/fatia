@@ -150,7 +150,7 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
         <Link
           href={panelHref(groupId, 'members')}
           aria-label="Voltar para Membros"
-          className="flex h-11 w-11 items-center justify-center rounded-xl hover:bg-muted"
+          className="hidden h-11 w-11 md:flex items-center justify-center rounded-xl hover:bg-muted"
         >
           <ArrowLeft size={18} aria-hidden />
         </Link>
