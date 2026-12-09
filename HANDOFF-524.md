@@ -38,6 +38,13 @@
 - O teste antigo "o envio do lembrete de hábito cala…" zera `lastSentAt` à mão; passou a zerar também `nextSendAt`, senão passaria por não carregar.
 - reminder + habit: 114/114.
 
+## Item 3 — Logto Google `email_verified` (feito)
+
+- Versões: prod `svhd/logto:${LOGTO_VERSION:-1.30}` (tag v1.30.1), dev `svhd/logto:1.36.0`.
+- Google: **descarta**. `connector-google` 1.8.0 (v1.30.1) e 1.8.2 (v1.36.0), `parseUserInfoResponse`: `email: conditional(email_verified && email)`; guard `email_verified: z.boolean().optional()`. OAuth e One Tap passam por ela. Core `findSocialRelatedUser` (libraries/social.ts:159) só acha conta por `info.email`. Fonte: https://github.com/logto-io/logto/blob/v1.30.1/packages/connectors/connector-google/src/index.ts#L161-L176 . Confirmado também em GHSA-gc94-xqg8-v8r7 ("Google, GitHub and OIDC connectors are not affected"). Sem mudança no Google; `automaticAccountLinking` fica.
+- Achado no caminho: **Apple vulnerável** nas duas versões (GHSA-gfg4-7mg4-wpm2, crítico, corrigido no Logto 1.46.0): o conector prefere o `user.email` sem assinatura. Desligar o vínculo automático não resolve (o `linkSocialIdentity` vem do cliente; GHSA-gc94). Correção só no código: o bootstrap não liga a Apple com `LOGTO_VERSION` < 1.46 (padrão 1.30) e avisa para apagar o conector existente. Produção não foi tocada; atualizar o Logto fica com o dono.
+- Docs: THREAT_MODEL §23 (novo) e §13 (teto do avatar); OPERATIONS (aviso na Apple, `LOGTO_VERSION` no bloco do bootstrap); `.env.example` (`LOGTO_VERSION=1.30`).
+
 ## Estado atual
 
 Ambiente pronto (pnpm install, banco migrado).

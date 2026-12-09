@@ -460,7 +460,9 @@ pelo texto de uma dica, ou colocar dado de outra conta na cópia de quem adota u
   público, e um retrato forjado com id alheio é recusado ou limpo. Treino é adotado uma vez; as metas
   só mudam com `applyGoals`.
 - **Lixo no bucket.** Arquivo pendente, ou confirmado e não usado, sai em 24 h; trocar ou apagar o
-  item apaga o arquivo; apagar a comunidade ou a conta da dona apaga os objetos antes do banco.
+  item apaga o arquivo; apagar a comunidade ou a conta da dona apaga os objetos antes do banco. A
+  foto de perfil (pessoal) tem teto: cada pessoa guarda no máximo 3 soltas (pendentes ou que não são
+  a foto atual); pedir a quarta apaga a mais antiga, linha e objeto (#524).
 
 **Não mitigado:** quem recebe a URL assinada pode repassá-la, e ela vale até expirar (10 minutos).
 Conteúdo impróprio publicado pela equipe só sai quando o dono tira; denúncia e moderação de membros
@@ -704,6 +706,34 @@ fio, mídia, mensagem em massa nem moderação a fazer.
 
 **Não mitigado:** a conversa no WhatsApp fica fora do Fatia — o que se fala lá não tem trilha
 aqui, e é escolha do aluno informar e autorizar o número (#387).
+
+### 23. Login social — vínculo de conta por e-mail (Google e Apple no Logto, #371, #524)
+
+O `pnpm logto:bootstrap` liga `socialSignIn.automaticAccountLinking`: quem entra pelo Google ou pela
+Apple com o e-mail de uma conta que já existe entra nela. O atacante ganharia a conta de outra
+pessoa se conseguisse levar ao Logto uma identidade social com o e-mail dela sem ser dono da caixa.
+
+Desligar o vínculo automático não fecha esse vetor. O pedido de vínculo
+(`linkSocialIdentity` em `POST /api/experience/identification`) vem do próprio cliente, e a tela
+manual do Logto só pergunta "vincular?"
+([GHSA-gc94-xqg8-v8r7](https://github.com/logto-io/logto/security/advisories/GHSA-gc94-xqg8-v8r7)).
+A defesa é o conector só entregar e-mail verificado pelo provedor: o core procura a conta pelo
+e-mail que o conector devolve (`findSocialRelatedUser` em `packages/core/src/libraries/social.ts`)
+e não confere de novo.
+
+Conferido nas versões que usamos: `svhd/logto:1.30` em produção (`LOGTO_VERSION` no
+`infra/docker-compose.prod.yml`, tag `v1.30.1`) e `svhd/logto:1.36.0` em dev
+(`infra/docker-compose.yml`).
+
+| Vetor                                      | Mitigação                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Google com `email_verified=false`          | **Descartado pelo conector.** `@logto/connector-google` (1.8.0 no Logto v1.30.1, 1.8.2 no v1.36.0), `parseUserInfoResponse`: `email: conditional(email_verified && email)`, e o guard exige `email_verified` booleano. O OAuth normal e o One Tap passam pela mesma função. Sem e-mail não há conta para vincular. [Fonte (v1.30.1)](https://github.com/logto-io/logto/blob/v1.30.1/packages/connectors/connector-google/src/index.ts#L161-L176) |
+| Apple com `user.email` forjado no callback | **Vulnerável até o Logto 1.45** ([GHSA-gfg4-7mg4-wpm2](https://github.com/logto-io/logto/security/advisories/GHSA-gfg4-7mg4-wpm2), crítico): o `connector-apple` prefere o campo `user` do `form_post`, que não é assinado, ao e-mail do ID token. O bootstrap não liga a Apple com `LOGTO_VERSION` abaixo de 1.46 e manda apagar o conector que já existir                                                                                      |
+
+**Não mitigado:** produção roda o Logto 1.30, abaixo do 1.46, que corrige a falha da Apple e outros
+avisos de segurança publicados até 2026-12. Atualizar exige backup e as alterations do banco
+(`docs/OPERATIONS.md`, "Atualizar o Logto"), e fica com o dono. O bootstrap não apaga sozinho um
+conector Apple que já exista. Até a atualização, a Apple fica desligada.
 
 ## Matriz de cobertura
 

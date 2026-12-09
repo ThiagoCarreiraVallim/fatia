@@ -328,6 +328,23 @@ export const SOCIAL = {
   },
 } as const;
 
+/**
+ * Logto até 1.45 pega o e-mail da Apple do campo `user` do callback, que não é
+ * assinado, antes do e-mail do ID token (GHSA-gfg4-7mg4-wpm2, crítico; corrigido
+ * no 1.46.0). Com o e-mail de outra pessoa, qualquer Apple ID entra na conta dela
+ * ou ocupa o endereço antes dela, com ou sem o vínculo automático: o
+ * `linkSocialIdentity` vem do próprio cliente. Até a imagem do Logto
+ * (`LOGTO_VERSION`, 1.30 por padrão no compose de produção) chegar lá, o
+ * bootstrap não liga a Apple (#524).
+ */
+const APPLE_SAFE_LOGTO = { major: 1, minor: 46 } as const;
+
+function logtoAtLeast(version: string, { major, minor }: { major: number; minor: number }) {
+  const [a, b] = version.split('.').map(Number);
+  if (a === undefined || b === undefined || Number.isNaN(a) || Number.isNaN(b)) return false;
+  return a > major || (a === major && b >= minor);
+}
+
 async function ensureSocialConnectors(api: Api): Promise<Array<keyof typeof SOCIAL>> {
   const connectors = await api<Array<{ id: string; connectorId: string }>>('GET', '/connectors');
   const enabled: Array<keyof typeof SOCIAL> = [];
@@ -339,6 +356,15 @@ async function ensureSocialConnectors(api: Api): Promise<Array<keyof typeof SOCI
       continue;
     }
     const existing = connectors.find((c) => c.connectorId === connectorId);
+    const logtoVersion = env('LOGTO_VERSION', '1.30');
+    if (target === 'apple' && !logtoAtLeast(logtoVersion, APPLE_SAFE_LOGTO)) {
+      say(
+        `Apple não ligada: o Logto ${logtoVersion} aceita e-mail forjado no login da Apple ` +
+          `(GHSA-gfg4-7mg4-wpm2). Suba LOGTO_VERSION para ${APPLE_SAFE_LOGTO.major}.${APPLE_SAFE_LOGTO.minor} ou mais.` +
+          (existing ? ' Já existe um conector Apple: apague-o no console até lá.' : ''),
+      );
+      continue;
+    }
     if (existing) await api('PATCH', `/connectors/${existing.id}`, { config: values });
     else await api('POST', '/connectors', { connectorId, config: values });
     say(`Conector ${target} ${existing ? 'atualizado' : 'criado'}`);
@@ -379,7 +405,11 @@ async function configureSignInExperience(
     signIn: { methods: [passwordMethod('email'), passwordMethod('username')] },
     forgotPasswordMethods: hasEmail ? ['EmailVerificationCode'] : [],
     // Google e Apple na tela do Logto e no `direct_sign_in` do app. Quem já tem
-    // conta com o mesmo e-mail verificado entra nela, sem conta duplicada.
+    // conta com o mesmo e-mail verificado entra nela, sem conta duplicada. O
+    // Google só manda o e-mail ao Logto com `email_verified=true`
+    // (`connector-google`, `email: conditional(email_verified && email)`, igual
+    // no Logto 1.30.1 e no 1.36.0): sem e-mail verificado não há conta para
+    // vincular, e o vínculo automático pode ficar ligado (#524).
     socialSignInConnectorTargets: social,
     socialSignIn: { automaticAccountLinking: true },
     // Explícita para não depender do default do Logto. `pwned` consulta o Have I
