@@ -224,14 +224,7 @@ describe('/org/[groupId]/announcements (Pn-14 e Pn-26)', () => {
     await waitFor(() => expect(announcementsApi.cancel).toHaveBeenCalledWith('g1', 'a1'));
   });
 
-  it('enquete com poucos votos: resultado oculto, sem % nem total', async () => {
-    abrir([enquete()]);
-    const lista = await screen.findByRole('list', { name: 'Enquetes do mural' });
-    expect(within(lista).getByText(/Resultado oculto · aparece com 5 votos/)).toBeInTheDocument();
-    expect(within(lista).queryByText(/%/)).toBeNull();
-  });
-
-  it('enquete com 5 votos ou mais mostra as %, sem nomes', async () => {
+  it('enquetes em tabela (Pn-26): pergunta e autor, opções, votos, mais votada, prazo e status', async () => {
     abrir([
       enquete({
         totalVotes: 26,
@@ -241,27 +234,88 @@ describe('/org/[groupId]/announcements (Pn-14 e Pn-26)', () => {
         ],
         top: '8h',
       }),
+      enquete({ postId: 'p2', question: 'Que aula nova?', author: 'Bruno' }),
+      enquete({
+        postId: 'p3',
+        question: 'Playlist?',
+        closed: true,
+        closesAt: '2026-11-02T15:00:00Z',
+        totalVotes: 41,
+        options: [
+          { label: 'Pop', percent: 61 },
+          { label: 'Eletrônica', percent: 39 },
+        ],
+        top: 'Pop',
+      }),
+    ]);
+    const tabela = await screen.findByRole('table', { name: 'Enquetes do mural' });
+    for (const c of ['Pergunta', 'Opções', 'Votos', 'Mais votada', 'Prazo', 'Status']) {
+      expect(within(tabela).getByRole('columnheader', { name: c })).toBeInTheDocument();
+    }
+    const [, primeira, segunda, terceira] = within(tabela).getAllByRole('row');
+    expect(primeira).toHaveTextContent('Qual horário?');
+    expect(primeira).toHaveTextContent('por Helena');
+    expect(primeira).toHaveTextContent('2 opções');
+    expect(primeira).toHaveTextContent('26');
+    expect(primeira).toHaveTextContent('8h · 54%');
+    expect(primeira).toHaveTextContent(/fecha \S+, \d+ \S+/);
+    expect(primeira).toHaveTextContent('aberta');
+    // Menos de 5 votos: nem total nem %, para ninguém.
+    expect(segunda).toHaveTextContent('amostra pequena demais para mostrar');
+    expect(segunda).not.toHaveTextContent('%');
+    expect(terceira).toHaveTextContent('encerrou 2 nov');
+    expect(terceira).toHaveTextContent('encerrada');
+  });
+
+  it('o resultado da enquete escolhida fica ao lado, em %, sem nomes', async () => {
+    const user = userEvent.setup();
+    abrir([
+      enquete({
+        totalVotes: 26,
+        options: [
+          { label: '8h', percent: 54 },
+          { label: '9h', percent: 46 },
+        ],
+        top: '8h',
+      }),
+      enquete({ postId: 'p2', question: 'Que aula nova?', author: 'Bruno' }),
     ]);
     const res = await screen.findByRole('list', { name: 'Resultado: Qual horário?' });
     expect(within(res).getByText('54%')).toBeInTheDocument();
-    expect(within(res).getByText(/26 votos · sem nomes/)).toBeInTheDocument();
+    expect(
+      screen.getByText('26 votos · sem nomes. Ninguém vê em quem cada pessoa votou.'),
+    ).toBeInTheDocument();
+    const tabela = screen.getByRole('table', { name: 'Enquetes do mural' });
+    await user.click(within(tabela).getByRole('button', { name: 'Que aula nova?' }));
+    expect(screen.queryByRole('list', { name: 'Resultado: Qual horário?' })).toBeNull();
+    expect(screen.getByText(/Resultado oculto · aparece com 5 votos/)).toBeInTheDocument();
   });
 
-  it('nova enquete sai no mural em nome da comunidade', async () => {
+  it('nova enquete: opções numeradas, remover, até 4, e sai no mural em nome da comunidade', async () => {
     const user = userEvent.setup();
     vi.mocked(feedApi.create).mockResolvedValue({} as never);
     abrir();
     await user.click(await screen.findByRole('button', { name: /Nova enquete/ }));
     const form = screen.getByRole('form', { name: 'Nova enquete' });
+    expect(within(form).getByText(/Com menos de 5 votos o resultado fica oculto/)).toBeVisible();
     await user.type(within(form).getByRole('textbox', { name: 'Pergunta' }), 'Aula nova?');
-    await user.type(within(form).getByRole('textbox', { name: 'Opção 1' }), 'HIIT');
-    await user.type(within(form).getByRole('textbox', { name: 'Opção 2' }), 'Pilates');
+    // Com 2 opções não dá para remover: o mínimo é 2.
+    expect(within(form).queryByRole('button', { name: /Remover opção/ })).toBeNull();
+    await user.click(within(form).getByRole('button', { name: 'Opção' }));
+    await user.click(within(form).getByRole('button', { name: 'Opção' }));
+    expect(within(form).queryByRole('button', { name: 'Opção' })).toBeNull();
+    await user.type(within(form).getByRole('textbox', { name: 'Opção 1' }), 'Corrida');
+    await user.type(within(form).getByRole('textbox', { name: 'Opção 2' }), 'HIIT');
+    await user.type(within(form).getByRole('textbox', { name: 'Opção 3' }), 'Pilates');
+    await user.click(within(form).getByRole('button', { name: 'Remover opção 1' }));
+    await user.click(within(form).getByRole('button', { name: 'Remover opção 3' }));
+    await user.click(within(form).getByRole('radio', { name: '1 semana' }));
     await user.click(within(form).getByRole('button', { name: 'Publicar no mural' }));
     await waitFor(() =>
       expect(feedApi.create).toHaveBeenCalledWith('g1', {
         kind: 'POLL',
         publishedAs: 'GROUP',
-        poll: { question: 'Aula nova?', options: ['HIIT', 'Pilates'], days: 3 },
+        poll: { question: 'Aula nova?', options: ['HIIT', 'Pilates'], days: 7 },
       }),
     );
   });
