@@ -388,6 +388,10 @@ const COMMUNITY_SEATS = 3;
 
 async function seedUser(logtoSub: string, email: string, name: string) {
   const bySub = await prisma.user.findUnique({ where: { logtoSub } });
+  // A dona que entrou antes do seed nasceu sem o assistente feito: o painel
+  // abriria o /onboarding.
+  if (bySub?.onboardedAt === null)
+    return prisma.user.update({ where: { id: bySub.id }, data: { onboardedAt: new Date() } });
   if (bySub) return bySub;
   // Conta criada antes com outro `sub` (o Logto foi recriado): o e-mail manda.
   const byEmail = await prisma.user.findUnique({ where: { email } });
@@ -424,9 +428,12 @@ async function seedCommunity(demoUserId: string) {
     ),
   );
 
+  // Academia com a marca salva (#528): sem ela, o painel de um banco novo
+  // abre sempre a tela da Marca (passo 2 do guia, #372) no lugar da página.
+  const brand = { kind: 'GYM' as const, brandColor: '#ff7a1a' };
   const group = await prisma.group.upsert({
     where: { slug: COMMUNITY_SLUG },
-    update: { ownerId: dona.id, joinPolicy: 'APPROVAL' },
+    update: { ownerId: dona.id, joinPolicy: 'APPROVAL', ...brand },
     create: {
       slug: COMMUNITY_SLUG,
       type: 'SPONSORED',
@@ -435,6 +442,7 @@ async function seedCommunity(demoUserId: string) {
       timezone: TIMEZONE,
       ownerId: dona.id,
       joinPolicy: 'APPROVAL',
+      ...brand,
     },
   });
 
@@ -676,26 +684,43 @@ async function seedCommunityContent(groupId: string, donaId: string, profissiona
     n += 1;
   }
 
-  const item = (
-    foodName: string,
-    grams: number,
-    kcal: number,
-    p: number,
-    c: number,
-    f: number,
-  ) => ({
-    foodId: null,
-    groupId: null,
-    foodName,
-    grams,
-    kcal,
-    proteinG: p,
-    carbsG: c,
-    fatG: f,
-    nutrients: null,
-    portionLabel: null,
-    portionQuantity: null,
+  // Alimentos da TACO, com o id: o envio recusa o que não é da base (#528).
+  const cuttingFoods = await prisma.food.findMany({
+    where: {
+      source: 'TACO',
+      name: {
+        in: [
+          'Ovo, de galinha, inteiro, cozido/10minutos',
+          'Pão, trigo, forma, integral',
+          'Mamão, Papaia, cru',
+          'Iogurte, natural',
+          'Aveia, flocos, crua',
+          'Banana, prata, crua',
+        ],
+      },
+    },
   });
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  const item = (foodName: string, grams: number) => {
+    const f = cuttingFoods.find((x) => x.name === foodName);
+    if (!f) return null;
+    const k = grams / 100;
+    return {
+      foodId: f.id,
+      groupId: f.groupId,
+      foodName: f.name,
+      grams,
+      kcal: Math.round(f.kcalPer100g * k),
+      proteinG: round1(f.proteinPer100g * k),
+      carbsG: round1(f.carbsPer100g * k),
+      fatG: round1(f.fatPer100g * k),
+      nutrients: null,
+      portionLabel: null,
+      portionQuantity: null,
+    };
+  };
+  const items = (...list: Array<ReturnType<typeof item>>) =>
+    list.filter((i): i is NonNullable<typeof i> => i !== null);
   await prisma.groupPlanTemplate.create({
     data: {
       groupId,
@@ -721,20 +746,20 @@ async function seedCommunityContent(groupId: string, donaId: string, profissiona
           {
             name: 'Café com ovos',
             mealType: 'BREAKFAST',
-            items: [
-              item('Ovo cozido', 100, 146, 13.3, 0.6, 9.5),
-              item('Pão integral', 50, 127, 4.7, 24.6, 1.8),
-              item('Mamão papaia', 150, 60, 0.7, 15.6, 0.2),
-            ],
+            items: items(
+              item('Ovo, de galinha, inteiro, cozido/10minutos', 100),
+              item('Pão, trigo, forma, integral', 50),
+              item('Mamão, Papaia, cru', 150),
+            ),
           },
           {
             name: 'Pós-treino rápido',
             mealType: 'SNACK',
-            items: [
-              item('Iogurte natural', 170, 104, 7, 8.3, 4.9),
-              item('Aveia em flocos', 30, 118, 4.2, 20, 2.6),
-              item('Banana prata', 90, 88, 1.2, 23.4, 0.1),
-            ],
+            items: items(
+              item('Iogurte, natural', 170),
+              item('Aveia, flocos, crua', 30),
+              item('Banana, prata, crua', 90),
+            ),
           },
         ],
       },
