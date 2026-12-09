@@ -426,7 +426,7 @@ function Itens({
                   <span className="min-w-0 flex-1 space-y-0.5">
                     <Link
                       href={itemHref(groupId, it)}
-                      className="block break-words font-semibold hover:underline"
+                      className="block break-words text-[15px] font-semibold hover:underline"
                     >
                       {it.title}
                     </Link>

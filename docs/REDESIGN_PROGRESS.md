@@ -1293,6 +1293,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** design 245 testes (novos: 8 casos de selos e chips em `tokens-contrast.test.ts` e o de `composite`), mobile `src/theme` 189, web `pwa-install-prompt.test.tsx` (3). Vermelho antes: 4 casos de selo no claro (4,41 a 4,18:1); no aviso, "aparece no fluxo da página" (ancestral `fixed`) e "não aparece nas tarefas de foco".
 - **Passada visual (2026-12-09):** visão geral e membros do painel, Hoje (`/`) e Nutrição, em 390 e 1440, escuro e claro, com o aviso visível (`antes/`, `depois/`) e fechado (`fechado/`), em `~/.cache/fatia-vis/526/`. Checagem da taste skill: `covered` caiu de 6 a 9 por tela (Hoje e Nutrição) para 0, e `contrast` caiu de 6 (painel no claro) para 0, nas 16 combinações.
 - **Fica para depois:** `bg-primary-soft` não existe no Tailwind do app (dois usos em `agenda/[occurrenceId].tsx` e `in-person/index.tsx` ficam sem fundo). O botão de fechar do aviso tem 26 px de alvo.
+  | #525 | Painel: Agenda de hoje no celular, tabela de enquetes e itens da Visão geral (sobras da #520) | em revisão (PR) | web, docs |
 
 #519 (branch `fix/519-ditado-chat`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, segue a 020):
 
