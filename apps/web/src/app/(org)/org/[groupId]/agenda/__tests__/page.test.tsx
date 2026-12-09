@@ -131,7 +131,7 @@ describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
       from: '2026-12-02',
       to: '2026-12-02',
     });
-    const calendario = screen.getByRole('button', { name: '1 aula fixa' });
+    const calendario = await screen.findByRole('button', { name: '1 aula fixa' });
     expect(calendario.closest('.hidden.md\\:block')).not.toBeNull();
   });
 
