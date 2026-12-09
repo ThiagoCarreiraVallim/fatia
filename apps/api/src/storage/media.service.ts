@@ -83,6 +83,14 @@ const isPersonal = (purpose: string): purpose is PersonalMediaPurpose =>
   purpose in PERSONAL_MEDIA_PURPOSES;
 
 /**
+ * Fotos de perfil soltas (pendentes ou confirmadas, mas que não são a foto
+ * atual) por pessoa (#524). Sem teto, cada pedido de URL deixava uma linha e
+ * um objeto no bucket até a faxina de 24 h. Três cobrem quem tenta de novo
+ * depois de um envio que falhou.
+ */
+export const USER_AVATAR_UNUSED_MAX = 3;
+
+/**
  * A foto que a pessoa manda no chat (ADR 046). Fica fora de `MEDIA_PURPOSES` de
  * propósito: aquela tabela é de arquivo **da comunidade**, exige grupo e ação, e
  * é a lista que o `RequestUploadDto` aceita. A foto do chat é pessoal, e só nasce
@@ -271,6 +279,7 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
 
     const id = randomUUID();
     const key = groupId ? `groups/${groupId}/${id}/original` : `users/${userId}/${id}/original`;
+    if (input.purpose === 'user_avatar') await this.trimUnusedAvatars(userId);
     await this.prisma.mediaFile.create({
       data: {
         id,
@@ -729,6 +738,26 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, key: true },
     });
     await this.discard(files);
+  }
+
+  /**
+   * Abre espaço para uma foto de perfil nova (#524): das soltas desta pessoa,
+   * ficam as `USER_AVATAR_UNUSED_MAX - 1` mais novas; as outras saem do banco e
+   * do bucket. A foto atual e as de outra pessoa não entram na conta.
+   */
+  private async trimUnusedAvatars(userId: string): Promise<void> {
+    const sobra = await this.prisma.mediaFile.findMany({
+      where: {
+        uploaderId: userId,
+        groupId: null,
+        purpose: 'user_avatar',
+        userAvatarOf: { is: null },
+      },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      skip: USER_AVATAR_UNUSED_MAX - 1,
+      select: { id: true, key: true },
+    });
+    await this.discard(sobra);
   }
 
   private async assertGroupAction(

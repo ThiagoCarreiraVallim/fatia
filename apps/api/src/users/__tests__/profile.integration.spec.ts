@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import { PrismaService } from '../../common/prisma.service';
 import type { LogtoManagementService } from '../../auth/logto-management.service';
 import type { CheckpointPurgeService } from '../../chat/checkpoint-purge.service';
-import { MediaService } from '../../storage/media.service';
+import { MediaService, USER_AVATAR_UNUSED_MAX } from '../../storage/media.service';
 import { MemoryObjectStore } from '../../storage/memory-object-store';
 import { GroupService } from '../../sharing/group.service';
 import { PostService } from '../../sharing/post.service';
@@ -156,6 +156,40 @@ describe('Você: perfil, conta e novidades (integração)', () => {
       const me = await profile.removeAvatar(ana);
       expect(me.avatarUrl).toBeNull();
       expect(await prisma.mediaFile.count({ where: { uploaderId: ana } })).toBe(0);
+    });
+
+    it('fotos soltas têm teto por pessoa (#524): a mais antiga sai do banco e do bucket', async () => {
+      const ana = await pessoa();
+      const bia = await pessoa('Bia');
+      // A foto atual não é solta: não conta para o teto nem é apagada.
+      const atual = await enviaFoto(ana);
+      await profile.setAvatar(ana, atual);
+      // A solta de outra pessoa também não conta nem é apagada.
+      const daBia = await enviaFoto(bia);
+
+      const chaves = new Map<string, string>();
+      for (let i = 0; i < USER_AVATAR_UNUSED_MAX + 2; i += 1) {
+        const id = await enviaFoto(ana);
+        chaves.set(id, (await prisma.mediaFile.findUniqueOrThrow({ where: { id } })).key);
+      }
+      const ultima = [...chaves.keys()].at(-1)!;
+
+      const soltas = await prisma.mediaFile.findMany({
+        where: { uploaderId: ana, purpose: 'user_avatar', userAvatarOf: { is: null } },
+        select: { id: true },
+      });
+      expect(soltas).toHaveLength(USER_AVATAR_UNUSED_MAX);
+      expect(soltas.map((f) => f.id)).toContain(ultima);
+      // O objeto da que saiu também sai do bucket.
+      for (const [id, chave] of chaves) {
+        const ficou = soltas.some((f) => f.id === id);
+        expect(store.objects.has(chave)).toBe(ficou);
+      }
+      expect((await profile.getMe(ana)).avatarUrl).toEqual(expect.any(String));
+      expect(await prisma.mediaFile.findUnique({ where: { id: atual } })).not.toBeNull();
+      expect(await prisma.mediaFile.findUnique({ where: { id: daBia } })).not.toBeNull();
+      // E a nova vale: confirma e vira a foto de perfil.
+      expect((await profile.setAvatar(ana, ultima)).avatarUrl).toEqual(expect.any(String));
     });
 
     it('a foto de outra pessoa não vira a minha', async () => {
