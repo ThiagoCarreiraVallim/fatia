@@ -318,10 +318,10 @@ export function ReviewScreen({
               <th scope="col" className={th}>
                 O que aconteceu
               </th>
-              <th scope="col" className={cn(th, 'hidden w-44 lg:table-cell')}>
+              <th scope="col" className={cn(th, 'hidden w-44 xl:table-cell')}>
                 Compartilha
               </th>
-              <th scope="col" className={cn(th, 'w-[34%] md:w-64')}>
+              <th scope="col" className={cn(th, 'w-[34%] md:w-44 xl:w-64')}>
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -347,7 +347,7 @@ export function ReviewScreen({
                       {reviewLine(i)}
                     </span>
                   </td>
-                  <td className={cn(td, 'hidden truncate text-muted-foreground lg:table-cell')}>
+                  <td className={cn(td, 'hidden truncate text-muted-foreground xl:table-cell')}>
                     {sharesLine(i.shares)}
                   </td>
                   <td className={cn(td, ACTIONS)}>
@@ -475,10 +475,10 @@ function RiskTab({
               <th scope="col" className={th}>
                 Sinal
               </th>
-              <th scope="col" className={cn(th, 'hidden w-44 lg:table-cell')}>
+              <th scope="col" className={cn(th, 'hidden w-44 xl:table-cell')}>
                 Compartilha
               </th>
-              <th scope="col" className={cn(th, 'w-[34%] md:w-64')}>
+              <th scope="col" className={cn(th, 'w-[34%] md:w-44 xl:w-64')}>
                 <span className="sr-only">Ações</span>
               </th>
             </tr>
@@ -495,7 +495,7 @@ function RiskTab({
                 <td className={cn(td, LINE)}>
                   <span className="line-clamp-2">{riskLine(r)}</span>
                 </td>
-                <td className={cn(td, 'hidden truncate text-muted-foreground lg:table-cell')}>
+                <td className={cn(td, 'hidden truncate text-muted-foreground xl:table-cell')}>
                   {sharesLine(r.shares)}
                 </td>
                 <td className={cn(td, ACTIONS)}>
