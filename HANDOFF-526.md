@@ -73,11 +73,11 @@ passa só para o título riscado.
 - [x] teste de contraste vermelho
 - [x] token corrigido e CSS regenerados (design 245 ok)
 - [x] testes do app ajustados (mobile src/theme 189 ok)
-- [ ] #527 teste vermelho
-- [ ] #527 implementado
-- [ ] prints antes/depois 390/1440 claro/escuro
-- [ ] taste skill: covered e contrast zerados
+- [x] #527 teste vermelho
+- [x] #527 implementado
+- [x] prints antes/depois/fechado 390/1440 claro/escuro
+- [x] taste skill: covered e contrast zerados (16 combinações)
 - [ ] lint/typecheck/testes
-- [ ] REDESIGN_PROGRESS
+- [x] REDESIGN_PROGRESS
 - [ ] PR + CI verde
 - [ ] derrubar API/web e DROP DATABASE fatia_t526

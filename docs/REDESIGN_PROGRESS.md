@@ -1273,11 +1273,26 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 
 ## Correções depois das etapas
 
-| Issue | Título                                                                                                             | Estado          | Superfícies  |
-| ----- | ------------------------------------------------------------------------------------------------------------------ | --------------- | ------------ |
-| #519  | Ditado no chat: gravando e transcrevendo                                                                           | em revisão (PR) | mobile, docs |
-| #520  | Bugs de layout no painel da comunidade (42 páginas conferidas, 14 corrigidas; prints em `~/.cache/fatia-vis/520/`) | em revisão (PR) | web, docs    |
-| #528  | Demo do painel: Cutting não enviava, faltavam questionário respondido e plano alimentar de membro                  | em revisão (PR) | db, docs     |
+| Issue | Título                                                                                                             | Estado          | Superfícies                     |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | --------------- | ------------------------------- |
+| #519  | Ditado no chat: gravando e transcrevendo                                                                           | em revisão (PR) | mobile, docs                    |
+| #520  | Bugs de layout no painel da comunidade (42 páginas conferidas, 14 corrigidas; prints em `~/.cache/fatia-vis/520/`) | em revisão (PR) | web, docs                       |
+| #528  | Demo do painel: Cutting não enviava, faltavam questionário respondido e plano alimentar de membro                  | em revisão (PR) | db, docs                        |
+| #526  | Contraste do `primary-text` sobre o verde translúcido no claro (4,2–4,4:1 → 4,6–5,3:1)                             | em revisão (PR) | design, web, mobile, site, docs |
+| #527  | Aviso "Instale o Fatia" cobria o fim das páginas                                                                   | em revisão (PR) | web                             |
+
+#526 e #527 (um PR; branch `fix/526-contraste-aviso-pwa`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, a 041 ganha uma nota):
+
+- **#526, causa:** `text-primary` (`--primary-text`, #1a7f00 no claro) sobre `bg-primary-soft` (16%) e `bg-primary/10`, `/15` e `/20` media 4,41, 4,31, 4,26 e 4,18:1 no fundo #f4f5f2. O app (`bg-primary/15`) e o site (`claude-connect.astro`, `bg-primary/10`) usam o mesmo par.
+- **#526, o que entrou:** o token claro vai para #187700 (HSL 107.7/100%/24.9% → 107.9/100%/23.3%) em `tokens.ts` e nos três CSS (na web, os blocos `data-theme`, mídia e impressão). Fica 4,90/4,78/4,72/4,64:1 no fundo e 5,32 a 5,00:1 no cartão. `ring`, `ok` e `carbs` seguem #1a7f00: são texto sobre fundo e cartão e já passam (4,7:1). `composite()` em `@fatia/design/contrast` mede o translúcido sobre a superfície. No guia do painel, o subtítulo dos passos feitos deixa de herdar o `opacity-60` (2,80:1); só o título riscado fica apagado.
+- **#527, o que entrou:** o aviso sai de `fixed bottom-20 z-[60]` e entra no fluxo, no topo do `<main>` do `(app)`: empurra a tela, não cobre o fim, a barra de baixo, a barra do treino nem o botão preso. Os botões vão para a largura do cartão (cabem lado a lado em 320 px; antes "Agora não" saía da tela). Fechar remove o bloco inteiro.
+- **Decisões:**
+  - No fluxo, e não fixo com espaço reservado: o fixo disputaria a altura com a barra do treino, o cartão "esperando você" e o `DockedAction`.
+  - O aviso só aparece com a barra de baixo visível (`useBottomChrome`). Na conversa, que tem altura fixa em 100dvh, ele empurraria o campo para fora da tela.
+  - O painel (`/org/...`) não monta o aviso. Isso não mudou.
+- **Verificado:** design 245 testes (novos: 8 casos de selos e chips em `tokens-contrast.test.ts` e o de `composite`), mobile `src/theme` 189, web `pwa-install-prompt.test.tsx` (3). Vermelho antes: 4 casos de selo no claro (4,41 a 4,18:1); no aviso, "aparece no fluxo da página" (ancestral `fixed`) e "não aparece nas tarefas de foco".
+- **Passada visual (2026-12-09):** visão geral e membros do painel, Hoje (`/`) e Nutrição, em 390 e 1440, escuro e claro, com o aviso visível (`antes/`, `depois/`) e fechado (`fechado/`), em `~/.cache/fatia-vis/526/`. Checagem da taste skill: `covered` caiu de 6 a 9 por tela (Hoje e Nutrição) para 0, e `contrast` caiu de 6 (painel no claro) para 0, nas 16 combinações.
+- **Fica para depois:** `bg-primary-soft` não existe no Tailwind do app (dois usos em `agenda/[occurrenceId].tsx` e `in-person/index.tsx` ficam sem fundo). O botão de fechar do aviso tem 26 px de alvo.
 
 #519 (branch `fix/519-ditado-chat`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, segue a 020):
 
