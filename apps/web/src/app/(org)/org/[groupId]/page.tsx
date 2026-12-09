@@ -407,7 +407,7 @@ function Itens({
                   key={k}
                   scope="col"
                   className={cn(
-                    'w-28 px-3 py-2.5 font-semibold lg:w-36',
+                    'w-28 px-3 py-2.5 font-semibold xl:w-36',
                     larga(k) && 'hidden md:table-cell',
                   )}
                 >
@@ -434,14 +434,14 @@ function Itens({
                   >
                     {k === 'type' || k === 'status' ? (
                       // Tipo e status como etiquetas, como na prancha (Pn-01).
-                      <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full px-2 py-0.5 text-xs shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs shadow-[inset_0_0_0_1px_hsl(var(--border))]">
                         {k === 'status' && (
                           <span
                             aria-hidden
                             className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
                           />
                         )}
-                        {celula(it, k)}
+                        <span className="truncate">{celula(it, k)}</span>
                       </span>
                     ) : (
                       celula(it, k)
@@ -648,7 +648,7 @@ function RealOverviewPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {v.counts.pendingInvites !== null && (
           <Faixa
             icon={Send}
