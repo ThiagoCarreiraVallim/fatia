@@ -54,7 +54,8 @@ verde parecido com o do Fatia confunde a comunidade com a marca e com o "dentro 
 
 4. **O verde da marca `#2CE500` no tema claro é só superfície** (botão, anel, aba ativa com texto
    `#0B1A05` por cima), nunca texto sobre o fundo claro (com texto branco dá 1,7:1). Como texto ou
-   ícone usa-se `primary-text` (`#1A7F00` no claro); `text-primary` aponta para ele nos dois temas.
+   ícone usa-se `primary-text` (`#187700` no claro; era `#1A7F00` até a #526, que o escureceu para
+   passar 4,5:1 também sobre o verde translúcido dos selos); `text-primary` aponta para ele nos dois temas.
 5. **Tipografia:** Sora para números e títulos, Manrope para texto, nos dois temas (canvas, #368).
 6. **Telas:** toda tela do redesign é feita com tokens, então funciona nos dois temas; o `ui:snap`
    e o axe rodam nos dois. Cor literal em componente continua defeito.

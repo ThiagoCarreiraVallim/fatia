@@ -233,8 +233,12 @@ function SetupItem({
           <Icon name="check" size={18} />
         </span>
       )}
-      <span className={cn('min-w-0 flex-1', item.done && 'opacity-60')}>
-        <b className={cn('block text-[14.5px]', item.done && 'line-through')}>{copy.title}</b>
+      {/* Feito: o título riscado e apagado; o subtítulo fica na cor cheia para
+          passar 4,5:1 (com o `opacity-60` no bloco todo ele dava 2,8:1 no claro). */}
+      <span className="min-w-0 flex-1">
+        <b className={cn('block text-[14.5px]', item.done && 'line-through opacity-60')}>
+          {copy.title}
+        </b>
         <span className="block truncate text-[13px] text-muted-foreground">{sub}</span>
       </span>
       {action === 'do' ? (

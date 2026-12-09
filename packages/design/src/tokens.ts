@@ -119,7 +119,7 @@ const light: Palette = {
   'popover-foreground': '#141613',
   primary: '#2ce500',
   'primary-foreground': '#0b1a05',
-  'primary-text': '#1a7f00',
+  'primary-text': '#187700',
   secondary: '#e1e4dd',
   'secondary-foreground': '#141613',
   muted: '#eceee9',

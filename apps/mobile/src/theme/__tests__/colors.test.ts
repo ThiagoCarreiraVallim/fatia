@@ -65,7 +65,7 @@ describe('colors segue o tema que está valendo', () => {
     expect(colors.background).toBe(themeColors.dark.background);
     setColorsTheme('light');
     expect(colors.background).toBe(themeColors.light.background);
-    expect(colors.primaryText).toBe('#1a7f00');
+    expect(colors.primaryText).toBe('#187700');
   });
 });
 

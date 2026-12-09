@@ -68,7 +68,7 @@ chip, ícone em quadrado) é o `s2`: `muted`.
 | `faint-foreground`   | `#9aa593` | `#646a60` | rótulo pequeno, sobretítulo, ícone inativo                     |
 | `primary`            | `#2ce500` | `#2ce500` | verde da marca: **só superfície** (botão principal, anel, aba) |
 | `primary-foreground` | `#0b1a05` | `#0b1a05` | texto sobre o verde                                            |
-| `primary-text`       | `#2ce500` | `#1a7f00` | verde como texto ou ícone (`text-primary` usa este)            |
+| `primary-text`       | `#2ce500` | `#187700` | verde como texto ou ícone (`text-primary` usa este)            |
 | `kcal`               | `#e5e2e1` | `#141613` | kcal, neutra para não se confundir com macro                   |
 | `protein`            | `#6ea3ff` | `#2563eb` | proteína em todo gráfico e barra                               |
 | `carbs`              | `#2ce500` | `#1a7f00` | carboidrato                                                    |

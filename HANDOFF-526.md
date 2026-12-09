@@ -71,8 +71,8 @@ passa só para o título riscado.
 ## Checklist
 
 - [x] teste de contraste vermelho
-- [ ] token corrigido e CSS regenerados
-- [ ] testes do app ajustados
+- [x] token corrigido e CSS regenerados (design 245 ok)
+- [x] testes do app ajustados (mobile src/theme 189 ok)
 - [ ] #527 teste vermelho
 - [ ] #527 implementado
 - [ ] prints antes/depois 390/1440 claro/escuro
