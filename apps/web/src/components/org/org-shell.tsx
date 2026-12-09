@@ -292,7 +292,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
               className={cn(
                 'hidden h-9 w-60 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
                 // Com o painel lateral aberto fica só o ícone (Pn-01b).
-                painel.content ? 'lg:hidden' : 'lg:flex',
+                painel.content ? 'xl:hidden' : 'xl:flex',
               )}
             >
               <Search aria-hidden className="h-4 w-4" />
@@ -307,7 +307,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
               aria-label="Buscar (⌘K)"
               className={cn(
                 'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
-                !painel.content && 'lg:hidden',
+                !painel.content && 'xl:hidden',
               )}
             >
               <Search aria-hidden className="h-4 w-4" />
