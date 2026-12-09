@@ -26,16 +26,22 @@ describe('UpdateMeDto.timezone', () => {
 describe('MCP update_timezone', () => {
   const montar = () => {
     const update = jest.fn().mockResolvedValue({ id: 'u1', timezone: 'x' });
-    const tool = new UpdateTimezoneTool({ user: { update } } as never);
-    return { tool, update };
+    const updateMany = jest.fn().mockResolvedValue({ count: 0 });
+    const tool = new UpdateTimezoneTool({ user: { update }, reminder: { updateMany } } as never);
+    return { tool, update, updateMany };
   };
 
   it('grava fuso IANA', async () => {
-    const { tool, update } = montar();
+    const { tool, update, updateMany } = montar();
     await tool.execute({ timezone: 'America/Cuiaba' }, { userId: 'u1' } as never);
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({ data: { timezone: 'America/Cuiaba' } }),
     );
+    // O fuso novo muda o instante dos lembretes: o job recalcula o próximo envio (#524).
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { userId: 'u1' },
+      data: { nextSendAt: null },
+    });
   });
 
   it('recusa fuso que não existe sem gravar', async () => {
