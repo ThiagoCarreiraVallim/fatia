@@ -337,7 +337,7 @@ function ExerciseEditor({
         <Link
           href={base}
           aria-label="Voltar aos exercícios"
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"
+          className="hidden h-10 w-10 shrink-0 md:flex items-center justify-center rounded-xl border border-border text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="h-5 w-5" aria-hidden />
         </Link>

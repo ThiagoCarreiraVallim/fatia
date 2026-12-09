@@ -371,7 +371,7 @@ function FirstStepsCard({ g, demo }: { g: MyGroup; demo: DemoSummary | null }) {
         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-background text-primary">
           <Icon name="check" size={20} />
         </span>
-        <div className="min-w-0 flex-1">
+        <div className="min-w-[12rem] flex-1">
           <b className="block text-lg">{s.title}</b>
           <span className="text-[13px] text-muted-foreground">{s.sub}</span>
         </div>

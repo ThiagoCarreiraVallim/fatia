@@ -474,7 +474,7 @@ export function SendPlanForm({
     changeNote: needsChange ? changeNote : null,
   });
   return (
-    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_340px]">
+    <div className="grid gap-4 xl:grid-cols-[minmax(0,1fr)_340px]">
       <section aria-label="Enviar" className="rounded-2xl border border-subtle bg-card p-4">
         {fields}
       </section>

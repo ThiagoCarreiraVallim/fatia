@@ -131,7 +131,7 @@ export function InsightsCard({
             return (
               <li
                 key={c.key}
-                className="flex min-w-7 flex-1 flex-col items-center gap-1"
+                className="flex min-w-9 flex-1 flex-col items-center gap-1"
                 aria-label={`${cellKeyLabel(c.key)}: ${cellValueLabel(c)}`}
               >
                 <span

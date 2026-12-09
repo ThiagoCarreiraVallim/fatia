@@ -31,7 +31,7 @@ export default async function OrgLayout({ children }: { children: React.ReactNod
               <div className="contents md:hidden">
                 <AppTopBar wide />
               </div>
-              <div className="flex-1 pb-28 md:pb-0">
+              <div className="flex-1">
                 <OrgShell>{children}</OrgShell>
                 <BottomSpacer />
               </div>

@@ -486,14 +486,16 @@ export default function OrgMembersPage() {
                 )}
                 <th className="p-3 font-semibold">Pessoa</th>
                 {mostra('via') && (
-                  <th className="hidden p-3 font-semibold md:table-cell">Entrou por</th>
+                  <th className="hidden whitespace-nowrap p-3 font-semibold md:table-cell">
+                    Entrou por
+                  </th>
                 )}
                 {mostra('accompanied') && (
                   <th className="hidden p-3 font-semibold md:table-cell">Acompanha</th>
                 )}
                 {mostra('status') && <th className="p-3 font-semibold">Status</th>}
                 {mostra('shares') && (
-                  <th className="hidden p-3 font-semibold lg:table-cell">Compartilha</th>
+                  <th className="hidden p-3 font-semibold xl:table-cell">Compartilha</th>
                 )}
                 {mostra('seat') && (
                   <th className="hidden p-3 font-semibold md:table-cell">Assento</th>
@@ -520,7 +522,7 @@ export default function OrgMembersPage() {
                         )}
                       </td>
                     )}
-                    <td className="p-3">
+                    <td className="min-w-44 p-3">
                       <button
                         type="button"
                         aria-label={`Abrir ${m.name}`}
@@ -572,7 +574,7 @@ export default function OrgMembersPage() {
                       </td>
                     )}
                     {mostra('shares') && (
-                      <td className="hidden p-3 text-xs text-muted-foreground lg:table-cell">
+                      <td className="hidden p-3 text-xs text-muted-foreground xl:table-cell">
                         {(m.scopesGrantedToMe ?? []).map((s) => SHARE_SCOPE_LABEL[s]).join(', ') ||
                           '—'}
                       </td>

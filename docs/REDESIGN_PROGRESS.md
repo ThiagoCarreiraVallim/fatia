@@ -1273,9 +1273,10 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 
 ## Correções depois das etapas
 
-| Issue | Título                                   | Estado          | Superfícies  |
-| ----- | ---------------------------------------- | --------------- | ------------ |
-| #519  | Ditado no chat: gravando e transcrevendo | em revisão (PR) | mobile, docs |
+| Issue | Título                                                                                                             | Estado          | Superfícies  |
+| ----- | ------------------------------------------------------------------------------------------------------------------ | --------------- | ------------ |
+| #519  | Ditado no chat: gravando e transcrevendo                                                                           | em revisão (PR) | mobile, docs |
+| #520  | Bugs de layout no painel da comunidade (42 páginas conferidas, 14 corrigidas; prints em `~/.cache/fatia-vis/520/`) | em revisão (PR) | web, docs    |
 
 #519 (branch `fix/519-ditado-chat`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, segue a 020):
 

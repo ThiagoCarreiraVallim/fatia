@@ -224,7 +224,7 @@ function TipEditor({
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <Link
           href={`/org/${groupId}/content?tab=tips`}
-          className="inline-flex h-10 shrink-0 items-center gap-1 self-start rounded-xl border border-border pl-2 pr-3 text-sm text-muted-foreground hover:text-foreground"
+          className="hidden h-10 shrink-0 md:inline-flex items-center gap-1 self-start rounded-xl border border-border pl-2 pr-3 text-sm text-muted-foreground hover:text-foreground"
         >
           <ChevronLeft className="h-4 w-4" aria-hidden />
           Planos e dicas

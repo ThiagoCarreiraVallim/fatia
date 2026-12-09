@@ -191,7 +191,7 @@ export default function OrgSettingsPage() {
               onChange={(e) => setDescricao(e.target.value)}
             />
           </div>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
             <EntryCode slug={g.slug} />
             <div className="space-y-1.5">
               <Label htmlFor="fuso">Fuso horário</Label>

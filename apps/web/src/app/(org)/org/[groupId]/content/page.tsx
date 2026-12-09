@@ -245,7 +245,7 @@ export default function OrgContentPage() {
               const published = Boolean(t.publishedAt);
               return (
                 <tr key={t.id}>
-                  <td className="px-3 py-2.5">
+                  <td className="min-w-48 px-3 py-2.5">
                     <Link
                       href={`${base}/plans/${t.id}`}
                       className="font-semibold hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
