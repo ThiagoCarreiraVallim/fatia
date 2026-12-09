@@ -5,6 +5,7 @@ import {
   DICTATION_MAX_MS,
   DICTATION_START_FAILED,
   DICTATION_TRANSCRIBE_FAILED,
+  formatElapsed,
   type DictationDeps,
   type DictationSnapshot,
 } from '../dictation-machine';
@@ -33,6 +34,15 @@ function setup(over: Partial<DictationDeps> = {}) {
   });
   return { deps, onText, onConsentRequired, states, dictation };
 }
+
+describe('formatElapsed', () => {
+  it('m:ss, como na barra da prancha', () => {
+    expect(formatElapsed(0)).toBe('0:00');
+    expect(formatElapsed(5_400)).toBe('0:05');
+    expect(formatElapsed(65_000)).toBe('1:05');
+    expect(formatElapsed(-10)).toBe('0:00');
+  });
+});
 
 describe('createDictation (#519)', () => {
   beforeEach(() => vi.useFakeTimers());

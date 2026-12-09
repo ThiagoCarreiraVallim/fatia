@@ -10,7 +10,7 @@
 - [x] Render + vídeo da prancha Al-M17 (e M11, H6c7) → `~/.cache/fatia-vis/519/board/`
 - [x] Reproduzir bug no emulador, anotar causa
 - [x] Testes vermelhos (8 de 12 vermelhos contra a lógica da main copiada; saída em ~/.cache/fatia-vis/519/red.txt) da máquina de estados
-- [ ] Implementação (estado, animações, erro)
+- [x] Implementação (dictation-machine.ts, dictation.ts, dictation-bar.tsx, composer.tsx)
 - [ ] Passada visual escuro/claro
 - [ ] REDESIGN_PROGRESS + PR + CI
 
@@ -39,4 +39,4 @@ O caminho feliz funciona: gravou, `POST /api/chat/transcribe` 200, texto no camp
 
 ## Estado atual
 
-Vermelho commitado. Próximo: implementar a máquina e ligar no composer.
+Implementado e verde. Próximo: passada visual no emulador (escuro e claro).
