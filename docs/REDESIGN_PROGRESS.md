@@ -1277,6 +1277,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | ----- | ------------------------------------------------------------------------------------------------------------------ | --------------- | ------------ |
 | #519  | Ditado no chat: gravando e transcrevendo                                                                           | em revisão (PR) | mobile, docs |
 | #520  | Bugs de layout no painel da comunidade (42 páginas conferidas, 14 corrigidas; prints em `~/.cache/fatia-vis/520/`) | em revisão (PR) | web, docs    |
+| #528  | Demo do painel: Cutting não enviava, faltavam questionário respondido e plano alimentar de membro                  | em revisão (PR) | db, docs     |
 
 #519 (branch `fix/519-ditado-chat`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, segue a 020):
 
@@ -1298,6 +1299,14 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - A barra não é mais live region: o TalkBack lia o tempo a cada segundo, e a fala entrava na gravação. A entrada no estado é anunciada uma vez.
 - **Passada visual (2026-12-09):** prancha (estados e vídeo) em `~/.cache/fatia-vis/519/board/`; app no escuro e no claro (parado, gravando, transcrevendo, confira, cancelado, erro) e o vídeo do fluxo em `app/`; lado a lado em `side-*.png`.
 - **Fica para depois:** a barra no menu da IA; transcrição ao vivo; com silêncio, o modelo às vezes devolve frase inventada ou "Não consigo entender o que você falou." (o `clean_transcription` do agente não pega todas).
+
+#528 (branch `t3/painel-academia-demo-erros`; nenhuma migration, env, API ou MCP nova; só o seed do demo):
+
+- **Cutting não enviava (causa: dado do seed).** O modelo tinha `foodId: null` e nomes fora da TACO ("Ovo cozido"). O envio recusa de propósito com 400 ("não é um alimento da base: troque por um da TACO") e a tela mostra a mensagem. Reproduzido na página Enviar; o seed agora monta o Cutting com os alimentos da TACO, e o envio dá 201.
+- **Seed ganhou:** o "Check-in mensal" da Helena, enviado há 5 dias aos 6 membros que ela acompanha (Carla respondeu com dor, que acende "Atenção"; Diego respondeu atrasado; Fábio em rascunho; o resto sem abrir), visível à equipe que acompanha. E o plano alimentar da Helena em uso pela Carla, que a ficha mostra com o lápis da cópia.
+- **Num banco novo o painel nem abria:** a Academia Demo nascia sem marca e toda página ia para a Marca (`/community/new/<id>`, #372). O seed grava `kind: GYM` e a cor laranja. A dona que entrou antes do seed ficava sem `onboardedAt` e caía no `/onboarding`: o seed preenche.
+- **Não eram bugs:** o `nutrition-plans/00000000-…` foi escrito à mão na lista de páginas da #520, porque não havia plano de membro; a ficha usa o id real e, sem plano, mostra "Nenhum plano alimentar mandado". O `questionnaires/new` também: "Novo questionário" abre o diálogo, faz `POST questionnaires` e vai para `/questionnaires/<uuid>`; o 400 era de abrir `/questionnaires/new` à mão. Sem teste vermelho, porque não há código a corrigir.
+- **Verificado:** as 42 páginas do painel no `fatia_t528` recém-semeado, 1440 e 390, escuro e claro, sem nenhuma resposta 4xx/5xx da API (`checks.json` de cada página); prints em `~/.cache/fatia-vis/528/<página>/depois/`, o envio antes e depois em `send-cutting-{antes,depois}.png`.
 
 ## Etapas seguintes
 
