@@ -251,6 +251,7 @@ LOGTO_APPLE_SERVICE_ID=...           # opcional
 LOGTO_APPLE_TEAM_ID=...
 LOGTO_APPLE_KEY_ID=...
 LOGTO_APPLE_PRIVATE_KEY=-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----
+LOGTO_VERSION=1.30                   # o mesmo do Dokploy; a Apple só liga com 1.46+
 ```
 
 Cuidados com o bootstrap em produção: ele acha os apps **pelo nome** ("Fatia Web", "Fatia MCP",
@@ -269,6 +270,12 @@ as que não forem as dele. Se os apps de produção têm outros nomes, faça os 
    `pnpm logto:bootstrap`.
 
 ### Apple
+
+> **Antes:** o Logto até 1.45 aceita e-mail forjado no login da Apple e deixa um Apple ID qualquer
+> entrar na conta de outra pessoa
+> ([GHSA-gfg4-7mg4-wpm2](https://github.com/logto-io/logto/security/advisories/GHSA-gfg4-7mg4-wpm2),
+> crítico). O bootstrap só liga a Apple com `LOGTO_VERSION` 1.46 ou mais (#524). Se o conector já
+> existe num Logto mais velho, apague-o no console até atualizar (ver "Atualizar o Logto" abaixo).
 
 1. Apple Developer → _Certificates, Identifiers & Profiles → Identifiers_: um **Services ID** (por
    exemplo `br.ia.fat.signin`) com **Sign in with Apple** ligado; em _Configure_, o domínio

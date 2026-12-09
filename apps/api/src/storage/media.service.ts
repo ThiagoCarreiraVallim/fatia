@@ -1,6 +1,8 @@
 import {
   BadRequestException,
   ForbiddenException,
+  HttpException,
+  HttpStatus,
   Inject,
   Injectable,
   Logger,
@@ -83,6 +85,14 @@ const isPersonal = (purpose: string): purpose is PersonalMediaPurpose =>
   purpose in PERSONAL_MEDIA_PURPOSES;
 
 /**
+ * Fotos de perfil soltas (pendentes ou confirmadas, mas que não são a foto
+ * atual) por pessoa (#524). Sem teto, cada pedido de URL deixava uma linha e
+ * um objeto no bucket até a faxina de 24 h. Cinco cobrem quem tenta de novo
+ * várias vezes depois de um envio que falhou.
+ */
+export const USER_AVATAR_UNUSED_MAX = 5;
+
+/**
  * A foto que a pessoa manda no chat (ADR 046). Fica fora de `MEDIA_PURPOSES` de
  * propósito: aquela tabela é de arquivo **da comunidade**, exige grupo e ação, e
  * é a lista que o `RequestUploadDto` aceita. A foto do chat é pessoal, e só nasce
@@ -123,6 +133,13 @@ export const VIDEO_MAX_SECONDS: Record<string, number> = { exercise_video: 60 };
 
 /** Validade da URL de envio e da de leitura (ADR 028). */
 export const UPLOAD_URL_TTL_SEC = 10 * 60;
+/**
+ * Até quando a URL de envio de uma pendente ainda pode gravar no bucket: a
+ * validade da URL e uma folga para o PUT que começou no fim dela. Antes disso,
+ * apagar a linha deixaria o objeto que chegar depois órfão para sempre
+ * (revisão #529).
+ */
+const UPLOAD_URL_SETTLE_MS = (UPLOAD_URL_TTL_SEC + 5 * 60) * 1000;
 export const READ_URL_TTL_SEC = 10 * 60;
 /**
  * Os links das fotos no arquivo de exportação (LGPD): valem um dia, para a
@@ -271,18 +288,18 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
 
     const id = randomUUID();
     const key = groupId ? `groups/${groupId}/${id}/original` : `users/${userId}/${id}/original`;
-    await this.prisma.mediaFile.create({
-      data: {
-        id,
-        uploaderId: userId,
-        groupId,
-        purpose: input.purpose,
-        kind,
-        key,
-        mime: input.mime,
-        bytes: input.bytes,
-      },
-    });
+    const data = {
+      id,
+      uploaderId: userId,
+      groupId,
+      purpose: input.purpose,
+      kind,
+      key,
+      mime: input.mime,
+      bytes: input.bytes,
+    };
+    if (input.purpose === 'user_avatar') await this.createAvatarWithinCap(userId, data);
+    else await this.prisma.mediaFile.create({ data });
     const uploadUrl = await store.presignPut(key, input.mime, input.bytes, UPLOAD_URL_TTL_SEC);
     return { fileId: id, uploadUrl, headers: { 'Content-Type': input.mime } };
   }
@@ -729,6 +746,47 @@ export class MediaService implements OnModuleInit, OnModuleDestroy {
       select: { id: true, key: true },
     });
     await this.discard(files);
+  }
+
+  /**
+   * Cria a linha da foto de perfil nova dentro do teto (#524). Das soltas desta
+   * pessoa ficam as `USER_AVATAR_UNUSED_MAX - 1` mais novas; as outras saem do
+   * bucket e do banco. Só sai a que não pode mais receber o PUT: se o excesso
+   * tem uma com a URL de envio ainda valendo, o pedido é recusado (429), porque
+   * apagar a linha dela deixaria o objeto órfão (revisão #529). Tudo sob uma
+   * trava por pessoa, para pedidos simultâneos não furarem o teto. A foto atual
+   * e as de outra pessoa não entram na conta.
+   */
+  private async createAvatarWithinCap(
+    userId: string,
+    data: Parameters<PrismaService['mediaFile']['create']>[0]['data'],
+  ): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`user-avatar:${userId}`}))`;
+      const excess = await tx.mediaFile.findMany({
+        where: {
+          uploaderId: userId,
+          groupId: null,
+          purpose: 'user_avatar',
+          userAvatarOf: { is: null },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+        skip: USER_AVATAR_UNUSED_MAX - 1,
+        select: { id: true, key: true, createdAt: true },
+      });
+      const settled = Date.now() - UPLOAD_URL_SETTLE_MS;
+      if (excess.some((f) => f.createdAt.getTime() > settled)) {
+        throw new HttpException(
+          'Há fotos de perfil sendo enviadas. Tente de novo em alguns minutos.',
+          HttpStatus.TOO_MANY_REQUESTS,
+        );
+      }
+      if (excess.length > 0) {
+        if (this.store) await this.store.delete(excess.map((f) => f.key));
+        await tx.mediaFile.deleteMany({ where: { id: { in: excess.map((f) => f.id) } } });
+      }
+      await tx.mediaFile.create({ data });
+    });
   }
 
   private async assertGroupAction(

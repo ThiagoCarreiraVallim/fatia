@@ -4714,6 +4714,10 @@ model Reminder {
   /// Dia (YYYY-MM-DD, fuso da pessoa) e quantos saíram nele: o teto por dia.
   sentDate   String?
   sentCount  Int          @default(0)
+  /// O próximo horário que pode vencer (#524), no fuso da pessoa. O job do
+  /// minuto só carrega o que já chegou nele. `null` = recalcular na próxima
+  /// rodada: criar, editar o lembrete ou trocar o fuso zeram o valor.
+  nextSendAt DateTime?
   createdAt  DateTime     @default(now())
   updatedAt  DateTime     @updatedAt
 
@@ -4722,6 +4726,7 @@ model Reminder {
 
   @@index([userId, createdAt])
   @@index([enabled])
+  @@index([enabled, nextSendAt])
   @@index([habitId])
 }
 

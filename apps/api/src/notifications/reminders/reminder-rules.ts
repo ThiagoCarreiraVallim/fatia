@@ -142,6 +142,85 @@ export function dueSlot(
   return slot;
 }
 
+/** Lembrete sem horário nenhum: o job volta a olhar para ele depois disto. */
+export const NO_SLOT_RECHECK_MS = 7 * 24 * 60 * 60_000;
+const DAY_MS = 24 * 60 * 60_000;
+
+const wallFormats = new Map<string, Intl.DateTimeFormat>();
+
+/** O relógio de parede do fuso no instante `at`, escrito como se fosse UTC. */
+function wallClockMs(at: number, timezone: string): number {
+  let f = wallFormats.get(timezone);
+  if (!f) {
+    f = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    wallFormats.set(timezone, f);
+  }
+  const p = Object.fromEntries(f.formatToParts(new Date(at)).map((x) => [x.type, x.value]));
+  return Date.UTC(
+    Number(p.year),
+    Number(p.month) - 1,
+    Number(p.day),
+    Number(p.hour),
+    Number(p.minute),
+    Number(p.second),
+  );
+}
+
+/**
+ * Os instantes em que o relógio do fuso marca `minute` no dia `day` (meia-noite
+ * UTC daquele dia do calendário). Na hora que se repete (fim do horário de
+ * verão), as duas vezes, como o `dueSlot` vê; na que não existe, um instante
+ * antes do salto. Nunca depois do momento em que o `dueSlot` veria o horário
+ * vencer.
+ */
+function instantsOf(day: number, minute: number, timezone: string): number[] {
+  const naive = day + minute * 60_000;
+  // ±36 h, não ±12 h: com o fuso a +12:45 ou +13 (Chatham, Auckland), o
+  // deslocamento medido a 12 h do horário cai do mesmo lado da troca do
+  // relógio e perde uma das duas vezes da hora repetida (revisão #529).
+  const candidates = [naive - 36 * 3_600_000, naive + 36 * 3_600_000].map(
+    (ref) => naive - (wallClockMs(ref, timezone) - ref),
+  );
+  const exact = candidates.filter((c) => wallClockMs(c, timezone) === naive);
+  return exact.length > 0 ? exact : [Math.min(...candidates)];
+}
+
+/**
+ * O próximo envio (#524): o primeiro horário do lembrete, num dia da semana
+ * dele e no fuso da pessoa, que cai depois de `after`. O job só carrega do
+ * banco o lembrete com o próximo envio já alcançado; por isso a conta erra
+ * sempre para antes, nunca para depois. Sem horário nenhum, volta a olhar em
+ * `NO_SLOT_RECHECK_MS`.
+ */
+export function nextSendAt(r: ReminderRule, timezone: string, after: Date): Date {
+  const slots = slotsOfDay(r);
+  const [y, m, d] = localClock(after, timezone).date.split('-').map(Number);
+  const today = Date.UTC(y!, m! - 1, d!);
+  let best: number | null = null;
+  // Da véspera a oito dias: cobre todos os dias da semana e a volta do relógio.
+  for (let i = -1; i <= 8; i += 1) {
+    const day = today + i * DAY_MS;
+    if (best !== null && day > best + DAY_MS) break;
+    const weekday = ((new Date(day).getUTCDay() + 6) % 7) + 1;
+    if (!r.weekdays.includes(weekday)) continue;
+    for (const s of slots) {
+      for (const t of instantsOf(day, s, timezone)) {
+        if (t > after.getTime() && (best === null || t < best)) best = t;
+      }
+    }
+  }
+  return new Date(best ?? after.getTime() + NO_SLOT_RECHECK_MS);
+}
+
 /**
  * Que refeição é o lembrete pelo horário: o "Café da manhã 08:00" e o
  * "Almoço 12:30" da prancha. É também a refeição que, registrada, cala o aviso.

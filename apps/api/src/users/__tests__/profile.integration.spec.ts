@@ -1,9 +1,9 @@
-import { BadRequestException, GoneException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, GoneException, HttpStatus, NotFoundException } from '@nestjs/common';
 import sharp from 'sharp';
 import { PrismaService } from '../../common/prisma.service';
 import type { LogtoManagementService } from '../../auth/logto-management.service';
 import type { CheckpointPurgeService } from '../../chat/checkpoint-purge.service';
-import { MediaService } from '../../storage/media.service';
+import { MediaService, USER_AVATAR_UNUSED_MAX } from '../../storage/media.service';
 import { MemoryObjectStore } from '../../storage/memory-object-store';
 import { GroupService } from '../../sharing/group.service';
 import { PostService } from '../../sharing/post.service';
@@ -156,6 +156,109 @@ describe('Você: perfil, conta e novidades (integração)', () => {
       const me = await profile.removeAvatar(ana);
       expect(me.avatarUrl).toBeNull();
       expect(await prisma.mediaFile.count({ where: { uploaderId: ana } })).toBe(0);
+    });
+
+    /** Envelhece as soltas, mantendo a ordem: a URL de envio delas já venceu. */
+    async function envelhece(ids: readonly string[]): Promise<void> {
+      const base = Date.now() - 60 * 60 * 1000;
+      for (const [i, id] of ids.entries()) {
+        await prisma.mediaFile.update({
+          where: { id },
+          data: { createdAt: new Date(base + i * 1000) },
+        });
+      }
+    }
+
+    function pedeAvatar(userId: string) {
+      return media.requestUpload(userId, {
+        purpose: 'user_avatar',
+        mime: 'image/jpeg',
+        bytes: 1000,
+      });
+    }
+
+    it('fotos soltas têm teto por pessoa (#524): a mais antiga sai do banco e do bucket', async () => {
+      const ana = await pessoa();
+      const bia = await pessoa('Bia');
+      // A foto atual não é solta: não conta para o teto nem é apagada.
+      const atual = await enviaFoto(ana);
+      await profile.setAvatar(ana, atual);
+      // A solta de outra pessoa também não conta nem é apagada.
+      const daBia = await enviaFoto(bia);
+
+      const chaves = new Map<string, string>();
+      for (let i = 0; i < USER_AVATAR_UNUSED_MAX; i += 1) {
+        const id = await enviaFoto(ana);
+        chaves.set(id, (await prisma.mediaFile.findUniqueOrThrow({ where: { id } })).key);
+      }
+      // Com a URL de envio delas ainda valendo, nenhuma sai: o pedido é recusado.
+      await expect(pedeAvatar(ana)).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+      });
+
+      // Vencida a URL, a mais antiga abre espaço para a nova.
+      const antigas = [...chaves.keys()];
+      await envelhece(antigas);
+      const ultima = await enviaFoto(ana);
+      chaves.set(ultima, (await prisma.mediaFile.findUniqueOrThrow({ where: { id: ultima } })).key);
+
+      const soltas = await prisma.mediaFile.findMany({
+        where: { uploaderId: ana, purpose: 'user_avatar', userAvatarOf: { is: null } },
+        select: { id: true },
+      });
+      expect(soltas).toHaveLength(USER_AVATAR_UNUSED_MAX);
+      expect(soltas.map((f) => f.id)).toContain(ultima);
+      expect(soltas.map((f) => f.id)).not.toContain(antigas[0]);
+      // O objeto da que saiu também sai do bucket.
+      for (const [id, chave] of chaves) {
+        const ficou = soltas.some((f) => f.id === id);
+        expect(store.objects.has(chave)).toBe(ficou);
+      }
+      expect((await profile.getMe(ana)).avatarUrl).toEqual(expect.any(String));
+      expect(await prisma.mediaFile.findUnique({ where: { id: atual } })).not.toBeNull();
+      expect(await prisma.mediaFile.findUnique({ where: { id: daBia } })).not.toBeNull();
+      // E a nova vale: confirma e vira a foto de perfil.
+      expect((await profile.setAvatar(ana, ultima)).avatarUrl).toEqual(expect.any(String));
+    });
+
+    // Revisão #529: apagar a linha da pendente cuja URL de envio ainda vale
+    // (`UPLOAD_URL_TTL_SEC`) deixaria o PUT que chega depois gravar um objeto
+    // que nenhuma linha conhece: a faxina e o apagar da conta não o achariam.
+    it('revisão #529: a pendente com URL valendo não sai pelo teto nem vira órfã', async () => {
+      const ana = await pessoa();
+      // Pede a URL e ainda não enviou (rede lenta, foto grande).
+      const lenta = await pedeAvatar(ana);
+      const chave = (await prisma.mediaFile.findUniqueOrThrow({ where: { id: lenta.fileId } })).key;
+      for (let i = 1; i < USER_AVATAR_UNUSED_MAX; i += 1) await enviaFoto(ana);
+      await expect(pedeAvatar(ana)).rejects.toMatchObject({
+        status: HttpStatus.TOO_MANY_REQUESTS,
+      });
+      // O PUT da primeira chega agora, dentro dos 10 min da URL assinada.
+      store.upload(chave, await jpegComExif(), 'image/jpeg');
+
+      await media.purgeOrphans(new Date(Date.now() + 2 * 24 * 60 * 60 * 1000));
+      await account.deleteAccount(ana, APP_DELETE_CONFIRMATION, APP_DELETE_CONFIRMATION);
+
+      expect(store.objects.has(chave)).toBe(false);
+    });
+
+    // Revisão #529: sem a trava por pessoa, pedidos ao mesmo tempo veem a
+    // mesma lista e todos criam.
+    it('revisão #529: pedidos simultâneos não furam o teto de fotos soltas', async () => {
+      const ana = await pessoa();
+      const pedidos = await Promise.allSettled(
+        Array.from({ length: USER_AVATAR_UNUSED_MAX + 3 }, () => pedeAvatar(ana)),
+      );
+      const recusados = pedidos.filter((p) => p.status === 'rejected');
+      expect(recusados).toHaveLength(3);
+      for (const r of recusados) {
+        expect((r as PromiseRejectedResult).reason).toMatchObject({
+          status: HttpStatus.TOO_MANY_REQUESTS,
+        });
+      }
+      expect(
+        await prisma.mediaFile.count({ where: { uploaderId: ana, purpose: 'user_avatar' } }),
+      ).toBe(USER_AVATAR_UNUSED_MAX);
     });
 
     it('a foto de outra pessoa não vira a minha', async () => {
