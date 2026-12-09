@@ -5,7 +5,9 @@
 - Prints: `~/.cache/fatia-vis/522/`
 
 ## Sai (aviso de privacidade dentro de fluxo)
+
 App:
+
 - `chat/dictation-bar.tsx` `DictationPrivacyNote` + uso no `composer.tsx` ("O áudio vira texto e é descartado.")
 - `chat/message-list.tsx` "— não fica guardada" depois de "Foto enviada"
 - `chat/message-list.tsx` aviso da busca ("Só a pergunta vai a um serviço de busca…")
@@ -14,7 +16,7 @@ App:
 - `nutrition/scan.tsx` "A foto não fica guardada." nas duas variantes (fica a instrução)
 - `checkin/checkin-parts.tsx` pedido de câmera: "Nenhuma foto é tirada ou guardada." (fica "Ela só lê o QR da recepção.")
 - `you/edit.tsx` "Localização e dados da câmera são apagados." (fica "A foto é cortada em círculo.")
-Web:
+  Web:
 - `chat/historico.ts` `AVISO_DE_FOTO` vira "📷 Foto enviada" (renomeada para inglês)
 - `chat/thread.tsx` descarte do ditado (fica "Ouvindo…")
 - `chat/partes.tsx` aviso da busca
@@ -24,6 +26,7 @@ Web:
 - `you/edit-profile-screen.tsx`, `feed/composer.tsx`, `content/photos-field.tsx`, `content/image-field.tsx`, painel `org/.../exercises/[exerciseId]`: "Localização e dados da câmera são apagados." (fica formato/tamanho)
 
 ## Fica (e por quê)
+
 - Aceite de IA da foto do prato (`MEAL_PHOTO_COPY.firstBody`, `keepNote` dentro do aceite) e do chat: é consentimento.
 - Pergunta "Guardar as fotos das refeições?" e o resultado ("Esta foi descartada"): é escolha da pessoa e mensagem de resultado.
 - `MEAL_PHOTO_COPY.cameraPermission` / `app.config.ts`: texto de permissão do sistema exigido pela Apple (5.1.1).
@@ -35,9 +38,10 @@ Web:
 - Comportamento de descarte (ADR 020/038) não muda.
 
 ## Checklist
+
 - [x] grep e lista
-- [ ] remoções
-- [ ] testes, lint, typecheck (mobile, web)
+- [x] remoções (commit bc919164)
+- [x] testes (mobile 810, web 1462), lint, typecheck
 - [ ] prints app + web 390
 - [ ] gitleaks (dir)
 - [ ] PR + CI
