@@ -9,7 +9,7 @@ import type { LangChainMessage } from '@assistant-ui/react-langgraph';
 import { ApiError } from '@fatia/api-client';
 import { adaptadorDeFoto, fotosDaMensagem, LADO_MAXIMO, recodificarFoto } from '../foto';
 import { formatoDeGravacao } from '../use-ditado';
-import { AVISO_DE_FOTO, historyToMessages } from '../historico';
+import { SENT_PHOTO_MARK, historyToMessages } from '../historico';
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -148,7 +148,7 @@ describe('historyToMessages com foto', () => {
       },
     ]);
 
-    expect(fala.content).toBe(`o que tem aqui?\n\n${AVISO_DE_FOTO}`);
+    expect(fala.content).toBe(`o que tem aqui?\n\n${SENT_PHOTO_MARK}`);
   });
 
   it('a fala com foto guardada volta com a imagem, que leva o id para o próximo envio', () => {

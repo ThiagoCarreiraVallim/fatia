@@ -27,7 +27,7 @@ export function PhotosField({
   label = 'Fotos',
   listLabel = 'Fotos do tutorial',
   addLabel = 'Adicionar fotos',
-  hint = `Até ${MAX_GUIDE_PHOTOS} fotos, JPEG, PNG ou WebP. Localização e dados da câmera são apagados.`,
+  hint = `Até ${MAX_GUIDE_PHOTOS} fotos, JPEG, PNG ou WebP.`,
 }: {
   groupId: string;
   value: ImageValue[];

@@ -186,8 +186,8 @@ export default function ScanScreen() {
                   ) : null}
                   <Text className="text-center text-xs text-muted-foreground">
                     {unknownCode
-                      ? `Código ${unknownCode}: o alimento fica ligado a ele. A foto não fica guardada.`
-                      : 'Fotografe a tabela nutricional. Você confere antes de salvar; a foto não fica guardada.'}
+                      ? `Código ${unknownCode}: o alimento fica ligado a ele.`
+                      : 'Fotografe a tabela nutricional. Você confere antes de salvar.'}
                   </Text>
                 </View>
               </>

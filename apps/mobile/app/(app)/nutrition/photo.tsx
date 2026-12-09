@@ -281,10 +281,7 @@ export default function PhotoScreen() {
               </>
             ) : !reconhecer.isPending && resultado === null && aguardandoAceite === null ? (
               <Text className="text-center text-xs text-muted-foreground">
-                {MEAL_PHOTO_COPY.framing}.{' '}
-                {keepPhotos === true
-                  ? 'A foto fica guardada junto da refeição; dá para apagar só ela depois.'
-                  : 'A foto é analisada e descartada.'}
+                {MEAL_PHOTO_COPY.framing}.
               </Text>
             ) : null}
           </View>

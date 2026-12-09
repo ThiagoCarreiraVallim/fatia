@@ -197,10 +197,7 @@ function EditProfileForm({ me }: { me: MeUser }) {
           )}
         </div>
         <p className={`${hintClass} text-center`}>
-          {uploadNotice ??
-            (photo.isPending
-              ? 'Enviando a foto…'
-              : 'A foto é cortada em círculo. Localização e dados da câmera são apagados.')}
+          {uploadNotice ?? (photo.isPending ? 'Enviando a foto…' : 'A foto é cortada em círculo.')}
         </p>
         <input
           ref={camera}

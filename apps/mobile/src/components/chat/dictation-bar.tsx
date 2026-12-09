@@ -11,7 +11,7 @@ import Animated, {
   withRepeat,
   withTiming,
 } from 'react-native-reanimated';
-import { Check, Shield, X } from 'lucide-react-native';
+import { Check, X } from 'lucide-react-native';
 import { Text } from '@/components/ui/text';
 import { formatElapsed } from '@/chat/dictation-machine';
 import { colors } from '@/theme/colors';
@@ -108,16 +108,6 @@ function Elapsed({ startedAt }: { startedAt: number | null }) {
     >
       {label}
     </Text>
-  );
-}
-
-/** O aviso de que a voz não fica guardada, acima da barra. */
-export function DictationPrivacyNote() {
-  return (
-    <View className="flex-row items-center justify-center gap-2">
-      <Shield size={14} color={colors.mutedForeground} />
-      <Text className="text-xs text-muted-foreground">O áudio vira texto e é descartado.</Text>
-    </View>
   );
 }
 

@@ -182,9 +182,7 @@ function EditForm({ me }: { me: MeUser }) {
           </View>
           <Text className="text-center text-xs text-faint">
             {uploadNotice ??
-              (photo.isPending
-                ? 'Enviando a foto…'
-                : 'A foto é cortada em círculo. Localização e dados da câmera são apagados.')}
+              (photo.isPending ? 'Enviando a foto…' : 'A foto é cortada em círculo.')}
           </Text>
         </View>
 

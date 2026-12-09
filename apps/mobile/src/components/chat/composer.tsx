@@ -9,7 +9,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDictation } from '@/chat/dictation';
 import { AI_CONSENT_KEY } from '@/chat/ai-consent';
 import { colors } from '@/theme/colors';
-import { DictationPrivacyNote, RecordingBar, TranscribingBar } from './dictation-bar';
+import { RecordingBar, TranscribingBar } from './dictation-bar';
 
 /** O teto do agente por mensagem (`MAX_FOTOS_POR_MENSAGEM`). */
 const MAX_FOTOS = 3;
@@ -231,10 +231,9 @@ export function Composer({
         </View>
       ) : null}
       {dictating ? (
-        // Prancha Al-M17: a barra do ditado fica no lugar do campo, e quem fala precisa saber
-        // que a voz não fica guardada.
+        // Prancha Al-M17: a barra do ditado fica no lugar do campo. O aviso de descarte da voz
+        // fica só na política de privacidade (#522).
         <View className="gap-3 pb-1">
-          <DictationPrivacyNote />
           {dictation.state === 'transcribing' ? (
             <TranscribingBar />
           ) : (

@@ -98,7 +98,7 @@ export function UserBubble({
           <View className="mb-1 flex-row items-center gap-1">
             <ImageIcon size={12} color={colors.mutedForeground} />
             <Text className="text-xs text-muted-foreground">
-              {photos === 1 ? 'Foto enviada' : `${photos} fotos enviadas`} — não fica guardada
+              {photos === 1 ? 'Foto enviada' : `${photos} fotos enviadas`}
             </Text>
           </View>
         ) : null}
@@ -449,21 +449,12 @@ function ToolLine({
   const write = catalogo?.[tool.name]?.kind === 'confirm';
   const cartao = status === 'done' ? thread.artifacts[tool.id] : undefined;
 
-  const busca = tool.name === 'web_search';
-  const aviso =
-    busca && (status === 'running' || status === 'done' || status === 'empty') ? (
-      <Text className="px-1 text-xs text-muted-foreground">
-        Só a pergunta vai a um serviço de busca, sem seu nome nem seus dados.
-      </Text>
-    ) : null;
-
   // O cartão que pede um toque (gravado, abrir no app, arquivo) fica aberto na última resposta;
   // o de consulta recolhe na linha, e abre a quem tocar (#487).
   if (cartao && last && chatArtifactAsksAction(cartao)) {
     return (
       <View className="gap-2">
         <ArtifactCard artifact={cartao} tool={titulo} />
-        {aviso}
       </View>
     );
   }
@@ -471,16 +462,17 @@ function ToolLine({
   // O detalhe só aparece se for frase para a pessoa; cru técnico some (#493).
   const errorDetail = tool.errorText ? friendlyErrorMessage(tool.errorText, '') : '';
   // A escrita feita diz "gravado" (o app não guarda a hora de cada fala para dizer "às 15:02").
-  const rotulo = busca
-    ? webSearchLineLabel(status, cartao?.kind === 'sources' ? cartao.sources.length : undefined)
-    : toolLineLabel(titulo, status, {
-        write,
-        cardTitle: cartao
-          ? chatCardTitle(cartao)
-          : write && status === 'done'
-            ? 'gravado'
-            : undefined,
-      });
+  const rotulo =
+    tool.name === 'web_search'
+      ? webSearchLineLabel(status, cartao?.kind === 'sources' ? cartao.sources.length : undefined)
+      : toolLineLabel(titulo, status, {
+          write,
+          cardTitle: cartao
+            ? chatCardTitle(cartao)
+            : write && status === 'done'
+              ? 'gravado'
+              : undefined,
+        });
   return (
     <View className="gap-2">
       <Pressable
@@ -518,7 +510,6 @@ function ToolLine({
           />
         ) : null}
       </Pressable>
-      {aviso}
       {detalhe && errorDetail ? (
         <Text className="rounded-xl bg-secondary px-3 py-2 text-xs text-muted-foreground">
           {errorDetail}
