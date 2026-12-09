@@ -58,6 +58,17 @@ export function contrastRatio(a: string, b: string): number {
   return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 
+/**
+ * A cor que se vê quando `fg` com opacidade `alpha` (0 a 1) é pintada sobre
+ * `bg` opaco: a mistura canal a canal em sRGB, como o navegador faz.
+ * Serve para medir texto sobre fundo translúcido (`bg-primary/15`).
+ */
+export function composite(fg: string, alpha: number, bg: string): string {
+  const f = hexToRgb(fg);
+  const b = hexToRgb(bg);
+  return rgbToHex([0, 1, 2].map((i) => f[i] * alpha + b[i] * (1 - alpha)) as unknown as Rgb);
+}
+
 /** `4.3537` → `"4,3"` — o jeito como a razão aparece para quem lê. */
 export function formatRatio(ratio: number): string {
   return (Math.floor(ratio * 10) / 10).toFixed(1).replace('.', ',');
