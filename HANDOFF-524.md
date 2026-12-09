@@ -22,6 +22,22 @@
   `expect(received).toHaveLength(expected) — Expected length: 3, Received length: 5`
 - Verde depois; profile/media/user-isolation 375/375 (precisou de seed:exercises no banco).
 
+## Item 2 — job de lembretes (feito)
+
+- Coluna `Reminder.nextSendAt` (nullable) + índice `[enabled, nextSendAt]`, migration `20261209120000_reminder_next_send_at` só aditiva; backfill `nextSendAt = CURRENT_TIMESTAMP` (a 1ª rodada carrega cada um uma vez e grava o valor real no fuso da pessoa).
+- `findMany` filtra `dueRemindersWhere(now)`: ativo + (`nextSendAt` null ou `<= now`).
+- `nextSendAt(rule, tz, after)` em `reminder-rules.ts`: primeiro horário > `after`, nos dias da semana, no fuso; erra sempre para antes (DST: hora repetida dá as duas, hora que não existe dá um instante antes do salto).
+- Disparo: a reserva grava `lastSentAt` e o próximo envio. Não venceu (ou silêncio noturno): recalcula de `max(lastSentAt, now − 10 min)`, então o horário que ainda cabe no catch-up continua carregado.
+- `null` = recalcular na próxima rodada: criar (default), editar (`ReminderService.update`, `HabitService.setReminder`) e trocar o fuso (`ProfileService.updateMe`, tool MCP `update_timezone`, via `rescheduleRemindersOf`). Decisão: calcular na escrita exigiria o fuso em cada caminho e quebraria os testes que simulam a hora; `null` é sempre seguro.
+- Teto do dia: antes somava `sentCount` da lista carregada; agora a lista é só o que vence, então virou `aggregate` sobre os lembretes ativos da pessoa (mesma regra).
+- `updatedAt` no `where` das escritas do job: edição no meio da rodada ganha.
+- Vermelhos:
+  - "a rodada só carrega do banco o que pode vencer agora (#524)": `expect(received).not.toContain(expected) — Expected value: not "706f8d14-…"; Received array: ["8c63c737-…", "706f8d14-…", "64ba8a1e-…"]`
+  - "editar o lembrete ou trocar o fuso…", sem o `nextSendAt: null` no update: `Expected length: 1, Received length: 0` (linha 350); sem o reset do fuso: `expect(received).toBeNull() — Received: 2026-11-17T19:00:00.000Z`.
+  - Unidade "nunca passa do minuto em que o lembrete vence (America/New_York, 2026-10-31)": pegou a hora repetida do fim do horário de verão (`Expected: <= 1793512820000, Received: 1793516400000`); corrigido devolvendo as duas ocorrências.
+- O teste antigo "o envio do lembrete de hábito cala…" zera `lastSentAt` à mão; passou a zerar também `nextSendAt`, senão passaria por não carregar.
+- reminder + habit: 114/114.
+
 ## Estado atual
 
 Ambiente pronto (pnpm install, banco migrado).

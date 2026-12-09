@@ -51,7 +51,14 @@ export interface ReminderView {
 
 type Normalized = Omit<
   Reminder,
-  'id' | 'userId' | 'lastSentAt' | 'sentDate' | 'sentCount' | 'createdAt' | 'updatedAt'
+  | 'id'
+  | 'userId'
+  | 'lastSentAt'
+  | 'sentDate'
+  | 'sentCount'
+  | 'nextSendAt'
+  | 'createdAt'
+  | 'updatedAt'
 >;
 
 export function toReminderView(r: Reminder): ReminderView {
@@ -201,7 +208,11 @@ export class ReminderService {
     const data = normalizeReminder(merged);
     await this.assertOwnHabit(userId, data.habitId);
     // `updateMany` com o dono no `where`: a escrita só acerta a linha dela.
-    await this.prisma.reminder.updateMany({ where: { id, userId }, data });
+    // A regra mudou: o job recalcula o próximo envio na próxima rodada (#524).
+    await this.prisma.reminder.updateMany({
+      where: { id, userId },
+      data: { ...data, nextSendAt: null },
+    });
     return toReminderView(await this.owned(userId, id));
   }
 
@@ -230,4 +241,15 @@ export class ReminderService {
 
 function stripUndefined<T extends object>(o: T): Partial<T> {
   return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as Partial<T>;
+}
+
+/**
+ * Trocar o fuso muda o instante de todo horário da pessoa: o próximo envio
+ * volta a `null` e o job o recalcula na próxima rodada, já no fuso novo (#524).
+ */
+export async function rescheduleRemindersOf(
+  prisma: Pick<PrismaService, 'reminder'>,
+  userId: string,
+): Promise<void> {
+  await prisma.reminder.updateMany({ where: { userId }, data: { nextSendAt: null } });
 }

@@ -3,6 +3,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { isTimeZone } from 'class-validator';
 import { z } from 'zod';
 import { PrismaService } from '../../../common/prisma.service';
+import { rescheduleRemindersOf } from '../../../notifications/reminders/reminder.service';
 import {
   McpTool,
   type McpToolContext,
@@ -33,10 +34,12 @@ export class UpdateTimezoneTool implements McpToolDef {
     if (!isTimeZone(timezone)) {
       throw new BadRequestException(`timezone "${timezone}" não é um fuso IANA`);
     }
-    return this.prisma.user.update({
+    const user = await this.prisma.user.update({
       where: { id: userId },
       data: { timezone },
       select: { id: true, timezone: true },
     });
+    await rescheduleRemindersOf(this.prisma, userId);
+    return user;
   }
 }

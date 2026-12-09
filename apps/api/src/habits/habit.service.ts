@@ -394,7 +394,8 @@ export class HabitService {
     if (existing) {
       await this.prisma.reminder.updateMany({
         where: { id: existing.id, userId },
-        data: { times: [minute], weekdays, mode: ReminderMode.TIMES },
+        // O horário mudou: o job recalcula o próximo envio (#524).
+        data: { times: [minute], weekdays, mode: ReminderMode.TIMES, nextSendAt: null },
       });
       return;
     }

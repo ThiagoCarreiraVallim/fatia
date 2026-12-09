@@ -1,11 +1,14 @@
 import { MealType, ReminderKind, ReminderMode } from '@fatia/db';
 import {
+  CATCH_UP_MINUTES,
   dueSlot,
   formatClock,
   groupedReminderNotice,
   inQuietHours,
   localClock,
   mealTypeAt,
+  nextSendAt,
+  NO_SLOT_RECHECK_MS,
   parseClock,
   reminderNotice,
   reminderTitle,
@@ -138,5 +141,69 @@ describe('regras dos lembretes (#389)', () => {
       url: '/',
     });
     expect(groupedReminderNotice(['Água', 'Almoço', 'Passos']).body).toBe('Água, almoço e passos');
+  });
+
+  describe('próximo envio (#524)', () => {
+    const sp = 'America/Sao_Paulo';
+
+    it('é o próximo horário num dia da semana do lembrete, no fuso da pessoa', () => {
+      // Segunda 12:30:20 em São Paulo: o almoço de hoje já saiu, o próximo é terça.
+      expect(nextSendAt(lunch, sp, new Date('2026-11-16T15:30:20Z'))).toEqual(
+        new Date('2026-11-17T15:30:00Z'),
+      );
+      // Sexta depois do almoço: pula o fim de semana.
+      expect(nextSendAt(lunch, sp, new Date('2026-11-20T16:00:00Z'))).toEqual(
+        new Date('2026-11-23T15:30:00Z'),
+      );
+      // Água a cada 2 h: das 10:05, o próximo é o das 12:00; das 20:05, o das 8:00 de amanhã.
+      expect(nextSendAt(water, sp, new Date('2026-11-16T13:05:00Z'))).toEqual(
+        new Date('2026-11-16T15:00:00Z'),
+      );
+      expect(nextSendAt(water, sp, new Date('2026-11-16T23:05:00Z'))).toEqual(
+        new Date('2026-11-17T11:00:00Z'),
+      );
+      expect(nextSendAt(lunch, 'Asia/Tokyo', new Date('2026-11-16T00:00:00Z'))).toEqual(
+        new Date('2026-11-16T03:30:00Z'),
+      );
+    });
+
+    it('sem horário nenhum, volta a olhar em uma semana', () => {
+      const after = new Date('2026-11-16T15:30:20Z');
+      expect(nextSendAt({ ...lunch, weekdays: [] }, sp, after)).toEqual(
+        new Date(after.getTime() + NO_SLOT_RECHECK_MS),
+      );
+    });
+
+    // O job só carrega o lembrete com o próximo envio alcançado: o valor nunca
+    // pode cair depois do minuto em que o `dueSlot` manda. Minuto a minuto, nos
+    // dois dias de troca de horário de Nova York e num dia comum de São Paulo.
+    it.each([
+      ['America/New_York', '2026-03-07T12:00:00Z'],
+      ['America/New_York', '2026-10-31T12:00:00Z'],
+      [sp, '2026-11-15T12:00:00Z'],
+    ])('nunca passa do minuto em que o lembrete vence (%s, %s)', (tz, inicio) => {
+      const regras: ReminderRule[] = [
+        lunch,
+        water,
+        { ...lunch, times: [0, 60 + 30, 2 * 60 + 30, 23 * 60 + 55] },
+        { ...water, everyHours: 1, fromMinute: 0, toMinute: 23 * 60 + 55 },
+      ];
+      for (const r of regras) {
+        let lastSentAt: Date | null = null;
+        let next = nextSendAt(r, tz, new Date(new Date(inicio).getTime() - 60_000));
+        for (let m = 0; m < 2 * 24 * 60; m += 1) {
+          const now = new Date(new Date(inicio).getTime() + m * 60_000 + 20_000);
+          const slot = dueSlot(r, localClock(now, tz), now, lastSentAt);
+          if (slot !== null) {
+            expect(next.getTime()).toBeLessThanOrEqual(now.getTime());
+            lastSentAt = now;
+            next = nextSendAt(r, tz, now);
+          } else if (next.getTime() <= now.getTime()) {
+            const piso = now.getTime() - CATCH_UP_MINUTES * 60_000;
+            next = nextSendAt(r, tz, new Date(Math.max(piso, lastSentAt?.getTime() ?? piso)));
+          }
+        }
+      }
+    });
   });
 });

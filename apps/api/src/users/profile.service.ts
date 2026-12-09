@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { logtoManagementConfigured } from '../auth/logto-management.service';
 import type { Prisma } from '@prisma/client';
 import { PrismaService } from '../common/prisma.service';
+import { rescheduleRemindersOf } from '../notifications/reminders/reminder.service';
 import { MediaService } from '../storage/media.service';
 import { isProvisionalName } from './provisional-name';
 import { USER_SELECT } from './user-select';
@@ -68,6 +69,7 @@ export class ProfileService {
       data,
       select: PROFILE_SELECT,
     });
+    if (input.timezone !== undefined) await rescheduleRemindersOf(this.prisma, userId);
     return this.view(row);
   }
 

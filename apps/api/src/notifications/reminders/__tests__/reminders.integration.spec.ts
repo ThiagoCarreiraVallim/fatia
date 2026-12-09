@@ -4,6 +4,8 @@ import { PrismaService } from '../../../common/prisma.service';
 import type { Notice, NotificationService } from '../../notification.service';
 import { ReminderJob } from '../reminder-job.service';
 import { ReminderService, type ReminderInput } from '../reminder.service';
+import { ProfileService } from '../../../users/profile.service';
+import { MediaService } from '../../../storage/media.service';
 
 /**
  * Lembretes pessoais (#389) no Postgres real: o CRUD amarrado ao dono, as
@@ -148,7 +150,11 @@ describe('lembretes pessoais (integração)', () => {
         times: ['19:00'],
       });
       expect(await rodada(segunda('19:00'), id)).toHaveLength(1);
-      await prisma.reminder.updateMany({ where: { userId: id }, data: { lastSentAt: null } });
+      await prisma.reminder.updateMany({
+        where: { userId: id },
+        // O próximo envio volta junto (#524): sem ele, a rodada nem carregaria o lembrete.
+        data: { lastSentAt: null, nextSendAt: null },
+      });
       await prisma.habitLog.create({
         data: { habitId: h.id, userId: id, date: '2026-11-16', value: 1 },
       });
@@ -302,6 +308,60 @@ describe('lembretes pessoais (integração)', () => {
       // 12:30 em São Paulo são 11:30 em Manaus: ainda não.
       expect(await rodada(segunda('12:30'), id)).toEqual([]);
       expect(await rodada(segunda('13:30'), id)).toHaveLength(1);
+    });
+
+    it('a rodada só carrega do banco o que pode vencer agora (#524)', async () => {
+      const id = await pessoa();
+      const doAlmoco = await reminders.create(id, almoco);
+      const doTreino = await reminders.create(id, {
+        kind: ReminderKind.WORKOUT,
+        mode: ReminderMode.TIMES,
+        times: ['19:00'],
+      });
+      // A primeira rodada depois de criar calcula o próximo envio de cada um.
+      expect(await rodada(segunda('12:30'), id)).toHaveLength(1);
+
+      const carregados = jest.spyOn(prisma.reminder, 'findMany');
+      try {
+        expect(await rodada(segunda('12:45'), id)).toEqual([]);
+        const rows = (await carregados.mock.results[0]!.value) as { id: string }[];
+        const ids = rows.map((r) => r.id);
+        expect(ids).not.toContain(doAlmoco.id);
+        expect(ids).not.toContain(doTreino.id);
+      } finally {
+        carregados.mockRestore();
+      }
+      // O que não foi carregado continua saindo na hora dele.
+      const r = await rodada(segunda('19:00'), id);
+      expect(r).toHaveLength(1);
+      expect(r[0]!.notice.title).toBe('Hora do treino');
+      // E o próximo envio já é o almoço de terça.
+      expect(
+        (await prisma.reminder.findUniqueOrThrow({ where: { id: doAlmoco.id } })).nextSendAt,
+      ).toEqual(new Date('2026-11-17T15:30:00Z'));
+    });
+
+    it('editar o lembrete ou trocar o fuso faz a rodada recalcular o próximo envio (#524)', async () => {
+      const id = await pessoa();
+      const r = await reminders.create(id, almoco);
+      expect(await rodada(segunda('12:30'), id)).toHaveLength(1);
+      // Editado para 16:00 do mesmo dia: o próximo envio salvo (terça 12:30) não vale mais.
+      await reminders.update(id, r.id, { times: ['16:00'] });
+      expect(await rodada(segunda('16:00'), id)).toHaveLength(1);
+
+      // Trocar o fuso para Noronha (uma hora à frente) adianta o mesmo horário
+      // em uma hora: sem recalcular, o próximo envio salvo o perderia.
+      expect(await rodada(segunda('16:05'), id)).toEqual([]);
+      await new ProfileService(prisma, new MediaService(prisma, null)).updateMe(
+        id,
+        { timezone: 'America/Noronha' },
+        'America/Sao_Paulo',
+      );
+      expect(
+        (await prisma.reminder.findUniqueOrThrow({ where: { id: r.id } })).nextSendAt,
+      ).toBeNull();
+      expect(await rodada(new Date('2026-11-17T17:00:20Z'), id)).toEqual([]);
+      expect(await rodada(new Date('2026-11-17T18:00:20Z'), id)).toHaveLength(1);
     });
 
     it('teto do dia: quem já recebeu 12 não recebe o 13º', async () => {
