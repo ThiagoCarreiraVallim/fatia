@@ -37,7 +37,36 @@ Tests 4 failed | 113 passed (117)
 ## #527 aviso de instalação
 
 `apps/web/src/components/pwa-install-prompt.tsx`, montado só em `apps/web/src/app/(app)/layout.tsx`.
-Hoje: `fixed bottom-20 z-[60]`, sem reservar espaço.
+Hoje: `fixed bottom-20 z-[60]`, sem reservar espaço. Não aparece no painel (`/org/...` tem layout próprio).
+
+Decisão: o aviso sai de `fixed` e entra no fluxo, no topo do conteúdo do `<main>` (empurra, não cobre).
+Só aparece com a barra de baixo visível (`useBottomChrome().visible`): na conversa (altura fixa em
+100dvh), câmera e sessão ele empurraria o campo para fora da tela. Fechar remove o bloco inteiro.
+
+### Vermelho
+
+`pnpm --filter @fatia/web exec vitest run src/components/__tests__/pwa-install-prompt.test.tsx`
+
+```
+× aparece no fluxo da página, sem flutuar por cima do conteúdo
+  AssertionError: expected <div …(3)><div …(1)>…(3)</div></div> to be null   (ancestral `fixed`)
+✓ fechar tira o aviso inteiro e lembra a escolha
+× não aparece nas tarefas de foco, sem a barra de baixo
+  AssertionError: expected <p class="text-sm font-bold"></p> to be null
+```
+
+## Dados de teste (fatia_t526)
+
+Login real (`.taste-skill/login.mjs`, web com LOGTO_BASE_URL=3030), `seed:demo` com DEMO_USER_ID,
+`onboardedAt` marcado para Ana Demo e Bruno Equipe, marca da Academia Demo salva pelo painel
+(`.taste-skill/brand.mjs`). Org: eddcd6b4-7381-4712-a8a0-129db454db89. "Hoje" é `/` (não há `/today`).
+
+## Checagem "antes" (com o aviso visível, --pwa)
+
+covered: Hoje 6 (390) e 9 (1440); Nutrição 2 e 4; painel 0 (o aviso não monta lá).
+contrast: painel visão geral no claro, 6 (subtítulo dos passos feitos, `opacity-60` sobre
+muted-foreground, 2,80:1). Não é o par verde, mas a tarefa pede contrast zerado: o `opacity-60`
+passa só para o título riscado.
 
 ## Checklist
 
