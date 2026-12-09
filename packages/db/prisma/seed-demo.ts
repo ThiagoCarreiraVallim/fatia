@@ -564,8 +564,18 @@ async function seedCommunity(demoUserId: string) {
   });
 
   const conteudo = await seedCommunityContent(group.id, dona.id, profissional.id);
-  const planoAlimentar = await seedNutritionPlan(demoUserId, profissional.id, group.id);
+  const planoAlimentar = await seedNutritionPlan(
+    demoUserId,
+    profissional.id,
+    group.id,
+    membros[0]!.id,
+  );
   const planoDeTreino = await seedPlanOffer(demoUserId, profissional.id, group.id);
+  const questionario = await seedQuestionnaire(
+    group.id,
+    profissional.id,
+    membros.filter((_, i) => FAKE_MEMBERS[i]!.scopes.length > 0).map((m) => m.id),
+  );
   const catalogo = await seedCommunityExercises(group.id, dona.id, profissional.id);
   const agente = await seedCommunityAgent(group.id);
   const desafios = await seedCommunityChallenges(group.id, dona.id, [
@@ -586,7 +596,7 @@ async function seedCommunity(demoUserId: string) {
   // O demo entra pelo E2E: nenhuma associação (o assento cai junto, em cascata).
   await prisma.groupMembership.deleteMany({ where: { groupId: group.id, userId: demoUserId } });
   console.log(
-    `  ✓ Comunidade "${group.name}" (${COMMUNITY_SLUG}): dona ${dona.email}, 1 profissional, ${membros.length} membros, ${PENDING_REQUESTS.length} pedidos, ${sessoes.length} treinos, ${COMMUNITY_SEATS} assentos, ${conteudo}, ${planoAlimentar}, ${planoDeTreino}, ${catalogo}, ${agente}, ${desafios}, ${mural}.`,
+    `  ✓ Comunidade "${group.name}" (${COMMUNITY_SLUG}): dona ${dona.email}, 1 profissional, ${membros.length} membros, ${PENDING_REQUESTS.length} pedidos, ${sessoes.length} treinos, ${COMMUNITY_SEATS} assentos, ${conteudo}, ${planoAlimentar}, ${planoDeTreino}, ${questionario}, ${catalogo}, ${agente}, ${desafios}, ${mural}.`,
   );
 }
 
@@ -1126,8 +1136,13 @@ const DEMO_PLAN: {
  * O demo não está na comunidade, então a troca "fica só no diário" até ele
  * entrar com Alimentação liberada.
  */
-async function seedNutritionPlan(demoUserId: string, helenaId: string, groupId: string) {
-  await prisma.nutritionPlan.deleteMany({ where: { userId: demoUserId } });
+async function seedNutritionPlan(
+  demoUserId: string,
+  helenaId: string,
+  groupId: string,
+  memberId: string,
+) {
+  await prisma.nutritionPlan.deleteMany({ where: { userId: { in: [demoUserId, memberId] } } });
   // As refeições salvas que um aceite anterior criou saem com o plano.
   await prisma.mealTemplate.deleteMany({
     where: { userId: demoUserId, name: { contains: '(plano v' } },
@@ -1224,7 +1239,142 @@ async function seedNutritionPlan(demoUserId: string, helenaId: string, groupId: 
       meals: { create: meals },
     },
   });
-  return 'plano alimentar (v1 em uso, v2 esperando aceite)';
+  // A cópia da Carla (#528): a ficha dela mostra o plano em uso, e o lápis abre
+  // o editor da cópia (`/members/<id>/nutrition-plans/<planId>`, #407).
+  await prisma.nutritionPlan.create({
+    data: {
+      userId: memberId,
+      authorId: helenaId,
+      groupId,
+      version: 1,
+      status: 'ACCEPTED',
+      ...DEMO_PLAN.goals,
+      sentAt: localInstant(12, 10),
+      acceptedAt: localInstant(11, 19),
+      meals: { create: meals },
+    },
+  });
+  return 'plano alimentar (v1 em uso, v2 esperando aceite; Carla com o dela em uso)';
+}
+
+/**
+ * O check-in mensal da Helena (#528, Pn-29b): um envio de cinco dias atrás para
+ * os membros que ela acompanha, com respostas de verdade (uma com a dor
+ * marcada, que acende "Atenção"), uma atrasada, um rascunho e quem não abriu.
+ * A equipe toda que acompanha vê as respostas, para a ficha da dona mostrar.
+ * Recriado a cada execução, o que apaga também os que o E2E criou.
+ */
+async function seedQuestionnaire(groupId: string, helenaId: string, memberIds: string[]) {
+  await prisma.questionnaire.deleteMany({ where: { groupId } });
+  const perguntas = [
+    {
+      type: 'SCALE' as const,
+      text: 'Como você se sentiu nos treinos deste mês?',
+      minLabel: 'muito mal',
+      maxLabel: 'muito bem',
+      required: true,
+    },
+    { type: 'NUMBER' as const, text: 'Qual é o seu peso hoje?', unit: 'kg' },
+    {
+      type: 'CHOICE' as const,
+      text: 'Quantos treinos por semana você conseguiu fazer?',
+      options: ['Nenhum', '1 ou 2', '3 ou 4', '5 ou mais'],
+      required: true,
+    },
+    { type: 'YES_NO' as const, text: 'Sentiu alguma dor nos treinos?', alertOnYes: true },
+    { type: 'TEXT' as const, text: 'Quer contar mais alguma coisa para a equipe?' },
+  ];
+  const q = await prisma.questionnaire.create({
+    data: {
+      groupId,
+      authorId: helenaId,
+      title: 'Check-in mensal',
+      intro: 'Cinco perguntas rápidas para ajustar o seu plano.',
+      templateKey: 'checkin',
+      recurrence: 'MONTHLY',
+      visibleToAuthorOnly: false,
+      questions: { create: perguntas.map((p, position) => ({ position, ...p })) },
+    },
+    include: { questions: { orderBy: { position: 'asc' } } },
+  });
+  const sentAt = localInstant(5, 9);
+  const dispatch = await prisma.questionnaireDispatch.create({
+    data: {
+      questionnaireId: q.id,
+      groupId,
+      authorId: helenaId,
+      title: q.title,
+      // O mesmo retrato que `buildSnapshot` grava no envio de verdade.
+      questions: {
+        version: 1,
+        questions: q.questions.map((x) => ({
+          id: x.id,
+          type: x.type,
+          text: x.text,
+          required: x.required,
+          options: x.options,
+          minLabel: x.minLabel,
+          maxLabel: x.maxLabel,
+          unit: x.unit,
+          alertOnYes: x.alertOnYes,
+        })),
+      },
+      sentAt,
+      dueAt: new Date(sentAt.getTime() + 3 * 86_400_000),
+      nextAt: new Date(sentAt.getTime() + 30 * 86_400_000),
+      visibleToAuthorOnly: false,
+      anchorAt: sentAt,
+    },
+  });
+  const [escala, peso, vezes, dor, texto] = q.questions.map((x) => x.id) as [
+    string,
+    string,
+    string,
+    string,
+    string,
+  ];
+  const respostas: Array<{
+    status: 'SUBMITTED' | 'DRAFT' | 'PENDING';
+    answers?: Record<string, string | number | boolean>;
+    daysAgo?: number;
+    late?: boolean;
+  }> = [
+    {
+      status: 'SUBMITTED',
+      answers: {
+        [escala]: 4,
+        [peso]: 64.2,
+        [vezes]: '3 ou 4',
+        [dor]: true,
+        [texto]: 'Senti o joelho direito no agachamento na última semana.',
+      },
+      daysAgo: 4,
+    },
+    {
+      status: 'SUBMITTED',
+      answers: { [escala]: 5, [peso]: 81, [vezes]: '5 ou mais', [dor]: false },
+      daysAgo: 1,
+      late: true,
+    },
+    { status: 'DRAFT', answers: { [escala]: 3 } },
+  ];
+  await prisma.questionnaireResponse.createMany({
+    data: memberIds.map((userId, i) => {
+      const r = respostas[i] ?? { status: 'PENDING' as const };
+      return {
+        dispatchId: dispatch.id,
+        questionnaireId: q.id,
+        groupId,
+        userId,
+        status: r.status,
+        answers: r.answers ?? {},
+        submittedAt: r.status === 'SUBMITTED' ? localInstant(r.daysAgo ?? 0, 20) : null,
+        late: r.late ?? false,
+        alert: r.answers?.[dor] === true,
+      };
+    }),
+  });
+  return `questionário "${q.title}" (${memberIds.length} pessoas, 2 respostas)`;
 }
 
 async function seedCommunityExercises(groupId: string, donaId: string, profissionalId: string) {
