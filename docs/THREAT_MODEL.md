@@ -461,8 +461,12 @@ pelo texto de uma dica, ou colocar dado de outra conta na cópia de quem adota u
   só mudam com `applyGoals`.
 - **Lixo no bucket.** Arquivo pendente, ou confirmado e não usado, sai em 24 h; trocar ou apagar o
   item apaga o arquivo; apagar a comunidade ou a conta da dona apaga os objetos antes do banco. A
-  foto de perfil (pessoal) tem teto: cada pessoa guarda no máximo 3 soltas (pendentes ou que não são
-  a foto atual); pedir a quarta apaga a mais antiga, linha e objeto (#524).
+  foto de perfil (pessoal) tem teto: cada pessoa guarda no máximo 5 soltas (pendentes ou que não são
+  a foto atual); pedir a sexta apaga a mais antiga, linha e objeto (#524). A que ainda pode receber
+  o PUT (URL de envio valendo, mais 5 min de folga) nunca sai pelo teto: o pedido é recusado com 429,
+  para o objeto que chegar depois não ficar órfão, sem linha que a faxina ou o apagar da conta achem.
+  Uma trava por pessoa (`pg_advisory_xact_lock`) impede pedidos simultâneos de furar o teto (revisão
+  do #529).
 
 **Não mitigado:** quem recebe a URL assinada pode repassá-la, e ela vale até expirar (10 minutos).
 Conteúdo impróprio publicado pela equipe só sai quando o dono tira; denúncia e moderação de membros

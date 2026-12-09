@@ -53,8 +53,8 @@ Pendências da etapa 2: cada uma depende de outra issue ou de algo externo.
     - o link dura só mais 15 min depois da primeira baixa;
     - os tutoriais vistos têm limite de linhas.
   - Feito depois, na #524 (PR #529):
-    - [x] fotos de perfil soltas (`user_avatar`) têm teto de 3 por pessoa; pedir a quarta apaga a mais antiga, linha e objeto;
-    - [x] o job de lembretes filtra no banco pelo próximo envio (`Reminder.nextSendAt`, índice `[enabled, nextSendAt]`, migration só aditiva);
+    - [x] fotos de perfil soltas (`user_avatar`) têm teto de 5 por pessoa; pedir a sexta apaga a mais antiga, linha e objeto, menos a que ainda pode receber o envio (aí responde 429), sob trava por pessoa (revisão do #529);
+    - [x] o job de lembretes filtra no banco pelo próximo envio (`Reminder.nextSendAt`, índice `[enabled, nextSendAt]`, migration só aditiva; a conta do horário de verão olha ±36 h, para fusos a +12:45/+13 como Chatham e Auckland, revisão do #529);
     - [x] o conector Google do Logto descarta e-mail com `email_verified=false` (conferido no Logto 1.30.1 e 1.36.0, THREAT_MODEL §23). No caminho apareceu a falha crítica da Apple até o Logto 1.45 (GHSA-gfg4-7mg4-wpm2): o bootstrap não liga a Apple abaixo do 1.46. A atualização do Logto em produção fica com o dono.
 - **Decisão "segue o canvas":**
   - Em Unidades, só carga e distância: peso fica em kg e estatura em cm.
