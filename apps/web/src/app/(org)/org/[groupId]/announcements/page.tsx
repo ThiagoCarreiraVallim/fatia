@@ -236,7 +236,12 @@ function PollForm({
             </Button>
           )}
         </fieldset>
-        <Segmented label="Prazo" value={days} options={POLL_DAYS} onChange={setDays} />
+        <div className="space-y-1.5">
+          <p aria-hidden className="text-sm font-medium">
+            Prazo
+          </p>
+          <Segmented label="Prazo" value={days} options={POLL_DAYS} onChange={setDays} />
+        </div>
         <div className="space-y-1 rounded-card p-3.5 shadow-[inset_0_0_0_1px_hsl(var(--border))]">
           <p className="text-sm font-semibold">Como o resultado aparece</p>
           <p className="text-xs text-muted-foreground">
