@@ -134,4 +134,46 @@ describe('painel › assistente da equipe (#411)', () => {
     expect(await screen.findByText(/Confirmado · enviado às/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Confirmar e enviar' })).toBeNull();
   });
+
+  it('a resposta aparece uma vez só depois que a conversa recarrega do servidor', async () => {
+    abrir(estado());
+    const pergunta = {
+      id: 'srv-u1',
+      role: 'user' as const,
+      content: 'Quem perdeu o ritmo?',
+      steps: [],
+      cards: [],
+      createdAt: '2026-12-01T12:00:00Z',
+    };
+    const resposta = {
+      id: 'srv-a1',
+      role: 'assistant' as const,
+      content: 'brenno7 está há 20 dias sem registrar treino.',
+      steps: [],
+      cards: [],
+      createdAt: '2026-12-01T12:00:05Z',
+    };
+    vi.mocked(staffAssistantApi.send).mockResolvedValue({
+      conversationId: 'c1',
+      title: 'Quem perdeu o ritmo?',
+      message: resposta,
+    });
+    // O servidor já guarda a pergunta e a resposta: é o que o GET devolve.
+    vi.mocked(staffAssistantApi.get).mockResolvedValue({
+      id: 'c1',
+      title: 'Quem perdeu o ritmo?',
+      messages: [pergunta, resposta],
+    });
+    await userEvent.type(
+      await screen.findByLabelText('Mensagem para o assistente'),
+      'Quem perdeu o ritmo?{Enter}',
+    );
+    expect(await screen.findByText(resposta.content)).toBeInTheDocument();
+    await waitFor(() => expect(staffAssistantApi.get).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.getAllByText(resposta.content)).toHaveLength(1);
+    expect(
+      screen.getAllByText('Quem perdeu o ritmo?', { selector: 'p, div, span' }).length,
+    ).toBeLessThanOrEqual(2);
+  });
 });

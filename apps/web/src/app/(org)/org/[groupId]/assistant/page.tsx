@@ -35,6 +35,7 @@ import {
   type StaffAction,
   type StaffAssistantState,
   type StaffCard,
+  type StaffConversation,
   type StaffConversationItem,
   type StaffMessage,
 } from '@fatia/api-client';
@@ -365,12 +366,16 @@ function Thread({
   const g = useOrgGroup();
   const qc = useQueryClient();
   const [ferramentas, setFerramentas] = useState(false);
-  const [extra, setExtra] = useState<StaffMessage[]>([]);
+  // Só a pergunta que ainda espera resposta. A resposta e a pergunta entram no
+  // cache da conversa: recarregar do servidor substitui, em vez de somar (o
+  // `extra` antigo somava e duplicava as mensagens).
+  const [pending, setPending] = useState<StaffMessage | null>(null);
   const [titulo, setTitulo] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement>(null);
 
+  const conversationKey = orgKeys.assistantConversation(g.id, conversationId);
   const conversa = useQuery({
-    queryKey: orgKeys.assistantConversation(g.id, conversationId),
+    queryKey: conversationKey,
     queryFn: () => staffAssistantApi.get(g.id, conversationId),
     enabled: !isNew,
   });
@@ -378,20 +383,28 @@ function Thread({
   const enviar = useMutation({
     mutationFn: (message: string) => staffAssistantApi.send(g.id, { conversationId, message }),
     onMutate: (message) => {
-      setExtra((xs) => [
-        ...xs,
-        {
-          id: `local-${Date.now()}`,
-          role: 'user',
-          content: message,
-          steps: [],
-          cards: [],
-          createdAt: new Date().toISOString(),
-        },
-      ]);
+      const question: StaffMessage = {
+        id: `local-${Date.now()}`,
+        role: 'user',
+        content: message,
+        steps: [],
+        cards: [],
+        createdAt: new Date().toISOString(),
+      };
+      setPending(question);
+      return { question };
     },
-    onSuccess: (turno) => {
-      setExtra((xs) => [...xs, turno.message]);
+    onSuccess: (turno, _message, context) => {
+      qc.setQueryData<StaffConversation>(conversationKey, (old) => ({
+        id: conversationId,
+        title: turno.title,
+        messages: [
+          ...(old?.messages ?? []),
+          ...(context?.question ? [context.question] : []),
+          turno.message,
+        ],
+      }));
+      setPending(null);
       setTitulo(turno.title);
       onStarted();
       void qc.invalidateQueries({ queryKey: orgKeys.assistant(g.id) });
@@ -400,14 +413,14 @@ function Thread({
       });
     },
     onError: (err) => {
-      setExtra((xs) => xs.slice(0, -1));
+      setPending(null);
       toast(friendlyErrorMessage(err, 'O assistente não respondeu agora. Tente de novo.'));
     },
   });
 
   const mensagens = useMemo(
-    () => [...(conversa.data?.messages ?? []), ...extra],
-    [conversa.data, extra],
+    () => [...(conversa.data?.messages ?? []), ...(pending ? [pending] : [])],
+    [conversa.data, pending],
   );
 
   useEffect(() => {
