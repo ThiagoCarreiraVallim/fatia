@@ -98,7 +98,7 @@ function PaceField({ value, onChange }: { value?: number; onChange: (v?: number)
   const text = value ? `${Math.floor(value / 60)}:${String(value % 60).padStart(2, '0')}` : '';
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label htmlFor={id} className="block text-xs leading-4 text-muted-foreground">
         Ritmo (min/km)
       </Label>
       <Input
@@ -336,7 +336,7 @@ function NotesField({ row, onChange }: { row: Row; onChange: (v?: string) => voi
   const id = useId();
   return (
     <div className="space-y-1">
-      <Label htmlFor={id} className="text-xs text-muted-foreground">
+      <Label htmlFor={id} className="block text-xs leading-4 text-muted-foreground">
         Observação
       </Label>
       <Textarea

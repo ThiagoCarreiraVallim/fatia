@@ -263,7 +263,7 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <section
           aria-labelledby="perguntas"
           className="min-w-0 space-y-3 rounded-2xl border border-subtle bg-card p-4"
@@ -388,17 +388,23 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
                         />
                       )}
                       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-                        <Switch
-                          label="Obrigatória"
-                          checked={x.required}
-                          onCheckedChange={(v) => setQuestion(i, { required: v })}
-                        />
-                        {x.type === 'YES_NO' && (
+                        <span className="flex items-center gap-2 text-sm">
                           <Switch
-                            label="“Sim” avisa em Para revisar"
-                            checked={x.alertOnYes}
-                            onCheckedChange={(v) => setQuestion(i, { alertOnYes: v })}
+                            label="Obrigatória"
+                            checked={x.required}
+                            onCheckedChange={(v) => setQuestion(i, { required: v })}
                           />
+                          <span aria-hidden>Obrigatória</span>
+                        </span>
+                        {x.type === 'YES_NO' && (
+                          <span className="flex items-center gap-2 text-sm">
+                            <Switch
+                              label="“Sim” avisa em Para revisar"
+                              checked={x.alertOnYes}
+                              onCheckedChange={(v) => setQuestion(i, { alertOnYes: v })}
+                            />
+                            <span aria-hidden>“Sim” avisa em Para revisar</span>
+                          </span>
                         )}
                         <span className="flex-1" />
                         <Button

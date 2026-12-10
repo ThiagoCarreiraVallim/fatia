@@ -234,7 +234,7 @@ export function PlanDocumentEditor({
 
         <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_180px]">
           <div className="space-y-1">
-            <Label htmlFor={nameId} className="text-xs text-muted-foreground">
+            <Label htmlFor={nameId} className="block text-xs leading-4 text-muted-foreground">
               Nome da sessão
             </Label>
             <Input
@@ -247,7 +247,7 @@ export function PlanDocumentEditor({
           </div>
           {showWeekdays && (
             <div className="space-y-1">
-              <Label htmlFor={dayId} className="text-xs text-muted-foreground">
+              <Label htmlFor={dayId} className="block text-xs leading-4 text-muted-foreground">
                 Dia da semana
               </Label>
               <Select

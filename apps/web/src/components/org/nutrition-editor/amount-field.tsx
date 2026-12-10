@@ -46,7 +46,7 @@ export function AmountField<T extends NutritionFoodSnap>({
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_110px] gap-2">
       <div className="space-y-1">
-        <Label htmlFor={id} className="text-xs text-muted-foreground">
+        <Label htmlFor={id} className="block text-xs leading-4 text-muted-foreground">
           Medida
         </Label>
         <select

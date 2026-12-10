@@ -200,7 +200,10 @@ export default function OrgInvitesPage() {
       )}
 
       {c && (
-        <ul aria-label="Resumo dos convites" className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+        <ul
+          aria-label="Resumo dos convites"
+          className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2"
+        >
           {cards.map((k) => (
             <li key={k.label} className="space-y-1 rounded-2xl border border-subtle bg-card p-3">
               <p className="text-xs text-muted-foreground">{k.label}</p>
