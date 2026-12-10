@@ -406,7 +406,10 @@ export function WorkoutTemplateEditor({
               )}
             </div>
             <div className="col-span-full space-y-1.5">
-              <Label htmlFor={ids.description} className="block text-xs leading-4 text-muted-foreground">
+              <Label
+                htmlFor={ids.description}
+                className="block text-xs leading-4 text-muted-foreground"
+              >
                 Descrição
               </Label>
               <Textarea
