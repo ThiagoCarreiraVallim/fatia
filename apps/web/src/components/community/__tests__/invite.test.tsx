@@ -54,16 +54,40 @@ describe('convite', () => {
     expect(screen.getByRole('heading', { name: 'Academia Demo' })).toBeInTheDocument();
     expect(screen.getByText('Ana te convidou')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Crie sua conta para entrar' })).toBeInTheDocument();
-    const form = screen.getByRole('button', { name: 'Criar conta' }).closest('form')!;
-    expect(form.querySelector('input[name="next"]')).toHaveValue(`/c/${TOKEN}`);
+    // Onb-01a: rótulos visíveis e a senha na própria tela (#541).
+    expect(screen.getByText('Seu nome', { selector: 'label, span' })).toBeVisible();
+    expect(screen.getByLabelText('Senha')).toHaveAttribute('placeholder', '8+ caracteres');
     expect(screen.getByRole('link', { name: 'Entrar' })).toHaveAttribute(
       'href',
-      `/api/logto/sign-in?next=%2Fc%2F${TOKEN}`,
+      `/login?modo=entrar&next=%2Fc%2F${TOKEN}`,
     );
     expect(screen.getByRole('link', { name: 'Google' })).toHaveAttribute(
       'href',
       `/api/logto/sign-in?next=%2Fc%2F${TOKEN}&social=google`,
     );
+  });
+
+  it('o cadastro do convite pede o código aqui e volta ao link no fim (#541)', async () => {
+    const calls: Array<{ url: string; body: unknown }> = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (url: string, init: RequestInit = {}) => {
+        calls.push({ url, body: JSON.parse(String(init.body)) });
+        return new Response(JSON.stringify({ ok: true }), { status: 200 });
+      }),
+    );
+    render(<InviteSignedOut token={TOKEN} preview={PREVIEW} socialTargets={[]} />);
+    await userEvent.type(screen.getByLabelText('Seu nome'), 'Ana');
+    await userEvent.type(screen.getByLabelText('E-mail'), 'ana@ex.com');
+    await userEvent.type(screen.getByLabelText('Senha'), 'Corr3ta-Cavalo-Bateria');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByLabelText('Código do e-mail')).toBeVisible();
+    expect(calls[0]).toEqual({ url: '/api/auth/sign-up-code', body: { email: 'ana@ex.com' } });
+    await userEvent.type(screen.getByLabelText('Código do e-mail'), '123456');
+    await userEvent.click(screen.getByRole('button', { name: 'Criar conta' }));
+    await waitFor(() => expect(calls).toHaveLength(2));
+    expect(calls[1]!.body).toMatchObject({ next: `/c/${TOKEN}` });
+    vi.unstubAllGlobals();
   });
 
   it('o convite sai na cor e com a capa da comunidade (#413)', () => {

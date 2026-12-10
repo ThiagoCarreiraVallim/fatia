@@ -191,11 +191,11 @@ describe('Você (Al-V1)', () => {
     );
   });
 
-  it('trocar senha vai ao fluxo do Logto e volta para Você', async () => {
+  it('trocar senha vai à tela da web (código no e-mail) e volta para Você (#541)', async () => {
     const user = userEvent.setup();
     renderWith(<YouScreen />);
     await user.click(await screen.findByRole('button', { name: /Trocar senha/ }));
-    expect(assign).toHaveBeenCalledWith('/api/logto/sign-in?tela=senha&next=%2Fyou');
+    expect(assign).toHaveBeenCalledWith('/forgot-password?next=%2Fyou');
   });
 });
 

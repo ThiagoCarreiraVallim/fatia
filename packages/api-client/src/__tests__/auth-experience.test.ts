@@ -502,6 +502,32 @@ describe('cookie da interação no próprio cliente', () => {
 
     expect(logto.calls[2]!.cookie).toBe('b=2');
   });
+
+  it('usa um jar de fora: o servidor da web leva a interação de uma requisição à outra (#541)', async () => {
+    const logto = fakeLogto({
+      'GET /oidc/auth': { status: 200, text: 'x', setCookie: [INTERACTION] },
+      'PUT /api/experience': { status: 204 },
+      'POST /api/experience/submit': { status: 204 },
+    });
+    const jar = new Map<string, string>();
+    const first = createExperienceClient({
+      endpoint: 'http://logto.test',
+      fetch: logto.fetch,
+      jar,
+    });
+    await first.begin(AUTHORIZE);
+    await first.start('Register');
+    expect([...jar]).toEqual([['_interaction', '{"app":"u1","_legacy":"u1"}']]);
+
+    // Outra requisição: o jar volta do cookie cifrado e a interação continua.
+    const second = createExperienceClient({
+      endpoint: 'http://logto.test',
+      fetch: logto.fetch,
+      jar: new Map(jar),
+    });
+    await second.submit();
+    expect(logto.calls[2]!.cookie).toBe('_interaction={"app":"u1","_legacy":"u1"}');
+  });
 });
 
 describe('normalizePasswordPolicy', () => {

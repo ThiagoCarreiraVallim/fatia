@@ -1,18 +1,37 @@
 'use client';
 
 import Link from 'next/link';
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type FormEvent } from 'react';
+import {
+  DEFAULT_PASSWORD_POLICY,
+  cleanName,
+  passwordIssueMessage,
+  passwordIssues,
+  type PasswordPolicy,
+  type SocialTarget,
+} from '@fatia/api-client';
+import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { SocialTarget } from '@fatia/api-client';
 import { signInHref } from '@/lib/next-path';
+import {
+  AUTH_INPUT,
+  AuthField,
+  CodeField,
+  ErrorText,
+  PasswordField,
+  Spinner,
+  postAuth,
+} from './auth-fields';
+
+const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
 /**
- * A etapa 1 do onboarding (Onb-01a e Onb-01b): nome, e-mail, Google e Apple.
- *
- * A senha não aparece aqui de propósito: ela é digitada na tela do Logto, e o
- * app nunca a vê (ADR 008). O formulário leva o nome e o e-mail a
- * `/api/logto/sign-in`, que preenche o e-mail lá (`login_hint`) e guarda o nome
- * para o perfil. Google e Apple pulam a tela do Logto (`direct_sign_in`).
+ * A etapa 1 do onboarding (Onb-01a e Onb-01b), igual ao app (#541, ADR 051):
+ * criar conta (nome, e-mail e senha, com o código que chega no e-mail) e entrar
+ * (e-mail e senha), tudo nesta tela. O servidor da web conduz a Experience API
+ * do Logto (`/api/auth/*`); a senha nunca vai à tela do Logto nem fica guardada.
+ * Google e Apple continuam no navegador (`direct_sign_in`), só com o conector
+ * configurado.
  */
 export function AccountForm({
   next,
@@ -21,25 +40,168 @@ export function AccountForm({
   createLabel = 'Criar conta',
   ctaStyle,
   socialTargets,
+  passwordPolicy = DEFAULT_PASSWORD_POLICY,
+  labeled = false,
 }: {
   next: string | null;
   /** Os conectores configurados no Logto (`loadSocialTargets`); vazio = sem botões. */
   socialTargets: SocialTarget[];
+  /** A política de senha do Logto (`loadPasswordPolicy`), avisada enquanto digita. */
+  passwordPolicy?: PasswordPolicy;
   mode?: 'create' | 'login';
   showModeSwitch?: boolean;
   createLabel?: string;
   /** A cor da comunidade no botão principal (Onb-01a). */
   ctaStyle?: CSSProperties;
+  /** Rótulos visíveis sobre os campos (Onb-01a); sem eles, só o placeholder (Onb-01b). */
+  labeled?: boolean;
 }) {
   const [mode, setMode] = useState(initialMode);
+  const [step, setStep] = useState<'form' | 'code'>('form');
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const [touched, setTouched] = useState(false);
   const create = mode === 'create';
-  const inputClass =
-    'h-[52px] w-full rounded-field border-[1.5px] border-transparent bg-card px-[18px] text-base text-foreground outline-none placeholder:text-faint focus:border-primary focus:shadow-[0_0_0_4px_hsl(var(--primary-soft))]';
+  const policy = passwordPolicy;
+
+  const issues = passwordIssues(policy, password, { name, email });
+  const issueText =
+    create && password.length > 0 && issues[0] ? passwordIssueMessage(issues[0], policy) : null;
+  const showIssue =
+    issueText && (touched || password.length >= policy.length.min) && issueText !== message;
+
+  const withNext = (body: Record<string, unknown>) => (next ? { ...body, next } : body);
+
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await action();
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const go = (redirectTo: string | undefined) => window.location.assign(redirectTo ?? next ?? '/');
+
+  const validate = (): string | null => {
+    if (create && !cleanName(name)) return 'Diga seu nome.';
+    if (!EMAIL.test(email.trim())) return 'Confira o e-mail.';
+    if (!password) return 'Digite a senha.';
+    if (create && issues[0]) return passwordIssueMessage(issues[0], policy);
+    return null;
+  };
+
+  const requestCode = () =>
+    run(async () => {
+      const res = await postAuth('sign-up-code', { email: email.trim() });
+      if (!res.ok) return setMessage(res.error);
+      setCode('');
+      setStep('code');
+    });
+
+  const submit = (e: FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    const invalid = validate();
+    if (invalid) {
+      setMessage(invalid);
+      return;
+    }
+    if (create) {
+      void requestCode();
+      return;
+    }
+    void run(async () => {
+      const res = await postAuth('sign-in', withNext({ email: email.trim(), password }));
+      if (!res.ok) return setMessage(res.error);
+      go(res.redirectTo);
+    });
+  };
+
+  const confirmCode = (e: FormEvent) => {
+    e.preventDefault();
+    void run(async () => {
+      const res = await postAuth('sign-up', withNext({ code, password, name: cleanName(name) }));
+      if (!res.ok) return setMessage(res.error);
+      go(res.redirectTo);
+    });
+  };
+
+  const cta = (label: string, disabled = false) => (
+    <Button
+      type="submit"
+      size="xl"
+      full
+      style={ctaStyle}
+      disabled={busy || disabled}
+      aria-busy={busy || undefined}
+      // Na cor da comunidade (Onb-01a) o brilho verde do primário não combina.
+      className={cn('anim-up', ctaStyle && 'shadow-none')}
+    >
+      {busy ? <Spinner /> : null}
+      {label}
+    </Button>
+  );
+
+  if (step === 'code') {
+    return (
+      <form onSubmit={confirmCode} className="flex flex-col gap-3.5" noValidate>
+        <h2 className="font-display text-xl font-bold text-foreground">Confira seu e-mail</h2>
+        <p className="text-sm text-muted-foreground">
+          Mandamos um código de 6 dígitos para {email.trim().toLowerCase()}. Digite aqui para criar
+          a conta.
+        </p>
+        <CodeField value={code} onChange={setCode} />
+        {cta(createLabel, code.length < 6)}
+        <ErrorText message={message} />
+        <div className="flex items-center justify-between">
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            disabled={busy}
+            onClick={() => {
+              setStep('form');
+              setMessage(null);
+            }}
+          >
+            Voltar
+          </Button>
+          <Button
+            type="button"
+            variant="link"
+            size="sm"
+            disabled={busy}
+            onClick={() => void requestCode()}
+          >
+            Reenviar código
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  const forgotHref = (() => {
+    const q = new URLSearchParams();
+    if (email.trim()) q.set('email', email.trim());
+    if (next) q.set('next', next);
+    const qs = q.toString();
+    return `/forgot-password${qs ? `?${qs}` : ''}`;
+  })();
 
   return (
     <div className="flex flex-col gap-3.5">
       {showModeSwitch && (
-        <div role="tablist" aria-label="Conta" className="flex gap-1 rounded-[16px] bg-card p-1">
+        <div
+          role="tablist"
+          aria-label="Conta"
+          className="anim-up flex gap-1 rounded-[16px] bg-card p-1"
+        >
           {(
             [
               ['create', 'Criar conta'],
@@ -51,10 +213,15 @@ export function AccountForm({
               type="button"
               role="tab"
               aria-selected={mode === value}
-              onClick={() => setMode(value)}
+              onClick={() => {
+                setMode(value);
+                setMessage(null);
+              }}
+              // O segmento da prancha (`.seg .on`): a aba ativa no tom de superfície
+              // mais alto, não invertida; 38 px de desenho e 44 de toque.
               className={cn(
-                'h-11 flex-1 rounded-[12px] text-sm font-semibold transition-colors duration-fast',
-                mode === value ? 'bg-foreground text-background' : 'text-muted-foreground',
+                'relative h-[38px] flex-1 rounded-[10px] text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-x-0 after:-inset-y-[3px]',
+                mode === value ? 'bg-surface-3 text-foreground' : 'text-muted-foreground',
               )}
             >
               {label}
@@ -62,42 +229,59 @@ export function AccountForm({
           ))}
         </div>
       )}
-      <form action="/api/logto/sign-in" method="get" className="flex flex-col gap-3">
-        {create && <input type="hidden" name="tela" value="cadastro" />}
-        {next && <input type="hidden" name="next" value={next} />}
-        {create && (
-          <label className="flex flex-col gap-2">
-            <span className="text-[13px] font-semibold text-muted-foreground">Seu nome</span>
-            <input
-              name="nome"
-              autoComplete="name"
-              maxLength={80}
-              placeholder="Como te chamam"
-              className={inputClass}
-            />
-          </label>
-        )}
-        <label className="flex flex-col gap-2">
-          <span className="text-[13px] font-semibold text-muted-foreground">E-mail</span>
-          <input
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="voce@email.com"
-            className={inputClass}
+      <form onSubmit={submit} className="flex flex-col gap-3.5" noValidate>
+        <div className="anim-up flex flex-col gap-3" style={{ '--i': 1 } as CSSProperties}>
+          {create && (
+            <AuthField label="Seu nome" labeled={labeled}>
+              {(a11y) => (
+                <input
+                  {...a11y}
+                  autoComplete="name"
+                  maxLength={80}
+                  placeholder={labeled ? 'Como te chamam' : 'Seu nome'}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className={AUTH_INPUT}
+                />
+              )}
+            </AuthField>
+          )}
+          <AuthField label="E-mail" labeled={labeled}>
+            {(a11y) => (
+              <input
+                {...a11y}
+                type="email"
+                autoComplete={create ? 'email' : 'username'}
+                autoCapitalize="none"
+                spellCheck={false}
+                placeholder={labeled ? 'voce@email.com' : 'E-mail'}
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className={AUTH_INPUT}
+              />
+            )}
+          </AuthField>
+          <PasswordField
+            value={password}
+            onChange={setPassword}
+            isNew={create}
+            labeled={labeled}
+            placeholder={labeled && create ? `${policy.length.min}+ caracteres` : undefined}
           />
-        </label>
-        <p className="text-xs text-faint">
-          A senha você digita na próxima tela, a de login segura.
-        </p>
-        <button
-          type="submit"
-          style={ctaStyle}
-          className="flex h-[52px] w-full items-center justify-center rounded-[16px] bg-primary px-6 text-[15px] font-bold text-primary-foreground transition-transform active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          {create ? createLabel : 'Entrar'}
-        </button>
+          {showIssue ? <p className="text-xs text-muted-foreground">{issueText}</p> : null}
+        </div>
+        {cta(create ? createLabel : 'Entrar')}
+        <ErrorText message={message} />
       </form>
+      {!create && (
+        <Link
+          href={forgotHref}
+          prefetch={false}
+          className="self-center py-1 text-[13px] font-semibold text-muted-foreground underline underline-offset-4"
+        >
+          Esqueci minha senha
+        </Link>
+      )}
       {socialTargets.length > 0 && (
         <>
           <div className="flex items-center gap-3 text-xs text-faint">
@@ -130,15 +314,6 @@ export function AccountForm({
             )}
           </div>
         </>
-      )}
-      {!create && (
-        <Link
-          href={signInHref(next, 'senha')}
-          prefetch={false}
-          className="self-center text-xs font-semibold text-muted-foreground underline"
-        >
-          Esqueci minha senha
-        </Link>
       )}
     </div>
   );

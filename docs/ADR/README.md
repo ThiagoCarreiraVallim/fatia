@@ -58,6 +58,7 @@ Decisões arquiteturais relevantes do projeto. Cada ADR é imutável depois de a
 | [051](./051-ia-apaga-nutricao-e-treino-com-cartao.md)                  | A IA apaga nutrição e treino com cartão; o dano fica no app           | Accepted (altera 022)                  |
 | [052](./052-visita-a-academia-e-registro-da-academia.md)               | Visita à academia é registro da academia (check-in por QR)            | Accepted (complementa 014 e 026)       |
 | [053](./053-cards-do-instagram-feitos-no-aparelho.md)                  | Cards do Instagram feitos no aparelho, com corpo escondido por padrão | Accepted (muda a regra da #326)        |
+| [054](./054-login-da-web-pela-experience-api-no-servidor.md)           | Login e cadastro na tela da web (Experience API no Next)              | Accepted (revê parte da 050)           |
 
 ## Template
 

@@ -739,6 +739,31 @@ avisos de segurança publicados até 2026-12. Atualizar exige backup e as altera
 (`docs/OPERATIONS.md`, "Atualizar o Logto"), e fica com o dono. O bootstrap não apaga sozinho um
 conector Apple que já exista. Até a atualização, a Apple fica desligada.
 
+### 24. Login da web — a senha passa pelo servidor do Next (#541, ADR 054)
+
+Desde a ADR 054 a web tem o mesmo login do app: a senha é digitada na tela da web e o servidor do
+Next a repassa à Experience API do Logto (`apps/web/src/app/api/auth/[action]/route.ts`). A sessão
+continua a do `@logto/next` (o `code` volta pelo callback dele). O que isso acrescenta:
+
+| Vetor novo                                   | Mitigação                                                                                                                                                                                                                  |
+| -------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Senha em log, resposta ou cookie             | a rota só registra o código de erro do Logto (ou o nome do erro inesperado); a resposta é uma frase fixa; o cookie do fluxo leva o jar, nunca a senha. Testado em `route.test.ts` ("sem a senha em log nem na resposta")   |
+| CSRF (outro site loga a vítima numa conta)   | POST só com `Origin` igual ao `LOGTO_BASE_URL` e corpo `application/json`; o cookie do fluxo é `SameSite=Strict` e `Path=/api/auth`                                                                                        |
+| Redirecionamento aberto pelo `next`          | `safeNextPath` (só caminho relativo deste app), como no callback                                                                                                                                                           |
+| Jar da interação lido ou adulterado          | AES-256-GCM com chave derivada (HKDF) do `LOGTO_COOKIE_SECRET`; `httpOnly`; 15 minutos; preso ao tipo do fluxo (o do cadastro não troca senha); apagado no fim com `Expires` no passado                                    |
+| Força bruta e envio de e-mail em massa       | limite por IP nas rotas (5 códigos e 20 logins ou conclusões por 10 minutos), além do bloqueio por conta do Logto. Necessário porque o Logto agora vê só o IP do servidor da web                                           |
+| Oráculo de "este e-mail tem conta"           | as rotas repassam só a frase do Logto: e-mail inexistente e senha errada respondem igual no login, e o pedido de código manda o e-mail nos dois casos (conferido no Logto 1.36); a recusa só vem ao concluir, com o código |
+| "Esqueci a senha" derrubando a sessão aberta | o pedido do código usa uma autorização descartável, fora da sessão do `@logto/next`; só o fim (já com a senha nova) abre a sessão                                                                                          |
+
+**Não mitigado:**
+
+- **Servidor da web comprometido.** Quem controla o processo do Next lê as senhas digitadas a partir
+  dali. Era o caso do token da sessão desde sempre (o proxy injeta o `Authorization`); agora vale
+  também para a senha. O Logto continua dono do hash.
+- **Limite por IP em memória.** Por processo e perdido no restart; com N réplicas, o teto real é N
+  vezes o configurado. Atrás de um proxy que não acrescente o IP no `X-Forwarded-For`, todo mundo
+  cai no mesmo balde.
+
 ## Matriz de cobertura
 
 Onde o escopo é aplicado, por domínio. Verificado por

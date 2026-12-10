@@ -10,7 +10,7 @@ import { inviteStateCopy, ROLE_LABEL, UNAVAILABLE_COPY } from '@/lib/community-p
 import { fetchInviteState } from '@/lib/community-page.server';
 import { fetchInvitePreview } from '@/lib/invite-preview';
 import { signInHref } from '@/lib/next-path';
-import { loadSocialTargets } from '@/lib/social-targets';
+import { loadPasswordPolicy, loadSocialTargets } from '@/lib/social-targets';
 import '../../community-page.css';
 
 type Props = {
@@ -48,14 +48,21 @@ export default async function InvitePage({ params, searchParams }: Props) {
   const [user, preview] = await Promise.all([getCurrentUser(), fetchInvitePreview(token)]);
 
   if (preview && (user || conta === 'criar')) {
-    const socialTargets = user ? [] : await loadSocialTargets();
+    const [socialTargets, passwordPolicy] = user
+      ? [[], undefined]
+      : await Promise.all([loadSocialTargets(), loadPasswordPolicy()]);
     return (
       <Shell signedIn={!!user}>
         <div className="iv-narrow">
           {user ? (
             <InviteAccept token={token} preview={preview} />
           ) : (
-            <InviteSignedOut token={token} preview={preview} socialTargets={socialTargets} />
+            <InviteSignedOut
+              token={token}
+              preview={preview}
+              socialTargets={socialTargets}
+              passwordPolicy={passwordPolicy}
+            />
           )}
         </div>
       </Shell>

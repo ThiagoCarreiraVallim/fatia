@@ -423,10 +423,16 @@ export interface ExperienceClient {
 export function createExperienceClient(opts: {
   endpoint: string;
   fetch?: Fetch;
+  /**
+   * O jar dos cookies do Logto. O app usa um novo por fluxo; o servidor da web
+   * (#541, ADR 051) passa o seu, que guarda cifrado entre uma requisição e a
+   * outra (pedir o código, depois concluir).
+   */
+  jar?: Map<string, string>;
 }): ExperienceClient {
   const base = opts.endpoint.replace(/\/+$/, '');
   const fetchImpl: Fetch = opts.fetch ?? fetch;
-  const jar = new Map<string, string>();
+  const jar = opts.jar ?? new Map<string, string>();
 
   /**
    * O Logto monta `redirectTo` com o próprio `ENDPOINT`, que pode ser um
