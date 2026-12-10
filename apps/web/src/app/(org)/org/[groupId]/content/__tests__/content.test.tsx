@@ -376,6 +376,31 @@ describe('painel › planos e dicas', () => {
     });
   });
 
+  it('editor de treino (Pn-09, #536): "Enviar para…" ao lado do Salvar abre o envio do plano', async () => {
+    ctx.group = grupo({ role: 'PROFESSIONAL' });
+    ctx.params = { templateId: 't1' };
+    vi.mocked(contentApi.plan).mockResolvedValue(plano());
+    vi.mocked(sendsApi.recipients).mockResolvedValue({ recipients: [] });
+    renderWithClient(<OrgPlanTemplatePage />);
+
+    const enviar = await screen.findByRole('button', { name: 'Enviar para…' });
+    fireEvent.change(screen.getByLabelText('Nome do plano'), { target: { value: 'Treino B' } });
+    expect(enviar).toBeDisabled();
+    fireEvent.change(screen.getByLabelText('Nome do plano'), { target: { value: 'Treino A' } });
+    expect(enviar).toBeEnabled();
+    fireEvent.click(enviar);
+    expect(await screen.findByRole('dialog', { name: 'Enviar Treino A' })).toBeInTheDocument();
+  });
+
+  it('editor de treino: quem não envia planos (administrador) não vê "Enviar para…"', async () => {
+    ctx.group = grupo({ role: 'ADMIN' });
+    ctx.params = { templateId: 't1' };
+    vi.mocked(contentApi.plan).mockResolvedValue(plano());
+    renderWithClient(<OrgPlanTemplatePage />);
+    expect(await screen.findByRole('button', { name: 'Salvar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Enviar para…' })).toBeNull();
+  });
+
   it('tirar o plano da comunidade pede confirmação', async () => {
     ctx.group = grupo();
     ctx.params = { templateId: 't1' };
