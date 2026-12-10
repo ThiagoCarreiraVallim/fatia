@@ -5,6 +5,7 @@
 - Emulador: hostId `local`, `emulator-5554`, trava `/tmp/fatia-emu-session.lock`.
 
 ## Desenho
+
 - `SessionManager.doRefresh`: falha passageira LANÇA `NetworkError` (não devolve token vencido).
 - `ApiTransport.onUnauthorized(ctx)` recebe `{ path, body, attempt, authorization }` e pode devolver `'retry'`.
   `apiFetch` e o chat refazem o pedido UMA vez; o 2º 401 chama de novo com `attempt: 2`.
@@ -18,8 +19,9 @@
 - PWA: 401 não desloga (só log). Falha passageira do Logto vira 401 `proxy-no-token` com texto "sessão expirou" — registrado.
 
 ## Checklist
-- [ ] testes vermelhos (api-client http/chat, mobile session-manager/token-store/dictation)
-- [ ] implementação verde
+
+- [x] testes vermelhos (api-client http/chat, mobile session-manager/token-store/dictation)
+- [x] implementação verde (api-client 92, mobile 70; typecheck ok)
 - [ ] emulador
 - [ ] lint/typecheck/suítes (flock)
 - [ ] PR, CI

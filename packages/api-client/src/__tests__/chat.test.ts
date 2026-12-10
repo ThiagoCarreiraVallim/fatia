@@ -359,16 +359,16 @@ describe('streamChat', () => {
   });
 
   it('401 de novo depois do "retry" avisa com attempt 2 e emite o erro, sem laço', async () => {
-    const onUnauthorized = vi.fn(async () => 'retry' as const);
+    const onUnauthorized = vi.fn(async (_ctx: { attempt: number }) => 'retry' as const);
     configure({ onUnauthorized });
     fetchMock.mockImplementation(async () => new Response('{}', { status: 401 }));
 
     const [erro] = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
 
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual(
-      [1, 2],
-    );
+    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual([
+      1, 2,
+    ]);
     expect(erro.data).toEqual({ code: 'AI_UNAUTHORIZED' });
   });
 

@@ -152,7 +152,7 @@ describe('apiFetch', () => {
   });
 
   it('o 401 do pedido refeito avisa o transporte com attempt 2 e não entra em laço', async () => {
-    const onUnauthorized = vi.fn(async () => 'retry' as const);
+    const onUnauthorized = vi.fn(async (_ctx: { attempt: number }) => 'retry' as const);
     configure({ onUnauthorized });
     fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
 
@@ -161,9 +161,9 @@ describe('apiFetch', () => {
     expect(erro).toBeInstanceOf(ApiError);
     expect((erro as ApiError).status).toBe(401);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual(
-      [1, 2],
-    );
+    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual([
+      1, 2,
+    ]);
   });
 
   it('sem "retry" (o PWA só registra) o 401 é lançado sem refazer o pedido', async () => {

@@ -40,7 +40,7 @@ export async function storeLogIn(userId: string): Promise<void> {
 }
 
 /** Ao sair da conta: a próxima pessoa no aparelho não herda a compra. */
-export async function sairDaLoja(): Promise<void> {
+export async function storeLogOut(): Promise<void> {
   if (usuarioConfigurado === null) return;
   usuarioConfigurado = null;
   await Purchases.logOut().catch(() => undefined);

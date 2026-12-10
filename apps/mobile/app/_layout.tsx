@@ -62,16 +62,12 @@ function makeQueryClient() {
  * `useAuth`, que só existe abaixo do `AuthProvider`.
  */
 function ApiBridge({ children }: { children: React.ReactNode }) {
-  const { getAccessToken, signOut } = useAuth();
+  const { getAccessToken, recoverFromUnauthorized } = useAuth();
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    installMobileApiTransport({
-      getAccessToken,
-      onSessionEnded: () => {
-        void signOut();
-      },
-    });
+    // O 401 vai à sessão, que renova e manda refazer; nunca ao `signOut`, que revoga (#557).
+    installMobileApiTransport({ getAccessToken, recoverFromUnauthorized });
     // Silenciado, não corrigido (#187). `installMobileApiTransport` escreve num
     // singleton de módulo — efeito colateral que não pode acontecer no render,
     // porque um render descartado deixaria o transporte instalado do mesmo
@@ -81,7 +77,7 @@ function ApiBridge({ children }: { children: React.ReactNode }) {
     // requisição sem token.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setReady(true);
-  }, [getAccessToken, signOut]);
+  }, [getAccessToken, recoverFromUnauthorized]);
 
   if (!ready) return null;
   return <>{children}</>;

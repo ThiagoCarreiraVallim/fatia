@@ -1,4 +1,4 @@
-import type { ApiTransport } from './transport';
+import type { ApiTransport, UnauthorizedContext, UnauthorizedDecision } from './transport';
 import { NetworkError, networkErrorKind } from './errors';
 import { createDevLogger } from './dev-log';
 
@@ -116,6 +116,51 @@ export interface ApiFetchInit extends RequestInit {
 
 export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T> {
   const t = requireTransport();
+  // Um 401 com o refresh token ainda bom é recuperável (#557): o transporte renova e pede para
+  // refazer. Só uma vez — o segundo 401 volta ao transporte com `attempt: 2` e é lançado.
+  for (let attempt = 1; ; attempt += 1) {
+    const { res, authorization } = await sendOnce(t, path, init);
+    if (res.status !== 401) return readResponse<T>(res, path, init);
+
+    const body = await res
+      .clone()
+      .json()
+      .catch(() => ({}));
+    const decision = await askTransportOnUnauthorized(t, { path, body, attempt, authorization });
+    if (decision === 'retry' && attempt === 1 && canResend(init?.body)) continue;
+    throw new ApiError('Sessão expirada', 401, body);
+  }
+}
+
+/**
+ * Avisa o transporte do 401 e devolve a decisão dele. A renovação do token é uma requisição
+ * também: se ela cai por rede, o pedido falha como `NetworkError` (a tela diz "sem conexão"),
+ * não como "sessão expirada". Exportado para o chat e o ditado seguirem a mesma regra.
+ */
+export async function askTransportOnUnauthorized(
+  t: Pick<ApiTransport, 'onUnauthorized'>,
+  context: UnauthorizedContext,
+): Promise<UnauthorizedDecision> {
+  try {
+    return await t.onUnauthorized?.(context);
+  } catch (err) {
+    const kind = networkErrorKind(err);
+    if (!kind) throw err;
+    logInDev(`[api] ${context.path}: renovação depois do 401 falhou (${kind})`, err);
+    throw err instanceof NetworkError ? err : new NetworkError(kind, { cause: err });
+  }
+}
+
+/** Corpo em stream já foi consumido na primeira ida; não dá para mandar de novo. */
+function canResend(body: BodyInit | null | undefined): boolean {
+  return !(typeof ReadableStream !== 'undefined' && body instanceof ReadableStream);
+}
+
+async function sendOnce(
+  t: ApiTransport,
+  path: string,
+  init: ApiFetchInit | undefined,
+): Promise<{ res: Response; authorization: string | null }> {
   const url = t.resolveUrl(path);
   const { timeoutMs, ...requestInit } = init ?? {};
 
@@ -129,7 +174,7 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
     const kind = networkErrorKind(err);
     if (!kind) throw err;
     logInDev(`[api] ${init?.method ?? 'GET'} ${path}: cabeçalhos falharam (${kind})`, err);
-    throw new NetworkError(kind, { cause: err });
+    throw err instanceof NetworkError ? err : new NetworkError(kind, { cause: err });
   }
   if (extra) {
     new Headers(extra).forEach((value, key) => headers.set(key, value));
@@ -145,14 +190,14 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
   );
 
   const doFetch = t.fetch ?? fetch;
-  let res: Response;
   try {
-    res = await doFetch(url, {
+    const res = await doFetch(url, {
       ...t.requestInit?.(),
       ...requestInit,
       headers,
       signal: controller.signal,
     });
+    return { res, authorization: headers.get('Authorization') };
   } catch (err) {
     // Toda falha antes da resposta vira `NetworkError`, com a frase da tela na `message` (#493):
     // muita tela ainda lê `error.message`, e o cru ("fetch failed: java.net.ConnectException…
@@ -163,16 +208,9 @@ export async function apiFetch<T>(path: string, init?: ApiFetchInit): Promise<T>
   } finally {
     clearTimeout(timeoutId);
   }
+}
 
-  if (res.status === 401) {
-    const body = await res
-      .clone()
-      .json()
-      .catch(() => ({}));
-    await t.onUnauthorized?.({ path, body });
-    throw new ApiError('Sessão expirada', 401, body);
-  }
-
+async function readResponse<T>(res: Response, path: string, init?: ApiFetchInit): Promise<T> {
   // 204 (No Content) e 304 (Not Modified) não têm corpo — chamar .json() aqui
   // lança "Unexpected end of JSON input". Vale para todos os DELETEs da API.
   //

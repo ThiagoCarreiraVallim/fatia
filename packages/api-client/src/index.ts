@@ -9,10 +9,11 @@
  * aqui: como o token chega, para onde a URL aponta, o que fazer no 401.
  */
 
-export type { ApiTransport } from './transport';
+export type { ApiTransport, UnauthorizedContext, UnauthorizedDecision } from './transport';
 export {
   ApiError,
   apiFetch,
+  askTransportOnUnauthorized,
   configureApiClient,
   getConfiguredTransport,
   resetApiClient,

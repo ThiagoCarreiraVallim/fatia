@@ -65,17 +65,26 @@ export const secureTokenStore: TokenStore = {
     };
   },
 
+  /**
+   * Em sequência, refresh token primeiro (#557). O Logto gira o refresh token a cada
+   * renovação e o velho deixa de valer na hora. Gravando tudo junto, o app morto no meio
+   * (atualização do APK, o sistema matando o processo) podia ficar com o refresh velho no
+   * cofre, e a próxima abertura levava `invalid_grant`. Com o refresh novo gravado, o pior
+   * caso é um access token velho, que só custa uma renovação a mais.
+   */
   async write(session) {
-    await Promise.all([
-      SecureStore.setItemAsync(KEYS.accessToken, session.accessToken, OPTIONS),
-      SecureStore.setItemAsync(KEYS.expiresAt, String(session.expiresAt), OPTIONS),
-      session.refreshToken
-        ? SecureStore.setItemAsync(KEYS.refreshToken, session.refreshToken, OPTIONS)
-        : SecureStore.deleteItemAsync(KEYS.refreshToken, OPTIONS),
-      session.idToken
-        ? SecureStore.setItemAsync(KEYS.idToken, session.idToken, OPTIONS)
-        : SecureStore.deleteItemAsync(KEYS.idToken, OPTIONS),
-    ]);
+    if (session.refreshToken) {
+      await SecureStore.setItemAsync(KEYS.refreshToken, session.refreshToken, OPTIONS);
+    } else {
+      await SecureStore.deleteItemAsync(KEYS.refreshToken, OPTIONS);
+    }
+    await SecureStore.setItemAsync(KEYS.accessToken, session.accessToken, OPTIONS);
+    await SecureStore.setItemAsync(KEYS.expiresAt, String(session.expiresAt), OPTIONS);
+    if (session.idToken) {
+      await SecureStore.setItemAsync(KEYS.idToken, session.idToken, OPTIONS);
+    } else {
+      await SecureStore.deleteItemAsync(KEYS.idToken, OPTIONS);
+    }
   },
 
   async clear() {

@@ -8,7 +8,7 @@ import {
 import { FileSystemUploadType, deleteAsync, uploadAsync } from 'expo-file-system/legacy';
 import { useAuth } from '@/auth/auth-context';
 import { env } from '@/env';
-import { readDictationResponse } from './dictation-response';
+import { transcribeWithSession } from './dictation-response';
 import { createDictation, type DictationSnapshot } from './dictation-machine';
 
 type Dictation = ReturnType<typeof createDictation>;
@@ -62,18 +62,20 @@ export function useDictation(onText: (text: string) => void, onConsentRequired?:
         record: () => recorder.record(),
         stopRecorder: () => recorder.stop(),
         uri: () => recorder.uri,
-        transcribe: async (uri) => {
-          const token = await latest.current.getAccessToken();
-          const response = await uploadAsync(`${env.apiUrl}/api/chat/transcribe`, uri, {
-            httpMethod: 'POST',
-            uploadType: FileSystemUploadType.BINARY_CONTENT,
-            headers: {
-              'Content-Type': 'audio/mp4',
-              ...(token ? { Authorization: `Bearer ${token}` } : {}),
-            },
-          });
-          return readDictationResponse(response.status, response.body);
-        },
+        transcribe: (uri) =>
+          transcribeWithSession(async () => {
+            const token = await latest.current.getAccessToken();
+            const authorization = token ? `Bearer ${token}` : null;
+            const response = await uploadAsync(`${env.apiUrl}/api/chat/transcribe`, uri, {
+              httpMethod: 'POST',
+              uploadType: FileSystemUploadType.BINARY_CONTENT,
+              headers: {
+                'Content-Type': 'audio/mp4',
+                ...(authorization ? { Authorization: authorization } : {}),
+              },
+            });
+            return { status: response.status, body: response.body, authorization };
+          }),
         discard: (uri) => deleteAsync(uri, { idempotent: true }),
         now: Date.now,
       },

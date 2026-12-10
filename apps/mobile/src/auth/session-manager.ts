@@ -1,4 +1,6 @@
+import { NetworkError, networkErrorKind } from '@fatia/api-client';
 import { OidcError, refreshTokens, type OidcEndpoints, type TokenResponse } from './oidc';
+import type { SessionEndReason } from './session-end';
 import type { StoredSession, TokenStore } from './token-store';
 
 /**
@@ -13,8 +15,12 @@ export interface SessionManagerDeps {
   endpoints: () => Promise<OidcEndpoints>;
   clientId: string;
   resource: string;
-  /** Chamado quando a sessão morre de vez e só um login novo resolve. */
-  onSessionEnded: () => void;
+  /**
+   * Chamado quando a sessão morre de vez e só um login novo resolve: `invalid_grant`, 401
+   * com o token recém-renovado, ou cofre sem refresh token. O cofre já está limpo; quem
+   * recebe limpa o resto do aparelho **sem revogar** — o token já não vale (#557).
+   */
+  onSessionEnded: (reason: SessionEndReason) => void;
   /**
    * Tokens recém-emitidos pelo Logto (refresh). O ID token guardado no cofre
    * não passa por aqui: depois de uma troca de e-mail ele traz o e-mail velho
@@ -92,9 +98,12 @@ export class SessionManager {
   }
 
   /**
-   * Devolve um access token válido, ou `null` se não há sessão. Nunca lança por
-   * falha de rede — um refresh que falha por conexão ruim não é motivo para
-   * derrubar a sessão.
+   * Devolve um access token válido, ou `null` se não há sessão.
+   *
+   * Renovação que falha de forma passageira (sem rede, Logto reiniciando, tempo esgotado)
+   * **lança `NetworkError`**: a sessão continua no cofre e o pedido falha como erro de rede.
+   * Antes devolvia o token vencido "para a sessão sobreviver", a API respondia 401 e o 401
+   * deslogava (#557).
    */
   async getAccessToken(): Promise<string | null> {
     if (!this.cached) this.cached = await this.deps.store.read();
@@ -102,25 +111,51 @@ export class SessionManager {
     if (!session) return null;
     if (this.isFresh(session)) return session.accessToken;
     if (!session.refreshToken) {
-      await this.endSession();
+      await this.endSession('no-refresh-token');
       return null;
     }
-    if (this.inFlight) return this.inFlight;
-
-    this.inFlight = this.doRefresh(session.refreshToken).finally(() => {
-      this.inFlight = null;
-    });
-    return this.inFlight;
+    return this.refreshOnce(session.refreshToken);
   }
 
   /**
    * Renova agora, mesmo com o access token válido: depois de trocar o e-mail o
-   * app precisa de um ID token com o e-mail novo.
+   * app precisa de um ID token com o e-mail novo, e um 401 da API pede token novo.
    */
   async forceRefresh(): Promise<string | null> {
     if (!this.cached) this.cached = await this.deps.store.read();
     const refreshToken = this.cached?.refreshToken;
     if (!refreshToken) return null;
+    return this.refreshOnce(refreshToken);
+  }
+
+  /**
+   * A API recusou o token (401). Não é "a sessão acabou" (#557):
+   *
+   * - `attempt` 2 é o pedido refeito com o token recém-renovado levando 401 de novo — aí sim
+   *   encerra, sem laço;
+   * - se outra chamada já trocou o token, só refaz;
+   * - senão renova (uma renovação só para todos os 401 simultâneos) e manda refazer.
+   *
+   * `invalid_grant` na renovação encerra; falha passageira lança `NetworkError`.
+   */
+  async recoverFromUnauthorized(input: {
+    rejectedToken: string | null;
+    attempt: number;
+  }): Promise<'retry' | 'ended'> {
+    if (!this.cached) this.cached = await this.deps.store.read();
+    const session = this.cached;
+    if (!session) return 'ended';
+    if (input.attempt > 1) {
+      await this.endSession('repeated-401');
+      return 'ended';
+    }
+    if (this.inFlight) return (await this.inFlight) ? 'retry' : 'ended';
+    if (input.rejectedToken && session.accessToken !== input.rejectedToken) return 'retry';
+    return (await this.forceRefresh()) ? 'retry' : 'ended';
+  }
+
+  /** A primeira chamada renova; as demais aguardam a mesma promessa (rotação do Logto). */
+  private refreshOnce(refreshToken: string): Promise<string | null> {
     if (this.inFlight) return this.inFlight;
     this.inFlight = this.doRefresh(refreshToken).finally(() => {
       this.inFlight = null;
@@ -149,17 +184,18 @@ export class SessionManager {
     } catch (err) {
       if (generation !== this.generation) return null;
       if (err instanceof OidcError && err.requiresReauthentication) {
-        await this.endSession();
+        await this.endSession('invalid_grant');
         return null;
       }
-      // Falha transitória: mantém o que está guardado e devolve o token vencido.
-      // A API responde 401 e a tela mostra erro, mas a sessão sobrevive ao túnel.
-      return this.cached?.accessToken ?? null;
+      // Passageira: o cofre fica como está, e o pedido falha como erro de rede. Nem token
+      // vencido (a API responderia 401), nem pedido sem token.
+      if (err instanceof NetworkError) throw err;
+      throw new NetworkError(networkErrorKind(err) ?? 'server-down', { cause: err });
     }
   }
 
-  private async endSession(): Promise<void> {
+  private async endSession(reason: SessionEndReason): Promise<void> {
     await this.clear();
-    this.deps.onSessionEnded();
+    this.deps.onSessionEnded(reason);
   }
 }

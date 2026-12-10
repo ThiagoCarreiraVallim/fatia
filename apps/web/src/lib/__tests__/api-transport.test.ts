@@ -29,7 +29,12 @@ describe('webTransport', () => {
 
   it('no 401 apenas registra diagnóstico, sem redirecionar', () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => undefined);
-    webTransport.onUnauthorized?.({ path: '/api/foo', body: { source: 'proxy-no-token' } });
+    webTransport.onUnauthorized?.({
+      path: '/api/foo',
+      body: { source: 'proxy-no-token' },
+      attempt: 1,
+      authorization: null,
+    });
     expect(spy).toHaveBeenCalledWith(
       '[apiFetch] 401 — sessão pode ter expirado',
       expect.objectContaining({ hint: expect.stringContaining('LOGTO_AUDIENCE') }),
