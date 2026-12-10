@@ -74,8 +74,17 @@ Mitigações:
 - **sem redirecionamento aberto:** o `next` passa por `safeNextPath`; só caminho deste app;
 - **limite por IP** nas rotas novas (5 envios de código e 20 tentativas de login ou conclusão por
   10 minutos, em memória do processo), porque o Logto agora vê só o IP do servidor da web e o teto
-  por IP dele deixa de separar as pessoas. O bloqueio por conta (tentativas de senha), a política de
-  senha e a checagem de vazamento continuam no Logto;
+  por IP dele deixa de separar as pessoas. IPv6 conta por /64 (quem tem um /64 tem 2^64
+  endereços). Os envios de código têm também um teto **por e-mail de destino** (5 por 10 minutos,
+  venha de onde vier), que é o que barra o bombardeio de códigos na caixa de alguém — ao custo de um
+  atacante poder gastar os 5 de uma vítima por 10 minutos. Com o mapa cheio, saem as chaves vencidas
+  e as mais antigas dentro do teto, nunca as bloqueadas. O bloqueio por conta (tentativas de senha),
+  a política de senha e a checagem de vazamento continuam no Logto;
+- **a sessão de quem está logado não cai por engano:** o `handleSignIn` do `@logto/next` apaga os
+  tokens da sessão atual antes de começar. Por isso a senha do login é conferida antes numa
+  autorização descartável (um `code` que ninguém troca), e o pedido de código do cadastro e do
+  "esqueci a senha" também usa autorização descartável; a do `@logto/next` só abre com a senha já
+  aceita, no fim. Custa uma conferência de senha a mais no login (achado da revisão do PR #547);
 - **sem oráculo novo de "este e-mail existe":** as rotas repassam a frase do Logto e nada além. Pelo
   que se conferiu no Logto 1.36, e-mail inexistente e senha errada dão a mesma resposta no login, e
   o pedido de código manda o e-mail mesmo para conta que já existe (cadastro) ou que não existe
@@ -88,7 +97,7 @@ Mitigações:
 - Um fluxo só, igual no app e na web; o nome é pedido uma vez, e o código do e-mail é digitado na
   própria tela.
 - A sessão da web não mudou: o callback, os cookies e os tokens são os do `@logto/next`.
-- Sem env nova e sem mudança no Logto (o redirect cadastrado é o mesmo `/api/logto/callback`).
+- Sem env nova (a `LOGTO_COOKIE_SECRET` passa a ser obrigatória no compose de produção, que recusa subir sem ela) e sem mudança no Logto (o redirect cadastrado é o mesmo `/api/logto/callback`).
 
 ### Negativas
 

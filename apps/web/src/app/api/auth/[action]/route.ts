@@ -59,6 +59,9 @@ const LIMITS: Record<Action, { bucket: string; limit: number }> = {
   reset: { bucket: 'complete', limit: 20 },
 };
 
+/** Códigos mandados para um mesmo e-mail por janela, venha de onde vier. */
+const CODES_PER_EMAIL = 5;
+
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 const CODE = /^\d{4,8}$/;
 const CALLBACK_PATH = '/api/logto/callback';
@@ -126,6 +129,16 @@ function throwawayAuthorizeUrl(): string {
   );
   if (!url.searchParams.get('resource')) url.searchParams.delete('resource');
   return url.toString();
+}
+
+/** Entra na web com uma senha já conferida: autorização e sessão do `@logto/next`. */
+async function signInToWeb(email: string, password: string): Promise<void> {
+  const result = await signInWithPassword(newClient(), {
+    authorizeUrl: await webAuthorizeUrl(),
+    email,
+    password,
+  });
+  await finishWebSignIn(result);
 }
 
 /** Fecha a sessão da web com o `code`, pelo mesmo caminho do callback do Logto. */
@@ -215,32 +228,50 @@ async function handle(action: Action, req: NextRequest, body: Body): Promise<Nex
     case 'sign-in': {
       const email = emailOf(body);
       const password = passwordOf(body);
-      const result = await signInWithPassword(newClient(), {
-        authorizeUrl: await webAuthorizeUrl(),
+      // A senha é conferida numa autorização descartável antes de abrir a do
+      // `@logto/next`: o `handleSignIn` dele apaga os tokens da sessão atual
+      // logo de cara, e quem está logado e erra a senha ficava deslogado
+      // (revisão do #547). O `code` descartável não é trocado e vence sozinho.
+      await signInWithPassword(newClient(), {
+        authorizeUrl: throwawayAuthorizeUrl(),
         email,
         password,
       });
-      await finishWebSignIn(result);
+      await signInToWeb(email, password);
       return NextResponse.json({ redirectTo: next });
     }
     case 'sign-up-code':
-      return startCodeFlow('Register', emailOf(body), await webAuthorizeUrl());
-    case 'reset-code':
-      return startCodeFlow('ForgotPassword', emailOf(body), throwawayAuthorizeUrl());
+    case 'reset-code': {
+      const email = emailOf(body);
+      // O teto por IP não segura quem troca de endereço; o por destino barra o
+      // bombardeio de códigos no e-mail de alguém (revisão do #547).
+      if (!allowRequest(`code-to:${email.toLowerCase()}`, CODES_PER_EMAIL, WINDOW_MS)) {
+        throw new ExperienceError('too_many', 429);
+      }
+      // Autorização descartável nos dois: pedir o código não mexe na sessão de
+      // quem está logado. A sessão da web só abre no fim, com a senha.
+      return startCodeFlow(
+        action === 'sign-up-code' ? 'Register' : 'ForgotPassword',
+        email,
+        throwawayAuthorizeUrl(),
+      );
+    }
     case 'sign-up': {
       const code = codeOf(body);
       const password = passwordOf(body);
       const name = cleanName(text(body, 'name', 200));
       if (!name) throw new BadInput();
       return finishCodeFlow(req, 'Register', async (flow, jar) => {
-        const result = await completeSignup(newClient(jar), {
+        // A conta nasce na autorização descartável do pedido do código; a
+        // sessão da web abre em seguida, com a senha que acabou de ser criada.
+        await completeSignup(newClient(jar), {
           email: flow.email,
           verificationId: flow.verificationId,
           code,
           password,
           name,
         });
-        await finishWebSignIn(result);
+        await signInToWeb(flow.email, password);
         const res = NextResponse.json({ redirectTo: next });
         // O onboarding grava o nome no perfil da Fatia e apaga o cookie (#371).
         res.cookies.set(SIGNUP_NAME_COOKIE, name, {
@@ -264,12 +295,7 @@ async function handle(action: Action, req: NextRequest, body: Body): Promise<Nex
           password,
         });
         // Como no app: depois da troca, já entra com a senha nova.
-        const result = await signInWithPassword(newClient(), {
-          authorizeUrl: await webAuthorizeUrl(),
-          email: flow.email,
-          password,
-        });
-        await finishWebSignIn(result);
+        await signInToWeb(flow.email, password);
         return NextResponse.json({ redirectTo: next });
       });
     }

@@ -225,10 +225,13 @@ describe('/api/auth/[action]', () => {
       const res = await post('sign-up-code', { email: 'Ana@Ex.com' });
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ ok: true });
+      // Autorização descartável (revisão do #547): pedir o código não passa
+      // pelo `@logto/next`, que apagaria os tokens de quem está logado.
       expect(flows.requestSignupCode).toHaveBeenCalledWith(expect.anything(), {
-        authorizeUrl: 'http://logto.test/oidc/auth?client_id=web-app&state=st',
+        authorizeUrl: expect.stringMatching(/^http:\/\/logto\.test\/oidc\/auth\?client_id=web-app&/),
         email: 'Ana@Ex.com',
       });
+      expect(handleSignInClient).not.toHaveBeenCalled();
 
       const raw = res.headers.getSetCookie().find((c) => c.startsWith('fatia_auth_flow='))!;
       expect(raw).toMatch(/HttpOnly/i);

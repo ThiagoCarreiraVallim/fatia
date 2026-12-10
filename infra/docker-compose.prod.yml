@@ -245,7 +245,7 @@ services:
       LOGTO_ENDPOINT: https://auth.${DOMAIN}
       LOGTO_APP_ID: ${LOGTO_APP_ID}
       LOGTO_APP_SECRET: ${LOGTO_APP_SECRET}
-      LOGTO_COOKIE_SECRET: ${LOGTO_COOKIE_SECRET}
+      LOGTO_COOKIE_SECRET: ${LOGTO_COOKIE_SECRET:?defina LOGTO_COOKIE_SECRET (cifra a sessão e o fluxo de login)}
       LOGTO_BASE_URL: https://app.${DOMAIN}
       # O site (menu e rodapé da página pública da comunidade e do convite, #416).
       SITE_URL: https://${DOMAIN}

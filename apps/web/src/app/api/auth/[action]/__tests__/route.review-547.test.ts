@@ -1,5 +1,5 @@
 import { NextRequest } from 'next/server';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PASSWORD_POLICY, ExperienceError, type ExperienceClient } from '@fatia/api-client';
 
 /**
@@ -84,10 +84,11 @@ function post(
 }
 
 /**
- * Revisão adversarial do #547: cada teste aqui fica VERMELHO no código do PR e
- * descreve um defeito. Não são testes de regressão para manter vermelhos.
+ * Achados da revisão adversarial do #547, cada um vermelho no código antes da
+ * correção: limite por /64 de IPv6, teto por e-mail de destino e a sessão de
+ * quem está logado intacta quando o login ou o pedido de código falham.
  */
-describe('#547 adversarial', () => {
+describe('revisão do #547', () => {
   beforeEach(() => {
     resetRateLimitsForTests();
     flows.jars.length = 0;
@@ -114,16 +115,14 @@ describe('#547 adversarial', () => {
       );
       statuses.push(res.status);
     }
-    // No PR: oito 200 — cada endereço do mesmo /64 ganha um balde novo, e o
-    // e-mail da vítima recebe quantos códigos o atacante quiser.
+    // Antes: oito 200 — cada endereço do mesmo /64 ganhava um balde novo.
     expect(statuses.slice(5)).toEqual([429, 429, 429]);
   });
 
   it('senha errada não mexe na sessão do @logto/next de quem está logado', async () => {
     // `LogtoClient.handleSignIn` chama `nodeClient.signIn`, que faz
-    // `clearAllTokens()` (refresh, id e access token) antes de qualquer coisa:
-    // node_modules/@logto/client/lib/client.js:199-201. Logado + senha errada
-    // na /login (ou só pedir o código do cadastro) = deslogado.
+    // `clearAllTokens()` antes de qualquer coisa (@logto/client, `signIn`).
+    // Antes: logado + senha errada na /login = deslogado.
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     flows.signInWithPassword.mockRejectedValueOnce(
       new ExperienceError('session.invalid_credentials', 422),
@@ -131,5 +130,28 @@ describe('#547 adversarial', () => {
     const res = await post('sign-in', { email: 'a@b.co', password: PASSWORD });
     expect(res.status).toBe(422);
     expect(handleSignInClient).not.toHaveBeenCalled();
+  });
+
+  it('teto por e-mail de destino: de IPs diferentes, o 6º código para o mesmo e-mail é 429', async () => {
+    const statuses: number[] = [];
+    for (let i = 1; i <= 7; i += 1) {
+      const res = await post('reset-code', { email: 'Vitima@Ex.com' }, { ip: `198.51.100.${i}` });
+      statuses.push(res.status);
+    }
+    expect(statuses).toEqual([200, 200, 200, 200, 200, 429, 429]);
+    expect(flows.requestPasswordResetCode).toHaveBeenCalledTimes(5);
+  });
+
+  it('login certo confere a senha fora da sessão da web e só então abre a do @logto/next', async () => {
+    const res = await post('sign-in', { email: 'a@b.co', password: PASSWORD });
+    expect(res.status).toBe(200);
+    const urls = flows.signInWithPassword.mock.calls.map(
+      (c) => (c[1] as { authorizeUrl: string }).authorizeUrl,
+    );
+    expect(urls).toHaveLength(2);
+    expect(urls[0]).not.toBe('http://logto.test/oidc/auth?client_id=web-app&state=st');
+    expect(urls[1]).toBe('http://logto.test/oidc/auth?client_id=web-app&state=st');
+    expect(handleSignInClient).toHaveBeenCalledTimes(1);
+    expect(handleSignInCallback).toHaveBeenCalledTimes(1);
   });
 });
