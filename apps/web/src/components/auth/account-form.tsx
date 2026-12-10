@@ -140,7 +140,8 @@ export function AccountForm({
       style={ctaStyle}
       disabled={busy || disabled}
       aria-busy={busy || undefined}
-      className="anim-up"
+      // Na cor da comunidade (Onb-01a) o brilho verde do primário não combina.
+      className={cn('anim-up', ctaStyle && 'shadow-none')}
     >
       {busy ? <Spinner /> : null}
       {label}
@@ -216,9 +217,11 @@ export function AccountForm({
                 setMode(value);
                 setMessage(null);
               }}
+              // O segmento da prancha (`.seg .on`): a aba ativa no tom de superfície
+              // mais alto, não invertida; 38 px de desenho e 44 de toque.
               className={cn(
-                'h-11 flex-1 rounded-[12px] text-sm font-semibold transition-colors duration-fast',
-                mode === value ? 'bg-foreground text-background' : 'text-muted-foreground',
+                'relative h-[38px] flex-1 rounded-[10px] text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-x-0 after:-inset-y-[3px]',
+                mode === value ? 'bg-surface-3 text-foreground' : 'text-muted-foreground',
               )}
             >
               {label}
