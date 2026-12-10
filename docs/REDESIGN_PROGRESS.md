@@ -1282,6 +1282,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #527  | Aviso "Instale o Fatia" cobria o fim das páginas                                                                   | em revisão (PR) | web                             |
 | #525  | Painel: Agenda de hoje no celular, tabela de enquetes e itens da Visão geral (sobras da #520)                      | em revisão (PR) | web, docs                       |
 | #532  | Menu do painel: topo e rodapé fixos, um grupo aberto por vez, rolagem discreta                                     | em revisão (PR) | web, docs                       |
+| #533  | Site: copy nova da home (tabela antes × depois no PR, para aprovação)                                              | em revisão (PR) | site, docs                      |
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1351,6 +1352,13 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** web lint, typecheck e vitest (191 arquivos, 1470 testes). Vermelho antes do código: 6 testes, em `~/.cache/fatia-vis/525/red.txt`. Entre eles, "no celular a Agenda de hoje (Pn-M5) entra no lugar do calendário" (sem a região "Agenda de hoje"), "enquetes em tabela (Pn-26)" (sem a tabela "Enquetes do mural"), "nova enquete: opções numeradas…" (sem o botão "Opção") e "na tabela, o status não corta…" (`truncate` no status).
 - **Passada visual (2026-12-09):** Visão geral, Agenda (também com o cartão de cancelar) e Comunicados e enquetes (também com a nova enquete aberta), em 1440, 1024 e 390, no escuro e no claro, com os scripts da #520 (`checks.js` e o `consistency.mjs` da taste skill). `textOverlap`, `cut`, `hscroll` e `covered` deram zero, com uma exceção: o `textOverlap` em 390 com a nova enquete aberta. O painel cobre a tela inteira (opaco, z-50) e os textos da página ficam por baixo dele. Pelo `elementFromPoint`, 19 de 19 caem no painel. Prints e `checks.json` em `~/.cache/fatia-vis/525/<página>/depois/`, pranchas em `board/`, taste skill em `taste/`.
 - **Fica para depois:** com o painel aberto em 1024, o fio de Ariadne corta "Comunicados e enquetes" com reticências. O cabeçalho é do painel todo. Os dias fora do mês na grade da Agenda (desktop) têm contraste de 3,06:1 no escuro e 2,14:1 no claro. Os dois vêm de antes desta issue.
+
+#533 (branch `t3/site-landing-copy-533`; nenhuma migration, env, API ou MCP nova; sem ADR nova):
+
+- **O que mudou:** o texto da home (`apps/site/src/pages/index.astro`) e o botão de loja sem loja (`Stores.astro`, também usado em Planos). Layout, classes e animações da prancha Site-Home ficam, com uma exceção: a seção "Privacidade" (três cards de regras) saiu, a pedido do dono do produto. A lista de perguntas passou a sair do mesmo array do JSON-LD.
+- **Decisões:** o público é quem treina em academia, então a página não fala de nada técnico (TACO, MCP, Health Connect) nem de regras de privacidade. O slogan "Seu dia, uma fatia de cada vez." fica. Sem loja publicada, a ação principal vira "Criar conta grátis" (no menu, no botão de loja, no card Free e no fechamento) e entra a pergunta "O app já está na App Store e no Google Play?"; as duas voltam sozinhas quando `PUBLIC_*_STORE_URL` vier no build. O card PRO troca "Assinar o PRO" por "Ver o PRO", e a copy separa o que é grátis do que é do PRO (foto, ditado e chat). Saíram "sugere ajustes no plano" e "sugestão para amanhã", que o produto não faz.
+- **Verificado:** `pnpm --filter @fatia/site build`, lint, typecheck e testes; copy-lint da skill sem FAIL (antes, 3 títulos em duas frases curtas). Prints antes e depois, 1440 e 390, escuro e claro, em `~/.cache/fatia-vis/533/` (`board/`, `before/`, `after/`). O site só tem tema escuro (`color-scheme: dark`), então o "claro" sai igual.
+- **Fica para depois:** as outras páginas do site (Personais, Academias, Criadores, Planos) seguem com títulos em duas frases curtas e com "Baixar grátis" no menu.
 
 ## Etapas seguintes
 
