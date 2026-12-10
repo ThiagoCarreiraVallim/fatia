@@ -335,7 +335,13 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
                 ref={setActionsSlot}
                 role="group"
                 aria-label="Ações da página"
-                className="flex shrink-0 items-center gap-2 empty:hidden"
+                className={cn(
+                  'flex shrink-0 items-center gap-2 empty:hidden',
+                  // Com o painel lateral aberto abaixo do xl, a página fica com ~510 px e
+                  // os botões passavam da borda (cortados). O painel é a tarefa da vez;
+                  // fechando, as ações voltam (#535).
+                  painel.content && 'hidden xl:flex',
+                )}
               />
             </header>
             <div className="min-w-0 flex-1 px-4 pb-16 pt-4 md:overflow-y-auto md:px-6 md:pb-8 md:pt-5">

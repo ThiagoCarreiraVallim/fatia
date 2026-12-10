@@ -133,7 +133,13 @@ export default function OrgAgendaPage() {
     else setInline(null);
   };
   const show = (c: SidePanelContent) => {
-    if (panel) panel.open(c);
+    // No painel lateral o corpo não tem margem nem rolagem própria: o formulário
+    // encostava nas bordas e o fim ficava sob o pé fixo (#535).
+    if (panel)
+      panel.open({
+        ...c,
+        body: <div className="min-h-0 flex-1 overflow-y-auto px-4 pt-4">{c.body}</div>,
+      });
     else setInline(c);
   };
   const changed = () => {
