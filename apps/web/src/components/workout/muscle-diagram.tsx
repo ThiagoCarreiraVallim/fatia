@@ -1,7 +1,14 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { FIGURE_ASPECT, figureTone, figureViewBox } from '@fatia/api-client';
+import {
+  FIGURE_ASPECT,
+  FOCUS_ASPECT,
+  figureSideFor,
+  figureTone,
+  figureViewBox,
+  muscleFocusViewBox,
+} from '@fatia/api-client';
 import { describeMuscles } from './muscle-labels';
 
 /** Os cinzas fixos do desenho, como estão escritos nos dois SVGs. */
@@ -13,11 +20,12 @@ const FIGURE_FILLS = ['#F5F5F5', '#BDBDBD', '#AEAEB2', '#E0E0E0'];
  * documento, então os tokens são lidos aqui e entram prontos numa folha de
  * estilo dele; a pintura dos grupos é estilo inline e continua vencendo.
  */
-function themeFigure(doc: Document, view: 'front' | 'back') {
+function themeFigure(doc: Document, viewBox: string) {
   // O quadro comum às duas vistas (`figureViewBox`): com o de cada arquivo, a
   // frente (587 × 1137) saía maior e mais baixa que as costas (596 × 1133).
+  // Com foco (#542), o recorte em volta dos músculos, dentro desse quadro.
   const svg = doc.documentElement;
-  svg.setAttribute('viewBox', figureViewBox(view));
+  svg.setAttribute('viewBox', viewBox);
   svg.setAttribute('width', '100%');
   svg.setAttribute('height', '100%');
   const root = getComputedStyle(document.documentElement);
@@ -40,7 +48,16 @@ function themeFigure(doc: Document, view: 'front' | 'back') {
 interface MuscleDiagramProps {
   primaryMuscles?: string[];
   secondaryMuscles?: string[];
-  view?: 'front' | 'back' | 'both';
+  /**
+   * `auto` (#542, o #474 do app): um lado só, o dos músculos treinados
+   * (`figureSideFor`) — as costas na remada, a frente no supino.
+   */
+  view?: 'front' | 'back' | 'both' | 'auto';
+  /**
+   * Recorta o boneco em volta dos músculos principais (`muscleFocusViewBox`),
+   * com o mesmo SVG completo: dá zoom no que está sendo treinado.
+   */
+  focus?: boolean;
   /**
    * Cor por músculo (chave `data-muscle` → cor CSS pronta, `hsl(var(--x))`).
    * Quando vem, vence primário/secundário: é o "Seus músculos hoje" (#377)
@@ -57,15 +74,24 @@ export function MuscleDiagram({
   primaryMuscles = [],
   secondaryMuscles = [],
   view = 'both',
+  focus = false,
   colors,
   label,
   sizeClassName = 'w-32',
 }: MuscleDiagramProps) {
   const frontRef = useRef<HTMLObjectElement>(null);
   const backRef = useRef<HTMLObjectElement>(null);
+  const shown = view === 'auto' ? figureSideFor(primaryMuscles, secondaryMuscles) : view;
+  const frontBox = focus
+    ? muscleFocusViewBox('front', primaryMuscles, secondaryMuscles)
+    : figureViewBox('front');
+  const backBox = focus
+    ? muscleFocusViewBox('back', primaryMuscles, secondaryMuscles)
+    : figureViewBox('back');
+  const aspect = focus ? FOCUS_ASPECT : FIGURE_ASPECT;
 
   useEffect(() => {
-    const highlight = (obj: HTMLObjectElement | null, view: 'front' | 'back') => {
+    const highlight = (obj: HTMLObjectElement | null, viewBox: string) => {
       if (!obj) return;
       const doc = obj.contentDocument;
       if (!doc) return;
@@ -83,7 +109,7 @@ export function MuscleDiagram({
         });
       };
 
-      themeFigure(doc, view);
+      themeFigure(doc, viewBox);
 
       // Reset: todos os grupos esmaecidos e sem cor
       doc.querySelectorAll('g[data-muscle]').forEach((el) => paint(el, null));
@@ -122,13 +148,13 @@ export function MuscleDiagram({
     const frontEl = frontRef.current;
     const backEl = backRef.current;
 
-    if (frontEl) frontEl.onload = () => highlight(frontEl, 'front');
-    if (backEl) backEl.onload = () => highlight(backEl, 'back');
+    if (frontEl) frontEl.onload = () => highlight(frontEl, frontBox);
+    if (backEl) backEl.onload = () => highlight(backEl, backBox);
 
     // Also try immediately if already loaded
-    if (frontEl?.contentDocument?.readyState === 'complete') highlight(frontEl, 'front');
-    if (backEl?.contentDocument?.readyState === 'complete') highlight(backEl, 'back');
-  }, [primaryMuscles, secondaryMuscles, colors]);
+    if (frontEl?.contentDocument?.readyState === 'complete') highlight(frontEl, frontBox);
+    if (backEl?.contentDocument?.readyState === 'complete') highlight(backEl, backBox);
+  }, [primaryMuscles, secondaryMuscles, colors, frontBox, backBox, shown]);
 
   // `[color-scheme:normal]` nos `<object>`: o SVG não declara esquema de cor e,
   // com a página no escuro, o navegador pinta um fundo branco opaco atrás de
@@ -140,24 +166,26 @@ export function MuscleDiagram({
       aria-label={label ?? describeMuscles(primaryMuscles, secondaryMuscles)}
       className="flex gap-2 justify-center"
     >
-      {(view === 'front' || view === 'both') && (
+      {(shown === 'front' || shown === 'both') && (
         <object
           ref={frontRef}
           data="/muscle-front.svg"
+          data-view-box={frontBox}
           type="image/svg+xml"
           className={`pointer-events-none h-auto [color-scheme:normal] ${sizeClassName}`}
-          style={{ aspectRatio: FIGURE_ASPECT }}
+          style={{ aspectRatio: aspect }}
           aria-hidden
           tabIndex={-1}
         />
       )}
-      {(view === 'back' || view === 'both') && (
+      {(shown === 'back' || shown === 'both') && (
         <object
           ref={backRef}
           data="/muscle-back.svg"
+          data-view-box={backBox}
           type="image/svg+xml"
           className={`pointer-events-none h-auto [color-scheme:normal] ${sizeClassName}`}
-          style={{ aspectRatio: FIGURE_ASPECT }}
+          style={{ aspectRatio: aspect }}
           aria-hidden
           tabIndex={-1}
         />

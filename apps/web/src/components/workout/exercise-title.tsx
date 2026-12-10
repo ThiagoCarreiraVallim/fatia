@@ -88,12 +88,17 @@ export function ExerciseHeading({
           </button>
         </div>
         {exercise && !hasVideo && exercise.primaryMuscles.length > 0 && (
-          <MuscleDiagram
-            primaryMuscles={exercise.primaryMuscles}
-            secondaryMuscles={exercise.secondaryMuscles}
-            view="front"
-            sizeClassName="w-[84px] shrink-0"
-          />
+          // #542 (o #474 do app): o lado dos músculos (costas na remada), com
+          // zoom neles e maior que o boneco inteiro de 84 px de antes.
+          <div className="shrink-0 overflow-hidden rounded-2xl bg-card">
+            <MuscleDiagram
+              primaryMuscles={exercise.primaryMuscles}
+              secondaryMuscles={exercise.secondaryMuscles}
+              view="auto"
+              focus
+              sizeClassName="w-[116px]"
+            />
+          </div>
         )}
       </div>
       <ExerciseDetailDrawer
