@@ -12,7 +12,18 @@ import { ApiError, transcribeAudio } from '@fatia/api-client';
  * voltar (ADR 020).
  */
 
-export type EstadoDoDitado = 'parado' | 'gravando' | 'transcrevendo';
+export type DictationState = 'idle' | 'starting' | 'recording' | 'transcribing';
+export const DICTATION_NO_MIC =
+  'O Fatia precisa do microfone para o ditado. Libere nas permissões do navegador.';
+export const DICTATION_START_FAILED =
+  'Não deu para começar a gravar. Confira o microfone e tente de novo, ou digite.';
+export const DICTATION_TRANSCRIBE_FAILED =
+  'Não deu para transcrever agora. Tente de novo ou digite.';
+export const DICTATION_EMPTY = 'Não ouvi nada. Fale mais perto do microfone, ou digite.';
+export function formatElapsed(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
 
 /**
  * O primeiro formato que o navegador grava. O Safari não grava webm, e um Blob
@@ -24,20 +35,19 @@ const FORMATOS = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/og
  * O ditado para sozinho aqui, como no app. O agente recusa áudio acima de 150 s antes de
  * transcrever, porque o preço é por duração (#488): sem o corte, quem fala três minutos perde tudo.
  */
-export const DURACAO_MAXIMA_DO_DITADO_MS = 120_000;
+export const DICTATION_MAX_MS = 120_000;
 
-export function formatoDeGravacao(
+export function recordingFormat(
   suporta: (tipo: string) => boolean = (tipo) => MediaRecorder.isTypeSupported(tipo),
 ): string | undefined {
   return FORMATOS.find((tipo) => suporta(tipo));
 }
 
-export function useDitado(
-  onTexto: (texto: string) => void,
-  onErro: (mensagem: string) => void,
-  onSemAceite?: () => void,
-) {
-  const [estado, setEstado] = useState<EstadoDoDitado>('parado');
+export function useDictation(onTexto: (texto: string) => void, onSemAceite?: () => void) {
+  const [estado, setEstado] = useState<DictationState>('idle');
+  const [error, setError] = useState<string | null>(null);
+  const [startedAt, setStartedAt] = useState<number | null>(null);
+  const onErro = setError;
   const gravador = useRef<MediaRecorder | null>(null);
   const limite = useRef<ReturnType<typeof setTimeout> | null>(null);
   const descartar = useRef(false);
@@ -60,10 +70,10 @@ export function useDitado(
     try {
       fluxo = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch {
-      callbacks.current.onErro('Sem acesso ao microfone. Libere nas permissões do navegador.');
+      callbacks.current.onErro(DICTATION_NO_MIC);
       return;
     }
-    const tipo = formatoDeGravacao();
+    const tipo = recordingFormat();
     const recorder = new MediaRecorder(fluxo, tipo ? { mimeType: tipo } : undefined);
     const pedacos: Blob[] = [];
     recorder.ondataavailable = (evento) => {
@@ -76,33 +86,34 @@ export function useDitado(
       gravador.current = null;
       if (descartar.current || pedacos.length === 0) {
         descartar.current = false;
-        setEstado('parado');
+        setEstado('idle');
         return;
       }
-      setEstado('transcrevendo');
+      setEstado('transcribing');
       try {
         const audio = new Blob(pedacos, { type: recorder.mimeType || tipo || 'audio/webm' });
         const { text } = await transcribeAudio(audio);
         if (text.trim()) callbacks.current.onTexto(text.trim());
-        else callbacks.current.onErro('Não deu para entender o áudio. Tente de novo.');
+        else callbacks.current.onErro(DICTATION_EMPTY);
       } catch (erro) {
         // O áudio não saiu: falta o aceite da IA (#384). Quem chama mostra o aceite.
         if (erro instanceof ApiError && erro.isAiConsentRequired && callbacks.current.onSemAceite) {
           callbacks.current.onSemAceite();
           return;
         }
-        callbacks.current.onErro('A transcrição falhou. Tente de novo ou escreva.');
+        callbacks.current.onErro(DICTATION_TRANSCRIBE_FAILED);
       } finally {
-        setEstado('parado');
+        setEstado('idle');
       }
     };
     gravador.current = recorder;
     recorder.start();
-    setEstado('gravando');
+    setEstado('recording');
+    setStartedAt(Date.now());
     limite.current = setTimeout(() => {
       limite.current = null;
       if (recorder.state !== 'inactive') recorder.stop();
-    }, DURACAO_MAXIMA_DO_DITADO_MS);
+    }, DICTATION_MAX_MS);
   }, []);
 
   const parar = useCallback(() => {
@@ -118,5 +129,13 @@ export function useDitado(
     gravador.current?.stop();
   }, []);
 
-  return { estado, comecar, parar, cancelar };
+  return {
+    state: estado,
+    error,
+    startedAt,
+    start: comecar,
+    stop: async () => parar(),
+    cancel: async () => cancelar(),
+    dismissError: () => setError(null),
+  };
 }
