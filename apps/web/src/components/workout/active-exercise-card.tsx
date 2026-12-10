@@ -300,7 +300,7 @@ export function ActiveExerciseCard({
         onClick={onFinishExercise}
         className="anim-press mx-auto flex h-11 items-center px-4 text-[13px] font-bold text-muted-foreground"
       >
-        Finalizar exercício
+        Encerrar exercício
       </button>
 
       {logSet.isError && (

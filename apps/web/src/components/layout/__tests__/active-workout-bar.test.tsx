@@ -3,7 +3,7 @@ import type { ReactElement } from 'react';
 import { act, render as rtlRender, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { WorkoutSession } from '@fatia/api-client';
+import { endedExercisesKey, type WorkoutSession } from '@fatia/api-client';
 
 const listPlans = vi.hoisted(() => vi.fn());
 vi.mock('@fatia/api-client', async (orig) => {
@@ -12,8 +12,10 @@ vi.mock('@fatia/api-client', async (orig) => {
 });
 
 /** A barra lê o nome do plano da lista de planos (a sessão não o traz). */
-function render(ui: ReactElement) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+function render(
+  ui: ReactElement,
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   return rtlRender(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
 }
 import { ActiveWorkoutBar } from '../active-workout-bar';
@@ -154,5 +156,37 @@ describe('ActiveWorkoutBar', () => {
     const link = screen.getByRole('link', { name: /^Treino em andamento: AMRAP 12, 1 rounds/ });
     expect(link).toHaveAttribute('href', '/workout/circuit/s1');
     expect(screen.queryByRole('progressbar')).toBeNull();
+  });
+
+  // #542 (o #473 do app): supino encerrado na sessão; a barra do treino
+  // minimizado segue para a rosca, e a linha fina tira da meta o que ficou de fora.
+  it('o exercício encerrado passa a vez ao próximo, também na linha de séries', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(endedExercisesKey('s1'), [1]);
+    const twoExercises: WorkoutSession = {
+      ...SESSION,
+      plannedExercises: [
+        ...(SESSION.plannedExercises ?? []),
+        {
+          exerciseId: 2,
+          exerciseName: 'Rosca direta',
+          muscleGroup: 'braço',
+          order: 2,
+          targetSets: 3,
+          targetReps: '10',
+        },
+      ],
+    };
+    render(
+      <RestTimerProvider>
+        <ActiveWorkoutBar session={twoExercises} bottom={100} />
+      </RestTimerProvider>,
+      client,
+    );
+    expect(screen.getByText('Rosca direta · série 1 de 3')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar', { name: 'Séries do treino' })).toHaveAttribute(
+      'aria-valuemax',
+      '3',
+    );
   });
 });

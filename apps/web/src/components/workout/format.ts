@@ -167,6 +167,8 @@ export function targetSetsOf(group: ExerciseGroup): number {
 }
 
 export function isExerciseComplete(group: ExerciseGroup): boolean {
+  // "Encerrar exercício" (#542): as séries que faltavam foram puladas.
+  if (group.ended) return true;
   if (group.isCardio) return group.sets.length > 0;
   const target = group.targetSets;
   if (target == null || target === 0) return false;
@@ -213,4 +215,16 @@ export function parseFirstRep(targetReps?: string): number {
 
 export function pluralize(count: number, singular: string, plural: string): string {
   return count === 1 ? singular : plural;
+}
+
+/**
+ * O item do "⋯" da sessão que encerra o exercício (#542, o #473 do app). Sem
+ * série feita é pular; no plano, diz quantas séries ficam de fora. Fora do
+ * plano não há meta, e nada fica de fora: só "Encerrar exercício".
+ */
+export function endExerciseLabel(group: ExerciseGroup): string {
+  if (group.sets.length === 0 || group.isCardio) return 'Pular exercício';
+  const left = group.targetSets ? group.targetSets - group.sets.length : 0;
+  if (left <= 0) return 'Encerrar exercício';
+  return `Encerrar exercício (${left} ${pluralize(left, 'série fica', 'séries ficam')} de fora)`;
 }
