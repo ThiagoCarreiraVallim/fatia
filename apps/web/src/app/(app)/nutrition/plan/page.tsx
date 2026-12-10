@@ -288,7 +288,7 @@ function MealSection({
 
       {!single && (
         // As opções lado a lado, arrastando (prancha Al-N5).
-        <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none]">
+        <div className="-mx-5 flex snap-x gap-2 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {meal.options.map((o) => {
             const on = o.id === chosen;
             const done = meal.logged?.optionId === o.id;

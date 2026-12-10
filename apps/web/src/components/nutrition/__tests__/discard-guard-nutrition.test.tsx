@@ -260,3 +260,19 @@ describe('Adicionar à refeição (Al-N15)', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 });
+
+describe('faixas horizontais da busca (#477)', () => {
+  it('"Para qual refeição" vai até a borda da folha e nenhuma faixa mostra barra de rolagem', async () => {
+    renderWithQuery(
+      <FoodSearchDrawer open onOpenChange={() => undefined} date="2026-05-19" mealType="LUNCH" />,
+    );
+    expect(screen.getByRole('radiogroup', { name: 'Para qual refeição' })).toHaveClass(
+      '-mx-4',
+      'px-4',
+      '[scrollbar-width:none]',
+    );
+    expect(await screen.findByRole('tablist', { name: 'Atalhos' })).toHaveClass(
+      '[scrollbar-width:none]',
+    );
+  });
+});

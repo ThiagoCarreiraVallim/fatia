@@ -451,7 +451,7 @@ export function FoodSearchDrawer({
           <div
             role="radiogroup"
             aria-label="Para qual refeição"
-            className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1"
+            className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <span className="w-9 shrink-0 text-xs text-muted-foreground">Para</span>
             {MEAL_TYPES.map((t) => (
@@ -741,7 +741,7 @@ function SearchPanel({
         <div
           role="tablist"
           aria-label="Atalhos"
-          className="mt-3.5 flex h-11 shrink-0 items-stretch gap-5 overflow-x-auto border-b border-subtle"
+          className="mt-3.5 flex h-11 shrink-0 items-stretch gap-5 overflow-x-auto border-b border-subtle [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map(([key, label]) => (
             <button

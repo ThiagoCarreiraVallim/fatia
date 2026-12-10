@@ -1,17 +1,15 @@
 'use client';
 
-import { useRef } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { historyDaysForWeek, nutritionApi, nutritionWeek, shiftWeek } from '@fatia/api-client';
+import { historyDaysForWeek, nutritionApi, nutritionWeek } from '@fatia/api-client';
 import { DayStrip } from '@/components/ui/day-strip';
-
-/** Arrasto mínimo, em px, para trocar de semana. */
-const SWIPE = 48;
+import { WeekPager } from '@/components/ui/week-pager';
 
 /**
  * A semana do dia escolhido (prancha Al-N1): o dia escolhido em verde e os dias
- * com refeição contornados. Arrastar para o lado troca de semana: a prancha só
- * mostra a semana, mas os dias de antes precisam continuar alcançáveis.
+ * com refeição contornados. A faixa arrasta de semana em semana acompanhando o
+ * dedo (`WeekPager`, o mesmo do app, #479): a prancha só mostra a semana, mas os
+ * dias de antes precisam continuar alcançáveis.
  */
 export function NutritionWeekStrip({
   date,
@@ -22,33 +20,43 @@ export function NutritionWeekStrip({
   today: string;
   onChange: (date: string) => void;
 }) {
-  const days = historyDaysForWeek(date, today);
+  return (
+    <WeekPager
+      anchor={date}
+      today={today}
+      onAnchorChange={onChange}
+      // A Nutrição tem `px-5`: a semana vizinha entra pela borda da tela.
+      bleed={20}
+      renderWeek={(monday) => (
+        <NutritionWeek monday={monday} date={date} today={today} onChange={onChange} />
+      )}
+    />
+  );
+}
+
+function NutritionWeek({
+  monday,
+  date,
+  today,
+  onChange,
+}: {
+  monday: string;
+  date: string;
+  today: string;
+  onChange: (date: string) => void;
+}) {
+  const days = historyDaysForWeek(monday, today);
   const history = useQuery({
     queryKey: ['nutrition', 'history', days],
     queryFn: () => nutritionApi.history(days),
   });
-  const week = nutritionWeek(date, history.data?.series ?? []);
-  const startX = useRef<number | null>(null);
-
+  const week = nutritionWeek(monday, history.data?.series ?? []);
   return (
-    <div
-      className="touch-pan-y select-none"
-      onPointerDown={(e) => {
-        startX.current = e.clientX;
-      }}
-      onPointerUp={(e) => {
-        const from = startX.current;
-        startX.current = null;
-        if (from == null) return;
-        const dx = e.clientX - from;
-        if (Math.abs(dx) >= SWIPE) onChange(shiftWeek(date, dx > 0 ? -1 : 1));
-      }}
-    >
-      <DayStrip
-        days={week}
-        selected={week.findIndex((d) => d.iso === date)}
-        onSelect={(i) => onChange(week[i]!.iso)}
-      />
-    </div>
+    <DayStrip
+      days={week}
+      // Na semana vizinha, durante o arrasto, nenhum dia está escolhido.
+      selected={week.findIndex((d) => d.iso === date)}
+      onSelect={(i) => onChange(week[i]!.iso)}
+    />
   );
 }
