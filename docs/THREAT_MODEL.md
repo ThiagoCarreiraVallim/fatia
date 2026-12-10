@@ -640,16 +640,24 @@ cadastro dela, numa base fora da Fatia.
 - **O que não sai.** Fotos (viram `[imagem]`), áudio, o id da conta e o comentário livre do voto
   (`messages_for_trace`, `hashed_user_id`; `tests/test_tracing.py` e `tests/test_tracing_routes.py`
   conferem a foto em base64 e o id da pessoa ausentes de todos os spans exportados).
-- **O que sai mascarado (desde a ADR 055).** Pergunta e resposta, **e a entrada e a saída de cada
-  tool** (cortadas em 4 000 caracteres), a resposta ao `ask_user`, a mensagem de erro e os avisos
-  de log do turno — todos sem e-mail, CPF, CNPJ e telefone (`mask`;
-  `tests/test_tracing_full.py`). `LANGFUSE_CAPTURE_TOOL_IO=false` volta a mandar só o tamanho do
-  resultado.
+- **O que sai mascarado (desde a ADR 055).** Pergunta e resposta, **e a entrada e a saída das
+  tools de registro** (lista fechada `TOOL_IO_DOMAIN`: refeições, alimentos, água, passos, peso e
+  medidas, treino, metas), a resposta ao `ask_user`, a mensagem de erro e os avisos de log do
+  turno — todos sem e-mail, CPF, CNPJ e telefone (`mask`, com separador opcional e limite de
+  dígito, aplicado **antes** do corte de 4 000 caracteres). O JSON das tools perde antes as chaves
+  de pessoa (`redact_personal`). `LANGFUSE_CAPTURE_TOOL_IO=false` volta a mandar só o tamanho.
+- **O que sai só como tamanho.** Perfil e conta (`get_me`, `update_me`…), comunidade,
+  compartilhamento, lembretes, hábitos, memória, tool nova fora da lista e **todas** as tools do
+  assistente da equipe — os alunos não consentiram (`tests/test_langfuse_privacy.py`, vermelho
+  provado na revisão do #551).
 - **Fora do chat.** Foto do prato, rótulo, título e ditado: a API manda ao agente só o HMAC de quem
   pediu (`X-Fatia-Trace-User`, `apps/api/src/ai/agent-trace.ts`), nunca o id cru; o corpo da foto
   continua lista fechada (`http-agent.adapter.spec.ts`).
-- **O id é um HMAC** com a `AGENT_API_KEY`: o Langfuse agrupa os traces de uma pessoa sem ter como
-  chegar ao cadastro dela, e quem tem o banco da Fatia não precisa do Langfuse para nada.
+- **O id é um HMAC** com a `LANGFUSE_USER_HMAC_KEY` (ou a `AGENT_API_KEY`): o Langfuse agrupa os
+  traces de uma pessoa sem ter como chegar ao cadastro dela, e quem tem o banco da Fatia não
+  precisa do Langfuse para nada. Sem chave alguma, não há pseudônimo (um HMAC de chave conhecida
+  se desfaz testando os ids) e o trace vai sem pessoa. `X-Fatia-Trace-User` fora do formato é
+  ignorado.
 - **Voto sem comentário.** O comentário livre do 👎 fica no Postgres; ao Langfuse vão o sinal e os
   motivos fechados.
 - **Desligável.** Sem as duas chaves, nada é enviado.
@@ -657,12 +665,19 @@ cadastro dela, numa base fora da Fatia.
   modelo lê. Mitigação: as garantias de segurança são mecanismo de código (confirmação antes de
   gravar, recorte de tools, isolamento por pessoa — ADR 022/023), não instrução; só versões com o
   `code_sha` do código atual valem (`prompt_registry.py`), então uma mudança no código derruba as
-  versões antigas; `LANGFUSE_PROMPTS_ENABLED=false` desliga; o acesso ao projeto é só do dono.
+  versões antigas; versão maior que 2× o texto do código (ou 120 000 caracteres) é recusada e o
+  agente volta ao código; `LANGFUSE_PROMPTS_ENABLED=false` desliga. **Risco que fica:** o
+  `code_sha` é público (sha256 do texto do repositório) e impede versão velha, **não**
+  adulteração — a `LANGFUSE_SECRET_KEY` do env do agente basta para criar uma versão `production`.
+  Quem lê o env do agente consegue reescrever o prompt dentro do teto. Resposta: a geração aponta
+  a versão usada (conferir o histórico em Prompts) e, vazou o env, rotacionar a chave do Langfuse
+  junto das outras.
 - **Langfuse fora do ar não derruba nem atrasa.** Prompt em cache e buscado em segundo plano, com
   o texto do código como reserva; traces e scores em lote, fora do caminho da resposta.
 
-**Não mitigado:** a pergunta, a resposta e agora o resultado das consultas (refeições, peso,
-treino) continuam sendo saúde em prosa, mascarados só nos padrões de identificação; a retenção é a
+**Não mitigado:** a pergunta, a resposta e agora o resultado das consultas de registro
+(refeições, peso, treino) continuam sendo saúde em prosa, mascarados só nos padrões de
+identificação; no assistente da equipe, a pergunta e a resposta podem citar um aluno pelo nome; a retenção é a
 do projeto na Langfuse Cloud (EUA) — transferência internacional, declarada na política de
 privacidade.
 

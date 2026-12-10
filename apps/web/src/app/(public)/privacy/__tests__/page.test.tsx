@@ -115,10 +115,23 @@ describe('/privacy — o que já era verdade e continua', () => {
     // A conta é da região EUA: a transferência internacional precisa estar dita.
     expect(texto).toMatch(/Langfuse \(servidores nos Estados Unidos\)/);
     expect(texto).toMatch(/e-mail, CPF, CNPJ e telefone mascarados/i);
-    expect(texto).toMatch(/o que essas consultas devolveram/i);
     expect(texto).toMatch(/foto do prato, rótulo, ditado/i);
     expect(texto).toMatch(/Não recebe suas fotos/i);
     expect(texto).not.toMatch(/Não recebe o resultado dessas consultas/i);
+  });
+
+  it('diz exatamente quais consultas saem e que perfil e equipe ficam de fora (revisão do #551)', () => {
+    // `TOOL_IO_DOMAIN` e `redact_personal` em `apps/agent/src/fatia_agent/tracing.py`: só as
+    // consultas de registro saem, sem dado de perfil; do assistente da equipe, só o tamanho.
+    const texto = textoDaPagina();
+
+    expect(texto).toMatch(
+      /o que as consultas de registro devolveram \(refeições, alimentos, água, passos, peso e medidas, treino e metas\)/i,
+    );
+    expect(texto).toMatch(/seu perfil \(nome, apelido, data de nascimento, telefone, foto\)/i);
+    expect(texto).toMatch(/assistente da equipe/i);
+    expect(texto).toMatch(/nada do que ele consultou sobre você/i);
+    expect(texto).not.toMatch(/o que essas consultas devolveram/i);
   });
 
   it('declara os serviços de aviso, e que o aviso nunca traz dado de saúde', () => {
