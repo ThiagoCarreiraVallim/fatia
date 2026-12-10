@@ -158,10 +158,10 @@ export function NutritionTemplateEditor({
             Só quem publicou, ou o dono, muda este plano.
           </p>
         )}
-        <fieldset disabled={!canEdit} className="contents">
+        <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 basis-64 space-y-1">
-              <Label htmlFor={ids.title} className="text-xs text-muted-foreground">
+              <Label htmlFor={ids.title} className="block text-xs leading-4 text-muted-foreground">
                 Nome do plano
               </Label>
               <Input
@@ -225,7 +225,7 @@ export function NutritionTemplateEditor({
             className="grid gap-4 rounded-2xl border border-subtle bg-card p-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
           >
             <div className="space-y-1.5">
-              <Label htmlFor={ids.level} className="text-xs text-muted-foreground">
+              <Label htmlFor={ids.level} className="block text-xs leading-4 text-muted-foreground">
                 Nível
               </Label>
               <Select
@@ -279,7 +279,10 @@ export function NutritionTemplateEditor({
               )}
             </div>
             <div className="space-y-1 md:col-span-2">
-              <Label htmlFor={ids.description} className="text-xs text-muted-foreground">
+              <Label
+                htmlFor={ids.description}
+                className="block text-xs leading-4 text-muted-foreground"
+              >
                 Descrição
               </Label>
               <Textarea

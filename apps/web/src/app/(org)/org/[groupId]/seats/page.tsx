@@ -166,7 +166,7 @@ export default function OrgSeatsPage() {
       )}
 
       {vivo ? (
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3">
           <PanelStat label="Em uso" value={cartoes.inUse.value} sub={cartoes.inUse.sub} />
           <PanelStat
             label="Preço por assento"

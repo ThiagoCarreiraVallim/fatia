@@ -366,7 +366,7 @@ export default function OrgChallengesPage() {
         Contam constância, nunca peso ou medidas. Quem não participa pode olhar o ranking e as
         regras, sem ver fotos nem números de ninguém.
       </p>
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           {!editing && (
             <PanelActions>

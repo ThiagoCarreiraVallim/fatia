@@ -51,8 +51,11 @@ export function NumField({
   }
 
   return (
-    <div className={cn('space-y-1', className)}>
-      <Label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-xs text-muted-foreground'}>
+    <div className={cn(!hideLabel && 'space-y-1', className)}>
+      <Label
+        htmlFor={id}
+        className={hideLabel ? 'sr-only' : 'block text-xs leading-4 text-muted-foreground'}
+      >
         {label}
       </Label>
       <Input

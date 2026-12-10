@@ -163,6 +163,24 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe('editor de plano alimentar (#407, Pn-24)', () => {
+  // O jsdom não mede layout: o teste guarda as classes que dão o espaço (#535).
+  it('blocos espaçados e rótulos de medida e gramas na mesma linha (#535)', async () => {
+    ctx.params = { groupId: 'g1', templateId: 't1' };
+    vi.mocked(contentApi.plan).mockResolvedValue(modelo());
+    const { container } = renderWithClient(<OrgPlanTemplatePage />);
+    await screen.findByLabelText('Nome do plano');
+
+    const fieldset = container.querySelector('fieldset')!;
+    expect(fieldset).not.toHaveClass('contents');
+    expect(fieldset).toHaveClass('min-w-0', 'space-y-4');
+    expect(screen.getByText('Nível')).toHaveClass('block', 'leading-4');
+
+    fireEvent.click(screen.getAllByRole('button', { name: /^Editar / })[0]!);
+    expect(screen.getByText('Medida')).toHaveClass('block', 'leading-4');
+    const quantidade = screen.getAllByLabelText(/^Quantidade de /)[0]!;
+    expect(quantidade.parentElement).not.toHaveClass('space-y-1');
+  });
+
   it('monta um plano novo: metas digitáveis, só alimento da TACO, medida caseira e cria pelo documento', async () => {
     ctx.params = { groupId: 'g1', templateId: 'new' };
     ctx.search = new URLSearchParams('kind=NUTRITION');

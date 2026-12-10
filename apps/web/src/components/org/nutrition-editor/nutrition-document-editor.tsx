@@ -251,7 +251,7 @@ export function NutritionDocumentEditor({
         </ul>
       )}
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
+      <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(320px,400px)]">
         <div className="space-y-4">
           {value.meals.map((m, mi) => (
             <MealCard
@@ -285,7 +285,7 @@ export function NutritionDocumentEditor({
           </Button>
         </div>
 
-        <aside className="space-y-3 lg:sticky lg:top-4">
+        <aside className="space-y-3 xl:sticky xl:top-4">
           {value.groups.length > 0 && (
             <div
               role="group"
@@ -658,7 +658,7 @@ function GroupPanel({
       </p>
       <div className="grid grid-cols-[minmax(0,1fr)_140px] gap-2">
         <div className="space-y-1">
-          <Label htmlFor={nameId} className="text-xs text-muted-foreground">
+          <Label htmlFor={nameId} className="block text-xs leading-4 text-muted-foreground">
             Nome do grupo
           </Label>
           <Input
@@ -670,7 +670,7 @@ function GroupPanel({
           />
         </div>
         <div className="space-y-1">
-          <Label htmlFor={macroId} className="text-xs text-muted-foreground">
+          <Label htmlFor={macroId} className="block text-xs leading-4 text-muted-foreground">
             Macro-chave
           </Label>
           <select

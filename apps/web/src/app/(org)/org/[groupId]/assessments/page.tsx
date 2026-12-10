@@ -151,7 +151,7 @@ export default function OrgAssessmentsPage() {
         </section>
       )}
 
-      <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2">
         <PanelStat
           label="Para fazer"
           value={String(open.length)}
