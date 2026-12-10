@@ -22,6 +22,7 @@ from fatia_agent.chat.tool_policy import (
     todas_permitidas,
 )
 from fatia_agent.chat.web import QueryWriter, WebSearcher, WebSearchMode
+from fatia_agent.prompt_registry import PromptRef
 from fatia_agent.providers import build_provider
 from fatia_agent.settings import AgentSettings
 from fatia_agent.tracing import NOOP_TRACE, TracedProvider, TurnTrace
@@ -147,6 +148,7 @@ async def turno(
     auto_write: Sequence[str] = (),
     off: Sequence[str] = (),
     run_token: str | None = "token-1",
+    system_prompt: PromptRef | None = None,
 ) -> Resultado:
     """Um turno inteiro. Passe o `grafo` de um turno anterior para continuar a thread."""
     provider_transport = ProviderRecordingTransport(turnos_do_provedor)
@@ -164,8 +166,13 @@ async def turno(
     permitidas = sem_desligadas(todas_permitidas(anunciadas), off)
     client.tool_tracer = trace.tool
     contexto = ContextoDoTurno(
-        provider=provider if trace is NOOP_TRACE else TracedProvider(provider, trace, model="m"),
+        provider=provider
+        if trace is NOOP_TRACE
+        else TracedProvider(
+            provider, trace, model="m", prompts=(system_prompt,) if system_prompt else ()
+        ),
         trace=trace,
+        system_prompt=system_prompt.text if system_prompt else None,
         client=client,
         permitidas=tuple(permitidas),
         run_id="run-1",

@@ -29,9 +29,10 @@ async def read_label(
     image: bytes,
     *,
     media_type: str = "image/jpeg",
+    prompt: str | None = None,
 ) -> MeasuredLabel:
     """Lê a tabela pela capacidade de visão e valida a saída."""
-    resposta = await provider.describe(image, prompt=PROMPT, media_type=media_type)
+    resposta = await provider.describe(image, prompt=prompt or PROMPT, media_type=media_type)
     try:
         label = parse_label_reading(resposta.text)
     except AIResponseUnparseable as erro:

@@ -8,11 +8,13 @@
 """
 
 import threading
+from collections.abc import Iterator
 
 import pytest
 
 from fatia_agent import prompt_registry, tracing
 from fatia_agent.prompt_registry import PROMPTS, code_sha, resolve_prompt, sync_prompts
+from fatia_agent.settings import AgentSettings
 
 NOME = "fatia-chat-system"
 
@@ -53,14 +55,14 @@ class LangfuseFalso:
 
 
 @pytest.fixture(autouse=True)
-def _limpo():
+def _limpo() -> Iterator[None]:
     prompt_registry.clear_cache()
     yield
     prompt_registry.clear_cache()
     tracing.reset_langfuse(None)
 
 
-def _settings(settings_factory, **extra):
+def _settings(settings_factory, **extra: object) -> AgentSettings:
     return settings_factory(
         langfuse_public_key="pk-lf-teste", langfuse_secret_key="sk-lf-teste", **extra
     )
@@ -79,9 +81,7 @@ def test_sem_chaves_e_o_texto_do_codigo(settings_factory):
 
 def test_primeira_vez_devolve_o_codigo_na_hora_e_busca_em_segundo_plano(settings_factory):
     codigo = PROMPTS[NOME]()
-    falso = LangfuseFalso(
-        {NOME: PromptFalso("versão do langfuse", {"code_sha": code_sha(codigo)})}
-    )
+    falso = LangfuseFalso({NOME: PromptFalso("versão do langfuse", {"code_sha": code_sha(codigo)})})
     tracing.reset_langfuse(falso)  # type: ignore[arg-type]
     settings = _settings(settings_factory)
 
@@ -132,7 +132,8 @@ def test_prompts_desligados_nem_buscam(settings_factory):
 
 def test_sync_cria_so_o_que_mudou(settings_factory):
     atual = {
-        nome: PromptFalso(gerar(), {"code_sha": code_sha(gerar())}) for nome, gerar in PROMPTS.items()
+        nome: PromptFalso(gerar(), {"code_sha": code_sha(gerar())})
+        for nome, gerar in PROMPTS.items()
     }
     atual.pop(NOME)
     falso = LangfuseFalso(atual)
@@ -148,14 +149,18 @@ def test_sync_cria_so_o_que_mudou(settings_factory):
 
 
 def test_todos_os_prompts_tem_texto():
-    assert {"fatia-chat-system", "fatia-chat-title", "fatia-recognize-meal", "fatia-read-label"} <= set(
-        PROMPTS
-    )
+    assert {
+        "fatia-chat-system",
+        "fatia-chat-title",
+        "fatia-recognize-meal",
+        "fatia-read-label",
+    } <= set(PROMPTS)
     assert all(gerar().strip() for gerar in PROMPTS.values())
 
 
 async def test_o_turno_usa_o_prompt_resolvido_e_a_geracao_aponta_a_versao(settings_factory):
     from langfuse import Langfuse
+    from langfuse._client.resource_manager import LangfuseResourceManager
     from opentelemetry.sdk.trace import TracerProvider
     from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
@@ -164,6 +169,7 @@ async def test_o_turno_usa_o_prompt_resolvido_e_a_geracao_aponta_a_versao(settin
     from .chat.support import fragmento_de_texto
     from .chat.turno import turno
 
+    LangfuseResourceManager.reset()
     spans = InMemorySpanExporter()
     provider = TracerProvider()
     cliente = Langfuse(
@@ -179,12 +185,13 @@ async def test_o_turno_usa_o_prompt_resolvido_e_a_geracao_aponta_a_versao(settin
         settings, run_id="r", user_id="u", conversation_id="c", kind="chat", message="oi"
     )
     ref = PromptRef(
-        name=NOME, text="PROMPT DO LANGFUSE", version=3, client=PromptFalso("PROMPT DO LANGFUSE", {}, 3)
+        name=NOME,
+        text="PROMPT DO LANGFUSE",
+        version=3,
+        client=PromptFalso("PROMPT DO LANGFUSE", {}, 3),
     )
 
-    r = await turno(
-        settings_factory, [[fragmento_de_texto("Oi!")]], trace=trace, system_prompt=ref
-    )
+    r = await turno(settings_factory, [[fragmento_de_texto("Oi!")]], trace=trace, system_prompt=ref)
     trace.finish(status="completed")
 
     assert r.provider.corpos[0]["messages"][0]["content"].startswith("PROMPT DO LANGFUSE")
@@ -197,3 +204,4 @@ async def test_o_turno_usa_o_prompt_resolvido_e_a_geracao_aponta_a_versao(settin
     assert geracao["langfuse.observation.prompt.name"] == NOME
     assert geracao["langfuse.observation.prompt.version"] == 3
     provider.shutdown()
+    LangfuseResourceManager.reset()

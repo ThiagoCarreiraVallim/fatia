@@ -30,7 +30,7 @@ class DatasetFalso:
     def items(self) -> list[ItemFalso]:
         return [ItemFalso(i) for i in self.cliente.itens]
 
-    def run_experiment(self, *, name, task, evaluators, metadata=None, **_):
+    def run_experiment(self, *, name, task, evaluators, metadata=None, **_: object):
         self.cliente.experimentos.append({"name": name, "metadata": metadata})
         avaliacoes = []
         for item in self.items:
@@ -56,13 +56,13 @@ class LangfuseFalso:
         self.experimentos: list[dict[str, object]] = []
         self.avaliacoes: list[object] = []
 
-    def create_dataset(self, **kwargs):
+    def create_dataset(self, **kwargs: object):
         self.datasets.append(kwargs)
 
-    def create_dataset_item(self, **kwargs):
+    def create_dataset_item(self, **kwargs: object):
         self.itens = [i for i in self.itens if i["id"] != kwargs["id"]] + [kwargs]
 
-    def get_dataset(self, name, **_):
+    def get_dataset(self, name, **_: object):
         assert name == lx.DATASET
         return DatasetFalso(self)
 
@@ -81,7 +81,7 @@ class JuizFalso:
 
 def test_os_casos_de_registro_de_refeicao_existem():
     ids = {c.id for c in CASOS}
-    assert lx.MEAL_LOGGING_CASES and lx.MEAL_LOGGING_CASES <= ids
+    assert lx.MEAL_LOGGING_CASES and ids >= lx.MEAL_LOGGING_CASES
 
 
 def test_sync_sobe_um_item_por_caso_com_id_estavel():
@@ -102,7 +102,7 @@ def test_experiment_grava_os_checks_e_o_juiz(monkeypatch):
     cliente = LangfuseFalso()
     casos = [c for c in CASOS if c.id in {"escrita-pausa-e-aprova", "leitura-resumo-de-hoje"}]
 
-    async def rodar_falso(caso, _provider):
+    async def rodar_falso(caso: object, _provider: object) -> ResultadoDoCaso:
         from fatia_agent.eval.chat.checks import Resultado, Traco
 
         return ResultadoDoCaso(
@@ -119,9 +119,7 @@ def test_experiment_grava_os_checks_e_o_juiz(monkeypatch):
         cliente, casos, provider=object(), judge=juiz, name="glm", model="z-ai/glm-5.3-flash"
     )
 
-    assert cliente.experimentos == [
-        {"name": "glm", "metadata": {"model": "z-ai/glm-5.3-flash"}}
-    ]
+    assert cliente.experimentos == [{"name": "glm", "metadata": {"model": "z-ai/glm-5.3-flash"}}]
     nomes = [a.name for a in cliente.avaliacoes]
     assert nomes.count("checks_passed") == 2
     assert "check:sem número inventado" in nomes

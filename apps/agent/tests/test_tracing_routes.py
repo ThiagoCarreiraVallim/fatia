@@ -10,6 +10,7 @@ import json
 import pytest
 from fastapi.testclient import TestClient
 from langfuse import Langfuse
+from langfuse._client.resource_manager import LangfuseResourceManager
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
@@ -25,6 +26,9 @@ USUARIO = "6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b"
 
 @pytest.fixture
 def exportador():
+    # O SDK guarda um cliente por chave pública no processo: sem o reset, o
+    # segundo teste exportaria para o exportador do primeiro.
+    LangfuseResourceManager.reset()
     spans = InMemorySpanExporter()
     provider = TracerProvider()
     cliente = Langfuse(
@@ -39,6 +43,7 @@ def exportador():
     yield spans
     tracing.reset_langfuse(None)
     provider.shutdown()
+    LangfuseResourceManager.reset()
 
 
 def test_foto_de_refeicao_vira_geracao_com_a_pessoa_em_hmac(

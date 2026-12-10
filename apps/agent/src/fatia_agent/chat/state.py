@@ -76,6 +76,9 @@ class ContextoDoTurno:
     fotos: Sequence[FotoDoTurno] = field(default=())
     # O trace do turno no Langfuse (ADR 034); o no-op quando ele está desligado.
     trace: TurnTrace = NOOP_TRACE
+    # O fixo do prompt de sistema, quando o Langfuse tem uma versão dele (#546). `None` é o
+    # texto do código (`prompts/chat_pt_br.SISTEMA`).
+    system_prompt: str | None = None
     # As ações restritas do catálogo deste turno: viram o `enum` de `open_in_app` (#384), o
     # botão que abre a tela do app. Nunca executadas — ver `app_only.py`.
     restricted: tuple[McpToolInfo, ...] = ()

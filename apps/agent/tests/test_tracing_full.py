@@ -10,10 +10,12 @@ import logging
 
 import pytest
 from langfuse import Langfuse
+from langfuse._client.resource_manager import LangfuseResourceManager
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from fatia_agent import tracing
+from fatia_agent.settings import AgentSettings
 from fatia_agent.tracing import mask, start_turn_trace, trace_id_for
 
 from .chat.support import duplo_do_mcp, fim, fragmento_de_texto, fragmento_de_tool
@@ -25,6 +27,9 @@ RESULTADO = "almoço: 250 g de frango; contato ana@exemplo.com"
 
 @pytest.fixture
 def exportador():
+    # O SDK guarda um cliente por chave pública no processo: sem o reset, o
+    # segundo teste exportaria para o exportador do primeiro.
+    LangfuseResourceManager.reset()
     spans = InMemorySpanExporter()
     provider = TracerProvider()
     cliente = Langfuse(
@@ -42,9 +47,10 @@ def exportador():
     yield spans
     tracing.reset_langfuse(None)
     provider.shutdown()
+    LangfuseResourceManager.reset()
 
 
-def _settings(settings_factory, **extra):
+def _settings(settings_factory, **extra: object) -> AgentSettings:
     return settings_factory(
         langfuse_public_key="pk-lf-teste",
         langfuse_secret_key="sk-lf-teste",
@@ -55,14 +61,14 @@ def _settings(settings_factory, **extra):
 
 def _atributos(spans) -> list[dict[str, object]]:
     tracing.get_langfuse(None).flush()  # type: ignore[arg-type]
-    return [dict(span.attributes or {}) for span in spans.get_finished_spans()]
+    return [{**(span.attributes or {}), "name": span.name} for span in spans.get_finished_spans()]
 
 
 def _do_tipo(atributos, tipo: str) -> list[dict[str, object]]:
     return [a for a in atributos if a.get("langfuse.observation.type") == tipo]
 
 
-def _abrir(settings, **extra):
+def _abrir(settings: AgentSettings, **extra: object) -> tracing.TurnTrace:
     base = {
         "run_id": "run-1",
         "user_id": USUARIO,
@@ -71,7 +77,7 @@ def _abrir(settings, **extra):
         "message": "oi",
     }
     base.update(extra)
-    return start_turn_trace(settings, **base)
+    return start_turn_trace(settings, **base)  # type: ignore[arg-type]
 
 
 async def test_tool_vira_span_com_entrada_e_saida_mascaradas(settings_factory, exportador):

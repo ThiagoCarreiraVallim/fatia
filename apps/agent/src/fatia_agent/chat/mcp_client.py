@@ -119,7 +119,7 @@ class McpClient:
         self._agent_key = agent_key.strip()
         self._proximo_id = 0
         # Abre o span de cada tool no Langfuse (ADR 034). `None` fora do chat.
-        self.tool_tracer: Callable[[str], ToolTrace] | None = None
+        self.tool_tracer: Callable[[str, Mapping[str, Any]], ToolTrace] | None = None
 
     async def aclose(self) -> None:
         await self._client.aclose()
@@ -167,7 +167,7 @@ class McpClient:
         `mcp-tool.registry.ts`), e o modelo precisa poder ler a categoria e se
         corrigir. Exceção aqui é falha de transporte ou de protocolo.
         """
-        trace = self.tool_tracer(name) if self.tool_tracer is not None else None
+        trace = self.tool_tracer(name, arguments) if self.tool_tracer is not None else None
         try:
             resultado = await self._rpc(
                 "tools/call",
@@ -193,7 +193,7 @@ class McpClient:
             structured=estruturado if isinstance(estruturado, dict) else None,
         )
         if trace is not None:
-            trace.end(is_error=saida.is_error, result_chars=len(saida.text))
+            trace.end(is_error=saida.is_error, result_chars=len(saida.text), output=saida.text)
         return saida
 
     async def _rpc(

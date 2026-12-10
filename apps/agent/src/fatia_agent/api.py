@@ -87,6 +87,7 @@ from .chat.graph import MAX_CARACTERES_POR_MENSAGEM
 from .chat.state import FotoDoTurno
 from .chat.titulo import gerar_titulo
 from .http_pool import SharedTransport
+from .prompt_registry import PromptRef, resolve_prompt, warm_up
 from .providers import build_provider
 from .providers.base import TextCapability, Usage
 from .providers.errors import (
@@ -112,11 +113,18 @@ from .staff.loop import StaffTurnInterrupted, summed_usage
 from .tracing import (
     NOOP_TRACE,
     TracedProvider,
+    TracedTools,
+    bound,
+    install_logging,
     record_feedback,
     record_generation,
     shutdown_langfuse,
     start_turn_trace,
 )
+
+# O `apps/api` diz quem pediu a chamada (#546): o agente só repassa ao Langfuse o HMAC
+# deste id. Não é credencial e não decide nada — é o agrupamento por pessoa no painel.
+TraceUserHeader = Annotated[str | None, Header(alias="X-Fatia-Trace-User", max_length=64)]
 
 # Teto do lado do agente. O `apps/api` já corta antes (é ele quem fala com o
 # aparelho), mas quem gasta a inferência é este serviço, e um teto que só existe
@@ -313,6 +321,8 @@ class ChatRequest(BaseModel):
     # O token do turno aberto no `apps/api` (#385): volta no header da gravação automática, e o
     # `/mcp` só a aceita de um turno ativo desta conversa. Ausente, nada grava sem o OK.
     run_token: Annotated[str | None, Field(alias="runToken", min_length=1, max_length=64)] = None
+    # De onde a pessoa fala (#546): vira tag no Langfuse, e só isso.
+    client: Literal["web", "app"] | None = None
 
     @model_validator(mode="after")
     def _um_dos_dois(self) -> "ChatRequest":
@@ -397,7 +407,10 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(_app: FastAPI) -> AsyncGenerator[None]:
+        install_logging(stream=True)
         await checkpointer.warm_up()
+        # Em segundo plano: o primeiro turno já acha os prompts do Langfuse no cache.
+        warm_up(resolved)
         yield
         await checkpointer.close()
         await provider_transport.shutdown()
@@ -524,6 +537,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     async def recognize_meal_route(
         payload: RecognizeMealRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
+        trace_user: TraceUserHeader = None,
     ) -> dict[str, object]:
         """Foto de refeição → alimentos candidatos (#139), e o que a chamada custou.
 
@@ -542,16 +556,32 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         imagem = _decodificar_imagem(payload.image_base64, payload.media_type, "image_base64")
 
         provider = build_provider(resolved, transport=provider_transport)
+        prompt = resolve_prompt(resolved, "fatia-recognize-meal")
         try:
-            medido = await recognize_meal(provider, imagem, media_type=payload.media_type)
+            medido = await recognize_meal(
+                provider, imagem, media_type=payload.media_type, prompt=prompt.text
+            )
+        except AIProviderError as erro:
+            _trace_photo_error(resolved, "recognize-meal", erro, trace_user, prompt)
+            raise
         finally:
             await provider.aclose()
+        _trace_photo(
+            resolved,
+            "recognize-meal",
+            medido.meal.model_dump(),
+            medido.usage,
+            trace_user,
+            prompt,
+            payload.media_type,
+        )
         return {**medido.meal.model_dump(), "usage": _usage_body(medido.usage)}
 
     @app.post("/read-label", response_model=None)
     async def read_label_route(
         payload: RecognizeMealRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
+        trace_user: TraceUserHeader = None,
     ) -> dict[str, object] | JSONResponse:
         """Foto da tabela nutricional → valores para conferir (#375).
 
@@ -563,9 +593,13 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         imagem = _decodificar_imagem(payload.image_base64, payload.media_type, "image_base64")
 
         provider = build_provider(resolved, transport=provider_transport)
+        prompt = resolve_prompt(resolved, "fatia-read-label")
         try:
-            medido = await read_label(provider, imagem, media_type=payload.media_type)
+            medido = await read_label(
+                provider, imagem, media_type=payload.media_type, prompt=prompt.text
+            )
         except AIResponseUnparseable as erro:
+            _trace_photo_error(resolved, "read-label", erro, trace_user, prompt)
             # Mesmo envelope do handler, mais o consumo: a chamada aconteceu e conta
             # na cota da pessoa, com ou sem rótulo legível.
             return JSONResponse(
@@ -575,8 +609,20 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                     "usage": _usage_body(getattr(erro, "usage", None)),
                 },
             )
+        except AIProviderError as erro:
+            _trace_photo_error(resolved, "read-label", erro, trace_user, prompt)
+            raise
         finally:
             await provider.aclose()
+        _trace_photo(
+            resolved,
+            "read-label",
+            medido.label.model_dump(),
+            medido.usage,
+            trace_user,
+            prompt,
+            payload.media_type,
+        )
         return {"label": medido.label.model_dump(), "usage": _usage_body(medido.usage)}
 
     @app.post("/staff-chat", response_model=None)
@@ -584,6 +630,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         payload: StaffChatRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
         authorization: Annotated[str | None, Header()] = None,
+        trace_user: TraceUserHeader = None,
     ) -> dict[str, object] | JSONResponse:
         """Um turno do assistente da equipe (#411). Resposta inteira, sem SSE.
 
@@ -605,21 +652,38 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             timeout_s=resolved.mcp_timeout_s,
             transport=staff_transport,
         )
+        run_id = uuid.uuid4().hex
+        trace = start_turn_trace(
+            resolved,
+            run_id=run_id,
+            user_id=trace_user,
+            conversation_id=str(payload.conversation_id),
+            kind="staff",
+            message=payload.message,
+            model=resolved.ai_model_text,
+            conversation_type="staff",
+        )
         try:
             try:
-                feito = await run_staff_turn(
-                    provider,
-                    tools,
-                    StaffTurn(
-                        group_name=payload.group.name,
-                        viewer_name=payload.viewer.name,
-                        viewer_role=payload.viewer.role,
-                        timezone=payload.timezone,
-                        history=[m.model_dump() for m in payload.history],
-                        message=payload.message,
-                    ),
-                )
+                with bound(trace):
+                    feito = await run_staff_turn(
+                        provider
+                        if trace is NOOP_TRACE
+                        else TracedProvider(provider, trace, model=resolved.ai_model_text),
+                        tools if trace is NOOP_TRACE else TracedTools(tools, trace),
+                        StaffTurn(
+                            group_name=payload.group.name,
+                            viewer_name=payload.viewer.name,
+                            viewer_role=payload.viewer.role,
+                            timezone=payload.timezone,
+                            history=[m.model_dump() for m in payload.history],
+                            message=payload.message,
+                        ),
+                    )
             except StaffTurnInterrupted as erro:
+                trace.finish(
+                    status="error", error_code=erro.cause.code, error_message=erro.cause.message
+                )
                 # O erro do provedor, com o custo dos passos que já rodaram: o
                 # `apps/api` o lança na cota mesmo sem resposta (revisão do #513).
                 status = next(
@@ -633,9 +697,17 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                         "usage": _usage_body(summed_usage(erro.usage)),
                     },
                 )
+        except Exception as erro:
+            trace.finish(
+                status="error",
+                error_code=str(getattr(erro, "code", type(erro).__name__)),
+                error_message=getattr(erro, "message", None),
+            )
+            raise
         finally:
             await tools.aclose()
             await provider.aclose()
+        trace.finish(status="completed", output=feito.text)
         return {
             "text": feito.text,
             "steps": [
@@ -648,6 +720,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     async def title_route(
         payload: TitleRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
+        trace_user: TraceUserHeader = None,
     ) -> dict[str, object]:
         """O nome da conversa. Nunca falha por causa do modelo — ver `chat/titulo.py`.
 
@@ -657,8 +730,9 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         """
         _exigir_credencial(resolved, x_fatia_agent_key)
         provider = build_provider(resolved, transport=provider_transport)
+        prompt = resolve_prompt(resolved, "fatia-chat-title")
         try:
-            gerado = await gerar_titulo(provider, payload.text)
+            gerado = await gerar_titulo(provider, payload.text, system=prompt.text)
         finally:
             await provider.aclose()
         usage = gerado.usage
@@ -672,6 +746,10 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                 "input": usage.input_units if usage else None,
                 "output": usage.output_units if usage else None,
             },
+            cost_usd=usage.cost_usd if usage else None,
+            user_id=trace_user,
+            tags=["api"],
+            prompt=prompt if prompt.client is not None else None,
         )
         return {"title": gerado.titulo, "usage": _usage_body(usage)}
 
@@ -680,6 +758,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         request: Request,
         content_type: Annotated[str | None, Header()] = None,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
+        trace_user: TraceUserHeader = None,
     ) -> dict[str, object] | JSONResponse:
         """Ditado do chat (#141): o áudio cru no corpo, o texto de volta.
 
@@ -706,7 +785,20 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         provider = build_provider(resolved, transport=provider_transport)
         try:
             transcricao = await provider.transcribe(audio, media_type=media_type)
-        except (AIResponseUnparseable, AIResponseTruncated) as erro:
+        except AIProviderError as erro:
+            record_generation(
+                resolved,
+                name="transcricao",
+                model=resolved.ai_model_transcription or resolved.ai_model_text,
+                input={"media_type": media_type, "bytes": len(audio)},
+                output=None,
+                user_id=trace_user,
+                tags=["api"],
+                error_code=erro.code,
+                error_message=erro.message,
+            )
+            if not isinstance(erro, AIResponseUnparseable | AIResponseTruncated):
+                raise
             # Mesmo envelope do handler, mais o consumo, como no `/read-label`: a chamada
             # respondeu e foi cobrada, e conta na cota de quem ditou.
             return JSONResponse(
@@ -730,6 +822,9 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                 "input": uso.input_units if uso else None,
                 "output": uso.output_units if uso else None,
             },
+            cost_usd=uso.cost_usd if uso else None,
+            user_id=trace_user,
+            tags=["api"],
         )
         # Sem `usage`, o modelo vai mesmo assim: o `apps/api` lança a chamada como custo não
         # medido daquele modelo, e não como chamada sem dono.
@@ -813,6 +908,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             raise
 
         run_id = uuid.uuid4().hex
+        modelo = resolved.ai_model_vision if fotos else resolved.ai_model_text
         trace = start_turn_trace(
             resolved,
             run_id=run_id,
@@ -821,17 +917,19 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             kind="chat" if payload.message is not None else "resume",
             message=payload.message,
             persona_group_id=str(payload.persona.group_id) if payload.persona else None,
-            model=resolved.ai_model_vision if fotos else resolved.ai_model_text,
+            model=modelo,
+            client=payload.client,
         )
+        if payload.resume is not None:
+            trace.resumed(payload.resume.value)
         client.tool_tracer = trace.tool
+        # O fixo do prompt de sistema: a versão do Langfuse, ou o código (#546).
+        sistema = resolve_prompt(resolved, "fatia-chat-system")
         contexto = ContextoDoTurno(
             provider=provider
             if trace is NOOP_TRACE
-            else TracedProvider(
-                provider,
-                trace,
-                model=resolved.ai_model_vision if fotos else resolved.ai_model_text,
-            ),
+            else TracedProvider(provider, trace, model=modelo, prompts=(sistema,)),
+            system_prompt=sistema.text if sistema.client is not None else None,
             client=client,
             permitidas=tuple(permitidas),
             run_id=run_id,
@@ -846,7 +944,11 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             web_search=payload.web_search,
             search_web=provider.web_search if provider.supports_web_search else None,
             # A pergunta da busca, numa chamada à parte que só recebe a fala da pessoa (#384).
-            write_search_query=_query_writer(provider) if provider.supports_web_search else None,
+            write_search_query=_query_writer(
+                provider, resolve_prompt(resolved, "fatia-web-search-query").text
+            )
+            if provider.supports_web_search
+            else None,
             pause_after_tools=resolved.agent_chat_pause_after_tools,
             conversation_id=str(payload.conversation_id),
             # Sem a credencial do agente o `/mcp` recusaria o header (403): nem tenta.
@@ -858,15 +960,17 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
 
         async def fluxo() -> AsyncIterator[str]:
             try:
-                async for quadro in stream_chat_events(
-                    compilado,
-                    contexto,
-                    thread_id=thread_id,
-                    conversation_id=str(payload.conversation_id),
-                    mensagem=payload.message,
-                    retomada=payload.resume.value if payload.resume is not None else None,
-                ):
-                    yield quadro
+                # Os logs do turno levam o `trace_id`, e os avisos viram evento no trace.
+                with bound(trace):
+                    async for quadro in stream_chat_events(
+                        compilado,
+                        contexto,
+                        thread_id=thread_id,
+                        conversation_id=str(payload.conversation_id),
+                        mensagem=payload.message,
+                        retomada=payload.resume.value if payload.resume is not None else None,
+                    ):
+                        yield quadro
             finally:
                 # `finally`, e não depois do laço: quando o cliente desconecta, o
                 # gerador é fechado com `GeneratorExit` e o laço nunca termina.
@@ -888,11 +992,60 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
     return app
 
 
-def _query_writer(provider: TextCapability) -> web.QueryWriter:
+def _trace_photo(
+    settings: AgentSettings,
+    name: str,
+    output: object,
+    usage: Usage | None,
+    user_id: str | None,
+    prompt: PromptRef,
+    media_type: str,
+) -> None:
+    """A foto do prato ou do rótulo como geração solta. A imagem não vai: vira `[imagem]`."""
+    record_generation(
+        settings,
+        name=name,
+        model=usage.model if usage else settings.ai_model_vision,
+        input={"image": "[imagem]", "media_type": media_type},
+        output=output,
+        usage={
+            "input": usage.input_units if usage else None,
+            "output": usage.output_units if usage else None,
+        },
+        cost_usd=usage.cost_usd if usage else None,
+        user_id=user_id,
+        tags=["api"],
+        prompt=prompt if prompt.client is not None else None,
+    )
+
+
+def _trace_photo_error(
+    settings: AgentSettings,
+    name: str,
+    erro: AIProviderError,
+    user_id: str | None,
+    prompt: PromptRef,
+) -> None:
+    usage = getattr(erro, "usage", None)
+    record_generation(
+        settings,
+        name=name,
+        model=getattr(usage, "model", None) or settings.ai_model_vision,
+        input={"image": "[imagem]"},
+        output=None,
+        user_id=user_id,
+        tags=["api"],
+        prompt=prompt if prompt.client is not None else None,
+        error_code=erro.code,
+        error_message=erro.message,
+    )
+
+
+def _query_writer(provider: TextCapability, system: str = web.QUERY_SYSTEM) -> web.QueryWriter:
     """A chamada que escreve a pergunta da busca: só a fala da pessoa, com o sistema próprio."""
 
     async def escrever(fala: str) -> str:
-        return await provider.complete(fala, system=web.QUERY_SYSTEM)
+        return await provider.complete(fala, system=system)
 
     return escrever
 
