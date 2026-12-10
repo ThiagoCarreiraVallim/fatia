@@ -23,13 +23,15 @@ Retomada (2º agente) depois do OOM do primeiro, que deixou o commit ed13b8e5.
 - [x] Área de ações no header do shell (portal)
 - [x] Páginas migradas (revisado contra o mapa)
 - [x] Pn-09 "Enviar para…" (teste vermelho → verde)
-- [ ] Pn-08 `hx`: Nova dica / Novo plano alimentar somem com o painel lateral aberto
-- [ ] Celular 390: Conteúdo quebra em duas linhas (3 botões)
+- [x] Pn-08 `hx`: Nova dica / Novo plano alimentar somem com o painel lateral aberto
+- [x] Celular 390: Conteúdo, Comunicados e Moderação em uma linha (verde no topo do app + `mobileRow`); Agenda com um "+" só
+- [x] Editor de treino 390: subtítulo não sobrepõe os botões (`md:-mt-2`)
+- [x] Testes web (1493), lint, typecheck (rodar de novo no fim)
 - [ ] Prints 1440/1024/390 escuro/claro (fase `final`)
-- [ ] Testes web, lint, typecheck
-- [ ] REDESIGN_PROGRESS
+- [x] REDESIGN_PROGRESS (rascunho; falta o número final do vitest em VITEST_RESUMO)
 - [ ] PR, CI verde
 
 ## Estado
 
-Ambiente subindo; próximo: corrigir Pn-08 hx e o 390 do Conteúdo, depois a passada visual.
+390 de todas as páginas conferido (`<página>/final390/`, folhas em `final-sheets/`). Passada completa era lenta demais (~5 min/página):
+só as páginas mudadas e as interações em `/tmp/claude-1000/536b-targeted.sh` (fase `final`). Depois: dump-actions 1440/1024/390 para a tabela do PR, vitest final, rebase, PR.

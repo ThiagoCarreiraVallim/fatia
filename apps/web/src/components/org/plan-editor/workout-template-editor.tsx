@@ -246,7 +246,8 @@ export function WorkoutTemplateEditor({
             </PanelActions>
           </div>
           {template && (
-            <p className="-mt-2 text-xs text-muted-foreground">
+            // No celular os botões descem para a linha do nome: sem puxar o texto para cima deles.
+            <p className="text-xs text-muted-foreground md:-mt-2">
               {`Plano de treino · por ${template.authorName} · na biblioteca`}
             </p>
           )}
