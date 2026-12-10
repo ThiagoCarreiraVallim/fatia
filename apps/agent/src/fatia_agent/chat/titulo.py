@@ -36,13 +36,15 @@ class Titulo:
     usage: Usage | None
 
 
-async def gerar_titulo(provider: ToolChatCapability, texto: str) -> Titulo:
+async def gerar_titulo(
+    provider: ToolChatCapability, texto: str, *, system: str | None = None
+) -> Titulo:
     partes: list[str] = []
     usage: Usage | None = None
     try:
         async for pedaco in provider.stream_chat(
             [
-                {"role": "system", "content": SISTEMA},
+                {"role": "system", "content": system or SISTEMA},
                 {"role": "user", "content": texto[:MAX_ENTRADA]},
             ]
         ):

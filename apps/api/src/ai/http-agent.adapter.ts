@@ -30,6 +30,7 @@ import {
   type TurnInput,
   withSpentUsage,
 } from './agent.adapter';
+import { TRACE_USER_HEADER, traceUserFor } from './agent-trace';
 
 /**
  * O único cliente HTTP do `apps/agent` (#249, #139, #141).
@@ -258,6 +259,8 @@ export class HttpAgentAdapter extends AgentAdapter {
           ...this.keyHeader(),
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
+          // Só tag do trace (#546). Header, e não corpo: o agente recusa campo desconhecido.
+          ...(input.client ? { 'X-Fatia-Client': input.client } : {}),
           // O Bearer do usuário, intacto. É com ele que o agente chama o `/mcp`.
           Authorization: `Bearer ${input.bearer}`,
         },
@@ -280,6 +283,7 @@ export class HttpAgentAdapter extends AgentAdapter {
       method: 'POST',
       headers: {
         ...this.keyHeader(),
+        ...this.traceHeader(input.traceUser),
         'Content-Type': 'application/json',
         // O Bearer de quem pergunta: é com ele que o agente chama as tools da equipe.
         Authorization: `Bearer ${input.bearer}`,
@@ -297,11 +301,15 @@ export class HttpAgentAdapter extends AgentAdapter {
     return readStaffReply(await http.json());
   }
 
-  async transcribe(audio: Buffer, contentType: string): Promise<AgentTranscription> {
+  async transcribe(
+    audio: Buffer,
+    contentType: string,
+    traceUser?: string,
+  ): Promise<AgentTranscription> {
     const base = this.requireBase('dictation');
     const http = await this.send('dictation', `${base}/transcribe`, {
       method: 'POST',
-      headers: { ...this.keyHeader(), 'Content-Type': contentType },
+      headers: { ...this.keyHeader(), ...this.traceHeader(traceUser), 'Content-Type': contentType },
       body: new Uint8Array(audio),
       signal: AbortSignal.timeout(TRANSCRIPTION_TIMEOUT_MS),
     });
@@ -312,13 +320,17 @@ export class HttpAgentAdapter extends AgentAdapter {
     };
   }
 
-  async title(text: string): Promise<AgentTitle | null> {
+  async title(text: string, traceUser?: string): Promise<AgentTitle | null> {
     const base = this.base();
     if (!base) return null;
     try {
       const http = await this.send('chat', `${base}/title`, {
         method: 'POST',
-        headers: { ...this.keyHeader(), 'Content-Type': 'application/json' },
+        headers: {
+          ...this.keyHeader(),
+          ...this.traceHeader(traceUser),
+          'Content-Type': 'application/json',
+        },
         body: JSON.stringify({ text }),
         signal: AbortSignal.timeout(TITLE_TIMEOUT_MS),
       });
@@ -333,18 +345,20 @@ export class HttpAgentAdapter extends AgentAdapter {
     }
   }
 
-  async recognizeMeal(jpeg: Buffer): Promise<AgentMealRecognition> {
+  async recognizeMeal(jpeg: Buffer, traceUser?: string): Promise<AgentMealRecognition> {
     const base = this.requireBase('photo');
     const timeout = Number(this.config.get<string>('AGENT_TIMEOUT_MS', '')) || PHOTO_TIMEOUT_MS;
     const http = await this.send('photo', `${base}/recognize-meal`, {
       method: 'POST',
       headers: {
         ...this.keyHeader(),
+        // Só o pseudônimo (HMAC), para o Langfuse: o id cru continua sem viajar (#546).
+        ...this.traceHeader(traceUser),
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
       // Só a foto e o formato. **Nada do usuário viaja** — nem id, nem token,
-      // nem o dia da refeição. Há teste fixando isso.
+      // nem o dia da refeição; o header acima leva só um pseudônimo. Há teste fixando isso.
       body: JSON.stringify({ image_base64: jpeg.toString('base64'), media_type: 'image/jpeg' }),
       signal: AbortSignal.timeout(timeout),
     });
@@ -367,13 +381,15 @@ export class HttpAgentAdapter extends AgentAdapter {
   }
 
   /** A tabela nutricional (#375). Mesmo transporte e mesmo silêncio de identidade da foto. */
-  async readLabel(jpeg: Buffer): Promise<AgentLabelReading> {
+  async readLabel(jpeg: Buffer, traceUser?: string): Promise<AgentLabelReading> {
     const base = this.requireBase('photo');
     const timeout = Number(this.config.get<string>('AGENT_TIMEOUT_MS', '')) || PHOTO_TIMEOUT_MS;
     const http = await this.send('photo', `${base}/read-label`, {
       method: 'POST',
       headers: {
         ...this.keyHeader(),
+        // Só o pseudônimo (HMAC), para o Langfuse: o id cru continua sem viajar (#546).
+        ...this.traceHeader(traceUser),
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
@@ -539,6 +555,16 @@ export class HttpAgentAdapter extends AgentAdapter {
   private keyHeader(): Record<string, string> {
     const key = this.config.get<string>('AGENT_API_KEY', '').trim();
     return key ? { 'X-Fatia-Agent-Key': key } : {};
+  }
+
+  /** O pseudônimo de quem pediu, para o trace do Langfuse (#546). Sem `userId` ou chave, nada. */
+  private traceHeader(userId: string | undefined): Record<string, string> {
+    if (!userId) return {};
+    const pseudonimo = traceUserFor(userId, {
+      hmacKey: this.config.get<string>('LANGFUSE_USER_HMAC_KEY', ''),
+      agentKey: this.config.get<string>('AGENT_API_KEY', ''),
+    });
+    return pseudonimo ? { [TRACE_USER_HEADER]: pseudonimo } : {};
   }
 }
 

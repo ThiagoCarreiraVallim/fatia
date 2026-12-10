@@ -8,6 +8,7 @@ import json
 
 import pytest
 from langfuse import Langfuse
+from langfuse._client.resource_manager import LangfuseResourceManager
 from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
@@ -31,6 +32,7 @@ USUARIO = "6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b"
 
 @pytest.fixture
 def exportador(monkeypatch):
+    LangfuseResourceManager.reset()
     spans = InMemorySpanExporter()
     provider = TracerProvider()
     cliente = Langfuse(
@@ -45,6 +47,7 @@ def exportador(monkeypatch):
     yield spans
     tracing.reset_langfuse(None)
     provider.shutdown()
+    LangfuseResourceManager.reset()
 
 
 def _atributos(spans) -> list[dict[str, object]]:
@@ -124,8 +127,16 @@ def test_id_da_pessoa_vai_como_hmac(settings_factory):
     assert hashed != hashed_user_id(USUARIO, settings_factory(agent_api_key="outra"))
 
 
-async def test_turno_com_tool_vira_trace_sem_o_resultado_da_tool(settings_factory, exportador):
-    settings = _settings(settings_factory)
+async def test_sem_captura_de_tool_o_turno_vira_trace_sem_o_resultado_da_tool(
+    settings_factory, exportador
+):
+    """`LANGFUSE_CAPTURE_TOOL_IO=false` é o desenho da ADR 034: só o tamanho do resultado."""
+    settings = settings_factory(
+        langfuse_public_key="pk-lf-teste",
+        langfuse_secret_key="sk-lf-teste",
+        agent_api_key="chave-do-agente",
+        langfuse_capture_tool_io=False,
+    )
     trace = start_turn_trace(
         settings,
         run_id="run-1",

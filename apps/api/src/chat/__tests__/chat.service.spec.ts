@@ -705,6 +705,21 @@ describe('ChatService — ordem das guardas', () => {
     expect(chamadasAoAgente[0].webSearch).toBe('ask');
   });
 
+  it('manda ao agente de onde a pessoa fala, só para o trace (#546)', async () => {
+    const { service, canal, chamadasAoAgente } = montar();
+    const turno = service.converse(
+      USUARIO,
+      turnoNovo('oi'),
+      'tok',
+      destinoDeTeste().destino,
+      'app',
+    );
+    await respirar();
+    canal.encerrar();
+    await turno;
+    expect(chamadasAoAgente[0].client).toBe('app');
+  });
+
   it('manda ao agente o modo por categoria do turno: o que grava sozinho e o que sai (#385)', async () => {
     const toolModes = { auto: ['log_water'], off: ['save_memory'] };
     const { service, canal, chamadasAoAgente } = montar({ toolModes });
@@ -1125,7 +1140,7 @@ describe('ChatService — o título da conversa', () => {
     await turno;
     await respirar();
 
-    expect(agent.title).toHaveBeenCalledWith('registra 200 g de frango');
+    expect(agent.title).toHaveBeenCalledWith('registra 200 g de frango', 'user-a');
     expect(conversas.titularSeProvisorio).toHaveBeenCalledWith(
       'user-a',
       CONVERSA,

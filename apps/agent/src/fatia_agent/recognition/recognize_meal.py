@@ -52,6 +52,7 @@ async def recognize_meal(
     image: bytes,
     *,
     media_type: str = "image/jpeg",
+    prompt: str | None = None,
 ) -> MeasuredMeal:
     """Descreve a foto pela capacidade de visão e valida a saída.
 
@@ -62,7 +63,7 @@ async def recognize_meal(
     """
     resposta = await provider.describe(
         image,
-        prompt=PROMPT,
+        prompt=prompt or PROMPT,
         media_type=media_type,
     )
     return MeasuredMeal(meal=parse_recognized_meal(resposta.text), usage=resposta.usage)

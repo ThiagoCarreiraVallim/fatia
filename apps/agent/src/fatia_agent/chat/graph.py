@@ -480,6 +480,7 @@ def montar_grafo(checkpointer: BaseCheckpointSaver[str] | None) -> GrafoDaConver
             plano=plano,
             reflexoes=state.get("reflexoes") or [],
             encerrar=encerrar,
+            base=contexto.system_prompt,
         )
         conversa = _para_o_provedor(state.get("messages") or [])
         prompt = [{"role": "system", "content": sistema}, *_com_fotos(conversa, contexto.fotos)]
@@ -1266,6 +1267,7 @@ async def stream_chat_events(
                     raise TypeError(f"O grafo emitiu {type(pacote).__name__} no canal custom.")
             elif modo == "updates" and isinstance(pacote, dict):
                 interrompido = interrompido or bool(pacote.get("__interrupt__"))
+                contexto.trace.paused(pacote.get("__interrupt__") or ())
                 quadro = events.atualizacoes(pacote, reasoning)
                 if quadro is not None:
                     yield quadro
@@ -1278,7 +1280,7 @@ async def stream_chat_events(
                 yield events.completas([encontrada[1]], reasoning)
     except (AIProviderError, McpError) as exc:
         logger.warning("Turno de chat terminou em %s: %s", exc.code, exc.message)
-        contexto.trace.finish(status="error", error_code=exc.code)
+        contexto.trace.finish(status="error", error_code=exc.code, error_message=exc.message)
         yield events.error(exc.code, exc.message).frame()
         yield events.done("error", **timing()).frame()
         return

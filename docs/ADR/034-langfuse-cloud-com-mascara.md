@@ -1,6 +1,8 @@
 # ADR 034 — Langfuse Cloud para o chat, com máscara e sem o resultado das tools
 
-**Status:** Accepted (Fase 9c, 18/10/2026)
+**Status:** Accepted (Fase 9c, 18/10/2026) — ampliada pela [ADR 055](./055-langfuse-completo.md):
+desde a #546 a entrada e a saída das tools vão, mascaradas e cortadas (desligável), e há prompts,
+scores e experiments no Langfuse.
 **Data:** 2026-10-18
 
 ## Contexto
@@ -21,7 +23,8 @@ texto da conversa — é um operador de dados novo.
    `LANGFUSE_SECRET_KEY`, nada é enviado.
 2. **Um trace por turno**, com id derivado do `runId` (`Langfuse.create_trace_id(seed=runId)`):
    - `session_id` = id da conversa;
-   - `user_id` = **HMAC-SHA256 do id da pessoa** com a `AGENT_API_KEY`, que o Langfuse não tem;
+   - `user_id` = **HMAC-SHA256 do id da pessoa** com a `AGENT_API_KEY`, que o Langfuse não tem
+     (desde a ADR 055, a `LANGFUSE_USER_HMAC_KEY` quando houver; sem chave alguma, sem pessoa);
    - uma `generation` por chamada ao modelo (modelo, tokens, custo do OpenRouter, tempo até o
      primeiro token), um span `tool` por tool (nome, duração, deu erro, **tamanho** do resultado);
    - o desfecho do turno (`completed`, `interrupted`, `error` com o `code`, `stopped`).

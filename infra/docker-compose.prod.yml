@@ -65,6 +65,9 @@ services:
       # o agente deste compose, pelo nome próprio (ver `fatia-agent` abaixo).
       AGENT_BASE_URL: ${AGENT_BASE_URL-http://fatia-agent:8100}
       AGENT_API_KEY: ${AGENT_API_KEY:-}
+      # Chave do pseudônimo da pessoa no Langfuse (HMAC); a mesma no agente. Vazia: usa a
+      # AGENT_API_KEY. Sem nenhuma, nada de pessoa vai ao Langfuse (ADR 055).
+      LANGFUSE_USER_HMAC_KEY: ${LANGFUSE_USER_HMAC_KEY:-}
       AGENT_TIMEOUT_MS: ${AGENT_TIMEOUT_MS:-180000}
       # Custo e cota da IA hospedada (#135) — quem aplica é a API, que tem o banco.
       AI_PRICE_TABLE: ${AI_PRICE_TABLE:-}
@@ -189,12 +192,17 @@ services:
       AGENT_CHECKPOINT_DATABASE_URL: ${AGENT_CHECKPOINT_DATABASE_URL:-}
       # Consultas num turno antes do "Já consultei N coisas. Continuo?" (#384). 0 desliga.
       AGENT_CHAT_PAUSE_AFTER_TOOLS: ${AGENT_CHAT_PAUSE_AFTER_TOOLS:-14}
-      # Langfuse (ADR 034). Sem as chaves, nada sai.
+      # Langfuse (ADR 034 e 055). Sem as chaves, nada sai.
       LANGFUSE_PUBLIC_KEY: ${LANGFUSE_PUBLIC_KEY:-}
       LANGFUSE_SECRET_KEY: ${LANGFUSE_SECRET_KEY:-}
       LANGFUSE_HOST: ${LANGFUSE_HOST:-https://us.cloud.langfuse.com}
       LANGFUSE_SAMPLE_RATE: ${LANGFUSE_SAMPLE_RATE:-1.0}
       LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-production}
+      LANGFUSE_CAPTURE_TOOL_IO: ${LANGFUSE_CAPTURE_TOOL_IO:-true}
+      LANGFUSE_USER_HMAC_KEY: ${LANGFUSE_USER_HMAC_KEY:-}
+      LANGFUSE_PROMPTS_ENABLED: ${LANGFUSE_PROMPTS_ENABLED:-true}
+      LANGFUSE_PROMPT_LABEL: ${LANGFUSE_PROMPT_LABEL:-production}
+      LANGFUSE_PROMPT_CACHE_TTL_S: ${LANGFUSE_PROMPT_CACHE_TTL_S:-300}
     expose:
       - "8100"
     depends_on:

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** Atualizar sempre que o conteúdo mudar de forma material. */
-const LAST_UPDATED = '24 de novembro de 2026';
+const LAST_UPDATED = '9 de dezembro de 2026';
 
 export default function PrivacyPage() {
   const controlador = legalEntity();
@@ -370,13 +370,21 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Langfuse</strong> (servidores nos Estados Unidos) — somente quando ativado nesta
-            instância, para investigarmos erros e respostas ruins do chat. Recebe o registro técnico
-            de cada resposta: a pergunta e a resposta com{' '}
-            <strong>e-mail, CPF, CNPJ e telefone mascarados</strong>, o modelo usado, o tempo, o
-            custo e o nome das consultas que o assistente fez. <strong>Não recebe</strong> o
-            resultado dessas consultas, suas fotos, seus áudios, nem seu e-mail ou id de conta — no
-            lugar do id vai um código que não leva ao seu cadastro. Os registros são apagados pelo
-            próprio Langfuse em até 30 dias.
+            instância, para investigarmos erros e medirmos a qualidade das respostas da IA. Recebe o
+            registro técnico de cada uso da IA (conversa, foto do prato, rótulo, ditado e título da
+            conversa): a pergunta e a resposta, o nome das consultas e dos registros que o
+            assistente fez ou propôs, o que as consultas de registro devolveram (refeições,
+            alimentos, água, passos, peso e medidas, treino e metas), se você aprovou ou recusou uma
+            alteração e a avaliação 👍/👎 que você der — tudo com{' '}
+            <strong>e-mail, CPF, CNPJ e telefone mascarados</strong> —, além do modelo usado, do
+            tempo e do custo. <strong>Não recebe suas fotos</strong> (no lugar vai só a marca
+            “imagem”), seus áudios, o comentário livre da avaliação, seu perfil (nome, apelido, data
+            de nascimento, telefone, foto), o que as consultas de conta, comunidade e lembretes
+            devolveram (vai só o tamanho), nem seu e-mail ou id de conta — no lugar do id vai um
+            código que não leva ao seu cadastro. Se alguém da equipe da sua comunidade usar o
+            assistente da equipe, nada do que ele consultou sobre você vai ao Langfuse; a pergunta e
+            a resposta dessa pessoa vão, mascaradas como as suas, e podem citar seu nome. Os
+            registros são apagados pelo próprio Langfuse em até 30 dias.
           </li>
         </ul>
         <p>

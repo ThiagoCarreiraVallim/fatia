@@ -9,6 +9,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import type { ConfigService } from '@nestjs/config';
+import { createHmac } from 'node:crypto';
 import { MessageRole } from '@prisma/client';
 import { AgentStreamError, spentUsage } from '../agent.adapter';
 import { HttpAgentAdapter } from '../http-agent.adapter';
@@ -683,5 +684,101 @@ describe('HttpAgentAdapter.capabilities', () => {
       transcription: false,
     });
     expect(spy).not.toHaveBeenCalled();
+  });
+});
+
+describe('HttpAgentAdapter — quem pediu, para o Langfuse (#546)', () => {
+  const PESSOA = '6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b';
+  // O mesmo pseudônimo do agente (`tracing.hashed_user_id`): HMAC-SHA256 com a chave do
+  // agente, 32 hex. É ele que junta no painel o chat e as fotos da mesma pessoa.
+  const pseudonimo = (chave: string) =>
+    createHmac('sha256', chave).update(PESSOA).digest('hex').slice(0, 32);
+
+  function semIdCru(init: RequestInit) {
+    const tudo = JSON.stringify({ headers: init.headers, body: String(init.body ?? '') });
+    expect(tudo).not.toContain(PESSOA);
+  }
+
+  it('foto e rótulo levam só o HMAC da pessoa num header; o corpo continua fechado', async () => {
+    dublarFetch(json({ items: [], note: null, usage: null }));
+    await montar({ AGENT_API_KEY: 'segredo-do-compose' }).recognizeMeal(JPEG, PESSOA);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({
+      'X-Fatia-Trace-User': pseudonimo('segredo-do-compose'),
+    });
+    expect(Object.keys(JSON.parse(init.body as string)).sort()).toEqual([
+      'image_base64',
+      'media_type',
+    ]);
+    semIdCru(init);
+
+    fetchMock.mockRestore();
+    dublarFetch(json({ label: { kcal: 1 }, usage: null }));
+    await montar({ AGENT_API_KEY: 'segredo-do-compose' }).readLabel(JPEG, PESSOA);
+    const [, rotulo] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(rotulo.headers).toMatchObject({
+      'X-Fatia-Trace-User': pseudonimo('segredo-do-compose'),
+    });
+    semIdCru(rotulo);
+  });
+
+  it('ditado, título e assistente da equipe também', async () => {
+    dublarFetch(json({ text: 'oi', usage: null }));
+    await montar({ AGENT_API_KEY: 'k' }).transcribe(Buffer.from('ogg'), 'audio/ogg', PESSOA);
+    let [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('k') });
+    semIdCru(init);
+
+    fetchMock.mockRestore();
+    dublarFetch(json({ title: 'Almoço', usage: null }));
+    await montar({ AGENT_API_KEY: 'k' }).title('registra', PESSOA);
+    [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('k') });
+
+    fetchMock.mockRestore();
+    dublarFetch(json({ text: 'ok', steps: [], usage: [] }));
+    await montar({ AGENT_API_KEY: 'k' }).staffTurn({
+      bearer: 'b',
+      conversationId: CONVERSA,
+      group: { id: 'g', name: 'Academia' },
+      viewer: { name: 'Ana', role: 'OWNER' },
+      timezone: 'America/Sao_Paulo',
+      history: [],
+      message: 'quem treinou hoje?',
+      traceUser: PESSOA,
+    });
+    [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('k') });
+    // O corpo do `/staff-chat` é lista fechada no agente: o id não pode ir nele.
+    expect(JSON.parse(init.body as string)).not.toHaveProperty('traceUser');
+    semIdCru(init);
+  });
+
+  it('com LANGFUSE_USER_HMAC_KEY, o pseudônimo usa a chave própria', async () => {
+    dublarFetch(json({ text: 'oi', usage: null }));
+    await montar({ AGENT_API_KEY: 'k', LANGFUSE_USER_HMAC_KEY: 'propria' }).transcribe(
+      Buffer.from('ogg'),
+      'audio/ogg',
+      PESSOA,
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('propria') });
+  });
+
+  it('sem chave alguma, não manda pessoa nenhuma', async () => {
+    dublarFetch(json({ text: 'oi', usage: null }));
+    await montar().transcribe(Buffer.from('ogg'), 'audio/ogg', PESSOA);
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).not.toHaveProperty('X-Fatia-Trace-User');
+    semIdCru(init);
+  });
+
+  it('o turno do chat leva de onde a pessoa fala', async () => {
+    dublarFetch(respostaSse('event: done\ndata: {}\n\n'));
+    await montar().openTurn({ ...ENTRADA, client: 'app' });
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Client': 'app' });
+    // No corpo, não: o `/chat` do agente recusa campo desconhecido (`extra: forbid`).
+    expect(JSON.parse(init.body as string)).not.toHaveProperty('client');
   });
 });

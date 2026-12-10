@@ -603,12 +603,13 @@ sem juiz de LLM. Casos, códigos de saída e como ler o resultado:
   é o `apps/api` (#135), que é quem tem banco. É deliberado — um limite que dependesse de o próprio
   consumidor reportar com honestidade não é limite, e o agente é disparado com o token de quem está
   conversando.
-- **Nenhum juiz de LLM**, nem na validação da resposta nem no benchmark do chat. Os dois são regra
-  determinística: uma segunda chamada julgando a primeira dobraria o custo do turno, e um benchmark
-  julgado por modelo mede o juiz tanto quanto o agente.
-- **Nenhuma telemetria de prompt** (Langfuse, versionamento de prompt). Mandar prompt e resposta a
-  mais um serviço é mais um subprocessador a declarar (#136), e nada aqui precisa disso para
-  funcionar.
+- **Nenhum juiz de LLM no turno.** A validação da resposta é regra determinística: uma segunda
+  chamada julgando a primeira dobraria o custo do turno. O juiz existe só no benchmark rodado como
+  experiment no Langfuse (`--langfuse --judge-model`, ADR 055), e como score à parte: os checks
+  determinísticos continuam sendo o que aprova ou reprova um caso.
+- **Langfuse é opcional** (ADR 034 e 055). Traces, prompts e experiments: sem as chaves, nada
+  sai, e o prompt é sempre o do código. Com elas, o turno nunca espera o Langfuse — ver
+  `tracing.py` e `prompt_registry.py`.
 
 ## CI
 

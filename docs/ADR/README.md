@@ -59,6 +59,7 @@ Decisões arquiteturais relevantes do projeto. Cada ADR é imutável depois de a
 | [052](./052-visita-a-academia-e-registro-da-academia.md)               | Visita à academia é registro da academia (check-in por QR)            | Accepted (complementa 014 e 026)       |
 | [053](./053-cards-do-instagram-feitos-no-aparelho.md)                  | Cards do Instagram feitos no aparelho, com corpo escondido por padrão | Accepted (muda a regra da #326)        |
 | [054](./054-login-da-web-pela-experience-api-no-servidor.md)           | Login e cadastro na tela da web (Experience API no Next)              | Accepted (revê parte da 050)           |
+| [055](./055-langfuse-completo.md)                                      | Langfuse completo: tools com entrada e saída, prompts, scores, evals  | Accepted (amplia a 034)                |
 
 ## Template
 

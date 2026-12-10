@@ -29,16 +29,24 @@ export abstract class AgentAdapter {
   abstract openTurn(input: TurnInput): Promise<AgentStream>;
 
   /** Áudio → texto (#141). */
-  abstract transcribe(audio: Buffer, contentType: string): Promise<AgentTranscription>;
+  abstract transcribe(
+    audio: Buffer,
+    contentType: string,
+    traceUser?: string,
+  ): Promise<AgentTranscription>;
 
   /** O nome da conversa. **Nunca lança**: `null` deixa o recorte da primeira mensagem. */
-  abstract title(text: string): Promise<AgentTitle | null>;
+  abstract title(text: string, traceUser?: string): Promise<AgentTitle | null>;
 
   /** Foto JPEG já sem metadados → alimentos candidatos (#139). */
-  abstract recognizeMeal(jpeg: Buffer): Promise<AgentMealRecognition>;
+  /**
+   * `traceUser` (aqui e nas outras chamadas): o id de quem pediu, que o adapter só manda
+   * ao agente como HMAC, para o trace do Langfuse (#546). Nunca vai no corpo.
+   */
+  abstract recognizeMeal(jpeg: Buffer, traceUser?: string): Promise<AgentMealRecognition>;
 
   /** Foto JPEG já sem metadados da tabela nutricional → valores lidos (#375). */
-  abstract readLabel(jpeg: Buffer): Promise<AgentLabelReading>;
+  abstract readLabel(jpeg: Buffer, traceUser?: string): Promise<AgentLabelReading>;
 
   /**
    * Um turno do assistente da equipe (#411). Sem stream: a resposta volta
@@ -100,6 +108,8 @@ export type TurnInput = {
    * aceita a gravação se ele for de um turno ativo desta conversa e desta pessoa.
    */
   runToken?: string;
+  /** De onde a pessoa fala (#546): só vira tag no Langfuse. */
+  client?: 'web' | 'app';
 } & (
   | {
       message: string;
@@ -128,6 +138,8 @@ export interface StaffTurnInput {
   timezone: string;
   history: { role: 'user' | 'assistant'; content: string }[];
   message: string;
+  /** Quem pergunta, só para o trace do Langfuse: vai em HMAC, num header (#546). */
+  traceUser?: string;
 }
 
 /** Um passo do turno: a tool chamada, como a tela a nomeia, e o cartão que ela devolveu. */

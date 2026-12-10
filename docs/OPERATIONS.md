@@ -785,7 +785,7 @@ Linha com `pricingKnown = f` e `model` preenchido: acrescente esse nome à `AI_P
 bloco), um turno quebrou no meio, ou um ditado estourou o tempo depois de chegar ao provedor — a
 chamada pode ter sido cobrada, e por isso entra como não medida em vez de sumir.
 
-### Langfuse — o que cada turno fez (ADR 034)
+### Langfuse — o que a IA fez, prompts e avaliações (ADR 034 e 055)
 
 1. Conta em <https://us.cloud.langfuse.com> (região **US**; uma chave de outra região não funciona aqui). Organização e projeto `fatia`.
 2. **Settings → Data retention:** 30 dias (é o teto do plano Hobby; nos pagos, escolha).
@@ -793,14 +793,63 @@ chamada pode ter sido cobrada, e por isso entra como não medida em vez de sumir
    (`sk-lf-…`).
 4. No Dokploy, serviço `agent` (já no `docker-compose.prod.yml`): `LANGFUSE_PUBLIC_KEY`,
    `LANGFUSE_SECRET_KEY`; `LANGFUSE_ENVIRONMENT=production`. `LANGFUSE_SAMPLE_RATE` abaixo de 1
-   reduz o volume.
-5. Confirme mandando uma pergunta no chat: em **Tracing**, aparece `chat-chat` com a sessão igual
-   ao id da conversa, as gerações (`modelo`) com tokens e custo, e as tools com nome e duração.
+   reduz o volume. `LANGFUSE_USER_HMAC_KEY` (`openssl rand -hex 32`) **na `api` e no `agent`, o
+   mesmo valor**: é a chave do pseudônimo da pessoa; vazia, vale a `AGENT_API_KEY`, e sem nenhuma
+   das duas nenhum trace leva pessoa. Opcionais (padrões no compose): `LANGFUSE_CAPTURE_TOOL_IO`
+   (entrada e saída das tools de registro, `true`), `LANGFUSE_PROMPTS_ENABLED` (`true`), `LANGFUSE_PROMPT_LABEL`
+   (`production`), `LANGFUSE_PROMPT_CACHE_TTL_S` (`300`). Redeploy do `agent` e da `api` (a API
+   passou a mandar o pseudônimo de quem pediu nas fotos, no ditado e no título).
+5. Suba os prompts uma vez (e a cada deploy que mude um prompt no código), de dentro do container
+   do agente:
 
-Para achar um turno: filtre por **Session** (id da conversa, que está na URL do chat) ou por
-horário. O `user_id` é um HMAC — para achar todos os turnos de uma pessoa, calcule-o com
-`hashed_user_id` do `apps/agent/src/fatia_agent/tracing.py`. Um 👎 aparece como score
-`user_feedback = 0` no trace, com os motivos em metadata.
+   ```bash
+   docker exec -it <container-do-agent> python -m fatia_agent.prompt_registry sync
+   ```
+
+   Ele cria `fatia-chat-system`, `fatia-chat-title`, `fatia-web-search-query`,
+   `fatia-recognize-meal` e `fatia-read-label` com o rótulo `production` e o `config.code_sha` do
+   texto do código. Sem rodar, o chat usa o texto do código — nada quebra.
+
+6. Confirme mandando uma pergunta no chat: em **Tracing**, aparece `chat-chat` com a sessão igual
+   ao id da conversa, tags `agent:fatia`, `client:web`/`client:app` e `model:…`, as gerações com
+   tokens, custo, tempo até o primeiro token e o prompt `fatia-chat-system` com a versão, e as
+   tools de registro com a entrada e a saída mascaradas (as de perfil, comunidade e equipe só com
+   o tamanho em `result_chars`). Uma foto de prato aparece como `recognize-meal`.
+
+**Ver traces.** Filtre por **Session** (id da conversa, que está na URL do chat), por tag
+(`agent:staff` é o assistente da equipe, `agent:community` o agente da comunidade) ou por horário.
+O `user_id` é um HMAC — para achar todos os turnos de uma pessoa, calcule-o com `hashed_user_id`
+do `apps/agent/src/fatia_agent/tracing.py`. Pausas e retomadas são os eventos `pausa` e
+`retomada`; avisos de log do turno, o evento `log`. O log do agente traz `trace_id=…`: cole na
+busca do Langfuse para abrir o turno. Scores: `user_feedback` (👍 = 1, 👎 = 0, motivos em
+metadata), `confirmation_refused` (1 recusou alguma escrita) e `tool_error` (na tool que falhou).
+
+**Editar um prompt.** Em **Prompts**, abra o `fatia-*`, crie uma versão nova **mantendo o
+`config` (`code_sha`)** e ponha nela o rótulo `production` (ou teste antes com `staging` num
+agente com `LANGFUSE_PROMPT_LABEL=staging`). O agente pega a versão em até
+`LANGFUSE_PROMPT_CACHE_TTL_S`. Só o trecho fixo é editável: a data, a persona e a memória são
+montadas pelo turno. Versão com `code_sha` diferente do código atual é ignorada — depois de um
+deploy que mudou o prompt no código, rode o `sync` de novo e refaça a edição em cima do texto
+novo, se ainda fizer sentido. Versão maior que 2× o texto do código é ignorada (aviso no log do
+agente). Para desligar de vez: `LANGFUSE_PROMPTS_ENABLED=false`. A `LANGFUSE_SECRET_KEY` cria
+versões: se o env do agente vazar, rotacione-a (Settings → API keys).
+
+**Rodar os experiments.** O benchmark do chat (`apps/agent/eval/chat/README.md`) vira dataset
+`fatia-chat-benchmark` e experiment:
+
+```bash
+cd apps/agent
+set -a && . ../../.env && set +a   # LANGFUSE_* e AI_BASE_URL/AI_API_KEY do OpenRouter
+uv run python -m fatia_agent.eval.chat \
+  --base-url https://openrouter.ai/api/v1 --model z-ai/glm-5.3-flash \
+  --langfuse --experiment "glm-5.3 $(date +%F)" --judge-model z-ai/glm-5.3-flash
+```
+
+Em **Datasets → fatia-chat-benchmark → Runs**, cada rodada tem `checks_passed` e `check:<nome>`
+por caso e, nos casos de registro de refeição, `judge_meal_logging` (0 a 1, com o motivo). O juiz
+passa pelo OpenRouter como o resto da IA. Alternativa sem rodar nada local: **Evaluators → LLM as
+a judge** na UI, com uma _LLM connection_ OpenAI-compatível apontada a
+`https://openrouter.ai/api/v1` — ainda pelo OpenRouter.
 
 ## Avisos no celular — Expo push (ADR 033)
 

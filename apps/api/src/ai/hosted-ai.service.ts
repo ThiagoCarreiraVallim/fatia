@@ -112,7 +112,7 @@ export class HostedAiService {
     const payer: Pagador = { paidBy: AiPaidBy.GROUP, groupId };
     let reply: StaffTurnReply;
     try {
-      reply = await this.agent.staffTurn(input);
+      reply = await this.agent.staffTurn({ ...input, traceUser: userId });
     } catch (error) {
       // O turno pode ter chegado ao provedor antes de cair (revisão do #513): o
       // que o agente reportou entra; sem relato, um lançamento não medido.
@@ -141,7 +141,7 @@ export class HostedAiService {
     const payer = await this.gate(userId);
     let transcription: AgentTranscription;
     try {
-      transcription = await this.agent.transcribe(audio, contentType);
+      transcription = await this.agent.transcribe(audio, contentType, userId);
     } catch (error) {
       // Truncada ou fora de forma: o agente devolveu o consumo junto do erro. Estourou o tempo
       // (no agente ou aqui): o provedor pode ter cobrado sem dizer quanto, e a chamada entra como
@@ -163,7 +163,7 @@ export class HostedAiService {
   /** Foto JPEG já sem metadados → alimentos candidatos. Não grava refeição. */
   async recognizeMeal(userId: string, jpeg: Buffer): Promise<Omit<AgentMealRecognition, 'usage'>> {
     const payer = await this.gate(userId);
-    const { items, note, usage } = await this.agent.recognizeMeal(jpeg);
+    const { items, note, usage } = await this.agent.recognizeMeal(jpeg, userId);
     await this.record(userId, payer, 'meal_photo', ...modelAndUnits(usage));
     return { items, note };
   }
@@ -176,7 +176,7 @@ export class HostedAiService {
     const payer = await this.gate(userId);
     let reading: AgentLabelReading;
     try {
-      reading = await this.agent.readLabel(jpeg);
+      reading = await this.agent.readLabel(jpeg, userId);
     } catch (error) {
       // O provedor respondeu fora de forma e cobrou: sem isto, foto ilegível
       // repetida seria inferência de graça, fora da cota.
@@ -196,7 +196,7 @@ export class HostedAiService {
    * gravado do mesmo jeito, com o mesmo pagador do turno.
    */
   private async titleFor(userId: string, payer: Pagador, text: string): Promise<string | null> {
-    const generated = await this.agent.title(text);
+    const generated = await this.agent.title(text, userId);
     if (!generated) return null;
     await this.record(userId, payer, 'chat_title', ...modelAndUnits(generated.usage));
     return generated.title;

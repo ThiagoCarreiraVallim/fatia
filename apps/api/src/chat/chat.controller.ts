@@ -44,6 +44,7 @@ import {
   RenameConversationDto,
   SendChatMessageDto,
 } from './dto/chat.dto';
+import { chatClientFromUserAgent } from '../ai/agent-trace';
 
 /**
  * A fronteira de autenticação do chat (#249).
@@ -380,7 +381,7 @@ export class ChatController {
   @Post()
   @UseGuards(ChatThrottlerGuard)
   @Throttle({ default: { ttl: TETO_DE_TURNOS_MS, limit: TETO_DE_TURNOS } })
-  async enviarMensagem(
+  async sendMessage(
     @CurrentUser() user: CurrentUserPayload,
     @Body() dto: SendChatMessageDto,
     @Req() req: Request,
@@ -393,7 +394,13 @@ export class ChatController {
       throw new UnauthorizedException('Missing bearer token');
     }
 
-    await this.chat.converse(user, dto, bearer, destinoSse(res));
+    await this.chat.converse(
+      user,
+      dto,
+      bearer,
+      destinoSse(res),
+      chatClientFromUserAgent(req.headers['user-agent']),
+    );
   }
 }
 

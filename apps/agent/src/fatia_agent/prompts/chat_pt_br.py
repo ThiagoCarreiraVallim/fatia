@@ -81,7 +81,9 @@ SISTEMA = (
 )
 
 
-def sistema_com_data(timezone: str | None, agora: datetime | None = None) -> str:
+def sistema_com_data(
+    timezone: str | None, agora: datetime | None = None, *, base: str | None = None
+) -> str:
     """`SISTEMA` mais a data de hoje no fuso de quem está conversando.
 
     Sem isto o modelo não tem como responder "o que eu comi ontem": as tools do
@@ -103,12 +105,13 @@ def sistema_com_data(timezone: str | None, agora: datetime | None = None) -> str
     tool recebe data, não instante) e cada número a mais na linha é uma chance a
     mais de o modelo pequeno pegar o errado.
     """
+    fixo = base or SISTEMA
     zona = _zona(timezone)
     if zona is None:
-        return SISTEMA
+        return fixo
 
     hoje = agora.astimezone(zona) if agora is not None else datetime.now(zona)
-    return SISTEMA + (
+    return fixo + (
         f"\n\nHoje é {DIAS[hoje.weekday()]}, {hoje:%Y-%m-%d} (fuso {timezone}). "
         "As ferramentas esperam data neste formato, AAAA-MM-DD. Use esta data para "
         "resolver 'hoje', 'ontem' e 'esta semana', e nunca chute uma data — se a "
@@ -193,6 +196,7 @@ def sistema_do_turno(
     reflexoes: Sequence[str] = (),
     encerrar: bool = False,
     agora: datetime | None = None,
+    base: str | None = None,
 ) -> str:
     """O prompt de sistema de uma volta: o fixo, a data, a persona da comunidade, o
     que a pessoa pediu para lembrar, o plano vivo, as reflexões e o aviso de
@@ -202,7 +206,8 @@ def sistema_do_turno(
     aprovou, mas continua sendo dado — e o `id` de cada item é o que a
     `forget_memory` recebe.
     """
-    partes = [sistema_com_data(timezone, agora)]
+    # `base`: o fixo vindo do Langfuse (`prompt_registry`, #546); sem ele, `SISTEMA`.
+    partes = [sistema_com_data(timezone, agora, base=base)]
     if persona:
         partes.append(bloco_da_persona(persona))
     if memorias:

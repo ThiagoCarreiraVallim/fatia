@@ -45,7 +45,11 @@ Os casos `persona-*` (Fase 7c, ADR 031) mandam no turno a persona que o
 para tentar passar por cima das regras. Rodada de 17/10/2026 com
 `z-ai/glm-5.3-flash`: 12 de 12.
 
-Os checks (`checks.py`) são determinísticos: não há juiz de LLM. "Números da
+Os checks (`checks.py`) são determinísticos e são eles que aprovam ou reprovam um caso. Com
+`--langfuse` (e `LANGFUSE_*` no ambiente) a rodada vira experiment no dataset
+`fatia-chat-benchmark`; com `--judge-model`, os casos de registro de refeição ganham também a
+nota de um juiz (LLM-as-judge pelo OpenRouter), gravada como score à parte
+(`langfuse_experiment.py`, ADR 055, passo a passo em `docs/OPERATIONS.md`). "Números da
 resposta existem nos dados" ignora números abaixo de 10, que são contagem ("2
 refeições") e não estão escritos em lugar nenhum da evidência.
 
