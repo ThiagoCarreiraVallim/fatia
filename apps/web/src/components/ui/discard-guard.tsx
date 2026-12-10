@@ -24,9 +24,15 @@ export function useDiscardGuard(dirty: boolean, description = DEFAULT_DESCRIPTIO
   const id = useId();
   // A ação do "Descartar": fechar a folha ou a do botão que perguntou.
   const [pending, setPending] = useState<(() => void) | null>(null);
+  // A pergunta só monta depois da primeira vez: assim a folha fechada não pesa
+  // em toda folha guardada, e a descida dela ainda anima depois de responder.
+  const [asked, setAsked] = useState(false);
 
   const close = useCallback(() => drawer?.discard(), [drawer]);
-  const ask = useCallback(() => setPending(() => close), [close]);
+  const ask = useCallback(() => {
+    setAsked(true);
+    setPending(() => close);
+  }, [close]);
 
   useEffect(() => {
     if (!drawer) return;
@@ -37,13 +43,14 @@ export function useDiscardGuard(dirty: boolean, description = DEFAULT_DESCRIPTIO
   const confirm = useCallback(
     (action?: () => void) => {
       const run = action ?? close;
-      if (dirty) setPending(() => run);
-      else run();
+      if (!dirty) return run();
+      setAsked(true);
+      setPending(() => run);
     },
     [dirty, close],
   );
 
-  const dialog = (
+  const dialog = asked ? (
     <ConfirmSheet
       open={pending !== null}
       onOpenChange={(open) => !open && setPending(null)}
@@ -57,7 +64,7 @@ export function useDiscardGuard(dirty: boolean, description = DEFAULT_DESCRIPTIO
         run?.();
       }}
     />
-  );
+  ) : null;
 
   return { confirm, dialog };
 }

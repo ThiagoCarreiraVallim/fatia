@@ -18,6 +18,7 @@ import {
   DrawerTitle,
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 import { cn } from '@/lib/utils';
 
 const lower = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -86,6 +87,11 @@ function SwapBody({
 
   return (
     <>
+      {/* Escolheu outra opção e não trocou: fechar pergunta (#543). */}
+      <DiscardGuard
+        dirty={picked !== (item.swap?.equivalentId ?? null) && !pending}
+        description="A troca escolhida ainda não foi feita."
+      />
       <DrawerHeader className="px-0 text-left">
         <p className="text-xs font-bold uppercase tracking-wide text-muted-foreground">
           {mealName}
