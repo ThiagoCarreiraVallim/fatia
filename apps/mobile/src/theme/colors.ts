@@ -29,7 +29,7 @@ function build(theme: Theme) {
     sunken: p.sunken,
     /** Verde da marca como superfície (fundo de botão, anel). */
     primary: p.primary,
-    /** Verde que pode ser texto ou ícone sobre o fundo (no claro, #1A7F00). */
+    /** Verde que pode ser texto ou ícone sobre o fundo (no claro, #187700). */
     primaryText: p['primary-text'],
     primaryForeground: p['primary-foreground'],
     border: p.border,

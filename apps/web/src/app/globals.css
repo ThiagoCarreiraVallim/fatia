@@ -64,7 +64,7 @@
     --popover-foreground: 100 7.3% 8%; /* #141613 */
     --primary: 108.5 100% 44.9%; /* #2ce500 */
     --primary-foreground: 102.9 67.7% 6.1%; /* #0b1a05 */
-    --primary-text: 107.7 100% 24.9%; /* #1a7f00 */
+    --primary-text: 107.9 100% 23.3%; /* #187700 */
     --secondary: 85.7 11.5% 88%; /* #e1e4dd */
     --secondary-foreground: 100 7.3% 8%; /* #141613 */
     --muted: 84 12.8% 92.4%; /* #eceee9 */
@@ -110,7 +110,7 @@
       --popover-foreground: 100 7.3% 8%; /* #141613 */
       --primary: 108.5 100% 44.9%; /* #2ce500 */
       --primary-foreground: 102.9 67.7% 6.1%; /* #0b1a05 */
-      --primary-text: 107.7 100% 24.9%; /* #1a7f00 */
+      --primary-text: 107.9 100% 23.3%; /* #187700 */
       --secondary: 85.7 11.5% 88%; /* #e1e4dd */
       --secondary-foreground: 100 7.3% 8%; /* #141613 */
       --muted: 84 12.8% 92.4%; /* #eceee9 */
@@ -455,7 +455,7 @@
     --popover-foreground: 100 7.3% 8%; /* #141613 */
     --primary: 108.5 100% 44.9%; /* #2ce500 */
     --primary-foreground: 102.9 67.7% 6.1%; /* #0b1a05 */
-    --primary-text: 107.7 100% 24.9%; /* #1a7f00 */
+    --primary-text: 107.9 100% 23.3%; /* #187700 */
     --secondary: 85.7 11.5% 88%; /* #e1e4dd */
     --secondary-foreground: 100 7.3% 8%; /* #141613 */
     --muted: 84 12.8% 92.4%; /* #eceee9 */

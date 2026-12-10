@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio } from '../contrast';
-import { THEMES, palettes, type TokenName } from '../tokens';
+import { composite, contrastRatio } from '../contrast';
+import { SOFT_TOKENS, THEMES, palettes, type TokenName } from '../tokens';
 
 /**
  * Texto sobre superfície precisa de 4,5:1 nos dois temas (WCAG 1.4.3).
@@ -48,6 +48,26 @@ describe.each(THEMES)('tema %s', (theme) => {
 
   it('o anel de foco (--ring) tem 3:1 sobre o fundo (WCAG 1.4.11)', () => {
     expect(contrastRatio(p.ring, p.background)).toBeGreaterThanOrEqual(3);
+  });
+});
+
+/**
+ * Selos e chips (#526): texto verde sobre o verde translúcido. Na web o fundo é
+ * `bg-primary-soft` ou `bg-primary/10`, `/15` e `/20`; no app e no site,
+ * `bg-primary/10` e `/15`. O chip fica sobre o fundo da tela ou sobre o cartão.
+ * `text-primary` aponta para `--primary-text` nos três.
+ */
+describe.each(THEMES)('selos e chips no tema %s', (theme) => {
+  const p = palettes[theme];
+  const softAlpha = SOFT_TOKENS['primary-soft'][theme][1];
+  const alphas = [...new Set([0.1, 0.15, softAlpha, 0.2])];
+  const cases = alphas.flatMap((alpha) =>
+    (['background', 'card'] as const).map((surface) => [alpha, surface] as const),
+  );
+
+  it.each(cases)('--primary-text sobre o verde a %s em --%s passa 4,5:1', (alpha, surface) => {
+    const chip = composite(p.primary, alpha, p[surface]);
+    expect(contrastRatio(p['primary-text'], chip)).toBeGreaterThanOrEqual(4.5);
   });
 });
 

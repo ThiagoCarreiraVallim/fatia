@@ -66,7 +66,7 @@ export default function InPersonStartScreen() {
             onPress={() => comecar.mutate(p.id)}
             className="min-h-[64px] flex-row items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 active:opacity-80"
           >
-            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary-soft">
+            <View className="h-10 w-10 items-center justify-center rounded-xl bg-primary/15">
               <Dumbbell size={18} color={colors.primaryText} />
             </View>
             <View className="flex-1">

@@ -40,6 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
                 {/* No desktop o conteúdo fica numa coluna legível, ao lado da `SideNav`. */}
                 <main className="flex-1 pt-4 pb-8">
                   <div className="mx-auto w-full max-w-3xl">
+                    {/* No fluxo, acima da tela: não cobre o fim da página (#527). */}
+                    <PwaInstallPrompt />
                     {children}
                     <BottomSpacer />
                   </div>
@@ -48,7 +50,6 @@ export default async function AppLayout({ children }: { children: React.ReactNod
             </AiMenuStage>
             <BottomNav />
             <SideNav />
-            <PwaInstallPrompt />
             <OnboardingGate />
             <Toaster />
           </TopBarProvider>

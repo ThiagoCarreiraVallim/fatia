@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { contrastRatio, hexToRgb, isHexColor, normalizeHex, relativeLuminance } from '../contrast';
+import {
+  composite,
+  contrastRatio,
+  hexToRgb,
+  isHexColor,
+  normalizeHex,
+  relativeLuminance,
+} from '../contrast';
 
 /** Pares com a razão conhecida (WebAIM, arredondada a 2 casas). */
 describe('contrastRatio', () => {
@@ -38,5 +45,13 @@ describe('hex', () => {
       expect(isHexColor(ruim)).toBe(false);
     }
     expect(() => hexToRgb('azul')).toThrow();
+  });
+});
+
+describe('composite', () => {
+  it('mistura a cor com a opacidade sobre o fundo opaco', () => {
+    expect(composite('#2ce500', 0.16, '#f4f5f2')).toBe('#d4f2cb');
+    expect(composite('#000000', 0, '#ffffff')).toBe('#ffffff');
+    expect(composite('#000000', 1, '#ffffff')).toBe('#000000');
   });
 });
