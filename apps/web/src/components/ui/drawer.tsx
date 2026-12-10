@@ -43,7 +43,7 @@ const Drawer = ({
   // algum registrado, o vaul deixa de fechar sozinho (arrasto, toque fora, Esc)
   // e o `DrawerContent` pergunta no lugar.
   const [guards, setGuards] = React.useState<Record<string, () => void>>({});
-  const ask = Object.values(guards)[0] ?? null;
+  const ask = (Object.values(guards)[0] as (() => void) | undefined) ?? null;
   const latestOnOpenChange = React.useRef(onOpenChange);
   React.useLayoutEffect(() => {
     latestOnOpenChange.current = onOpenChange;
