@@ -1284,6 +1284,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #532  | Menu do painel: topo e rodapé fixos, um grupo aberto por vez, rolagem discreta                                     | em revisão (PR) | web, docs                       |
 | #533  | Site: copy nova da home (tabela antes × depois no PR, para aprovação)                                              | em revisão (PR) | site, docs                      |
 | #544  | Web igual ao app: ditado com estados (#519); Hoje e Sair da conta (#515)                                           | em revisão (PR) | web, docs                       |
+| #543  | Nutrição na web igual ao app: chip no meio, faixas até a borda, semana arrastável e "Descartar alterações?"        | em revisão (PR) | web, docs                       |
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1373,6 +1374,23 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** web lint, typecheck e vitest. Vermelho antes do código: a lógica da main portada para os nomes novos deu 6 de 17 vermelhos em `use-dictation.test.ts` (`~/.cache/fatia-vis/544/red-dictation.txt`): "starting" (`idle`), toque duplo (`getUserMedia` 2 vezes), gravador que não começa (`NotSupportedError` sem tratar), erro nomeado (texto genérico), Cancelar e Parar juntos (`InvalidStateError`) e sair durante o pedido do microfone (gravador aceso). O cartão "Primeiros passos" deu vermelho pela cor fixa (`red-first-steps.txt`).
 - **Passada visual (2026-12-09):** app (Expo Go, emulador) e web (Playwright, microfone falso do Chromium), com um agente falso só para anunciar o ditado e falhar a transcrição. Ditado em campo, iniciando, gravando, transcrevendo e erro; web em 390 e 1440; tudo no escuro e no claro. Hoje vazio e parcial. Lado a lado em `~/.cache/fatia-vis/544/side/`, web em `web/`, app em `app/`, prancha em `board/`.
 - **Fica para depois:** em 390, o placeholder "Responda ou peça outra coisa" corta em "outra" na web, porque a câmera e o microfone ficam dentro do campo (vem de antes desta issue).
+
+#543 (branch `fix/543-web-correcoes-nutricao`; nenhuma migration, env, API ou MCP nova; só web):
+
+- **O que entrou:** o que a #489 (#477–#479), a #495 (#483) e a #459 fizeram só no app chega à Nutrição da web.
+  - **#478:** o chip escolhido no filtro de nutrientes rola para o meio da faixa (`centeredScrollX`, cópia de `apps/mobile`); sem animação na primeira vez e com "reduzir movimento".
+  - **#477:** a faixa de chips, a de "Para qual refeição" e os atalhos da busca saem do padding até a borda e não mostram barra de rolagem.
+  - **#479:** a faixa de dias virou o `WeekPager` (`components/ui/week-pager.tsx`, com `week-pager-math.ts` copiado do app). As semanas vizinhas já estão montadas ao lado (só a mostrada fica fora do `inert`), a faixa assenta com `scroll-snap` e leva o dia junto (quarta para quarta). No mouse, arrastar acompanha o ponteiro e 48 px já trocam de semana.
+  - **#483:** `useDiscardGuard`/`DiscardGuard` (`components/ui/discard-guard.tsx`) e o contexto em `drawer-guard.ts`. Com rascunho mexido, Esc, clique fora, o X, o "Cancelar" e o arrasto para fechar perguntam "Descartar alterações?" ("Continuar editando" ou "Descartar"). Entra no editar item da refeição, no novo alimento, na troca do plano e na busca (item escolhido ou modo manual preenchido).
+  - **#459:** com a Nutrição aberta na virada do dia, ela passa para o novo hoje (`lib/use-today.ts`); um dia escolhido à mão fica onde está.
+- **Decisões:**
+  - A guarda fica no `Drawer` da web (`components/ui/drawer.tsx`), genérica, para os outros drawers reaproveitarem; a #542 (treino) usa a mesma.
+  - Na web a guarda vai além do app: lá os editores de nutrição fecham sem perguntar (conferido no emulador), mas a #483 pede o mesmo para todos os drawers.
+  - O ConfirmSheet do "Descartar alterações?" é o mesmo de sempre; no desktop ele vem como painel lateral sobre o editor.
+  - `scroll-into-view.ts` e `week-pager-math.ts` são cópias do app (o pacote compartilhado não tem DOM nem RN); o cabeçalho diz de onde vieram.
+- **Verificado:** web vitest (197 arquivos, 1510 testes), lint e typecheck. Vermelhos antes do código em `~/.cache/fatia-vis/543/`: `red-discard-guard.txt` (8, mais o clique fora), `red-discard-nutrition.txt` (5, "Unable to find … Descartar alterações?"), `red-strips.txt` (chip sem `scrollTo`, classes da faixa, semanas vizinhas, assentar), `red-strips-drag.txt` (arrasto de 100 px voltava para a mesma semana) e `red-rollover.txt` (2, resumo e URL sem o novo dia).
+- **Passada visual (2026-12-09):** web em 390 e 1440, escuro e claro: dia, filtro com micro escolhido, semana arrastando e anterior, busca, manual (com o "Descartar alterações?" e o Continuar editando), editar item, novo alimento e troca do plano, todos com o diálogo aberto (`web/`). App no emulador: dia, filtro, semana (claro e escuro), editar item, manual, novo alimento, plano e troca (escuro) em `app/`; lado a lado em `side/`.
+- **Fica para depois:** os editores de nutrição do app seguem sem a guarda; `meal-photo-screen` e as metas de nutrientes são páginas, não drawers, e ficaram sem ela; o arrasto por toque na web foi conferido só pelo `scroll-snap` nativo; as cópias de `week-pager-math` e `scroll-into-view` não são compartilhadas; na troca do plano a web não tem o cartão em volta das opções, como o app (vem de antes).
 
 ## Etapas seguintes
 
