@@ -1302,9 +1302,12 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
   - no editor de dieta, refeições e equivalentes lado a lado só no `xl`;
   - questionário com as duas colunas só no `xl` e o texto "Obrigatória" ao lado do interruptor;
   - desafio com as duas colunas só no `xl`;
-  - números dos convites em `auto-fit` de 9,5 rem.
-- **Verificado:** testes de espaçamento nos dois editores. Antes do código, eles ficavam vermelhos por `expected fieldset not to have class "contents"`.
-- **Passada visual (2026-12-09):** 36 estados abertos por clique no Playwright, em 1440, 1280, 1024 e 390, escuro e claro. Prints e `checks.json` em `~/.cache/fatia-vis/535/<estado>/{antes,depois}/`, pranchas Pn-09, Pn-09b e Pn-24 em `board/`. `textOverlap`, `cut`, `hscroll` e `covered` deram zero, com uma exceção: o `textOverlap` em 390 de "Enviar para…", porque o painel cobre a tela inteira e a tabela fica por baixo dele.
+  - números dos convites, dos assentos, dos membros e das avaliações em `auto-fit` de 9,5 rem, porque, com o painel lateral aberto no 1024, as 4 colunas cortavam "R$ 14,90" e "Em dia";
+  - com o painel lateral aberto abaixo do `xl`, as ações da página saem da barra do topo (`org-shell.tsx`, no `<header>`, não no menu). No 1024, "Novo comunicado" passava 44 px da borda. Fechando o painel, as ações voltam;
+  - formulário de aula ou evento da Agenda com margem e rolagem próprias no painel lateral. Antes, os campos encostavam nas bordas.
+- **Decisão:** a grade "Dados do plano" só tem 5 colunas a partir de 1400 px. As datas nativas precisam de ~300 px, e a prancha (com "10 nov" em chip) não cabe em 1280 com o menu aberto.
+- **Verificado:** web lint, typecheck e vitest. Os testes de espaçamento dos dois editores ficaram vermelhos antes do código, por `expected fieldset not to have class "contents"`.
+- **Passada visual (2026-12-09):** 41 estados abertos por clique no Playwright, em 1440, 1280, 1024 e 390, escuro e claro. Prints e `checks.json` em `~/.cache/fatia-vis/535/<estado>/{antes,depois}/`, pranchas Pn-09, Pn-09b e Pn-24 em `board/`. `textOverlap`, `cut`, `hscroll` e `covered` deram zero, com uma exceção: o `textOverlap` em 390 de "Enviar para…" e do painel do membro, porque o painel cobre a tela inteira e a tabela fica por baixo dele.
 - **Fica para depois:** o texto `faint` das Ferramentas do assistente mede 3,9:1 no escuro (token do DS). As edições de desafio, hábito, comunicado, oferta, benefício e automação usam o mesmo formulário da criação, e o seed não traz oferta, benefício nem automação para abrir.
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
