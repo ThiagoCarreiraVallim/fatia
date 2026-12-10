@@ -28,7 +28,7 @@ import { DockedAction, DockedPage } from '@/components/layout/bottom-nav';
 import { TopBarActions } from '@/components/layout/app-top-bar';
 import { errorMessage } from '@/components/nutrition/error-message';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useStartSession } from '@/components/workout/cards/workout-cards';
+import { useStartSession } from '@/components/workout/use-start-session';
 import { ExerciseDetailDrawer } from '@/components/workout/exercise-detail-drawer';
 import { ExerciseGroupLine, ExerciseThumb } from '@/components/workout/plan-exercise-row';
 import { PLAN_OFFERS_KEY } from '@/components/workout/received-offer-notice';

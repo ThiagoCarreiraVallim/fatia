@@ -37,6 +37,7 @@ import { PlanMuscleBar } from '@/components/workout/plan-muscle-bar';
 import { Segmented } from '@/components/ui/segmented';
 import { CircuitBadge } from '@/components/workout/circuit/circuit-badge';
 import { useStartCircuit } from '@/components/workout/circuit/use-start-circuit';
+import { PlanPreviewSheet } from '@/components/workout/plan-preview-sheet';
 import { cn } from '@/lib/utils';
 
 /** O `btn sm` do canvas: cinza (`--s2`), 12 px de canto. */
@@ -90,14 +91,9 @@ function PlansAndCircuits() {
     },
   });
 
-  const start = useMutation({
-    mutationFn: (planId: string) =>
-      workoutApi.startSession({ planId, startedAt: new Date().toISOString() }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['workout', 'active'] });
-      router.push('/workout');
-    },
-  });
+  // "Começar" mostra o treino antes (#542, o #484 do app); o "Começar" da
+  // prévia é que abre a sessão.
+  const [preview, setPreview] = useState<string | null>(null);
 
   // A ordem é da pessoa (#402): o primeiro é o treino de hoje. A equipe dá a
   // ordem inicial; depois de reordenar aqui, a lista não muda mais pela ficha.
@@ -121,8 +117,8 @@ function PlansAndCircuits() {
 
   const activeBlock = block.data ?? null;
   const shown = plans.data?.filter((p) => (p.kind === 'CIRCUIT') === circuitsTab);
-  const starting = start.isPending || startCircuit.isPending;
-  const startError = start.error ?? startCircuit.error;
+  const starting = startCircuit.isPending;
+  const startError = startCircuit.error;
 
   return (
     <DockedPage className="px-4 pt-2">
@@ -146,8 +142,8 @@ function PlansAndCircuits() {
       {!circuitsTab && activeBlock && (
         <BlockCard
           block={activeBlock}
-          starting={start.isPending}
-          onStart={() => activeBlock.planId && start.mutate(activeBlock.planId)}
+          starting={false}
+          onStart={() => activeBlock.planId && setPreview(activeBlock.planId)}
         />
       )}
 
@@ -246,7 +242,7 @@ function PlansAndCircuits() {
             asking={askId === plan.id}
             removing={remove.isPending}
             removeFailed={remove.isError && askId === plan.id}
-            onStart={() => (circuitsTab ? startCircuit.mutate(plan.id) : start.mutate(plan.id))}
+            onStart={() => (circuitsTab ? startCircuit.mutate(plan.id) : setPreview(plan.id))}
             onAsk={() => {
               remove.reset();
               setAskId(plan.id);
@@ -282,6 +278,7 @@ function PlansAndCircuits() {
           {circuitsTab ? 'Novo circuito' : 'Novo plano'}
         </Link>
       </DockedAction>
+      <PlanPreviewSheet planId={preview} onOpenChange={(open) => !open && setPreview(null)} />
     </DockedPage>
   );
 }
