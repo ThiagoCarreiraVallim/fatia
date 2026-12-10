@@ -610,6 +610,9 @@ class LangfuseTurnTrace(TurnTrace):
             logger.warning("Langfuse recusou o fim do turno.", exc_info=True)
 
 
+_USER_HASH = re.compile(r"[0-9a-f]{32}")
+
+
 def _trace_attributes(
     settings: AgentSettings,
     *,
@@ -618,6 +621,7 @@ def _trace_attributes(
     session_id: str | None,
     tags: Sequence[str],
     metadata: Mapping[str, str | None],
+    user_hash: str | None = None,
 ) -> dict[str, Any]:
     atributos: dict[str, Any] = {
         "trace_name": name,
@@ -627,6 +631,9 @@ def _trace_attributes(
     }
     if user_id:
         atributos["user_id"] = hashed_user_id(user_id, settings)
+    elif user_hash and _USER_HASH.fullmatch(user_hash):
+        # Já pseudônimo: o `apps/api` calcula o mesmo HMAC (`X-Fatia-Trace-User`).
+        atributos["user_id"] = user_hash
     if session_id:
         atributos["session_id"] = session_id
     return atributos
@@ -644,6 +651,7 @@ def start_turn_trace(
     model: str | None = None,
     client: str | None = None,
     conversation_type: ConversationType | None = None,
+    user_hash: str | None = None,
 ) -> TurnTrace:
     """Abre o trace do turno, ou devolve o no-op. **Nunca levanta**: tracing não derruba chat.
 
@@ -666,6 +674,7 @@ def start_turn_trace(
         settings,
         name=f"chat-{kind}",
         user_id=user_id,
+        user_hash=user_hash,
         session_id=conversation_id,
         tags=tags,
         metadata={
@@ -870,6 +879,7 @@ def record_generation(
     usage: Mapping[str, int | None] | None = None,
     cost_usd: float | None = None,
     user_id: str | None = None,
+    user_hash: str | None = None,
     session_id: str | None = None,
     tags: Sequence[str] = (),
     prompt: PromptRef | None = None,
@@ -878,8 +888,8 @@ def record_generation(
 ) -> None:
     """Foto, rótulo, título, ditado: um trace de uma geração só. Nunca levanta.
 
-    `user_id` é o id da pessoa que o `apps/api` mandou em `X-Fatia-Trace-User`:
-    vai como HMAC, igual ao do chat, e agrupa no painel tudo o que ela gastou.
+    `user_hash` é o que o `apps/api` mandou em `X-Fatia-Trace-User`: o HMAC do
+    id da pessoa, igual ao do chat (`hashed_user_id`). O id cru não viaja.
     """
     client = get_langfuse(settings)
     if client is None:
@@ -888,6 +898,7 @@ def record_generation(
         settings,
         name=name,
         user_id=user_id,
+        user_hash=user_hash,
         session_id=session_id,
         tags=[name, *tags],
         metadata={"model": model},

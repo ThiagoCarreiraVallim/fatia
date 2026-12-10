@@ -1,7 +1,7 @@
 """Chamadas de IA fora do turno (#546): foto, rótulo, título e ditado viram trace.
 
-O `apps/api` manda quem pediu em `X-Fatia-Trace-User`; o agente só repassa o
-HMAC dele ao Langfuse, como no chat.
+O `apps/api` manda quem pediu em `X-Fatia-Trace-User`, já como o HMAC que o
+chat usa: o id cru não viaja, e o agente só confere o formato.
 """
 
 import base64
@@ -66,7 +66,11 @@ def test_foto_de_refeicao_vira_geracao_com_a_pessoa_em_hmac(
             "image_base64": base64.b64encode(JPEG_MINIMO).decode("ascii"),
             "media_type": "image/jpeg",
         },
-        headers={"X-Fatia-Agent-Key": "chave-do-agente", "X-Fatia-Trace-User": USUARIO},
+        # O `apps/api` manda o HMAC, nunca o id cru.
+        headers={
+            "X-Fatia-Agent-Key": "chave-do-agente",
+            "X-Fatia-Trace-User": hashed_user_id(USUARIO, settings),
+        },
     )
     assert resposta.status_code == 200
 
@@ -80,3 +84,28 @@ def test_foto_de_refeicao_vira_geracao_com_a_pessoa_em_hmac(
     assert USUARIO not in tudo
     assert base64.b64encode(JPEG_MINIMO).decode("ascii") not in tudo
     assert "arroz branco cozido" in tudo
+
+
+def test_cabecalho_fora_do_formato_e_ignorado(settings_factory, monkeypatch, exportador):
+    import fatia_agent.api as modulo
+
+    monkeypatch.setattr(
+        modulo, "build_provider", lambda _settings, **_kw: VisaoFalsa(RESPOSTA_BOA, None)
+    )
+    settings = settings_factory(
+        langfuse_public_key="pk-lf-teste",
+        langfuse_secret_key="sk-lf-teste",
+        agent_api_key="chave-do-agente",
+    )
+    resposta = TestClient(create_app(settings)).post(
+        "/recognize-meal",
+        json={
+            "image_base64": base64.b64encode(JPEG_MINIMO).decode("ascii"),
+            "media_type": "image/jpeg",
+        },
+        headers={"X-Fatia-Agent-Key": "chave-do-agente", "X-Fatia-Trace-User": USUARIO},
+    )
+    assert resposta.status_code == 200
+    tracing.get_langfuse(settings).flush()  # type: ignore[union-attr]
+    tudo = json.dumps([dict(s.attributes or {}) for s in exportador.get_finished_spans()])
+    assert USUARIO not in tudo

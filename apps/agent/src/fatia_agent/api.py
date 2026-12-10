@@ -122,8 +122,9 @@ from .tracing import (
     start_turn_trace,
 )
 
-# O `apps/api` diz quem pediu a chamada (#546): o agente só repassa ao Langfuse o HMAC
-# deste id. Não é credencial e não decide nada — é o agrupamento por pessoa no painel.
+# Quem pediu a chamada (#546), já como HMAC: o `apps/api` calcula o mesmo pseudônimo que o
+# chat usa (`tracing.hashed_user_id`), e o id cru não viaja. Não é credencial e não decide
+# nada — é o agrupamento por pessoa no painel. Fora do formato, é ignorado.
 TraceUserHeader = Annotated[str | None, Header(alias="X-Fatia-Trace-User", max_length=64)]
 
 # Teto do lado do agente. O `apps/api` já corta antes (é ele quem fala com o
@@ -656,7 +657,8 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         trace = start_turn_trace(
             resolved,
             run_id=run_id,
-            user_id=trace_user,
+            user_id=None,
+            user_hash=trace_user,
             conversation_id=str(payload.conversation_id),
             kind="staff",
             message=payload.message,
@@ -747,7 +749,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                 "output": usage.output_units if usage else None,
             },
             cost_usd=usage.cost_usd if usage else None,
-            user_id=trace_user,
+            user_hash=trace_user,
             tags=["api"],
             prompt=prompt if prompt.client is not None else None,
         )
@@ -792,7 +794,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                 model=resolved.ai_model_transcription or resolved.ai_model_text,
                 input={"media_type": media_type, "bytes": len(audio)},
                 output=None,
-                user_id=trace_user,
+                user_hash=trace_user,
                 tags=["api"],
                 error_code=erro.code,
                 error_message=erro.message,
@@ -823,7 +825,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
                 "output": uso.output_units if uso else None,
             },
             cost_usd=uso.cost_usd if uso else None,
-            user_id=trace_user,
+            user_hash=trace_user,
             tags=["api"],
         )
         # Sem `usage`, o modelo vai mesmo assim: o `apps/api` lança a chamada como custo não
@@ -997,7 +999,7 @@ def _trace_photo(
     name: str,
     output: object,
     usage: Usage | None,
-    user_id: str | None,
+    user_hash: str | None,
     prompt: PromptRef,
     media_type: str,
 ) -> None:
@@ -1013,7 +1015,7 @@ def _trace_photo(
             "output": usage.output_units if usage else None,
         },
         cost_usd=usage.cost_usd if usage else None,
-        user_id=user_id,
+        user_hash=user_hash,
         tags=["api"],
         prompt=prompt if prompt.client is not None else None,
     )
@@ -1023,7 +1025,7 @@ def _trace_photo_error(
     settings: AgentSettings,
     name: str,
     erro: AIProviderError,
-    user_id: str | None,
+    user_hash: str | None,
     prompt: PromptRef,
 ) -> None:
     usage = getattr(erro, "usage", None)
@@ -1033,7 +1035,7 @@ def _trace_photo_error(
         model=getattr(usage, "model", None) or settings.ai_model_vision,
         input={"image": "[imagem]"},
         output=None,
-        user_id=user_id,
+        user_hash=user_hash,
         tags=["api"],
         prompt=prompt if prompt.client is not None else None,
         error_code=erro.code,
