@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Copy, Link2, Mail, QrCode, ScanLine, Send } from 'lucide-react';
+import { Copy, Plus, QrCode, ScanLine, Send } from 'lucide-react';
 import {
   friendlyErrorMessage,
   SMALL_SAMPLE,
@@ -19,6 +19,7 @@ import {
   type GrantableRole,
   type InviteOverviewRow,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { InvitePanel, type InviteMode } from '@/components/org/invite-panel';
@@ -176,12 +177,14 @@ export default function OrgInvitesPage() {
             Link com origem, QR ou e-mail. Quem entra por convite pula a aprovação.
           </p>
         </div>
-        <Button variant="outline" className="gap-1" onClick={() => abrir('email')}>
-          <Mail size={16} aria-hidden /> Convidar por e-mail
-        </Button>
-        <Button className="gap-1" onClick={() => abrir('link')}>
-          <Link2 size={16} aria-hidden /> Novo link
-        </Button>
+        <PanelActions>
+          <Button variant="outline" size="bar" onClick={() => abrir('email')}>
+            <Send aria-hidden /> Convidar por e-mail
+          </Button>
+          <Button size="bar" onClick={() => abrir('link')}>
+            <Plus aria-hidden /> Novo link
+          </Button>
+        </PanelActions>
       </div>
 
       {visao.isPending && <Skeleton className="h-24 rounded-2xl bg-card" />}

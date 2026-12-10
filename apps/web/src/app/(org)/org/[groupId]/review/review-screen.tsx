@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, MessageCircle } from 'lucide-react';
+import { Check, MessageCircle, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   filterReview,
   panelHref,
+  panelSections,
   reviewAction,
   reviewApi,
   reviewFiltersFor,
@@ -28,6 +29,8 @@ import {
   type ReviewFilter,
 } from '@fatia/api-client';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { headerButtonClass } from '@/components/layout/tab-header';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { Button } from '@/components/ui/button';
@@ -187,6 +190,7 @@ export function ReviewScreen({
   const [tab, setTab] = useState<Tab>(initialTab);
   useTopBarTitle(subpage ? TAB_TITLE[tab] : null);
   const [filter, setFilter] = useState<ReviewFilter>('all');
+  const podeEnviar = panelSections(g.role).some((s) => s.section === 'send');
 
   const queueKey = [...orgKeys.all(g.id), 'review'] as const;
   const riskKey = [...orgKeys.all(g.id), 'at-risk'] as const;
@@ -224,6 +228,22 @@ export function ReviewScreen({
 
   return (
     <div className="space-y-4">
+      {/* A Pn-02 não tem ações no topo; no celular, o verde de enviar plano (Pn-M3). */}
+      {podeEnviar && (
+        <PanelActions
+          mobile={
+            <Link
+              href={panelHref(g.id, 'send')}
+              aria-label="Enviar plano"
+              className={headerButtonClass('lime')}
+            >
+              <Plus size={20} aria-hidden />
+            </Link>
+          }
+        >
+          {null}
+        </PanelActions>
+      )}
       <header className="space-y-1">
         <h1 className="font-display text-2xl font-bold">Para revisar</h1>
         <p className="max-w-2xl text-sm text-muted-foreground">

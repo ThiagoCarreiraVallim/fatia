@@ -25,6 +25,7 @@ import {
 import { orgKeys } from '@/components/community/query-keys';
 import { WelcomePagesView } from '@/components/community/welcome-pages';
 import { WelcomeStep } from '@/components/onboarding/onboarding-steps';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -185,13 +186,8 @@ export default function OrgWelcomePage() {
 
   const vazio = pages.length === 0;
   const verComoAluno = (
-    <Button
-      variant="outline"
-      className="gap-1.5"
-      onClick={() => setComoAluno(true)}
-      disabled={vazio}
-    >
-      <Smartphone size={16} aria-hidden /> Ver como aluno
+    <Button variant="outline" size="bar" onClick={() => setComoAluno(true)} disabled={vazio}>
+      <Smartphone aria-hidden /> Ver como aluno
     </Button>
   );
 
@@ -215,16 +211,25 @@ export default function OrgWelcomePage() {
             )}
             {status.label}
           </span>
-          {!vazio && verComoAluno}
-          {!vazio && (
-            <Button
-              disabled={salvar.isPending || (!publicado && !valido)}
-              onClick={() => publicar(!publicado)}
-            >
-              {publicado ? 'Voltar para rascunho' : 'Publicar'}
-            </Button>
-          )}
         </div>
+        <PanelActions>
+          {vazio ? (
+            <Button size="bar" onClick={adicionar}>
+              <Plus aria-hidden /> Criar página
+            </Button>
+          ) : (
+            <>
+              {verComoAluno}
+              <Button
+                size="bar"
+                disabled={salvar.isPending || (!publicado && !valido)}
+                onClick={() => publicar(!publicado)}
+              >
+                {publicado ? 'Voltar para rascunho' : 'Publicar'}
+              </Button>
+            </>
+          )}
+        </PanelActions>
       </div>
 
       {vazio ? (

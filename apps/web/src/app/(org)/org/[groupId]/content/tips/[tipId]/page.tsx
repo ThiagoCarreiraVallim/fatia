@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Bold, ChevronLeft, Eye, Italic, Link2, List, Megaphone, Pin } from 'lucide-react';
+import { Bold, Check, ChevronLeft, Eye, Italic, Link2, List, Megaphone, Pin } from 'lucide-react';
 import {
   friendlyErrorMessage,
   contentApi,
@@ -21,6 +21,7 @@ import { DeleteButton } from '@/components/content/content-ui';
 import { ImageField, type ImageValue } from '@/components/content/image-field';
 import { MarkdownLite } from '@/components/content/markdown-lite';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -214,6 +215,7 @@ function TipEditor({
 
   return (
     <form
+      id="tip-form"
       aria-label="Dica"
       className="space-y-6"
       onSubmit={(e) => {
@@ -246,10 +248,14 @@ function TipEditor({
             {`Dica · por ${tip?.authorName ?? 'você'} · na biblioteca da ${groupName}`}
           </p>
         </div>
+        {/* Na barra do topo (Pn-10, #536): fora do <form>, liga pelo atributo `form`. */}
         {canEdit && (
-          <Button type="submit" className="shrink-0" disabled={save.isPending}>
-            {save.isPending ? 'Salvando…' : 'Salvar'}
-          </Button>
+          <PanelActions>
+            <Button type="submit" form="tip-form" size="bar" disabled={save.isPending}>
+              <Check aria-hidden />
+              {save.isPending ? 'Salvando…' : 'Salvar'}
+            </Button>
+          </PanelActions>
         )}
       </div>
 

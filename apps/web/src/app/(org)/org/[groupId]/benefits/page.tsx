@@ -3,7 +3,8 @@
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Copy, Gift, Plus, X } from 'lucide-react';
+import Link from 'next/link';
+import { Copy, Gift, Plus, Smartphone, X } from 'lucide-react';
 import {
   friendlyErrorMessage,
   benefitDraftToInput,
@@ -20,9 +21,10 @@ import {
 } from '@fatia/api-client';
 import { ImageField, type ImageValue } from '@/components/content/image-field';
 import { orgKeys } from '@/components/community/query-keys';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -354,11 +356,17 @@ export default function OrgBenefitsPage() {
             Descontos para os membros. A academia combina com o parceiro; o Fatia só mostra.
           </p>
         </div>
-        {lista.data && lista.data.length > 0 && (
-          <Button className="gap-1" onClick={novo}>
-            <Plus size={16} aria-hidden /> Benefício
+        <PanelActions>
+          <Link
+            href={`/community/${g.id}/benefits`}
+            className={buttonVariants({ variant: 'outline', size: 'bar' })}
+          >
+            <Smartphone aria-hidden /> Ver no app
+          </Link>
+          <Button size="bar" onClick={novo}>
+            <Plus aria-hidden /> Benefício
           </Button>
-        )}
+        </PanelActions>
       </div>
 
       <div className={cn('grid gap-4', edicao && 'lg:grid-cols-[minmax(0,1fr)_440px]')}>

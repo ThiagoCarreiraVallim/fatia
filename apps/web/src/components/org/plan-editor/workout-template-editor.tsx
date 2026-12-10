@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import {
   friendlyErrorMessage,
   contentApi,
@@ -22,6 +22,7 @@ import {
 import { orgKeys } from '@/components/community/query-keys';
 import { DeleteButton } from '@/components/content/content-ui';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { PanelActions } from '@/components/org/panel-actions';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Input } from '@/components/ui/input';
@@ -74,7 +75,7 @@ export function WorkoutTemplateEditor({
   const qc = useQueryClient();
   const canEdit = template === null || template.canEdit !== false;
   useTopBarTitle(template?.title ?? 'Novo plano de treino');
-  const ids = { title: useId(), description: useId(), level: useId(), tag: useId() };
+  const ids = { title: useId(), description: useId(), level: useId(), tag: useId(), form: useId() };
 
   const [form, setForm] = useState(() => ({
     title: template?.title ?? '',
@@ -180,6 +181,7 @@ export function WorkoutTemplateEditor({
 
   return (
     <form
+      id={ids.form}
       className="max-w-6xl space-y-4"
       aria-label="Plano de treino"
       onSubmit={(e) => {
@@ -209,11 +211,18 @@ export function WorkoutTemplateEditor({
               onChange={(e) => set('title', e.target.value)}
             />
           </div>
-          <div className="flex gap-2">
-            <Button type="submit" size="lg" disabled={!dirty || save.isPending}>
+          {/* Na barra do topo (Pn-09, #536): fora do <form>, liga pelo atributo `form`. */}
+          <PanelActions>
+            <Button
+              type="submit"
+              form={ids.form}
+              size="bar"
+              disabled={!canEdit || !dirty || save.isPending}
+            >
+              <Check aria-hidden />
               {template === null ? 'Criar plano' : save.isPending ? 'Salvando...' : 'Salvar'}
             </Button>
-          </div>
+          </PanelActions>
         </div>
         {template && (
           <p className="-mt-2 text-xs text-muted-foreground">

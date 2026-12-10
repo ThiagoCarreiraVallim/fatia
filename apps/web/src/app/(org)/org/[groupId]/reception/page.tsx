@@ -206,8 +206,8 @@ export default function OrgReceptionPage() {
         title="Recepção e check-in"
         subtitle="O aluno lê o QR no app e a visita fica registrada. A recepção vê nome, foto e horário, nunca dados de treino, corpo ou alimentação."
         action={
-          <Button variant="outline" size="sm" onClick={kiosk.enter} disabled={!qr.data}>
-            <Maximize2 aria-hidden className="h-4 w-4" /> Abrir em tela cheia
+          <Button variant="outline" size="bar" onClick={kiosk.enter} disabled={!qr.data}>
+            <Maximize2 aria-hidden /> Abrir em tela cheia
           </Button>
         }
       />

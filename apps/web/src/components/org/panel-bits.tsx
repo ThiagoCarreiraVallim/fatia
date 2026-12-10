@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import type { ChipTone } from '@fatia/api-client';
 import { cn } from '@/lib/utils';
+import { PanelActions } from './panel-actions';
 
 /**
  * Peças pequenas das telas de dinheiro e de programas do painel (#403):
@@ -14,10 +15,17 @@ export function PanelPageHead({
   title,
   subtitle,
   action,
+  mobileAction,
+  aside,
 }: {
   title: string;
   subtitle?: ReactNode;
+  /** Vai para a barra do topo do painel (#536); no celular, numa linha aqui. */
   action?: ReactNode;
+  /** O botão-ícone do topo do app no celular (Pn-M*), no lugar da linha. */
+  mobileAction?: ReactNode;
+  /** O que fica na faixa do título, na página (filtro, selo): não é ação. */
+  aside?: ReactNode;
 }) {
   return (
     <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
@@ -25,7 +33,8 @@ export function PanelPageHead({
         <h1 className="font-display text-xl font-bold">{title}</h1>
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
-      {action && <div className="flex shrink-0 flex-wrap gap-2">{action}</div>}
+      {aside}
+      {action && <PanelActions mobile={mobileAction}>{action}</PanelActions>}
     </div>
   );
 }

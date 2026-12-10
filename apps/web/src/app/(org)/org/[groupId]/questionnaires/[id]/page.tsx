@@ -15,6 +15,7 @@ import {
   LayoutTemplate,
   List,
   SlidersHorizontal,
+  Send,
   Smartphone,
   Trash2,
   type LucideIcon,
@@ -217,12 +218,13 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
         }
         action={
           <>
-            <Button variant="outline" onClick={() => setPreview(true)}>
-              <Smartphone size={16} aria-hidden /> Prévia no app
+            <Button variant="outline" size="bar" onClick={() => setPreview(true)}>
+              <Smartphone aria-hidden /> Prévia no app
             </Button>
             {q.canEdit && (
               <Button
                 variant="outline"
+                size="bar"
                 disabled={!dirty || errors.length > 0 || save.isPending}
                 onClick={() => save.mutate()}
               >
@@ -230,11 +232,12 @@ function Editor({ groupId, q }: { groupId: string; q: QuestionnaireView }) {
               </Button>
             )}
             <Button
+              size="bar"
               disabled={dirty}
               onClick={() => setSending(true)}
               title={dirty ? 'Salve antes de enviar' : undefined}
             >
-              Enviar
+              <Send aria-hidden /> Enviar
             </Button>
           </>
         }

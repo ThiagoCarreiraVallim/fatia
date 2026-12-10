@@ -100,8 +100,8 @@ export default function OrgAssessmentsPage() {
       title="Avaliações"
       subtitle="Peça, registre junto e repita sozinho. Sem comparar corpo entre pessoas."
       action={
-        <Button onClick={openForm} disabled={!members.data}>
-          <Plus size={16} aria-hidden /> Pedir avaliação
+        <Button size="bar" onClick={openForm} disabled={!members.data}>
+          <Plus aria-hidden /> Pedir avaliação
         </Button>
       }
     />

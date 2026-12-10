@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ChevronLeft, Copy, House, Star } from 'lucide-react';
+import { Check, ChevronLeft, House, Layers, Star } from 'lucide-react';
 import {
   friendlyErrorMessage,
   BODYWEIGHT_EQUIPMENT,
@@ -30,6 +30,7 @@ import { PhotosField } from '@/components/content/photos-field';
 import { VideoField, type VideoValue } from '@/components/content/video-field';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
 import { cleanLines, LinesEditor } from '@/components/org/exercise-guide-fields';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { muscleLabelPt } from '@/components/workout/muscle-labels';
 import { Button } from '@/components/ui/button';
@@ -326,6 +327,7 @@ function ExerciseEditor({
 
   return (
     <form
+      id="exercise-form"
       aria-label="Exercício"
       className="space-y-6"
       onSubmit={(e) => {
@@ -362,23 +364,25 @@ function ExerciseEditor({
           <p className="text-sm text-muted-foreground">{subtitle}</p>
         </div>
         {canEdit && (
-          <div className="flex shrink-0 flex-wrap gap-2">
+          // Na barra do topo (Pn-11b, #536): fora do <form>, liga pelo atributo `form`.
+          <PanelActions>
             {item && (
               <Button
                 type="button"
                 variant="outline"
-                className="gap-1.5"
+                size="bar"
                 disabled={duplicate.isPending}
                 onClick={() => duplicate.mutate()}
               >
-                <Copy className="h-4 w-4" aria-hidden />
+                <Layers aria-hidden />
                 Duplicar
               </Button>
             )}
-            <Button type="submit" disabled={save.isPending}>
+            <Button type="submit" form="exercise-form" size="bar" disabled={save.isPending}>
+              <Check aria-hidden />
               {save.isPending ? 'Salvando…' : item ? 'Salvar exercício' : 'Criar exercício'}
             </Button>
-          </div>
+          </PanelActions>
         )}
       </div>
 

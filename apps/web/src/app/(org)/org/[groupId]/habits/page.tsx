@@ -72,7 +72,7 @@ export default function OrgHabitsPage() {
         title="Hábitos"
         subtitle="Monte a biblioteca da comunidade e mande hábitos para quem você acompanha. O aluno aceita, ajusta ou recusa."
         action={
-          <Button onClick={() => abrir(null)}>
+          <Button size="bar" onClick={() => abrir(null)}>
             <Plus aria-hidden />
             Hábito próprio
           </Button>

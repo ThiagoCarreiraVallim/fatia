@@ -26,7 +26,9 @@ import {
   ClassOccurrencePanel,
   EventOccurrencePanel,
 } from '@/components/org/agenda/occurrence-panel';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { useOptionalSidePanel, type SidePanelContent } from '@/components/org/side-panel';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -111,6 +113,7 @@ export default function OrgAgendaPage() {
   const g = useOrgGroup();
   const qc = useQueryClient();
   const panel = useOptionalSidePanel();
+  const painelAberto = Boolean(panel?.content);
   const [inline, setInline] = useState<SidePanelContent | null>(null);
   const hoje = todayIn(g.timezone);
   const [mode, setMode] = useState<Mode>('month');
@@ -232,16 +235,30 @@ export default function OrgAgendaPage() {
             Para informar e engajar. “Vou” é só interesse: sem vaga, lista de espera ou presença.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button asChild variant="outline" className="gap-1">
-            <Link href={agendaHref(g.id)}>
-              <Eye size={16} aria-hidden /> Ver como membro
-            </Link>
+        <PanelActions
+          mobile={
+            <button
+              type="button"
+              aria-label="Nova aula"
+              className={headerButtonClass('lime')}
+              onClick={() => openForm()}
+            >
+              <Plus size={20} aria-hidden />
+            </button>
+          }
+        >
+          {/* Com o painel lateral aberto, só a ação principal fica (Pn-39, `.hx`). */}
+          {!painelAberto && (
+            <Button asChild variant="outline" size="bar">
+              <Link href={agendaHref(g.id)}>
+                <Eye aria-hidden /> Ver como membro
+              </Link>
+            </Button>
+          )}
+          <Button size="bar" onClick={() => openForm()}>
+            <Plus aria-hidden /> Aula ou evento
           </Button>
-          <Button className="gap-1" onClick={() => openForm()}>
-            <Plus size={16} aria-hidden /> Aula ou evento
-          </Button>
-        </div>
+        </PanelActions>
       </div>
 
       <div className="hidden flex-wrap items-center gap-2 md:flex">

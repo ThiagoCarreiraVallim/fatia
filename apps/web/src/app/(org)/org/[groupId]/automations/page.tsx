@@ -111,20 +111,22 @@ export default function OrgAutomationsPage() {
         title={AUTOMATION_COPY.title}
         subtitle={AUTOMATION_COPY.subtitle}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            {list.data && list.data.length > 0 && (
-              <Segmented
-                label="Estado"
-                options={FILTERS}
-                value={filter}
-                onChange={setFilter}
-                className="w-full sm:w-72"
-              />
-            )}
-            <Button onClick={() => setCreating(true)}>
-              <Plus size={16} aria-hidden /> {AUTOMATION_COPY.newButton}
-            </Button>
-          </div>
+          <Button size="bar" onClick={() => setCreating(true)}>
+            <Plus aria-hidden /> {AUTOMATION_COPY.newButton}
+          </Button>
+        }
+        // O filtro fica na faixa do título; a barra do topo tem só a ação (Pn-31, #536).
+        aside={
+          list.data &&
+          list.data.length > 0 && (
+            <Segmented
+              label="Estado"
+              options={FILTERS}
+              value={filter}
+              onChange={setFilter}
+              className="w-full sm:w-72"
+            />
+          )
         }
       />
 

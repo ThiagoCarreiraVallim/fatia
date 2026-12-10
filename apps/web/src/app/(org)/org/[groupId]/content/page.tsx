@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dumbbell, Lightbulb, Pin, Plus, Search, Send } from 'lucide-react';
+import { Apple, BookOpen, Dumbbell, Lightbulb, Pin, Plus, Search, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   canSendTemplate,
@@ -122,22 +122,20 @@ export default function OrgContentPage() {
         subtitle="Sua biblioteca. Publique na comunidade o que quiser e envie direto para quem quiser."
         action={
           <>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`${base}/tips/new`}>Nova dica</Link>
+            <Button asChild variant="outline" size="bar">
+              <Link href={`${base}/tips/new`}>
+                <BookOpen aria-hidden /> Nova dica
+              </Link>
             </Button>
             <Button
               variant="outline"
-              size="sm"
+              size="bar"
               onClick={() => router.push(`${base}/plans/new?kind=NUTRITION`)}
             >
-              Novo plano alimentar
+              <Apple aria-hidden /> Novo plano alimentar
             </Button>
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={() => router.push(`${base}/plans/new?kind=WORKOUT`)}
-            >
-              <Plus size={16} aria-hidden /> Novo plano de treino
+            <Button size="bar" onClick={() => router.push(`${base}/plans/new?kind=WORKOUT`)}>
+              <Plus aria-hidden /> Novo plano de treino
             </Button>
           </>
         }
