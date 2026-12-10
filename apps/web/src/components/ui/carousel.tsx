@@ -119,7 +119,8 @@ const Carousel = React.forwardRef<
       >
         <div
           ref={ref}
-          className={cn('relative', className)}
+          // Arrastar com o mouse não seleciona o texto dos cards (o Embla não impede).
+          className={cn('relative select-none', className)}
           style={bleed ? { ...style, marginInline: -bleed } : style}
           role="region"
           aria-roledescription="carousel"

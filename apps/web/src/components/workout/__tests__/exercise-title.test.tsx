@@ -48,11 +48,11 @@ const base: Exercise = {
   youtubeVideoIdPt: null,
 };
 
-function renderMedia() {
+function renderMedia(exerciseName = 'Leg press') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ExerciseHeading exerciseId={9} exerciseName="Leg press" />
+      <ExerciseHeading exerciseId={9} exerciseName={exerciseName} />
     </QueryClientProvider>,
   );
 }
@@ -127,5 +127,21 @@ describe('ExerciseHeading — vídeo e músculos na sessão (#377)', () => {
     const figure = await screen.findByRole('img', { name: 'Músculos: lats' });
     expect(figure).toHaveAttribute('data-view', 'auto');
     expect(figure).toHaveAttribute('data-focus', 'sim');
+  });
+
+  // A figura de 116 px estreita a coluna: nome com palavra longa
+  // ("Desenvolvimento") quebra com hífen em vez de passar por baixo dela.
+  it('o nome com palavra longa quebra em vez de passar por baixo da figura', async () => {
+    getExercise.mockResolvedValue({
+      ...base,
+      name: 'Desenvolvimento Militar com Barra',
+      primaryMuscles: ['shoulders'],
+    });
+    renderMedia('Desenvolvimento Militar com Barra');
+    const title = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Desenvolvimento Militar com Barra',
+    });
+    expect(title).toHaveClass('break-words', 'hyphens-auto');
   });
 });

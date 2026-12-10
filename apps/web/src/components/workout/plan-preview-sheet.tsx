@@ -79,9 +79,9 @@ export function PlanPreviewSheet({
   return (
     <>
       <Drawer open={planId != null} onOpenChange={onOpenChange}>
-        <DrawerContent className="max-h-[85dvh]">
+        <DrawerContent className="max-h-[85dvh] bg-background">
           <DrawerHeader>
-            <DrawerTitle className="font-display text-[22px] font-normal leading-7">
+            <DrawerTitle className="font-display text-[22px] font-bold leading-7">
               {plan.data?.name ?? 'Treino'}
             </DrawerTitle>
             <DrawerDescription>{preview?.info ?? ' '}</DrawerDescription>

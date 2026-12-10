@@ -68,7 +68,7 @@ export function ExerciseHeading({
               {exercise?.equipment && <span className="text-faint">{exercise.equipment}</span>}
             </p>
           )}
-          <h2 className="font-display text-[26px] font-semibold leading-[1.1] text-foreground">
+          <h2 className="hyphens-auto break-words font-display text-[26px] font-semibold leading-[1.1] text-foreground">
             {exerciseName}
           </h2>
           {tip && (
