@@ -235,10 +235,9 @@ describe('painel › visão geral (Pn-01, #398)', () => {
         'Dias com menos de 5 pessoas de cada lado (treinou e não treinou) ficam em branco.',
       ),
     ).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Lia Prado pediu para entrar' })).toHaveAttribute(
-      'href',
-      '/org/g1/members?filtro=pending',
-    );
+    expect(
+      within(screen.getByRole('table')).getByRole('link', { name: 'Lia Prado pediu para entrar' }),
+    ).toHaveAttribute('href', '/org/g1/members?filtro=pending');
     expect(screen.getByText('painel Retenção')).toBeInTheDocument();
     expect(screen.queryByText('painel Comportamento')).toBeNull();
     expect(screen.getByRole('link', { name: /Relatório do mês/ })).toHaveAttribute(
@@ -255,6 +254,36 @@ describe('painel › visão geral (Pn-01, #398)', () => {
     expect(screen.queryByText('Entraram e ainda não registraram')).toBeNull();
     await user.click(screen.getByRole('radio', { name: 'Últimos 7 dias' }));
     expect(panelApi.overview).toHaveBeenCalledWith('g1', 7);
+  });
+
+  it('no celular os itens viram lista, com o item e o status inteiros (Pn-M1 e Pn-M3, #525)', async () => {
+    abrir(grupo());
+    const lista = await screen.findByRole('list', { name: 'Precisa de você' });
+    expect(lista.closest('.md\\:hidden')).not.toBeNull();
+    expect(screen.getByRole('table')).toHaveClass('hidden', 'md:table');
+    const link = within(lista).getByRole('link', { name: 'Lia Prado pediu para entrar' });
+    expect(link).toHaveAttribute('href', '/org/g1/members?filtro=pending');
+    expect(link).not.toHaveClass('truncate');
+    expect(within(lista).getByText('Pedido · Lia Prado · 17 de nov.')).toBeInTheDocument();
+    expect(within(lista).getByText('Aguardando')).not.toHaveClass('truncate');
+  });
+
+  it('na tabela, o status não corta e Quando e Responsável só entram no xl (1024, #525)', async () => {
+    abrir(grupo());
+    const tabela = await screen.findByRole('table');
+    const status = within(tabela).getByText('Aguardando');
+    expect(status).not.toHaveClass('truncate');
+    expect(status.closest('td')).not.toHaveClass('truncate');
+    for (const nome of ['Quando', 'Responsável']) {
+      expect(within(tabela).getByRole('columnheader', { name: nome })).toHaveClass(
+        'hidden',
+        'xl:table-cell',
+      );
+    }
+    expect(within(tabela).getByRole('columnheader', { name: 'Pessoa' })).toHaveClass(
+      'hidden',
+      'md:table-cell',
+    );
   });
 
   it('colunas da tabela ficam salvas por pessoa e comunidade', async () => {

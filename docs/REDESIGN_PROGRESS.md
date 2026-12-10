@@ -1280,6 +1280,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #528  | Demo do painel: Cutting não enviava, faltavam questionário respondido e plano alimentar de membro                  | em revisão (PR) | db, docs                        |
 | #526  | Contraste do `primary-text` sobre o verde translúcido no claro (4,2–4,4:1 → 4,6–5,3:1)                             | em revisão (PR) | design, web, mobile, site, docs |
 | #527  | Aviso "Instale o Fatia" cobria o fim das páginas                                                                   | em revisão (PR) | web                             |
+| #525  | Painel: Agenda de hoje no celular, tabela de enquetes e itens da Visão geral (sobras da #520)                      | em revisão (PR) | web, docs                       |
 
 #526 e #527 (um PR; branch `fix/526-contraste-aviso-pwa`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, a 041 ganha uma nota):
 
@@ -1322,6 +1323,20 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Num banco novo o painel nem abria:** a Academia Demo nascia sem marca e toda página ia para a Marca (`/community/new/<id>`, #372). O seed grava `kind: GYM` e a cor laranja. A dona que entrou antes do seed ficava sem `onboardedAt` e caía no `/onboarding`: o seed preenche.
 - **Não eram bugs:** o `nutrition-plans/00000000-…` foi escrito à mão na lista de páginas da #520, porque não havia plano de membro; a ficha usa o id real e, sem plano, mostra "Nenhum plano alimentar mandado". O `questionnaires/new` também: "Novo questionário" abre o diálogo, faz `POST questionnaires` e vai para `/questionnaires/<uuid>`; o 400 era de abrir `/questionnaires/new` à mão. Sem teste vermelho, porque não há código a corrigir.
 - **Verificado:** as 42 páginas do painel no `fatia_t528` recém-semeado, 1440 e 390, escuro e claro, sem nenhuma resposta 4xx/5xx da API (`checks.json` de cada página); prints em `~/.cache/fatia-vis/528/<página>/depois/`, o envio antes e depois em `send-cutting-{antes,depois}.png`.
+
+#525 (branch `fix/525-painel-agenda-enquetes`; nenhuma migration, env, API ou MCP nova; só web):
+
+- **Agenda de hoje no celular (Pn-M5):** abaixo do `md`, a Agenda mostra a lista de hoje no lugar do mês e da semana (`components/org/agenda/today-agenda.tsx`). Cada linha tem a hora, a aula, professor · sala e "N vou", ou "—" com menos de 5. Cancelar abre um cartão de confirmação logo abaixo da lista, com o motivo, quantos recebem o aviso, Voltar e Cancelar aula. Usa o `manage` de hoje e o `cancel` com `scope: 'one'`, que já existiam. Do tablet para cima nada muda.
+- **Enquetes (Pn-26):** a lista virou a tabela da prancha, com Pergunta e autor, Opções, Votos, Mais votada com barra, Prazo e Status. O resultado da enquete escolhida fica ao lado, em %, sem nomes. Com o painel lateral aberto ou no celular, a tabela vira lista e o resultado desce para baixo dela.
+- **Nova enquete (Pn-26b):** abre no painel lateral, com as opções numeradas e o botão de remover (de 2 a 4), "+ Opção", o Prazo (1 dia, 3 dias, 1 semana) e o cartão "Como o resultado aparece". Sai no mural em nome da comunidade (`feedApi.create`).
+- **Visão geral, "Precisa de você":** Quando e Responsável só entram no `xl`; em 1024, o item quebra a linha e o status fica inteiro, sem reticências. No celular, a tabela vira lista (forma das Pn-M1 e Pn-M3), com o item, "tipo · pessoa · data" e o selo de status.
+- **Decisões:**
+  - Na Pn-M5, Cancelar só aparece para aula que ainda não acabou, no fuso da comunidade. Aula cancelada mostra o motivo.
+  - O "Prazo" da nova enquete ganhou o rótulo visível da prancha.
+  - A tabela de enquetes não tem endpoint novo: lê o `moderationApi.polls`.
+- **Verificado:** web lint, typecheck e vitest (191 arquivos, 1470 testes). Vermelho antes do código: 6 testes, em `~/.cache/fatia-vis/525/red.txt`. Entre eles, "no celular a Agenda de hoje (Pn-M5) entra no lugar do calendário" (sem a região "Agenda de hoje"), "enquetes em tabela (Pn-26)" (sem a tabela "Enquetes do mural"), "nova enquete: opções numeradas…" (sem o botão "Opção") e "na tabela, o status não corta…" (`truncate` no status).
+- **Passada visual (2026-12-09):** Visão geral, Agenda (também com o cartão de cancelar) e Comunicados e enquetes (também com a nova enquete aberta), em 1440, 1024 e 390, no escuro e no claro, com os scripts da #520 (`checks.js` e o `consistency.mjs` da taste skill). `textOverlap`, `cut`, `hscroll` e `covered` deram zero, com uma exceção: o `textOverlap` em 390 com a nova enquete aberta. O painel cobre a tela inteira (opaco, z-50) e os textos da página ficam por baixo dele. Pelo `elementFromPoint`, 19 de 19 caem no painel. Prints e `checks.json` em `~/.cache/fatia-vis/525/<página>/depois/`, pranchas em `board/`, taste skill em `taste/`.
+- **Fica para depois:** com o painel aberto em 1024, o fio de Ariadne corta "Comunicados e enquetes" com reticências. O cabeçalho é do painel todo. Os dias fora do mês na grade da Agenda (desktop) têm contraste de 3,06:1 no escuro e 2,14:1 no claro. Os dois vêm de antes desta issue.
 
 ## Etapas seguintes
 

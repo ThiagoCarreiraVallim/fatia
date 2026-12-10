@@ -288,6 +288,16 @@ function itemHref(groupId: string, it: OverviewItem): string {
 const quando = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) : '—';
 
+/** O status do item como etiqueta (Pn-01): inteiro, sem reticências. */
+function StatusTag({ children }: { children: React.ReactNode }) {
+  return (
+    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+      <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
+      {children}
+    </span>
+  );
+}
+
 function Itens({
   groupId,
   membershipId,
@@ -327,8 +337,16 @@ function Itens({
           : k === 'at'
             ? quando(it.at)
             : (it.owner ?? '—');
-  // Tipo e status cabem no celular; o resto só a partir do tablet.
-  const larga = (k: OverviewColumn) => k !== 'type' && k !== 'status';
+  // No 1024 o menu lateral deixa ~730 px: Quando e Responsável só entram no xl,
+  // para o item e o status caberem inteiros (#525).
+  const columnClass: Record<OverviewColumn, string> = {
+    type: 'w-28',
+    status: 'w-32',
+    person: 'hidden w-36 md:table-cell',
+    at: 'hidden w-28 xl:table-cell',
+    owner: 'hidden w-32 xl:table-cell',
+  };
+  const tabLabel = ABAS.find((a) => a.key === aba)!.label;
 
   return (
     <section aria-label="Itens" className="space-y-3">
@@ -396,62 +414,84 @@ function Itens({
               : 'Você ainda não mandou planos para ninguém.'}
         </p>
       ) : (
-        <table className="w-full table-fixed overflow-hidden rounded-2xl text-[13.5px] shadow-[inset_0_0_0_1px_hsl(var(--border))]">
-          <thead className="text-left text-xs text-muted-foreground">
-            <tr className="border-b border-border">
-              <th scope="col" className="px-4 py-2.5 font-semibold">
-                Item
-              </th>
-              {visiveis.map((k) => (
-                <th
-                  key={k}
-                  scope="col"
-                  className={cn(
-                    'w-28 px-3 py-2.5 font-semibold xl:w-36',
-                    larga(k) && 'hidden md:table-cell',
-                  )}
+        <>
+          {/* No celular, lista como as pranchas Pn-M1 e Pn-M3: nada de tabela espremida. */}
+          <div className="md:hidden">
+            <ul aria-label={tabLabel} className="divide-y divide-border rounded-card bg-card">
+              {linhas.map((it) => (
+                <li
+                  key={`${it.type}-${it.id}`}
+                  className="flex min-h-[64px] items-center gap-3 px-4 py-3"
                 >
-                  {OVERVIEW_COLUMNS.find((c) => c.key === k)!.label}
-                </th>
+                  <span className="min-w-0 flex-1 space-y-0.5">
+                    <Link
+                      href={itemHref(groupId, it)}
+                      className="block break-words text-[15px] font-semibold hover:underline"
+                    >
+                      {it.title}
+                    </Link>
+                    <span className="block text-xs text-muted-foreground">
+                      {[overviewItemType(it.type), it.person, it.at ? quando(it.at) : null]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </span>
+                  </span>
+                  <StatusTag>{it.status}</StatusTag>
+                </li>
               ))}
-            </tr>
-          </thead>
-          <tbody>
-            {linhas.map((it) => (
-              <tr key={`${it.type}-${it.id}`} className="border-b border-border last:border-0">
-                <td className="truncate px-4 py-3 font-semibold">
-                  <Link href={itemHref(groupId, it)} className="hover:underline">
-                    {it.title}
-                  </Link>
-                </td>
+            </ul>
+          </div>
+          <table className="hidden w-full table-fixed overflow-hidden rounded-2xl text-[13.5px] shadow-[inset_0_0_0_1px_hsl(var(--border))] md:table">
+            <thead className="text-left text-xs text-muted-foreground">
+              <tr className="border-b border-border">
+                <th scope="col" className="px-4 py-2.5 font-semibold">
+                  Item
+                </th>
                 {visiveis.map((k) => (
-                  <td
+                  <th
                     key={k}
-                    className={cn(
-                      'truncate px-3 py-3 text-muted-foreground',
-                      larga(k) && 'hidden md:table-cell',
-                    )}
+                    scope="col"
+                    className={cn('px-3 py-2.5 font-semibold xl:w-36', columnClass[k])}
                   >
-                    {k === 'type' || k === 'status' ? (
-                      // Tipo e status como etiquetas, como na prancha (Pn-01).
-                      <span className="inline-flex min-w-0 max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs shadow-[inset_0_0_0_1px_hsl(var(--border))]">
-                        {k === 'status' && (
-                          <span
-                            aria-hidden
-                            className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary"
-                          />
-                        )}
-                        <span className="truncate">{celula(it, k)}</span>
-                      </span>
-                    ) : (
-                      celula(it, k)
-                    )}
-                  </td>
+                    {OVERVIEW_COLUMNS.find((c) => c.key === k)!.label}
+                  </th>
                 ))}
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {linhas.map((it) => (
+                <tr key={`${it.type}-${it.id}`} className="border-b border-border last:border-0">
+                  <td className="break-words px-4 py-3 font-semibold">
+                    <Link href={itemHref(groupId, it)} className="hover:underline">
+                      {it.title}
+                    </Link>
+                  </td>
+                  {visiveis.map((k) => (
+                    <td
+                      key={k}
+                      className={cn(
+                        'px-3 py-3 text-muted-foreground',
+                        k !== 'type' && k !== 'status' && 'truncate',
+                        columnClass[k],
+                      )}
+                    >
+                      {k === 'status' ? (
+                        <StatusTag>{it.status}</StatusTag>
+                      ) : k === 'type' ? (
+                        // Tipo e status como etiquetas, como na prancha (Pn-01).
+                        <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+                          {celula(it, k)}
+                        </span>
+                      ) : (
+                        celula(it, k)
+                      )}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </>
       )}
     </section>
   );

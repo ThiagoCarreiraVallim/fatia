@@ -123,6 +123,18 @@ describe('/org/[groupId]/agenda (Pn-39, #397)', () => {
     );
   });
 
+  it('no celular a Agenda de hoje (Pn-M5) entra no lugar do calendário; no desktop, o calendário (#525)', async () => {
+    renderPage([occ()]);
+    const hoje = await screen.findByRole('region', { name: 'Agenda de hoje' });
+    expect(hoje.closest('.md\\:hidden')).not.toBeNull();
+    expect(communityAgendaAdminApi.manage).toHaveBeenCalledWith('g1', {
+      from: '2026-12-02',
+      to: '2026-12-02',
+    });
+    const calendario = await screen.findByRole('button', { name: '1 aula fixa' });
+    expect(calendario.closest('.hidden.md\\:block')).not.toBeNull();
+  });
+
   it('a semana mostra "menos de 5" ou "N vão", nunca nomes', async () => {
     renderPage([occ(), occ({ id: 'c.cl1.2026-12-04', date: '2026-12-04', going: 12 })]);
     await screen.findAllByRole('button', { name: /aulas? fixas?/ });

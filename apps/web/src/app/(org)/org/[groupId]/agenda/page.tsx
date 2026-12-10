@@ -21,6 +21,7 @@ import {
 } from '@fatia/api-client';
 import { orgKeys } from '@/components/community/query-keys';
 import { AgendaForm } from '@/components/org/agenda/agenda-form';
+import { TodayAgenda } from '@/components/org/agenda/today-agenda';
 import {
   ClassOccurrencePanel,
   EventOccurrencePanel,
@@ -220,7 +221,11 @@ export default function OrgAgendaPage() {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
+      {/* No celular, a lista de hoje (Pn-M5); mês e semana ficam do tablet para cima. */}
+      <div className="md:hidden">
+        <TodayAgenda group={g} onNew={() => openForm()} />
+      </div>
+      <div className="hidden flex-wrap items-start justify-between gap-3 md:flex">
         <div className="space-y-1">
           <h1 className="font-display text-h3 font-bold">Agenda da comunidade</h1>
           <p className="text-sm text-muted-foreground">
@@ -239,7 +244,7 @@ export default function OrgAgendaPage() {
         </div>
       </div>
 
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="hidden flex-wrap items-center gap-2 md:flex">
         <Segmented<Mode>
           label="Visão"
           value={mode}
@@ -288,7 +293,7 @@ export default function OrgAgendaPage() {
       </div>
 
       <div className={cn('flex gap-4', inline && 'flex-col lg:flex-row')}>
-        <div className="min-w-0 flex-1">
+        <div className="hidden min-w-0 flex-1 md:block">
           {q.isPending ? (
             <Skeleton className="h-96 rounded-card bg-card" />
           ) : q.isError ? (
