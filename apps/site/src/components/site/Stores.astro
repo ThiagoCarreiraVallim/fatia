@@ -11,7 +11,8 @@ const stores = [
   site.playStoreUrl && { href: site.playStoreUrl, icon: 'i-play', small: 'Disponível no', name: 'Google Play', label: 'Disponível no Google Play' },
 ].filter((s): s is { href: string; icon: string; small: string; name: string; label: string } => Boolean(s));
 if (!stores.length) {
-  stores.push({ href: site.signupUrl, icon: 'i-arrowR', small: 'Grátis no', name: 'navegador', label: 'Usar o Fatia grátis no navegador' });
+  // Sem loja, o botão diz a ação, a mesma do menu da Home (#533), e onde ela acontece.
+  stores.push({ href: site.signupUrl, icon: 'i-arrowR', small: 'No navegador', name: 'Criar conta grátis', label: 'Criar conta grátis no navegador' });
 }
 ---
 
