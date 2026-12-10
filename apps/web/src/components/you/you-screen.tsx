@@ -125,7 +125,7 @@ export function YouScreen() {
             icon={icon}
             label={item.label}
             subtitle="Enviamos um código para o seu e-mail"
-            // O "esqueci minha senha" do Logto, que volta para cá no fim.
+            // O "esqueci minha senha" da web (código no e-mail), que volta para cá (#541).
             onClick={() => window.location.assign(signInHref('/you', 'senha'))}
           />
         );

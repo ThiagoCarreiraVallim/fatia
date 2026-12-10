@@ -21,6 +21,7 @@ import {
   usersApi,
   type InvitePreview,
   type JoinConsent,
+  type PasswordPolicy,
   type SocialTarget,
 } from '@fatia/api-client';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -73,11 +74,14 @@ export function InviteSignedOut({
   token,
   preview,
   socialTargets,
+  passwordPolicy,
 }: {
   token: string;
   preview: InvitePreview;
   /** Google e Apple configurados no Logto (`loadSocialTargets`). */
   socialTargets: SocialTarget[];
+  /** A política de senha do Logto (`loadPasswordPolicy`); sem ela, a padrão. */
+  passwordPolicy?: PasswordPolicy;
 }) {
   const next = `/c/${token}`;
   const capa = preview.group.coverUrl;
@@ -122,7 +126,9 @@ export function InviteSignedOut({
       <AccountForm
         next={next}
         showModeSwitch={false}
+        labeled
         socialTargets={socialTargets}
+        passwordPolicy={passwordPolicy}
         ctaStyle={{
           background: 'hsl(var(--brand))',
           color: 'hsl(var(--brand-foreground))',
