@@ -6,13 +6,19 @@ import { chatClientFromUserAgent, traceUserFor } from '../agent-trace';
  * onde a pessoa fala. Nada disso decide coisa alguma; é agrupamento e filtro no painel.
  */
 describe('traceUserFor', () => {
-  it('é o HMAC do agente (32 hex), nunca o id', () => {
-    const id = '6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b';
-    const esperado = createHmac('sha256', 'k').update(id).digest('hex').slice(0, 32);
-    expect(traceUserFor(id, ' k ')).toBe(esperado);
-    expect(traceUserFor(id, '')).toBe(
-      createHmac('sha256', 'fatia-agent').update(id).digest('hex').slice(0, 32),
-    );
+  const id = '6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b';
+  const hmac = (chave: string) => createHmac('sha256', chave).update(id).digest('hex').slice(0, 32);
+
+  it('é o HMAC (32 hex) com a chave própria do Langfuse, nunca o id', () => {
+    expect(traceUserFor(id, { hmacKey: ' propria ', agentKey: 'k' })).toBe(hmac('propria'));
+  });
+
+  it('sem a chave própria, usa a do agente', () => {
+    expect(traceUserFor(id, { hmacKey: '', agentKey: ' k ' })).toBe(hmac('k'));
+  });
+
+  it('sem chave alguma, não há pseudônimo: um HMAC de chave pública se desfaz', () => {
+    expect(traceUserFor(id, { hmacKey: '', agentKey: '' })).toBeUndefined();
   });
 });
 

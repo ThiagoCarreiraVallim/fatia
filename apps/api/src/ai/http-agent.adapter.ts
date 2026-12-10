@@ -557,12 +557,14 @@ export class HttpAgentAdapter extends AgentAdapter {
     return key ? { 'X-Fatia-Agent-Key': key } : {};
   }
 
-  /** O pseudônimo de quem pediu, para o trace do Langfuse (#546). Sem `userId`, nada. */
+  /** O pseudônimo de quem pediu, para o trace do Langfuse (#546). Sem `userId` ou chave, nada. */
   private traceHeader(userId: string | undefined): Record<string, string> {
     if (!userId) return {};
-    return {
-      [TRACE_USER_HEADER]: traceUserFor(userId, this.config.get<string>('AGENT_API_KEY', '')),
-    };
+    const pseudonimo = traceUserFor(userId, {
+      hmacKey: this.config.get<string>('LANGFUSE_USER_HMAC_KEY', ''),
+      agentKey: this.config.get<string>('AGENT_API_KEY', ''),
+    });
+    return pseudonimo ? { [TRACE_USER_HEADER]: pseudonimo } : {};
   }
 }
 

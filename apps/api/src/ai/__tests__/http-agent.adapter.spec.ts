@@ -754,11 +754,23 @@ describe('HttpAgentAdapter — quem pediu, para o Langfuse (#546)', () => {
     semIdCru(init);
   });
 
-  it('sem chave do agente, o mesmo padrão do agente', async () => {
+  it('com LANGFUSE_USER_HMAC_KEY, o pseudônimo usa a chave própria', async () => {
+    dublarFetch(json({ text: 'oi', usage: null }));
+    await montar({ AGENT_API_KEY: 'k', LANGFUSE_USER_HMAC_KEY: 'propria' }).transcribe(
+      Buffer.from('ogg'),
+      'audio/ogg',
+      PESSOA,
+    );
+    const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('propria') });
+  });
+
+  it('sem chave alguma, não manda pessoa nenhuma', async () => {
     dublarFetch(json({ text: 'oi', usage: null }));
     await montar().transcribe(Buffer.from('ogg'), 'audio/ogg', PESSOA);
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(init.headers).toMatchObject({ 'X-Fatia-Trace-User': pseudonimo('fatia-agent') });
+    expect(init.headers).not.toHaveProperty('X-Fatia-Trace-User');
+    semIdCru(init);
   });
 
   it('o turno do chat leva de onde a pessoa fala', async () => {

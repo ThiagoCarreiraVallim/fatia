@@ -8,15 +8,24 @@ import { createHmac } from 'node:crypto';
 /** O header com o pseudônimo de quem pediu a chamada. */
 export const TRACE_USER_HEADER = 'X-Fatia-Trace-User';
 
+/** As chaves de onde sai o pseudônimo: a própria (`LANGFUSE_USER_HMAC_KEY`) e a do agente. */
+export interface TraceUserKeys {
+  hmacKey: string;
+  agentKey: string;
+}
+
 /**
- * O id da pessoa como o Langfuse vê: HMAC-SHA256 com a chave do agente, 32 hex.
+ * O id da pessoa como o Langfuse vê: HMAC-SHA256, 32 hex. `undefined` sem chave.
  *
  * É a mesma conta do agente (`tracing.hashed_user_id`), e por isso o chat e as fotos
- * da mesma pessoa caem juntos no painel. O id cru nunca sai da API por este caminho:
- * a foto e o rótulo continuam sem nada que abra o cadastro de alguém.
+ * da mesma pessoa caem juntos no painel. A chave é a `LANGFUSE_USER_HMAC_KEY` ou, sem
+ * ela, a `AGENT_API_KEY`. Sem nenhuma, não há pseudônimo: um HMAC de chave pública se
+ * desfaz testando os ids, e a chamada vai sem pessoa (revisão do #551). O id cru nunca
+ * sai da API por este caminho.
  */
-export function traceUserFor(userId: string, agentKey: string): string {
-  const chave = agentKey.trim() || 'fatia-agent';
+export function traceUserFor(userId: string, keys: TraceUserKeys): string | undefined {
+  const chave = keys.hmacKey.trim() || keys.agentKey.trim();
+  if (!chave) return undefined;
   return createHmac('sha256', chave).update(userId).digest('hex').slice(0, 32);
 }
 
