@@ -56,20 +56,23 @@ export function RecordingBar({
         className="anim-pulse-danger block size-2.5 shrink-0 rounded-full bg-danger"
       />
       <Elapsed startedAt={startedAt} />
-      <span aria-hidden className="flex h-[22px] min-w-0 flex-1 items-end gap-[3px]">
-        {WAVE.map((height, i) => (
-          <span
-            key={i}
-            className="anim-wave h-full flex-1 rounded-[3px] bg-danger opacity-85"
-            style={
-              {
-                '--wave-h': height,
-                animationDuration: `${520 + (i % 3) * 90}ms`,
-                animationDelay: `${i * 60}ms`,
-              } as CSSProperties
-            }
-          />
-        ))}
+      {/* A onda tem a largura do celular da prancha; no computador ela não estica as barras. */}
+      <span className="flex min-w-0 flex-1">
+        <span aria-hidden className="flex h-[22px] w-full max-w-[240px] items-end gap-[3px]">
+          {WAVE.map((height, i) => (
+            <span
+              key={i}
+              className="anim-wave h-full flex-1 rounded-[3px] bg-danger opacity-85"
+              style={
+                {
+                  '--wave-h': height,
+                  animationDuration: `${520 + (i % 3) * 90}ms`,
+                  animationDelay: `${i * 60}ms`,
+                } as CSSProperties
+              }
+            />
+          ))}
+        </span>
       </span>
       <button
         type="button"
