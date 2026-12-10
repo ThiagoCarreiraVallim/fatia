@@ -80,7 +80,15 @@ import { GroupAvatar } from '@/components/community/group-avatar';
 import { useTopBarCurrentTitle } from '@/components/layout/app-top-bar';
 import { signOutOfThisBrowser } from '@/components/profile/sign-out-button';
 import { cn } from '@/lib/utils';
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { orgKeys, panelNewsKey } from '@/components/community/query-keys';
 import { AnnouncementEditor } from './announcement-editor';
 import { DemoBanner, useFirstSteps } from './demo-panel';
@@ -221,7 +229,27 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
     if (brandPending) router.replace(`/community/new/${g.id}`);
   }, [brandPending, g.id, router]);
   const painel = useSidePanel();
-  const [prefs, setPrefs] = useState<NavPrefs>(() => readNavPrefs(g.membershipId));
+  const active = activePanelSection(pathname);
+  // O grupo da seção aberta (#532); as do rodapé não têm grupo.
+  const grupos = panelNav(g.role);
+  const activeGroup = grupos.find((x) => x.items.some((i) => i.section === active))?.key ?? null;
+  const [prefs, setPrefs] = useState<NavPrefs>(() => {
+    const salvas = readNavPrefs(
+      g.membershipId,
+      grupos.map((x) => x.key),
+    );
+    return activeGroup ? { ...salvas, openGroup: activeGroup } : salvas;
+  });
+  // Ao navegar, o grupo da página abre e fecha os outros (ajuste durante o
+  // render, sem efeito). Só na tela: a preferência salva muda quando a pessoa
+  // mexe no menu.
+  const [grupoVisto, setGrupoVisto] = useState(activeGroup);
+  if (activeGroup !== grupoVisto) {
+    setGrupoVisto(activeGroup);
+    if (activeGroup && prefs.openGroup !== activeGroup) {
+      setPrefs({ ...prefs, openGroup: activeGroup });
+    }
+  }
   const [busca, setBusca] = useState(false);
   const counts = useQuery({
     queryKey: orgKeys.panelCounts(g.id),
@@ -252,7 +280,6 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
       subtitle: `Mural de ${g.name}`,
       body: <AnnouncementEditor group={g} onDone={painel.close} />,
     });
-  const active = activePanelSection(pathname);
 
   return (
     <div className="md:flex md:h-dvh md:overflow-hidden md:bg-sunken">
@@ -421,7 +448,7 @@ function ItemMenu({
       aria-label={collapsed ? (count ? `${label}, ${count}` : label) : undefined}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'relative flex h-8 shrink-0 items-center gap-2.5 rounded-lg text-[13.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'relative flex h-[30px] shrink-0 items-center gap-2.5 rounded-lg text-[13.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         collapsed ? 'w-10 justify-center' : 'px-2.5',
         current
           ? 'bg-muted text-foreground'
@@ -455,19 +482,27 @@ function Sidebar({
   const labelOpts = usePanelLabelOptions(g);
   const recolhido = prefs.collapsed;
   const novidades = usePanelNewsUnread();
+  // Acordeão (#532): abrir um grupo fecha os outros; o aberto fecha de novo.
   const alterna = (key: string) =>
-    onPrefs({
-      ...prefs,
-      closedGroups: prefs.closedGroups.includes(key)
-        ? prefs.closedGroups.filter((k) => k !== key)
-        : [...prefs.closedGroups, key],
-    });
+    onPrefs({ ...prefs, openGroup: prefs.openGroup === key ? null : key });
+  const rolagem = useRef<HTMLDivElement>(null);
+  const bordas = useScrollEdges(rolagem);
+  // A seção da página fica à vista na lista que rola, sem mexer no topo e no rodapé.
+  useEffect(() => {
+    const lista = rolagem.current;
+    const item = lista?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!lista || !item) return;
+    const r = item.getBoundingClientRect();
+    const l = lista.getBoundingClientRect();
+    if (r.top < l.top) lista.scrollTop -= l.top - r.top + 12;
+    else if (r.bottom > l.bottom) lista.scrollTop += r.bottom - l.bottom + 12;
+  }, [active, prefs.openGroup, recolhido]);
 
   return (
     <aside
       aria-label="Menu do painel"
       className={cn(
-        'hidden shrink-0 flex-col gap-0.5 overflow-y-auto overflow-x-hidden px-2 py-2.5 transition-[width] duration-300 md:flex',
+        'hidden shrink-0 flex-col gap-0.5 overflow-hidden px-2 py-2.5 transition-[width] duration-300 md:flex',
         recolhido ? 'w-14 items-center' : 'w-[248px]',
       )}
     >
@@ -483,46 +518,73 @@ function Sidebar({
         )}
       </div>
 
-      <nav aria-label="Seções do painel" className="mt-1 flex flex-col gap-0.5">
-        {nav.map((grupo) => {
-          const fechado = !recolhido && prefs.closedGroups.includes(grupo.key);
-          return (
-            <div key={grupo.key} className="flex flex-col gap-0.5">
-              {recolhido ? (
-                <span aria-hidden className="mx-auto my-1.5 h-px w-6 bg-border" />
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => alterna(grupo.key)}
-                  aria-expanded={!fechado}
-                  className="mt-2 flex h-7 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground"
+      {/* Só a lista rola, entre o topo e o rodapé fixos, sem a barra do navegador;
+          o degradê aparece do lado em que ainda há mais itens. */}
+      <div className="relative -mx-2 mb-2 flex min-h-0 flex-1 flex-col self-stretch">
+        <div
+          ref={rolagem}
+          className="min-h-0 flex-1 overflow-y-auto overflow-x-hidden overscroll-contain px-2 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <nav
+            aria-label="Seções do painel"
+            className={cn('mt-1 flex flex-col gap-0.5', recolhido && 'items-center')}
+          >
+            {nav.map((grupo) => {
+              const fechado = !recolhido && prefs.openGroup !== grupo.key;
+              return (
+                <div
+                  key={grupo.key}
+                  className={cn('flex flex-col gap-0.5', recolhido && 'items-center')}
                 >
-                  <span className="flex-1 text-left">{grupo.label}</span>
-                  {fechado && <Contador n={grupo.count} />}
-                  <ChevronDown
-                    aria-hidden
-                    className={cn('h-3.5 w-3.5 transition-transform', fechado && '-rotate-90')}
-                  />
-                </button>
-              )}
-              {!fechado &&
-                grupo.items.map((it) => (
-                  <ItemMenu
-                    key={it.section}
-                    href={panelHref(g.id, it.section)}
-                    label={it.label}
-                    icon={ICONE[it.section]}
-                    count={it.count}
-                    current={it.section === active}
-                    collapsed={recolhido}
-                  />
-                ))}
-            </div>
-          );
-        })}
-      </nav>
-
-      <div className="min-h-4 flex-1" />
+                  {recolhido ? (
+                    <span aria-hidden className="mx-auto my-1.5 h-px w-6 bg-border" />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => alterna(grupo.key)}
+                      aria-expanded={!fechado}
+                      className="mt-2 flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="flex-1 text-left">{grupo.label}</span>
+                      {fechado && <Contador n={grupo.count} />}
+                      <ChevronDown
+                        aria-hidden
+                        className={cn('h-3.5 w-3.5 transition-transform', fechado && '-rotate-90')}
+                      />
+                    </button>
+                  )}
+                  {!fechado &&
+                    grupo.items.map((it) => (
+                      <ItemMenu
+                        key={it.section}
+                        href={panelHref(g.id, it.section)}
+                        label={it.label}
+                        icon={ICONE[it.section]}
+                        count={it.count}
+                        current={it.section === active}
+                        collapsed={recolhido}
+                      />
+                    ))}
+                </div>
+              );
+            })}
+          </nav>
+        </div>
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 top-0 h-6 bg-gradient-to-b from-sunken to-transparent transition-opacity duration-200',
+            bordas.top ? 'opacity-100' : 'opacity-0',
+          )}
+        />
+        <span
+          aria-hidden
+          className={cn(
+            'pointer-events-none absolute inset-x-0 bottom-0 h-6 bg-gradient-to-t from-sunken to-transparent transition-opacity duration-200',
+            bordas.bottom ? 'opacity-100' : 'opacity-0',
+          )}
+        />
+      </div>
 
       {panelFooterSections(g).map((s) => (
         <ItemMenu
@@ -545,6 +607,34 @@ function Sidebar({
       <UserMenu g={g} collapsed={recolhido} />
     </aside>
   );
+}
+
+/**
+ * Se a lista que rola tem mais conteúdo acima ou abaixo do que se vê: liga o
+ * degradê de cada lado (#532). Recalcula ao rolar e quando a lista ou a
+ * janela mudam de tamanho (abrir um grupo, recolher o menu).
+ */
+function useScrollEdges(ref: RefObject<HTMLElement | null>): { top: boolean; bottom: boolean } {
+  const [edges, setEdges] = useState({ top: false, bottom: false });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const update = () => {
+      const top = el.scrollTop > 1;
+      const bottom = el.scrollTop + el.clientHeight < el.scrollHeight - 1;
+      setEdges((e) => (e.top === top && e.bottom === bottom ? e : { top, bottom }));
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    ro?.observe(el);
+    if (el.firstElementChild) ro?.observe(el.firstElementChild);
+    return () => {
+      el.removeEventListener('scroll', update);
+      ro?.disconnect();
+    };
+  }, [ref]);
+  return edges;
 }
 
 /**

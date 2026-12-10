@@ -1281,6 +1281,20 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #526  | Contraste do `primary-text` sobre o verde translúcido no claro (4,2–4,4:1 → 4,6–5,3:1)                             | em revisão (PR) | design, web, mobile, site, docs |
 | #527  | Aviso "Instale o Fatia" cobria o fim das páginas                                                                   | em revisão (PR) | web                             |
 | #525  | Painel: Agenda de hoje no celular, tabela de enquetes e itens da Visão geral (sobras da #520)                      | em revisão (PR) | web, docs                       |
+| #532  | Menu do painel: topo e rodapé fixos, um grupo aberto por vez, rolagem discreta                                     | em revisão (PR) | web, docs                       |
+
+#532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
+
+- **Causa:** o `<aside>` inteiro rolava (`overflow-y-auto`): com os cinco grupos abertos (~30 itens), o nome da comunidade, o rodapé e o menu da pessoa saíam da tela, com a barra de 15 px do navegador. Medido na main em 1440×900, 1280×800 e 1024×768, nos dois temas, aberto e recolhido: rodapé fora da tela e barra nativa nos 12 casos.
+- **O que entrou (`org-shell.tsx`, `panel-prefs.ts`):** o topo (avatar e nome) e o rodapé (Primeiros passos, Novidades, Integrações, Configurações, "Ver como membro", menu da pessoa) ficam fixos; só a lista de seções rola entre eles, sem a barra do navegador (`scrollbar-width:none`, como o `.sh-body` da prancha), com degradê na cor do fundo em cima e embaixo só quando há mais itens daquele lado (`useScrollEdges`, rolagem e `ResizeObserver`). O recolhido (`w-14`) segue igual, só os ícones rolando. A seção da página fica à vista na lista ao navegar. Itens com 30 px, como a Pn-01.
+- **Decisões:**
+  - Acordeão: abrir um grupo fecha os outros; clicar no aberto o fecha (pode ficar nenhum). O grupo fechado mostra a soma dos contadores, como antes.
+  - Ao navegar, o grupo da seção ativa abre e fecha os outros. Isso muda só a tela: a preferência salva muda quando a pessoa mexe no menu. Nas seções do rodapé (sem grupo) vale o grupo salvo.
+  - Preferência: `openGroup` no lugar de `closedGroups`, na mesma chave. A antiga migra para o primeiro grupo que estava aberto; campo estragado volta ao padrão e grupo que o papel não vê vira nenhum.
+  - A prancha Pn-01 deixa vários grupos abertos e tem altura fixa de 900 px (no 1024×768 o rodapé dela também sai): o acordeão e a rolagem vêm da issue.
+- **Verificado:** web 1468 testes (vitest), lint e typecheck. Vermelho antes do código: 7 testes de `org-shell.test.tsx` (abrir um grupo fecha os outros; o grupo da seção ativa abre ao navegar; contador no grupo fechado; preferência antiga com `closedGroups`; preferência estragada; e os dois testes antigos que esperavam todos abertos e `closedGroups`), todos por `aria-expanded` ou pela preferência salva.
+- **Passada visual (2026-12-09):** prancha (aberta, grupos, recolhida e vídeo) em `~/.cache/fatia-vis/532/board/`; antes e depois em `~/.cache/fatia-vis/532/{antes,depois}/` nos 3 tamanhos, 2 temas, aberto e recolhido, com `checks.json` (barra nativa, rodapé e topo na tela, e a checagem da taste skill só no menu: sem `textOverlap`, `cut`, `covered` nem `offViewport`).
+- **Fica para depois:** nada da issue.
 
 #526 e #527 (um PR; branch `fix/526-contraste-aviso-pwa`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova, a 041 ganha uma nota):
 

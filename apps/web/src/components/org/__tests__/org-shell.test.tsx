@@ -56,15 +56,26 @@ function Filho() {
   return <p>{`dentro de ${useOrgGroup().name}`}</p>;
 }
 
-function abrir() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(
+let client: QueryClient;
+
+function arvore() {
+  return (
     <QueryClientProvider client={client}>
       <OrgShell>
         <Filho />
       </OrgShell>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+}
+
+function abrir() {
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return render(arvore());
+}
+
+/** O botão de um grupo do menu ("Pessoas", com ou sem contador). */
+function grupoDoMenu(menu: HTMLElement, nome: string) {
+  return within(menu).getByRole('button', { name: new RegExp(`^${nome}`) });
 }
 
 describe('OrgShell', () => {
@@ -98,11 +109,10 @@ describe('OrgShell', () => {
     abrir();
     expect(await screen.findByText('dentro de Academia Demo')).toBeInTheDocument();
     const menu = screen.getByRole('complementary', { name: 'Menu do painel' });
-    for (const g of ['Acompanhar', 'Pessoas', 'Conteúdo', 'Comunidade', 'IA']) {
-      expect(within(menu).getByRole('button', { name: new RegExp(g) })).toHaveAttribute(
-        'aria-expanded',
-        'true',
-      );
+    // Acordeão (#532): só o grupo da página atual abre.
+    expect(grupoDoMenu(menu, 'Pessoas')).toHaveAttribute('aria-expanded', 'true');
+    for (const g of ['Acompanhar', 'Conteúdo', 'Comunidade', 'IA']) {
+      expect(grupoDoMenu(menu, g)).toHaveAttribute('aria-expanded', 'false');
     }
     const membros = within(menu).getByRole('link', { name: /Membros/ });
     expect(membros).toHaveAttribute('aria-current', 'page');
@@ -134,7 +144,100 @@ describe('OrgShell', () => {
     expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeInTheDocument();
     expect(JSON.parse(window.localStorage.getItem('fatia:panel:nav:mo')!)).toEqual({
       collapsed: true,
-      closedGroups: ['people'],
+      openGroup: null,
+    });
+  });
+
+  describe('acordeão do menu (#532)', () => {
+    it('abrir um grupo fecha os outros, e a escolha fica salva', async () => {
+      const user = userEvent.setup();
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      expect(grupoDoMenu(menu, 'Pessoas')).toHaveAttribute('aria-expanded', 'true');
+      await user.click(grupoDoMenu(menu, 'Conteúdo'));
+      expect(grupoDoMenu(menu, 'Conteúdo')).toHaveAttribute('aria-expanded', 'true');
+      expect(grupoDoMenu(menu, 'Pessoas')).toHaveAttribute('aria-expanded', 'false');
+      expect(within(menu).getByRole('link', { name: 'Programas' })).toBeInTheDocument();
+      expect(within(menu).queryByRole('link', { name: /Membros/ })).toBeNull();
+      await user.click(grupoDoMenu(menu, 'IA'));
+      expect(grupoDoMenu(menu, 'IA')).toHaveAttribute('aria-expanded', 'true');
+      expect(grupoDoMenu(menu, 'Conteúdo')).toHaveAttribute('aria-expanded', 'false');
+      expect(within(menu).queryByRole('link', { name: 'Programas' })).toBeNull();
+      expect(JSON.parse(window.localStorage.getItem('fatia:panel:nav:mo')!)).toEqual({
+        collapsed: false,
+        openGroup: 'ai',
+      });
+    });
+
+    it('ao navegar, o grupo da seção ativa abre sozinho e fecha os outros', async () => {
+      const user = userEvent.setup();
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      const { rerender } = abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      await user.click(grupoDoMenu(menu, 'Conteúdo'));
+      nav.pathname = '/org/g1/moderation';
+      rerender(arvore());
+      expect(grupoDoMenu(menu, 'Comunidade')).toHaveAttribute('aria-expanded', 'true');
+      expect(grupoDoMenu(menu, 'Conteúdo')).toHaveAttribute('aria-expanded', 'false');
+      expect(grupoDoMenu(menu, 'Pessoas')).toHaveAttribute('aria-expanded', 'false');
+      expect(within(menu).getByRole('link', { name: /Mural e avisos/ })).toHaveAttribute(
+        'aria-current',
+        'page',
+      );
+    });
+
+    it('o grupo fechado mostra a soma dos contadores; o aberto, não', async () => {
+      nav.pathname = '/org/g1';
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      expect(grupoDoMenu(menu, 'Acompanhar')).toHaveAttribute('aria-expanded', 'true');
+      // Pessoas: 2 pedidos + 7 convites; Comunidade: 1 denúncia.
+      expect(await within(grupoDoMenu(menu, 'Pessoas')).findByText('9')).toBeInTheDocument();
+      expect(within(grupoDoMenu(menu, 'Comunidade')).getByText('1')).toBeInTheDocument();
+      expect(grupoDoMenu(menu, 'Acompanhar')).toHaveTextContent(/^Acompanhar$/);
+    });
+
+    it('preferência antiga (closedGroups) abre o primeiro grupo que estava aberto', async () => {
+      nav.pathname = '/org/g1/settings';
+      window.localStorage.setItem(
+        'fatia:panel:nav:mo',
+        JSON.stringify({ collapsed: false, closedGroups: ['track', 'people'] }),
+      );
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      expect(grupoDoMenu(menu, 'Conteúdo')).toHaveAttribute('aria-expanded', 'true');
+      for (const g of ['Acompanhar', 'Pessoas', 'Comunidade', 'IA']) {
+        expect(grupoDoMenu(menu, g)).toHaveAttribute('aria-expanded', 'false');
+      }
+    });
+
+    it('preferência antiga com tudo aberto ou estragada não quebra o menu', async () => {
+      window.localStorage.setItem(
+        'fatia:panel:nav:mo',
+        JSON.stringify({ collapsed: 'sim', closedGroups: 'people', openGroup: 42 }),
+      );
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      expect(screen.getByRole('button', { name: 'Recolher menu' })).toBeInTheDocument();
+      expect(grupoDoMenu(menu, 'Pessoas')).toHaveAttribute('aria-expanded', 'true');
+      expect(within(menu).getAllByRole('button', { expanded: true })).toHaveLength(1);
+    });
+
+    it('preferência antiga recolhida continua recolhida, com todos os ícones', async () => {
+      window.localStorage.setItem(
+        'fatia:panel:nav:mo',
+        JSON.stringify({ collapsed: true, closedGroups: ['people', 'content'] }),
+      );
+      vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+      abrir();
+      const menu = await screen.findByRole('complementary', { name: 'Menu do painel' });
+      expect(screen.getByRole('button', { name: 'Abrir menu' })).toBeInTheDocument();
+      expect(within(menu).getByRole('link', { name: /Membros/ })).toBeInTheDocument();
+      expect(within(menu).getByRole('link', { name: 'Programas' })).toBeInTheDocument();
     });
   });
 

@@ -7,7 +7,11 @@
 
 export interface NavPrefs {
   collapsed: boolean;
-  closedGroups: string[];
+  /**
+   * O grupo aberto do menu (#532): um por vez, ou nenhum. Substitui o antigo
+   * `closedGroups` (vários grupos fechados), que ainda é lido para migrar.
+   */
+  openGroup: string | null;
 }
 
 export interface RecentEntry {
@@ -38,8 +42,22 @@ function write(key: string, value: unknown): void {
   }
 }
 
-export const readNavPrefs = (membershipId: string): NavPrefs =>
-  read(NAV_KEY(membershipId), { collapsed: false, closedGroups: [] as string[] });
+/**
+ * As preferências do menu, conferidas campo a campo: valor estragado volta ao
+ * padrão. `groupKeys` são os grupos que o papel vê, na ordem do menu; um
+ * `openGroup` fora deles vira nenhum. A preferência antiga (`closedGroups`,
+ * antes do acordeão) vira o primeiro grupo que estava aberto.
+ */
+export function readNavPrefs(membershipId: string, groupKeys: readonly string[]): NavPrefs {
+  const raw = read<Record<string, unknown>>(NAV_KEY(membershipId), {});
+  const collapsed = raw.collapsed === true;
+  if (typeof raw.openGroup === 'string' || raw.openGroup === null) {
+    const g = raw.openGroup;
+    return { collapsed, openGroup: g && groupKeys.includes(g) ? g : null };
+  }
+  const closed = Array.isArray(raw.closedGroups) ? raw.closedGroups : [];
+  return { collapsed, openGroup: groupKeys.find((k) => !closed.includes(k)) ?? null };
+}
 export const writeNavPrefs = (membershipId: string, prefs: NavPrefs) =>
   write(NAV_KEY(membershipId), prefs);
 
