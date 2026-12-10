@@ -16,6 +16,7 @@ export function PanelPageHead({
   subtitle,
   action,
   mobileAction,
+  mobileRow,
   aside,
 }: {
   title: string;
@@ -24,6 +25,8 @@ export function PanelPageHead({
   action?: ReactNode;
   /** O botão-ícone do topo do app no celular (Pn-M*), no lugar da linha. */
   mobileAction?: ReactNode;
+  /** Com `mobileAction`: o que fica numa linha só aqui no celular (as ações secundárias). */
+  mobileRow?: ReactNode;
   /** O que fica na faixa do título, na página (filtro, selo): não é ação. */
   aside?: ReactNode;
 }) {
@@ -34,7 +37,11 @@ export function PanelPageHead({
         {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
       </div>
       {aside}
-      {action && <PanelActions mobile={mobileAction}>{action}</PanelActions>}
+      {action && (
+        <PanelActions mobile={mobileAction} mobileRow={mobileRow}>
+          {action}
+        </PanelActions>
+      )}
     </div>
   );
 }

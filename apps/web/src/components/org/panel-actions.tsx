@@ -14,18 +14,42 @@ export const PanelActionsContext = createContext<{ slot: HTMLDivElement | null }
  *
  * - Computador (md+): por portal, na área de ações do `<header>` do painel.
  * - Celular: sem a barra do computador. `mobile` (o botão-ícone verde das
- *   pranchas Pn-M*) vai para o topo do app; sem ele, as ações ficam numa
- *   linha na própria página, que no celular não repete nada.
+ *   pranchas Pn-M*) vai para o topo do app, e `mobileRow` (as ações que não
+ *   cabem no topo do app) fica numa linha só na página; sem `mobile`, as
+ *   ações ficam numa linha na própria página.
  * - Fora da moldura (teste de uma página só): no lugar.
  *
  * Renderiza uma vez só, num lugar só: os diálogos das ações não duplicam.
  */
-export function PanelActions({ children, mobile }: { children: ReactNode; mobile?: ReactNode }) {
+export function PanelActions({
+  children,
+  mobile,
+  mobileRow,
+}: {
+  children: ReactNode;
+  mobile?: ReactNode;
+  mobileRow?: ReactNode;
+}) {
   const bar = useContext(PanelActionsContext);
   const desktop = useDesktop();
   if (bar && desktop) return bar.slot ? createPortal(children, bar.slot) : null;
-  if (bar && mobile !== undefined) return <TopBarActions>{mobile}</TopBarActions>;
-  return <div className="flex flex-wrap items-center gap-2">{children}</div>;
+  if (bar && mobile !== undefined) {
+    return (
+      <>
+        <TopBarActions>{mobile}</TopBarActions>
+        {mobileRow && (
+          <div data-panel-actions className="flex flex-nowrap items-center gap-2">
+            {mobileRow}
+          </div>
+        )}
+      </>
+    );
+  }
+  return (
+    <div data-panel-actions className="flex flex-wrap items-center gap-2">
+      {children}
+    </div>
+  );
 }
 
 const DESKTOP = '(min-width: 768px)';

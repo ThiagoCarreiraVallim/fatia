@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -35,6 +35,7 @@ vi.mock('@fatia/api-client', async () => {
     announcementsApi: { settings: vi.fn(), create: vi.fn() },
     setupApi: { ...actual.setupApi, get: vi.fn(), setGuide: vi.fn() },
     contentApi: { plans: vi.fn(), tips: vi.fn(), publishPlan: vi.fn() },
+    sendsApi: { recipients: vi.fn(), send: vi.fn() },
   };
 });
 
@@ -43,9 +44,12 @@ import {
   contentApi,
   groupsApi,
   panelApi,
+  sendsApi,
   setupApi,
   usersApi,
+  type PlanTemplate,
 } from '@fatia/api-client';
+import { AppTopBar, TopBarProvider } from '@/components/layout/app-top-bar';
 import OrgContentPage from '@/app/(org)/org/[groupId]/content/page';
 import { OrgShell } from '../org-shell';
 
@@ -53,28 +57,67 @@ function abrir(pagina: ReactNode) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const r = render(
     <QueryClientProvider client={client}>
-      <OrgShell>{pagina}</OrgShell>
+      <TopBarProvider>
+        <AppTopBar wide />
+        <OrgShell>{pagina}</OrgShell>
+      </TopBarProvider>
     </QueryClientProvider>,
   );
   /** A barra do topo do painel no computador (o `<header>` da área principal). */
   const topo = () => r.container.querySelector<HTMLElement>('main > header')!;
   /** O corpo da página, abaixo da barra do topo. */
   const corpo = () => r.container.querySelector<HTMLElement>('main > header + div')!;
-  return { ...r, topo, corpo };
+  /** O topo do app no celular (a barra das telas empurradas, `AppTopBar`). */
+  const app = () => screen.getAllByRole('banner')[0]!;
+  return { ...r, topo, corpo, app };
 }
+
+/** A janela do teste: largura de computador (md+) ou de celular. */
+function janela(desktop: boolean) {
+  window.matchMedia = vi.fn((query: string) => ({
+    matches: desktop,
+    media: query,
+    onchange: null,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+    dispatchEvent: vi.fn(),
+  })) as unknown as typeof window.matchMedia;
+}
+
+const plano = (p: Partial<PlanTemplate> = {}): PlanTemplate => ({
+  id: 't1',
+  kind: 'WORKOUT',
+  title: 'Treino A',
+  description: null,
+  level: 'beginner',
+  cover: null,
+  authorName: 'Helena',
+  authorRole: 'PROFESSIONAL',
+  publishedAt: null,
+  updatedAt: '2026-10-17T00:00:00Z',
+  exercises: [
+    {
+      exerciseId: 1,
+      hasGuide: false,
+      name: 'Supino',
+      muscleGroup: 'peito',
+      targetSets: 3,
+      targetReps: '10',
+    },
+  ],
+  goals: null,
+  meals: [],
+  adoptedPlanId: null,
+  sourcePlanId: 'p1',
+  canEdit: true,
+  ...p,
+});
 
 describe('Barra do topo do painel com as páginas de verdade (#536)', () => {
   beforeEach(() => {
-    window.matchMedia = vi.fn((query: string) => ({
-      matches: true,
-      media: query,
-      onchange: null,
-      addEventListener: vi.fn(),
-      removeEventListener: vi.fn(),
-      addListener: vi.fn(),
-      removeListener: vi.fn(),
-      dispatchEvent: vi.fn(),
-    })) as unknown as typeof window.matchMedia;
+    janela(true);
     vi.mocked(panelApi.counts).mockResolvedValue({
       pendingRequests: 0,
       pendingInvites: 0,
@@ -113,7 +156,7 @@ describe('Barra do topo do painel com as páginas de verdade (#536)', () => {
 
   it('Planos e dicas (Pn-08): uma linha só, com as três ações da página no topo e sem as padrão', async () => {
     const { topo, corpo } = abrir(<OrgContentPage />);
-    await screen.findByRole('heading', { name: 'Planos e dicas' });
+    await screen.findByText(/Sua biblioteca/);
     const barra = within(topo());
     expect(await barra.findByRole('link', { name: 'Nova dica' })).toBeInTheDocument();
     expect(barra.getByRole('button', { name: 'Novo plano alimentar' })).toBeInTheDocument();
@@ -126,6 +169,42 @@ describe('Barra do topo do painel com as páginas de verdade (#536)', () => {
     // "Comunicado" e "Novo plano" só existem na Visão geral (Pn-01).
     expect(barra.queryByRole('button', { name: 'Comunicado' })).toBeNull();
     expect(barra.queryByRole('link', { name: 'Novo plano' })).toBeNull();
+  });
+
+  it('Planos e dicas com o painel lateral aberto (Pn-08b, `.hx`): fica só o primário no topo', async () => {
+    vi.mocked(contentApi.plans).mockResolvedValue([plano()]);
+    vi.mocked(sendsApi.recipients).mockResolvedValue({ recipients: [] });
+    const { topo, corpo } = abrir(<OrgContentPage />);
+    await screen.findByText(/Sua biblioteca/);
+    const barra = within(topo());
+    expect(await barra.findByRole('link', { name: 'Nova dica' })).toBeInTheDocument();
+    fireEvent.click(
+      await within(corpo()).findByRole('button', { name: 'Enviar “Treino A” para alunos' }),
+    );
+    expect(
+      await screen.findByRole('complementary', { name: 'Enviar “Treino A”' }),
+    ).toBeInTheDocument();
+    expect(barra.queryByRole('link', { name: 'Nova dica' })).toBeNull();
+    expect(barra.queryByRole('button', { name: 'Novo plano alimentar' })).toBeNull();
+    expect(barra.getByRole('button', { name: 'Novo plano de treino' })).toBeInTheDocument();
+  });
+
+  it('Planos e dicas no celular (390): o verde no topo do app e uma linha só na página', async () => {
+    janela(false);
+    const { app, corpo } = abrir(<OrgContentPage />);
+    await screen.findByText(/Sua biblioteca/);
+    // O primário vira o botão-ícone verde do topo do app (como nas Pn-M*).
+    expect(within(app()).getByRole('button', { name: 'Novo plano de treino' })).toBeInTheDocument();
+    // Os outros dois ficam juntos numa linha que não quebra, sem repetir o primário.
+    const pagina = within(corpo());
+    const dica = pagina.getByRole('link', { name: 'Nova dica' });
+    const linha = dica.closest('[data-panel-actions]')!;
+    expect(linha).not.toBeNull();
+    expect(linha.className).toMatch(/flex-nowrap/);
+    expect(
+      within(linha as HTMLElement).getByRole('button', { name: 'Novo plano alimentar' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Novo plano de treino' })).toHaveLength(1);
   });
 
   it('página sem ações na prancha (Pn-02 Para revisar): o topo não ganha botões padrão', async () => {
