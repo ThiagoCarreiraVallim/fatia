@@ -57,7 +57,8 @@ vi.mock('@fatia/api-client', async (importOriginal) => {
   };
 });
 
-import { POST, resetRateLimitsForTests } from '../route';
+import { resetRateLimitsForTests } from '@/lib/auth-guard';
+import { POST } from '../route';
 
 const ORIGIN = 'http://localhost:3030';
 const PASSWORD = 'Corr3ta-Cavalo-Bateria';

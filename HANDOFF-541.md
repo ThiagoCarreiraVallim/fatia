@@ -30,4 +30,5 @@
 
 ## Estado atual
 
-- Lendo código; branch criada.
+- Rota /api/auth/[action] verde (23 testes). Próximo: componentes (AccountForm, ForgotPassword), depois e2e.
+- Logto LOCAL: redirect http://localhost:3540/api/logto/callback e post-logout http://localhost:3540 adicionados no app "Fatia Web" (tabela applications do banco logto). Remover no fim.
