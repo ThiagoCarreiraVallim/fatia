@@ -648,7 +648,7 @@ function ChallengeForm({
 
       <fieldset>
         <legend className="mb-2 text-sm font-medium">O que conta</legend>
-        <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-2">
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
           {kinds.map((k) => (
             <label
               key={k}

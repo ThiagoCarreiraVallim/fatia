@@ -157,6 +157,29 @@ beforeEach(() => {
 afterEach(() => vi.clearAllMocks());
 
 describe('editor de plano de treino (#406, Pn-09)', () => {
+  // O jsdom não mede layout: o teste guarda as classes que dão o espaço (#535).
+  it('blocos espaçados, rótulos alinhados e campos da linha na mesma altura (#535)', async () => {
+    ctx.params = { groupId: 'g1', templateId: 't1' };
+    vi.mocked(contentApi.plan).mockResolvedValue(modelo());
+    const { container } = renderWithClient(<OrgPlanTemplatePage />);
+    await screen.findByLabelText('Nome do plano');
+
+    // `display: contents` tirava o fieldset da pilha do form: tudo colado.
+    const fieldset = container.querySelector('fieldset')!;
+    expect(fieldset).not.toHaveClass('contents');
+    expect(fieldset).toHaveClass('min-w-0', 'space-y-4');
+    // O Nível usava <Label> (12 px de linha) e os outros <span> (16 px).
+    expect(screen.getByText('Nível')).toHaveClass('block', 'leading-4');
+    expect(screen.getByText('Período')).toHaveClass('block', 'text-xs');
+    // As duas datas encolhem dentro da coluna do Período.
+    expect(screen.getByLabelText('Início')).toHaveClass('min-w-0');
+    expect(screen.getByLabelText('Fim')).toHaveClass('min-w-0');
+    // Rótulo só para leitor de tela não empurra o campo 4 px para baixo.
+    expect(screen.getByLabelText('Séries de Agachamento livre').parentElement).not.toHaveClass(
+      'space-y-1',
+    );
+  });
+
   it('monta um plano novo: sessões, % de 1RM, AMRAP e cria pelo documento', async () => {
     ctx.params = { groupId: 'g1', templateId: 'new' };
     vi.mocked(contentApi.createWorkout).mockResolvedValue(modelo({ id: 't9' }));

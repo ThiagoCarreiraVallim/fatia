@@ -138,9 +138,9 @@ export function PlanDocumentEditor({
   );
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)]">
+    <div className="grid gap-4 xl:grid-cols-[240px_minmax(0,1fr)]">
       <nav aria-label="Sessões" className="space-y-2">
-        <ul className="flex gap-2 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+        <ul className="flex gap-2 overflow-x-auto pb-1 xl:flex-col xl:overflow-visible xl:pb-0">
           {value.sessions.map((s, i) => {
             const count = s.items.reduce(
               (n, it) => n + (isCircuit(it) ? it.exercises.length : 1),
@@ -472,7 +472,7 @@ function ExerciseRow({
   const repsId = useId();
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2 md:flex-nowrap">
         <GripVertical
           size={16}
           aria-hidden
