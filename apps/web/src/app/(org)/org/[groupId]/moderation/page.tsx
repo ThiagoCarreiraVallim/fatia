@@ -3,7 +3,8 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowUp, ShieldCheck } from 'lucide-react';
+import Link from 'next/link';
+import { ArrowUp, Eye, ListChecks, Plus, ShieldCheck } from 'lucide-react';
 import {
   friendlyErrorMessage,
   AUTO_POST_KINDS,
@@ -13,6 +14,8 @@ import {
   pinDeadlineLabel,
   pinHeadline,
   orgApi,
+  panelHref,
+  panelSections,
   POST_POLICY_LABEL,
   relativeTime,
   REPORT_REASON_LABEL,
@@ -22,8 +25,12 @@ import {
   type ReportQueueItem,
 } from '@fatia/api-client';
 import { communityKeys, orgKeys } from '@/components/community/query-keys';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
-import { Button } from '@/components/ui/button';
+import { headerButtonClass } from '@/components/layout/tab-header';
+import { AnnouncementEditor } from '@/components/org/announcement-editor';
+import { useOptionalSidePanel } from '@/components/org/side-panel';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -45,6 +52,15 @@ export default function OrgModerationPage() {
   const g = useOrgGroup();
   const qc = useQueryClient();
   const [banir, setBanir] = useState<ReportQueueItem | null>(null);
+  const painel = useOptionalSidePanel();
+  const comunica =
+    Boolean(painel) && panelSections(g.role).some((s) => s.section === 'announcements');
+  const novoComunicado = () =>
+    painel?.open({
+      title: 'Novo comunicado',
+      subtitle: `Mural de ${g.name}`,
+      body: <AnnouncementEditor group={g} onDone={painel.close} />,
+    });
 
   const fila = useQuery({
     queryKey: orgKeys.reports(g.id),
@@ -138,8 +154,51 @@ export default function OrgModerationPage() {
     onError: (err) => toast(apiErrorMessage(err, 'Não deu para desfazer agora.')),
   });
 
+  const secundarias = (
+    <>
+      <Link
+        href={`/community/${g.id}`}
+        className={buttonVariants({ variant: 'outline', size: 'bar' })}
+      >
+        <Eye aria-hidden /> Ver o mural como membro
+      </Link>
+      {comunica && (
+        <Link
+          href={panelHref(g.id, 'announcements')}
+          className={buttonVariants({ variant: 'outline', size: 'bar' })}
+        >
+          <ListChecks aria-hidden /> Enquete
+        </Link>
+      )}
+    </>
+  );
+
   return (
     <div className="max-w-3xl space-y-6">
+      {/* A barra do topo da Pn-14: ver o mural, enquete e comunicado. No celular, o
+          Comunicado é o verde do topo do app e os outros dois ficam numa linha aqui. */}
+      <PanelActions
+        mobile={
+          comunica ? (
+            <button
+              type="button"
+              aria-label="Comunicado"
+              className={headerButtonClass('lime')}
+              onClick={novoComunicado}
+            >
+              <Plus size={20} aria-hidden />
+            </button>
+          ) : undefined
+        }
+        mobileRow={secundarias}
+      >
+        {secundarias}
+        {comunica && (
+          <Button size="bar" onClick={novoComunicado}>
+            <Plus aria-hidden /> Comunicado
+          </Button>
+        )}
+      </PanelActions>
       <section className="space-y-2" aria-labelledby="fixados">
         <h2 id="fixados" className="text-sm font-semibold">
           Avisos fixados

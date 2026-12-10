@@ -46,6 +46,7 @@ import {
 import { GroupAvatar } from '@/components/community/group-avatar';
 import { useImageUpload } from '@/components/content/image-field';
 import { BrandColorField } from '@/components/org/brand-color-field';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { Button } from '@/components/ui/button';
@@ -161,9 +162,15 @@ export default function OrgSettingsPage() {
             {g.name} · código {g.slug}
           </p>
         </div>
-        <Button disabled={!mudou || !valido || salvar.isPending} onClick={() => salvar.mutate()}>
-          {salvar.isPending ? 'Salvando...' : 'Salvar'}
-        </Button>
+        <PanelActions>
+          <Button
+            size="bar"
+            disabled={!mudou || !valido || salvar.isPending}
+            onClick={() => salvar.mutate()}
+          >
+            {salvar.isPending ? 'Salvando...' : 'Salvar'}
+          </Button>
+        </PanelActions>
       </div>
 
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">

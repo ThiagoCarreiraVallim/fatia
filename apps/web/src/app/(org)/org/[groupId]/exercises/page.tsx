@@ -145,8 +145,8 @@ export default function OrgExercisesPage() {
         title="Exercícios"
         subtitle="Quem treina aqui vê estes primeiro, com o vídeo, as fotos e as dicas da equipe."
         action={
-          <Button size="sm" className="gap-1.5" onClick={() => router.push(`${base}/new`)}>
-            <Plus size={16} aria-hidden /> Novo exercício
+          <Button size="bar" onClick={() => router.push(`${base}/new`)}>
+            <Plus aria-hidden /> Novo exercício
           </Button>
         }
       />

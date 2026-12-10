@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Copy, MailCheck, MessageCircle, RefreshCw, Search, Send, UserPlus } from 'lucide-react';
+import { Copy, Link2, MailCheck, MessageCircle, Plus, RefreshCw, Search, Send } from 'lucide-react';
 import {
   friendlyErrorMessage,
   SMALL_SAMPLE,
@@ -17,6 +17,7 @@ import {
   type InviteOrigin,
   type PendingInviteItem,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { InvitePanel } from '@/components/org/invite-panel';
@@ -202,18 +203,20 @@ export default function ActivationPage() {
           <h1 className="font-display text-xl font-bold">Ativação pendente</h1>
           <p className="text-sm text-muted-foreground">Quem foi convidado e ainda não entrou.</p>
         </div>
-        {linkGeral && (
-          <Button
-            variant="outline"
-            className="gap-1"
-            onClick={() => copyText(linkGeral, 'Link copiado.')}
-          >
-            <Copy size={16} aria-hidden /> Copiar link geral
+        <PanelActions>
+          {linkGeral && (
+            <Button
+              variant="outline"
+              size="bar"
+              onClick={() => copyText(linkGeral, 'Link copiado.')}
+            >
+              <Link2 aria-hidden /> Copiar link geral
+            </Button>
+          )}
+          <Button size="bar" onClick={convidar}>
+            <Plus aria-hidden /> Convidar
           </Button>
-        )}
-        <Button className="gap-1" onClick={convidar}>
-          <UserPlus size={16} aria-hidden /> Convidar
-        </Button>
+        </PanelActions>
       </div>
 
       {lista.isPending && <Skeleton className="h-48 rounded-2xl bg-card" />}

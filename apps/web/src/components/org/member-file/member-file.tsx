@@ -17,6 +17,7 @@ import {
   type ShareScope,
 } from '@fatia/api-client';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { ScopeReading } from '@/components/sharing/member-reading';
 import { Button } from '@/components/ui/button';
@@ -174,9 +175,11 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
           <p className="text-xs text-muted-foreground">{fileFollowLine(file)}</p>
         </div>
         {file.canSendPlans && (
-          <Button size="sm" onClick={openAdd}>
-            <Plus size={16} aria-hidden /> Adicionar plano
-          </Button>
+          <PanelActions>
+            <Button size="bar" onClick={openAdd}>
+              <Plus aria-hidden /> Adicionar plano
+            </Button>
+          </PanelActions>
         )}
       </header>
 

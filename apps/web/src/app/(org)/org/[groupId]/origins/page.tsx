@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { Link2, QrCode } from 'lucide-react';
+import { QrCode } from 'lucide-react';
 import {
   friendlyErrorMessage,
   ORIGINS_PERIODS,
@@ -15,6 +15,7 @@ import {
   type InviteOrigins,
   type OriginsDays,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { buttonVariants } from '@/components/ui/button';
@@ -105,12 +106,14 @@ export default function OriginsPage() {
             De onde vem quem entra e quem começa a registrar em 48 h.
           </p>
         </div>
-        <Link
-          href={panelHref(g.id, 'invites')}
-          className={cn(buttonVariants({ variant: 'outline' }), 'gap-1')}
-        >
-          <Link2 size={16} aria-hidden /> Links e QRs
-        </Link>
+        <PanelActions>
+          <Link
+            href={panelHref(g.id, 'invites')}
+            className={buttonVariants({ variant: 'outline', size: 'bar' })}
+          >
+            <QrCode aria-hidden /> Links e QRs
+          </Link>
+        </PanelActions>
         <div role="radiogroup" aria-label="Período" className="flex rounded-lg bg-muted p-0.5">
           {ORIGINS_PERIODS.map((p) => (
             <button

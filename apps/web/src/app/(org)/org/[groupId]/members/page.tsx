@@ -5,7 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Columns3, Crown, Search, UserPlus, Users } from 'lucide-react';
+import { Columns3, Crown, Plus, Search, ShieldCheck, Users } from 'lucide-react';
 import {
   friendlyErrorMessage,
   MEMBER_TABS,
@@ -20,20 +20,23 @@ import {
   paginate,
   panelApi,
   panelHref,
+  panelSections,
   groupCan,
   seatsApi,
   type MemberBulkAction,
   type MemberTab,
   type PanelMember,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { orgKeys } from '@/components/community/query-keys';
 import { InvitePanel } from '@/components/org/invite-panel';
 import { MemberPanel, memberSinceLabel, memberStatusLabel } from '@/components/org/member-panel';
 import { useOptionalSidePanel, type SidePanelContent } from '@/components/org/side-panel';
 import { usePanelMembers } from '@/components/org/use-panel-members';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -221,6 +224,7 @@ export default function OrgMembersPage() {
       subtitle: 'Membros · acompanhamento, assento e o que compartilha',
       body: <MemberPanel group={g} membershipId={m.membershipId} onClose={fechar} />,
     });
+  const verEquipe = panelSections(g.role).some((s) => s.section === 'team');
   const convidar = () =>
     abrir({
       title: `Convidar para a ${g.name}`,
@@ -302,9 +306,30 @@ export default function OrgMembersPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className="flex-1 font-display text-xl font-bold">Membros</h1>
-        <Button className="gap-1" onClick={convidar}>
-          <UserPlus size={16} aria-hidden /> Convidar
-        </Button>
+        <PanelActions
+          mobile={
+            <button
+              type="button"
+              aria-label="Convidar"
+              className={headerButtonClass('lime')}
+              onClick={convidar}
+            >
+              <Plus size={20} aria-hidden />
+            </button>
+          }
+        >
+          {verEquipe && (
+            <Link
+              href={panelHref(g.id, 'team')}
+              className={buttonVariants({ variant: 'outline', size: 'bar' })}
+            >
+              <ShieldCheck aria-hidden /> Equipe
+            </Link>
+          )}
+          <Button size="bar" onClick={convidar}>
+            <Plus aria-hidden /> Convidar
+          </Button>
+        </PanelActions>
       </div>
 
       <ul aria-label="Resumo dos membros" className="grid grid-cols-2 gap-2 lg:grid-cols-4">

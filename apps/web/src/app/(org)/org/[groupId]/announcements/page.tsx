@@ -3,7 +3,8 @@
 import { useId, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Lock, Megaphone, Plus, Vote, X } from 'lucide-react';
+import Link from 'next/link';
+import { Eye, Lock, Megaphone, Plus, Vote, X } from 'lucide-react';
 import {
   friendlyErrorMessage,
   announcementsApi,
@@ -20,10 +21,12 @@ import {
   type AnnouncementRepeat,
 } from '@fatia/api-client';
 import { communityKeys, orgKeys } from '@/components/community/query-keys';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { AnnouncementEditor } from '@/components/org/announcement-editor';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
@@ -503,6 +506,20 @@ export default function OrgAnnouncementsPage() {
     onError: (err) => toast(apiErrorMessage(err, 'Não deu para cancelar agora.')),
   });
 
+  const secundarias = (
+    <>
+      <Link
+        href={`/community/${g.id}`}
+        className={buttonVariants({ variant: 'outline', size: 'bar' })}
+      >
+        <Eye aria-hidden /> Ver no mural
+      </Link>
+      <Button variant="outline" size="bar" onClick={openPollForm} disabled={aberto !== null}>
+        <Vote aria-hidden /> Nova enquete
+      </Button>
+    </>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -512,14 +529,27 @@ export default function OrgAnnouncementsPage() {
             Avisos no mural e no celular, e perguntas à comunidade.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={novoComunicado} disabled={aberto !== null}>
-            <Megaphone size={16} aria-hidden /> Novo comunicado
+        {/* Na barra do topo (Pn-26, #536). No celular, o verde do topo do app é o
+            comunicado e as outras duas ficam numa linha aqui. */}
+        <PanelActions
+          mobile={
+            <button
+              type="button"
+              aria-label="Novo comunicado"
+              className={headerButtonClass('lime')}
+              onClick={novoComunicado}
+              disabled={aberto !== null}
+            >
+              <Megaphone size={20} aria-hidden />
+            </button>
+          }
+          mobileRow={secundarias}
+        >
+          {secundarias}
+          <Button size="bar" onClick={novoComunicado} disabled={aberto !== null}>
+            <Megaphone aria-hidden /> Novo comunicado
           </Button>
-          <Button variant="outline" onClick={openPollForm} disabled={aberto !== null}>
-            <Vote size={16} aria-hidden /> Nova enquete
-          </Button>
-        </div>
+        </PanelActions>
       </div>
 
       {aberto === 'announcement' && (

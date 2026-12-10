@@ -43,7 +43,14 @@ export default function OrgPlanTemplatePage() {
   }
   // Treino no editor de sessões (#406); alimentação no de refeições (#407).
   if (current.data.kind === 'WORKOUT') {
-    return <WorkoutTemplateEditor key={current.data.id} groupId={g.id} template={current.data} />;
+    return (
+      <WorkoutTemplateEditor
+        key={current.data.id}
+        groupId={g.id}
+        template={current.data}
+        canSend={canSend}
+      />
+    );
   }
   return (
     <NutritionTemplateEditor

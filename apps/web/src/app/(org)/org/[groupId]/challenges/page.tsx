@@ -37,6 +37,7 @@ import {
   peopleLabel,
 } from '@/components/challenges/challenge-ui';
 import { communityKeys, orgKeys } from '@/components/community/query-keys';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -368,10 +369,16 @@ export default function OrgChallengesPage() {
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="min-w-0 space-y-4">
           {!editing && (
-            <Button size="sm" onClick={() => setEditing({ challenge: null })} disabled={!list.data}>
-              <Plus className="h-4 w-4" aria-hidden />
-              Novo desafio
-            </Button>
+            <PanelActions>
+              <Button
+                size="bar"
+                onClick={() => setEditing({ challenge: null })}
+                disabled={!list.data}
+              >
+                <Plus aria-hidden />
+                Novo desafio
+              </Button>
+            </PanelActions>
           )}
           {editing && (
             <ChallengeForm

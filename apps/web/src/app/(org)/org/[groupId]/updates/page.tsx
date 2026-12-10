@@ -18,6 +18,7 @@ import {
   type PanelSection,
 } from '@fatia/api-client';
 import { panelNewsKey } from '@/components/community/query-keys';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { Button } from '@/components/ui/button';
@@ -67,9 +68,11 @@ export default function PanelUpdatesPage() {
           <h1 className="font-display text-h3 font-bold">Novidades</h1>
           <p className="text-sm text-muted-foreground">O que mudou no Fatia para a equipe.</p>
         </div>
-        <Button variant="secondary" className="gap-1.5" onClick={openIdea}>
-          <Icon name="spark" size={16} /> Sugerir uma ideia
-        </Button>
+        <PanelActions>
+          <Button size="bar" onClick={openIdea}>
+            <Icon name="spark" size={16} /> Sugerir uma ideia
+          </Button>
+        </PanelActions>
       </div>
 
       {news.isPending && <Skeleton className="h-[320px] rounded-card" />}

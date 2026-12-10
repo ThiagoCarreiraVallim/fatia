@@ -4,7 +4,7 @@ import { useId, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Send } from 'lucide-react';
+import { Check, Send } from 'lucide-react';
 import {
   friendlyErrorMessage,
   contentApi,
@@ -20,6 +20,7 @@ import {
 import { orgKeys } from '@/components/community/query-keys';
 import { DeleteButton } from '@/components/content/content-ui';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { PanelActions } from '@/components/org/panel-actions';
 import { SendPlanForm } from '@/components/org/send-plan-form';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -56,7 +57,7 @@ export function NutritionTemplateEditor({
   const qc = useQueryClient();
   const canEdit = template === null || template.canEdit !== false;
   useTopBarTitle(template?.title ?? 'Novo plano alimentar');
-  const ids = { title: useId(), description: useId(), level: useId() };
+  const ids = { title: useId(), description: useId(), level: useId(), form: useId() };
 
   const [form, setForm] = useState(() => ({
     title: template?.title ?? '',
@@ -142,6 +143,7 @@ export function NutritionTemplateEditor({
   return (
     <>
       <form
+        id={ids.form}
         className="max-w-6xl space-y-4"
         aria-label="Plano alimentar"
         onSubmit={(e) => {
@@ -171,11 +173,12 @@ export function NutritionTemplateEditor({
                 onChange={(e) => set('title', e.target.value)}
               />
             </div>
-            <div className="flex flex-wrap gap-2">
+            {/* Na barra do topo (Pn-24, #536): fora do <form>, liga pelo atributo `form`. */}
+            <PanelActions>
               {template && canSend && (
                 <Button
                   type="button"
-                  size="lg"
+                  size="bar"
                   variant="outline"
                   disabled={sendBlocked !== null}
                   title={sendBlocked ?? undefined}
@@ -185,10 +188,16 @@ export function NutritionTemplateEditor({
                   Enviar para…
                 </Button>
               )}
-              <Button type="submit" size="lg" disabled={!dirty || save.isPending}>
+              <Button
+                type="submit"
+                form={ids.form}
+                size="bar"
+                disabled={!canEdit || !dirty || save.isPending}
+              >
+                <Check aria-hidden />
                 {template === null ? 'Criar plano' : save.isPending ? 'Salvando...' : 'Salvar'}
               </Button>
-            </div>
+            </PanelActions>
           </div>
           <p className="text-xs text-muted-foreground">
             {template
@@ -336,7 +345,7 @@ export function NutritionTemplateEditor({
       {/* Fora do formulário: o envio do diálogo não pode disparar o "Salvar". */}
       {template && (
         <Dialog open={sending} onOpenChange={setSending}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{`Enviar ${template.title}`}</DialogTitle>
             </DialogHeader>

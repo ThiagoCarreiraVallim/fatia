@@ -58,8 +58,8 @@ export default function OrgProgramsPage() {
       title="Programas"
       subtitle="Planos com começo e fim, por aluno. Quando termina, vai para Para revisar."
       action={
-        <Link href={panelHref(g.id, 'content')} className={cn(buttonVariants(), 'gap-1.5')}>
-          <Send size={16} aria-hidden /> Enviar plano
+        <Link href={panelHref(g.id, 'content')} className={buttonVariants({ size: 'bar' })}>
+          <Send aria-hidden /> Enviar plano
         </Link>
       }
     />

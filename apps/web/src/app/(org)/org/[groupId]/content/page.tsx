@@ -4,7 +4,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Dumbbell, Lightbulb, Pin, Plus, Search, Send } from 'lucide-react';
+import { Apple, BookOpen, Dumbbell, Lightbulb, Pin, Plus, Search, Send } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   canSendTemplate,
@@ -25,6 +25,7 @@ import {
 } from '@fatia/api-client';
 import { orgKeys } from '@/components/community/query-keys';
 import { ListError, RowChevron, StatusBadge } from '@/components/content/content-ui';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { CountTabs, PanelPageHead, PanelTable } from '@/components/org/panel-bits';
 import { apiErrorText } from '@/components/org/seat-forms';
@@ -115,6 +116,24 @@ export default function OrgContentPage() {
   const list = filterLibrary(all, { kind, filter, query, author: author || undefined });
   const authors = libraryAuthors(ofKind);
 
+  const novoTreino = () => router.push(`${base}/plans/new?kind=WORKOUT`);
+  const secundarias = (
+    <>
+      <Button asChild variant="outline" size="bar">
+        <Link href={`${base}/tips/new`}>
+          <BookOpen aria-hidden /> Nova dica
+        </Link>
+      </Button>
+      <Button
+        variant="outline"
+        size="bar"
+        onClick={() => router.push(`${base}/plans/new?kind=NUTRITION`)}
+      >
+        <Apple aria-hidden /> Novo plano alimentar
+      </Button>
+    </>
+  );
+
   return (
     <div className="space-y-4">
       <PanelPageHead
@@ -122,25 +141,25 @@ export default function OrgContentPage() {
         subtitle="Sua biblioteca. Publique na comunidade o que quiser e envie direto para quem quiser."
         action={
           <>
-            <Button asChild variant="outline" size="sm">
-              <Link href={`${base}/tips/new`}>Nova dica</Link>
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => router.push(`${base}/plans/new?kind=NUTRITION`)}
-            >
-              Novo plano alimentar
-            </Button>
-            <Button
-              size="sm"
-              className="gap-1.5"
-              onClick={() => router.push(`${base}/plans/new?kind=WORKOUT`)}
-            >
-              <Plus size={16} aria-hidden /> Novo plano de treino
+            {/* Com o painel lateral aberto, só a ação principal fica (Pn-08b, `.hx`). */}
+            {!painel?.content && secundarias}
+            <Button size="bar" onClick={novoTreino}>
+              <Plus aria-hidden /> Novo plano de treino
             </Button>
           </>
         }
+        // No celular, o verde do topo do app é o plano de treino; as outras duas, numa linha.
+        mobileAction={
+          <button
+            type="button"
+            aria-label="Novo plano de treino"
+            className={headerButtonClass('lime')}
+            onClick={novoTreino}
+          >
+            <Plus size={20} aria-hidden />
+          </button>
+        }
+        mobileRow={secundarias}
       />
 
       <CountTabs<Tab>

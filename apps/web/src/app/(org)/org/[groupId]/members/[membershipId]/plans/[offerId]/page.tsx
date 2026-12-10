@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Check, Info } from 'lucide-react';
 import {
   friendlyErrorMessage,
   ApiError,
@@ -17,6 +17,7 @@ import {
 } from '@fatia/api-client';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
 import { fileKeys } from '@/components/org/member-file/keys';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { PlanDocumentEditor } from '@/components/org/plan-editor/plan-document-editor';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -239,9 +240,24 @@ function CopyEditor({
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
+      </section>
+      {/* Na barra do topo (Pn-09e, #536); o aviso e a nota ficam aqui embaixo. */}
+      <PanelActions>
         <Button
           type="button"
-          size="lg"
+          variant="outline"
+          size="bar"
+          disabled={!dirty || save.isPending}
+          onClick={() => {
+            setDoc(saved);
+            setProblems([]);
+          }}
+        >
+          Descartar
+        </Button>
+        <Button
+          type="button"
+          size="bar"
           disabled={!dirty || save.isPending}
           onClick={() => {
             const p = documentProblems(doc);
@@ -249,9 +265,10 @@ function CopyEditor({
             if (p.length === 0) save.mutate(doc);
           }}
         >
+          <Check aria-hidden />
           {save.isPending ? 'Salvando...' : `Salvar na cópia da ${first}`}
         </Button>
-      </section>
+      </PanelActions>
     </div>
   );
 }

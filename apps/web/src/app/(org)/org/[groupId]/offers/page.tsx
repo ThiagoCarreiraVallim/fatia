@@ -128,8 +128,8 @@ export default function OrgOffersPage() {
         title="Ofertas"
         subtitle="Programas vendidos pela comunidade. Pagamento pelo Asaas."
         action={
-          <Button onClick={() => abrirForm()} className="gap-1.5">
-            <Plus size={16} aria-hidden /> Nova oferta
+          <Button size="bar" onClick={() => abrirForm()}>
+            <Plus aria-hidden /> Nova oferta
           </Button>
         }
       />

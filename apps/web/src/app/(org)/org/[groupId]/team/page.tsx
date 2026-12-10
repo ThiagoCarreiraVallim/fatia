@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Search, ShieldCheck, UserPlus } from 'lucide-react';
+import { Plus, Search, ShieldCheck } from 'lucide-react';
 import {
   friendlyErrorMessage,
   OWNER_ROLE_NOTE,
@@ -32,6 +32,7 @@ import {
   type StaffView,
   type TeamSpecialty,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
 import { Badge, type BadgeProps } from '@/components/ui/badge';
@@ -186,11 +187,13 @@ export default function OrgTeamPage() {
           <p className="text-sm text-muted-foreground">{teamHeadline(dados.staff.length)}</p>
         </div>
         {groupCan(g, 'invite.create') && (
-          <Button asChild className="gap-1">
-            <Link href={`${panelHref(g.id, 'invites')}?novo=equipe`}>
-              <UserPlus size={16} aria-hidden /> Convidar para a equipe
-            </Link>
-          </Button>
+          <PanelActions>
+            <Button asChild size="bar">
+              <Link href={`${panelHref(g.id, 'invites')}?novo=equipe`}>
+                <Plus aria-hidden /> Convidar para a equipe
+              </Link>
+            </Button>
+          </PanelActions>
         )}
       </div>
 

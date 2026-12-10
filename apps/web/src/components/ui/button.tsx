@@ -39,6 +39,8 @@ const buttonVariants = cva(
         lg: 'h-11 rounded-[12px] px-[18px] text-sm font-bold',
         sm: 'h-8 rounded-md px-3 text-xs after:absolute after:-inset-1.5',
         xs: 'h-[34px] rounded-chip px-3.5 text-[13px] font-bold after:absolute after:-inset-[5px]',
+        // A barra do topo do painel (Pn-*, #536): 34 px, cantos 9, ícone de 16.
+        bar: 'h-[34px] gap-1.5 rounded-[9px] px-3 text-[13px] [&_svg]:size-4 after:absolute after:-inset-[5px]',
         icon: 'h-10 w-10 after:absolute after:-inset-0.5',
         // Os elementos de IA do registry pedem `icon-sm` (ações de mensagem e
         // navegação de branch). Sem este tamanho o `tsc` recusa os arquivos que

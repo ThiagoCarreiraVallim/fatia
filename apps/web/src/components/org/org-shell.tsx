@@ -31,7 +31,6 @@ import {
   PanelLeft,
   Plug,
   Ruler,
-  Plus,
   QrCode,
   Search,
   Send,
@@ -57,7 +56,6 @@ import {
   panelFooterLabel,
   panelNav,
   panelNewsApi,
-  panelSections,
   panelFooterSections,
   type PanelLabelOptions,
   teamRoleLabel,
@@ -90,8 +88,8 @@ import {
   type RefObject,
 } from 'react';
 import { orgKeys, panelNewsKey } from '@/components/community/query-keys';
-import { AnnouncementEditor } from './announcement-editor';
 import { DemoBanner, useFirstSteps } from './demo-panel';
+import { PanelActionsContext } from './panel-actions';
 import { PanelSearch } from './panel-search';
 import { useRepeatGuide, useSetup } from './setup-guide';
 import { readNavPrefs, writeNavPrefs, type NavPrefs } from './panel-prefs';
@@ -272,94 +270,85 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
     setPrefs(p);
     writeNavPrefs(g.membershipId, p);
   };
-  const pode = new Set(panelSections(g.role).map((s) => s.section));
-  const comunica = pode.has('announcements');
-  const abrirComunicado = () =>
-    painel.open({
-      title: 'Novo comunicado',
-      subtitle: `Mural de ${g.name}`,
-      body: <AnnouncementEditor group={g} onDone={painel.close} />,
-    });
+  const [actionsSlot, setActionsSlot] = useState<HTMLDivElement | null>(null);
 
   return (
-    <div className="md:flex md:h-dvh md:overflow-hidden md:bg-sunken">
-      <Sidebar
-        g={g}
-        prefs={painel.content ? { ...prefs, collapsed: true } : prefs}
-        onPrefs={muda}
-        counts={counts.data}
-        active={active}
-      />
+    <PanelActionsContext.Provider value={{ slot: actionsSlot }}>
+      <div className="md:flex md:h-dvh md:overflow-hidden md:bg-sunken">
+        <Sidebar
+          g={g}
+          prefs={painel.content ? { ...prefs, collapsed: true } : prefs}
+          onPrefs={muda}
+          counts={counts.data}
+          active={active}
+        />
 
-      <MobileNav g={g} counts={counts.data} active={active} onSearch={() => setBusca(true)} />
+        <MobileNav g={g} counts={counts.data} active={active} onSearch={() => setBusca(true)} />
 
-      <div className="min-w-0 flex-1 md:flex md:p-2 md:pl-0">
-        <main className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:bg-background md:shadow-[0_0_0_1px_hsl(var(--border))]">
-          <header className="hidden h-[52px] shrink-0 items-center gap-2.5 border-b border-border pl-3 pr-4 md:flex">
-            <button
-              type="button"
-              onClick={() => {
-                // Com o painel lateral aberto o menu está encolhido só por ele: abrir
-                // o menu fecha o painel, e a preferência fica como estava.
-                if (painel.content) return painel.close();
-                muda({ ...prefs, collapsed: !prefs.collapsed });
-              }}
-              aria-label={prefs.collapsed || painel.content ? 'Abrir menu' : 'Recolher menu'}
-              aria-pressed={prefs.collapsed || Boolean(painel.content)}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-            >
-              <PanelLeft aria-hidden className="h-4 w-4" />
-            </button>
-            <span aria-hidden className="h-4 w-px bg-border" />
-            <Breadcrumb g={g} pathname={pathname} />
-            <div className="flex-1" />
-            <button
-              type="button"
-              onClick={() => setBusca(true)}
-              className={cn(
-                'hidden h-9 w-60 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
-                // Com o painel lateral aberto fica só o ícone (Pn-01b).
-                painel.content ? 'xl:hidden' : 'xl:flex',
-              )}
-            >
-              <Search aria-hidden className="h-4 w-4" />
-              Buscar membro ou tela
-              <kbd className="ml-auto rounded px-1 text-[11px] font-bold shadow-[inset_0_0_0_1px_hsl(var(--border))]">
-                ⌘K
-              </kbd>
-            </button>
-            <button
-              type="button"
-              onClick={() => setBusca(true)}
-              aria-label="Buscar (⌘K)"
-              className={cn(
-                'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
-                !painel.content && 'xl:hidden',
-              )}
-            >
-              <Search aria-hidden className="h-4 w-4" />
-            </button>
-            {comunica && (
-              <Button variant="outline" size="sm" onClick={abrirComunicado}>
-                <Megaphone aria-hidden className="h-4 w-4" /> Comunicado
-              </Button>
-            )}
-            {pode.has('content') && (
-              <Link href={panelHref(g.id, 'content')} className={buttonVariants({ size: 'sm' })}>
-                <Plus aria-hidden className="h-4 w-4" /> Novo plano
-              </Link>
-            )}
-          </header>
-          <div className="min-w-0 flex-1 px-4 pb-16 pt-4 md:overflow-y-auto md:px-6 md:pb-8 md:pt-5">
-            {g.isDemo && <DemoBanner />}
-            {children}
-          </div>
-        </main>
-        <SidePanel />
+        <div className="min-w-0 flex-1 md:flex md:p-2 md:pl-0">
+          <main className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:bg-background md:shadow-[0_0_0_1px_hsl(var(--border))]">
+            <header className="hidden h-[52px] shrink-0 items-center gap-2.5 border-b border-border pl-3 pr-4 md:flex">
+              <button
+                type="button"
+                onClick={() => {
+                  // Com o painel lateral aberto o menu está encolhido só por ele: abrir
+                  // o menu fecha o painel, e a preferência fica como estava.
+                  if (painel.content) return painel.close();
+                  muda({ ...prefs, collapsed: !prefs.collapsed });
+                }}
+                aria-label={prefs.collapsed || painel.content ? 'Abrir menu' : 'Recolher menu'}
+                aria-pressed={prefs.collapsed || Boolean(painel.content)}
+                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <PanelLeft aria-hidden className="h-4 w-4" />
+              </button>
+              <span aria-hidden className="h-4 w-px bg-border" />
+              <Breadcrumb g={g} pathname={pathname} />
+              <div className="flex-1" />
+              <button
+                type="button"
+                onClick={() => setBusca(true)}
+                className={cn(
+                  'hidden h-9 w-60 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
+                  // Com o painel lateral aberto fica só o ícone (Pn-01b).
+                  painel.content ? 'xl:hidden' : 'xl:flex',
+                )}
+              >
+                <Search aria-hidden className="h-4 w-4" />
+                Buscar membro ou tela
+                <kbd className="ml-auto rounded px-1 text-[11px] font-bold shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+                  ⌘K
+                </kbd>
+              </button>
+              <button
+                type="button"
+                onClick={() => setBusca(true)}
+                aria-label="Buscar (⌘K)"
+                className={cn(
+                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
+                  !painel.content && 'xl:hidden',
+                )}
+              >
+                <Search aria-hidden className="h-4 w-4" />
+              </button>
+              <div
+                ref={setActionsSlot}
+                role="group"
+                aria-label="Ações da página"
+                className="flex shrink-0 items-center gap-2 empty:hidden"
+              />
+            </header>
+            <div className="min-w-0 flex-1 px-4 pb-16 pt-4 md:overflow-y-auto md:px-6 md:pb-8 md:pt-5">
+              {g.isDemo && <DemoBanner />}
+              {children}
+            </div>
+          </main>
+          <SidePanel />
+        </div>
+
+        <PanelSearch group={g} open={busca} onOpenChange={setBusca} />
       </div>
-
-      <PanelSearch group={g} open={busca} onOpenChange={setBusca} />
-    </div>
+    </PanelActionsContext.Provider>
   );
 }
 
@@ -372,8 +361,9 @@ function Breadcrumb({ g, pathname }: { g: MyGroup; pathname: string }) {
   return (
     <nav aria-label="Você está em" className="min-w-0">
       <ol className="flex min-w-0 items-center gap-1 text-sm text-muted-foreground">
+        {/* O grupo sai antes de cortar a página: no 1024 as ações da página (#536) dividem o topo. */}
         {migalha.group && (
-          <li className="flex shrink-0 items-center gap-1">
+          <li className="hidden shrink-0 items-center gap-1 xl:flex">
             {migalha.group}
             <ChevronRight aria-hidden className="h-3.5 w-3.5" />
           </li>

@@ -51,6 +51,7 @@ const guia = (p: Partial<CommunitySetup> = {}): CommunitySetup => ({
   ...p,
 });
 import { OrgShell, useOrgGroup } from '../org-shell';
+import { OverviewActions } from '../overview-actions';
 
 function Filho() {
   return <p>{`dentro de ${useOrgGroup().name}`}</p>;
@@ -241,10 +242,24 @@ describe('OrgShell', () => {
     });
   });
 
-  it('⌘K abre a busca e Comunicado abre o editor no painel lateral', async () => {
+  it('⌘K abre a busca e Comunicado (Visão geral) abre o editor no painel lateral', async () => {
     const user = userEvent.setup();
+    nav.pathname = '/org/g1';
+    window.matchMedia = vi.fn(() => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })) as unknown as typeof window.matchMedia;
     vi.mocked(groupsApi.get).mockResolvedValue(grupo());
-    abrir();
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <OrgShell>
+          <Filho />
+          <OverviewActions />
+        </OrgShell>
+      </QueryClientProvider>,
+    );
     await screen.findByText('dentro de Academia Demo');
     fireEvent.keyDown(window, { key: 'k', metaKey: true });
     expect(await screen.findByRole('combobox', { name: 'Buscar' })).toBeInTheDocument();

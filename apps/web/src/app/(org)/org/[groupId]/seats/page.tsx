@@ -125,8 +125,8 @@ export default function OrgSeatsPage() {
         subtitle="A comunidade paga o PRO dos membros. Quem sai devolve o assento. Falta de pagamento nunca apaga registro nem histórico."
         action={
           podeAjustar && (
-            <Button onClick={abrirAjuste} className="gap-1.5">
-              <SlidersHorizontal size={16} aria-hidden /> Ajustar assentos
+            <Button size="bar" onClick={abrirAjuste}>
+              <SlidersHorizontal aria-hidden /> Ajustar assentos
             </Button>
           )
         }

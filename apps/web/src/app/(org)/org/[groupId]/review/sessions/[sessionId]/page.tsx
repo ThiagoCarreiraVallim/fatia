@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ArrowLeft, Lock, MessageCircle, Send } from 'lucide-react';
+import { ArrowLeft, Lock, MessageCircle, Send, User } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   ApiError,
@@ -25,9 +25,10 @@ import {
   type SessionReaction,
 } from '@fatia/api-client';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { orgKeys } from '@/components/community/query-keys';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Textarea } from '@/components/ui/textarea';
@@ -176,24 +177,24 @@ export default function ReviewSessionPage() {
             {view.name} · {when(s.completedAt ?? s.startedAt)}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <PanelActions>
           {zap && (
             <a
               href={zap}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
+              className={buttonVariants({ variant: 'outline', size: 'bar' })}
             >
-              <MessageCircle aria-hidden className="h-4 w-4" /> WhatsApp
+              <MessageCircle aria-hidden /> WhatsApp
             </a>
           )}
           <Link
             href={`${panelHref(g.id, 'members')}/${view.membershipId}`}
-            className="inline-flex h-9 items-center rounded-lg px-3 text-sm font-semibold shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
+            className={buttonVariants({ variant: 'outline', size: 'bar' })}
           >
-            Ficha da {first}
+            <User aria-hidden /> Ficha da {first}
           </Link>
-        </div>
+        </PanelActions>
       </header>
 
       {/* No computador, a reação e o comentário ficam ao lado (Pn-35): "Enviar ao aluno" sempre à vista. */}

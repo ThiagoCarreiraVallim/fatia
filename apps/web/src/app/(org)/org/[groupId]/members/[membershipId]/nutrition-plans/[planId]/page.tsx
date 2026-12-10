@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Check, Info } from 'lucide-react';
 import {
   friendlyErrorMessage,
   ApiError,
@@ -19,6 +19,7 @@ import {
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
 import { fileKeys } from '@/components/org/member-file/keys';
 import { NutritionDocumentEditor } from '@/components/org/nutrition-editor/nutrition-document-editor';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -221,25 +222,27 @@ function CopyEditor({ groupId, data }: { groupId: string; data: NutritionCopy })
             onChange={(e) => setNote(e.target.value)}
           />
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="lg" disabled={!dirty || save.isPending} onClick={submit}>
-            {save.isPending ? 'Salvando...' : `Salvar na cópia da ${first}`}
-          </Button>
-          <Button
-            type="button"
-            size="lg"
-            variant="ghost"
-            disabled={!dirty || save.isPending}
-            onClick={() => {
-              setDoc(saved);
-              setProblems([]);
-            }}
-          >
-            Descartar
-          </Button>
-        </div>
         <p className="text-xs text-muted-foreground">{NUTRITION_DISCLAIMER}</p>
       </section>
+      {/* Na barra do topo (Pn-24c, #536); o aviso e a nota ficam aqui embaixo. */}
+      <PanelActions>
+        <Button
+          type="button"
+          size="bar"
+          variant="outline"
+          disabled={!dirty || save.isPending}
+          onClick={() => {
+            setDoc(saved);
+            setProblems([]);
+          }}
+        >
+          Descartar
+        </Button>
+        <Button type="button" size="bar" disabled={!dirty || save.isPending} onClick={submit}>
+          <Check aria-hidden />
+          {save.isPending ? 'Salvando...' : `Salvar na cópia da ${first}`}
+        </Button>
+      </PanelActions>
     </div>
   );
 }

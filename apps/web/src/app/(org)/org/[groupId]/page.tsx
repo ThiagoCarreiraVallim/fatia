@@ -27,6 +27,7 @@ import {
   type PanelOverview,
 } from '@fatia/api-client';
 import { useOrgGroup } from '@/components/org/org-shell';
+import { OverviewActions } from '@/components/org/overview-actions';
 import { DemoOverview } from '@/components/org/demo-panel';
 import { SetupHome, useSetup } from '@/components/org/setup-guide';
 import { InsightsCard } from '@/components/org/insights-card';
@@ -579,9 +580,13 @@ function RealOverviewPage() {
     };
   }, [v]);
 
+  // A Pn-01 é a única prancha com as ações padrão na barra do topo (#536).
+  const acoes = <OverviewActions />;
+
   if (visao.isPending) {
     return (
       <div className="space-y-3">
+        {acoes}
         <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-32 rounded-2xl bg-card" />
@@ -593,10 +598,13 @@ function RealOverviewPage() {
   }
   if (visao.isError || !v) {
     return (
-      <ErrorState
-        message="Não deu para abrir a visão geral."
-        onRetry={() => void visao.refetch()}
-      />
+      <>
+        {acoes}
+        <ErrorState
+          message="Não deu para abrir a visão geral."
+          onRetry={() => void visao.refetch()}
+        />
+      </>
     );
   }
 
@@ -609,6 +617,7 @@ function RealOverviewPage() {
 
   return (
     <div className="space-y-4">
+      {acoes}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Kpi
           titulo="Membros ativos"

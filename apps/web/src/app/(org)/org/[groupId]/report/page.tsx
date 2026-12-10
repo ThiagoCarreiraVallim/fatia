@@ -32,6 +32,7 @@ import {
   type MonthReport,
   type ReportSettings,
 } from '@fatia/api-client';
+import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { linePaths } from '@/components/org/chart-paths';
 import { orgKeys } from '@/components/community/query-keys';
@@ -599,9 +600,16 @@ export default function ReportPage() {
             ))}
           </select>
         </label>
-        <Button variant="outline" className="gap-1 print:hidden" onClick={() => window.print()}>
-          <Download size={16} aria-hidden /> Baixar PDF
-        </Button>
+        <PanelActions>
+          <Button
+            variant="outline"
+            size="bar"
+            className="print:hidden"
+            onClick={() => window.print()}
+          >
+            <Download aria-hidden /> Baixar PDF
+          </Button>
+        </PanelActions>
       </div>
 
       <ul

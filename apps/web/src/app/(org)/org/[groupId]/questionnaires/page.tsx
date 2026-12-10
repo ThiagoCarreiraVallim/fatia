@@ -64,8 +64,8 @@ export default function OrgQuestionnairesPage() {
         title="Questionários"
         subtitle="Anamnese, check-in e perguntas depois do treino. Só quem pediu vê as respostas."
         action={
-          <Button onClick={() => setPicking(true)}>
-            <Plus size={16} aria-hidden /> Novo questionário
+          <Button size="bar" onClick={() => setPicking(true)}>
+            <Plus aria-hidden /> Novo questionário
           </Button>
         }
       />
