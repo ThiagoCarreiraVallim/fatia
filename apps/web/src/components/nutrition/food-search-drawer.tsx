@@ -14,6 +14,7 @@ import {
   DrawerDescription,
 } from '@/components/ui/drawer';
 import { Button } from '@/components/ui/button';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 import { Input } from '@/components/ui/input';
 import {
   friendlyErrorMessage,
@@ -365,6 +366,13 @@ export function FoodSearchDrawer({
   const templateError = logTemplate.error ?? deleteTemplate.error;
 
   const title = mealId ? 'Adicionar item' : 'Nova refeição';
+  // O item escolhido ou digitado que ainda não entrou na refeição (#543, o #483
+  // do app). O "Novo alimento" guarda o próprio formulário (CustomFoodForm).
+  const draftPending =
+    (mode === 'search' && selected !== null) ||
+    (mode === 'manual' &&
+      (JSON.stringify(manual) !== JSON.stringify(INITIAL_MANUAL) ||
+        Object.values(manualNutrients).some((v) => v.trim() !== '')));
   const browsing = mode === 'search' && !selected;
 
   return (
@@ -374,6 +382,10 @@ export function FoodSearchDrawer({
       <DrawerContent
         className={cn('px-4 pb-6', (browsing || mode === 'create') && 'h-[92vh] bg-background')}
       >
+        <DiscardGuard
+          dirty={draftPending && !addItem.isPending}
+          description="O item ainda não entrou na refeição."
+        />
         {mode === 'create' ? (
           // Novo alimento (prancha Al-N11): o "x" volta para a busca.
           <DrawerHeader className="flex flex-row items-center gap-3 px-0 pt-2">
@@ -439,7 +451,7 @@ export function FoodSearchDrawer({
           <div
             role="radiogroup"
             aria-label="Para qual refeição"
-            className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1"
+            className="-mx-4 flex items-center gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
             <span className="w-9 shrink-0 text-xs text-muted-foreground">Para</span>
             {MEAL_TYPES.map((t) => (
@@ -729,7 +741,7 @@ function SearchPanel({
         <div
           role="tablist"
           aria-label="Atalhos"
-          className="mt-3.5 flex h-11 shrink-0 items-stretch gap-5 overflow-x-auto border-b border-subtle"
+          className="mt-3.5 flex h-11 shrink-0 items-stretch gap-5 overflow-x-auto border-b border-subtle [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map(([key, label]) => (
             <button

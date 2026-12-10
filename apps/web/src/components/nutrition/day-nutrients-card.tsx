@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import {
   dayNutrientBar,
@@ -11,9 +12,12 @@ import {
 import { Chip } from '@/components/ui/chip';
 import { Icon } from '@/components/ui/icon';
 import { todayCard } from '@/components/today/parts';
+import { centeredScrollX } from '@/components/ui/scroll-into-view';
 import { cn } from '@/lib/utils';
 
 const MACROS = ['protein_g', 'carbs_g', 'fat_g'];
+/** A chave do chip "Todos" na faixa (nenhum nutriente tem chave vazia). */
+const ALL = '';
 
 /**
  * O dia em faixas (prancha Al-N1): "Todos" mostra calorias, macros e os
@@ -35,14 +39,46 @@ export function DayNutrientsCard({
   const macros = nutrients.filter((n) => MACROS.includes(n.key));
   const micros = nutrients.filter((n) => n.key !== 'kcal' && !MACROS.includes(n.key));
 
+  // O chip escolhido rola para o meio da faixa (#478 no app; #543 na web):
+  // tocar num micro lá do fim do cartão escolhe um chip que estava fora da tela.
+  const row = useRef<HTMLDivElement>(null);
+  const activeKey = one?.key ?? ALL;
+  const placed = useRef(false);
+  useEffect(() => {
+    const el = row.current;
+    const chip = el
+      ? Array.from(el.querySelectorAll<HTMLElement>('[data-chip]')).find(
+          (c) => c.dataset.chip === activeKey,
+        )
+      : undefined;
+    // Na chegada (voltou com um micro escolhido), já no lugar; depois, animado.
+    const animate =
+      placed.current && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    placed.current = true;
+    if (!el || !chip || !el.clientWidth) return;
+    const left = centeredScrollX(
+      { x: chip.offsetLeft, width: chip.offsetWidth },
+      el.clientWidth,
+      el.scrollWidth,
+    );
+    el.scrollTo?.({ left, behavior: animate ? 'smooth' : 'auto' });
+  }, [activeKey]);
+
   return (
     <div className="space-y-3">
-      <div className="-mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1" aria-label="Nutriente">
-        <Chip selected={!one} onClick={() => onSelect(null)}>
-          Todos
-        </Chip>
-        {nutrients.map((n) => (
-          <Chip key={n.key} selected={one?.key === n.key} onClick={() => onSelect(n.key)}>
+      {/* Até a borda da tela e sem barra de rolagem (#477): a Nutrição tem `px-5`. */}
+      <div
+        ref={row}
+        className="relative -mx-5 flex gap-1.5 overflow-x-auto px-5 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        aria-label="Nutriente"
+      >
+        {[{ key: ALL, label: 'Todos' }, ...nutrients].map((n) => (
+          <Chip
+            key={n.key}
+            data-chip={n.key}
+            selected={activeKey === n.key}
+            onClick={() => onSelect(n.key === ALL ? null : n.key)}
+          >
             {n.label}
           </Chip>
         ))}

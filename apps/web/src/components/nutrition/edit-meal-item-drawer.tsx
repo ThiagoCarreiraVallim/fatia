@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/drawer';
 import { Input } from '@/components/ui/input';
 import { ConfirmSheet } from '@/components/ui/confirm-sheet';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 import { Icon } from '@/components/ui/icon';
 import {
   amountGrams,
@@ -77,7 +78,10 @@ export function EditMealItemDrawer({ item, date, onClose, context, onChanged }: 
     enabled: open && foodId !== null,
   });
   const portions = [...(portionsQuery.data ?? []), ...created];
-  const amount: Amount | null = item ? (edited ?? amountOf(item, portions)) : null;
+  const saved: Amount | null = item ? amountOf(item, portions) : null;
+  const amount: Amount | null = item ? (edited ?? saved) : null;
+  // Mexeu e não salvou (#543, o #483 do app); voltar ao que estava não conta.
+  const dirty = edited !== null && JSON.stringify(edited) !== JSON.stringify(saved);
   const grams = amount ? amountGrams(amount, portions) : null;
   const preview = item ? scaleMealItem(item, grams ?? item.grams) : null;
 
@@ -116,6 +120,10 @@ export function EditMealItemDrawer({ item, date, onClose, context, onChanged }: 
     <>
       <Drawer open={open && !confirmingRemove} onOpenChange={(o) => !o && onClose()}>
         <DrawerContent className="px-4 pb-6">
+          <DiscardGuard
+            dirty={dirty && !mutation.isPending}
+            description="A quantidade nova ainda não foi salva."
+          />
           {/* Editar item (prancha Al-N14): o mesmo desenho da quantidade (Al-N3). */}
           <DrawerHeader className="gap-0.5 px-0 pt-5">
             <DrawerDescription className="text-xs">Editar item</DrawerDescription>

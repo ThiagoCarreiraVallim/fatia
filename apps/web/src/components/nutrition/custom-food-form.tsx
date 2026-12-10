@@ -15,6 +15,7 @@ import {
   type CustomFoodInput,
 } from '@fatia/api-client';
 import { Button } from '@/components/ui/button';
+import { useDiscardGuard } from '@/components/ui/discard-guard';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
@@ -70,6 +71,10 @@ export function CustomFoodForm({
   const filled = Object.values(initial.nutrients ?? {}).some((v) => v.trim() !== '');
   const [microOpen, setMicroOpen] = useState(filled);
   const [extraKeys, setExtraKeys] = useState<string[]>([]);
+  // Fechar a folha ou voltar com o rótulo meio copiado pergunta antes (#543).
+  const dirty =
+    JSON.stringify(values) !== JSON.stringify(initial) || linkBarcode !== Boolean(initial.barcode);
+  const guard = useDiscardGuard(dirty && !pending, 'O alimento ainda não foi salvo.');
 
   const targets = useQuery({
     queryKey: ['nutrition', 'nutrient-targets'],
@@ -403,7 +408,12 @@ export function CustomFoodForm({
             {saveOnly.label}
           </Button>
         ) : (
-          <Button type="button" variant="outline" className="flex-1" onClick={onCancel}>
+          <Button
+            type="button"
+            variant="outline"
+            className="flex-1"
+            onClick={() => guard.confirm(onCancel)}
+          >
             {cancelLabel}
           </Button>
         )}
@@ -411,6 +421,7 @@ export function CustomFoodForm({
           {pending ? 'Salvando...' : submitLabel}
         </Button>
       </div>
+      {guard.dialog}
     </form>
   );
 }

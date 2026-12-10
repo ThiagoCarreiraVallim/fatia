@@ -1,10 +1,16 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { mealTypeForTime, nutritionApi, type DayNutrient, type MealType } from '@fatia/api-client';
+import {
+  followToday,
+  mealTypeForTime,
+  nutritionApi,
+  type DayNutrient,
+  type MealType,
+} from '@fatia/api-client';
 import { NutritionWeekStrip } from '@/components/nutrition/week-strip';
 import { DayNutrientsCard } from '@/components/nutrition/day-nutrients-card';
 import { DayMealSources } from '@/components/nutrition/day-meal-sources';
@@ -13,15 +19,7 @@ import { LoadError } from '@/components/nutrition/load-error';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Icon } from '@/components/ui/icon';
 import { TabHeader, headerButtonClass } from '@/components/layout/tab-header';
-
-function todayIso(): string {
-  return new Intl.DateTimeFormat('en-CA', {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-  }).format(new Date());
-}
+import { useToday } from '@/lib/use-today';
 
 /** Uma API sem a faixa do dia (de antes da #374) ainda mostra as calorias. */
 function kcalFallback(kcal: number): DayNutrient {
@@ -39,12 +37,27 @@ function kcalFallback(kcal: number): DayNutrient {
 function NutritionPageContent() {
   const params = useSearchParams();
   const router = useRouter();
-  const date = params.get('date') ?? todayIso();
+  const today = useToday();
+  const chosen = params.get('date');
+  const date = chosen ?? today;
   const goTo = (next: string) => {
     const q = new URLSearchParams(params);
     q.set('date', next);
     router.replace(`?${q.toString()}`, { scroll: false });
   };
+  // Na virada do dia com a tela aberta (#459 no app), quem estava no hoje de
+  // antes passa para o novo hoje; quem escolheu outro dia continua nele. Sem
+  // dia na URL, o `today` novo já basta.
+  const seenToday = useRef(today);
+  useEffect(() => {
+    const previous = seenToday.current;
+    if (previous === today) return;
+    seenToday.current = today;
+    if (!chosen || followToday(chosen, previous, today) === chosen) return;
+    const q = new URLSearchParams(params);
+    q.set('date', today);
+    router.replace(`?${q.toString()}`, { scroll: false });
+  }, [today, chosen, params, router]);
   const [newMealType, setNewMealType] = useState<MealType | null>(null);
   // Tipo da refeição do atalho de escanear, pela hora — a mesma regra do "+".
   const [scanMealType, setScanMealType] = useState<MealType | null>(null);
@@ -81,7 +94,7 @@ function NutritionPageContent() {
         </Link>
       </TabHeader>
 
-      <NutritionWeekStrip date={date} today={todayIso()} onChange={goTo} />
+      <NutritionWeekStrip date={date} today={today} onChange={goTo} />
 
       {summary.isLoading && (
         <div className="space-y-4">
