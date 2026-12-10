@@ -63,6 +63,12 @@ export class SessionManager {
    * depois dele e não pode regravar a sessão (#515).
    */
   private generation = 0;
+  /**
+   * Operações no cofre, uma de cada vez e na ordem pedida. O `write` grava chave por chave
+   * (#557); um `clear` disparado no meio dele (o "Sair" durante a renovação) apagava as
+   * chaves e a gravação regravava o resto depois, deixando sessão para a próxima abertura.
+   */
+  private storeQueue: Promise<void> = Promise.resolve();
   private readonly now: () => number;
   private readonly refresh: typeof refreshTokens;
 
@@ -79,14 +85,20 @@ export class SessionManager {
 
   async adopt(session: StoredSession): Promise<void> {
     this.cached = session;
-    await this.deps.store.write(session);
+    await this.inStoreQueue(() => this.deps.store.write(session));
   }
 
   async clear(): Promise<void> {
     this.generation += 1;
     this.cached = null;
     this.inFlight = null;
-    await this.deps.store.clear();
+    await this.inStoreQueue(() => this.deps.store.clear());
+  }
+
+  private inStoreQueue(op: () => Promise<void>): Promise<void> {
+    const run = this.storeQueue.then(op);
+    this.storeQueue = run.catch(() => undefined);
+    return run;
   }
 
   get current(): StoredSession | null {
@@ -149,6 +161,12 @@ export class SessionManager {
       await this.endSession('repeated-401');
       return 'ended';
     }
+    // Sem refresh token não há como renovar, e o `apiFetch` não refaz um "ended": se a sessão
+    // não acabar aqui, cada tela mostra "Sessão expirada" sem levar ao login.
+    if (!session.refreshToken) {
+      await this.endSession('no-refresh-token');
+      return 'ended';
+    }
     if (this.inFlight) return (await this.inFlight) ? 'retry' : 'ended';
     if (input.rejectedToken && session.accessToken !== input.rejectedToken) return 'retry';
     return (await this.forceRefresh()) ? 'retry' : 'ended';
@@ -179,6 +197,8 @@ export class SessionManager {
       // a sessão na renovação seguinte.
       if (!session.refreshToken) session.refreshToken = refreshToken;
       await this.adopt(session);
+      // "Sair" durante a gravação: o `clear` já apagou o que foi gravado (fila do cofre).
+      if (generation !== this.generation) return null;
       this.deps.onTokens?.(session);
       return session.accessToken;
     } catch (err) {
