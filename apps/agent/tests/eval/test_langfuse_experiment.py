@@ -30,24 +30,6 @@ class DatasetFalso:
     def items(self) -> list[ItemFalso]:
         return [ItemFalso(i) for i in self.cliente.itens]
 
-    def run_experiment(self, *, name, task, evaluators, metadata=None, **_: object):
-        self.cliente.experimentos.append({"name": name, "metadata": metadata})
-        avaliacoes = []
-        for item in self.items:
-            saida = asyncio.run(task(item=item))
-            for avaliador in evaluators:
-                resultado = avaliador(
-                    input=item.input,
-                    output=saida,
-                    expected_output=item.expected_output,
-                    metadata=item.metadata,
-                )
-                if asyncio.iscoroutine(resultado):
-                    resultado = asyncio.run(resultado)
-                avaliacoes.extend(resultado if isinstance(resultado, list) else [resultado])
-        self.cliente.avaliacoes = avaliacoes
-        return avaliacoes
-
 
 class LangfuseFalso:
     def __init__(self) -> None:
@@ -65,6 +47,21 @@ class LangfuseFalso:
     def get_dataset(self, name, **_: object):
         assert name == lx.DATASET
         return DatasetFalso(self)
+
+    def run_experiment(self, *, name, data, task, evaluators, metadata=None, **_: object):
+        self.experimentos.append({"name": name, "metadata": metadata, "itens": len(data)})
+        for item in data:
+            saida = asyncio.run(task(item=item))
+            for avaliador in evaluators:
+                resultado = avaliador(
+                    input=item.input,
+                    output=saida,
+                    expected_output=item.expected_output,
+                    metadata=item.metadata,
+                )
+                if asyncio.iscoroutine(resultado):
+                    resultado = asyncio.run(resultado)
+                self.avaliacoes.extend(resultado if isinstance(resultado, list) else [resultado])
 
 
 class JuizFalso:
@@ -119,7 +116,11 @@ def test_experiment_grava_os_checks_e_o_juiz(monkeypatch):
         cliente, casos, provider=object(), judge=juiz, name="glm", model="z-ai/glm-5.3-flash"
     )
 
-    assert cliente.experimentos == [{"name": "glm", "metadata": {"model": "z-ai/glm-5.3-flash"}}]
+    # O dataset tem a suíte inteira; o experiment roda só os casos pedidos.
+    assert len(cliente.itens) == len(CASOS)
+    assert cliente.experimentos == [
+        {"name": "glm", "metadata": {"model": "z-ai/glm-5.3-flash"}, "itens": 2}
+    ]
     nomes = [a.name for a in cliente.avaliacoes]
     assert nomes.count("checks_passed") == 2
     assert "check:sem número inventado" in nomes

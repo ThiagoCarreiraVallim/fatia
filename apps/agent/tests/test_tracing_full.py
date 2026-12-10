@@ -292,3 +292,25 @@ def test_sem_chaves_os_ganchos_novos_nao_fazem_nada(settings_factory):
     with tracing.bound(trace):
         logging.getLogger("fatia_agent.x").warning("nada")
     trace.finish(status="error", error_code="X", error_message="y")
+
+
+async def test_tools_da_equipe_viram_span_com_entrada_e_saida(settings_factory, exportador):
+    class ToolsDaEquipe:
+        async def call(
+            self, name: str, arguments: dict[str, object]
+        ) -> tuple[bool, dict[str, object]]:
+            return False, {"erro": "sem acesso", "contato": "ana@exemplo.com"}
+
+    trace = _abrir(_settings(settings_factory), kind="staff", conversation_type="staff")
+    ok, _ = await tracing.TracedTools(ToolsDaEquipe(), trace).call("list_members", {"q": "ana"})
+    trace.finish(status="completed")
+
+    assert ok is False
+    atributos = _atributos(exportador)
+    (span,) = _do_tipo(atributos, "tool")
+    assert span["langfuse.observation.level"] == "WARNING"
+    assert "sem acesso" in str(span["langfuse.observation.output"])
+    assert "ana@exemplo.com" not in str(span["langfuse.observation.output"])
+    (raiz,) = _do_tipo(atributos, "agent")
+    assert "agent:staff" in raiz["langfuse.trace.tags"]  # type: ignore[operator]
+    assert [s["name"] for s in exportador.scores] == ["tool_error"]
