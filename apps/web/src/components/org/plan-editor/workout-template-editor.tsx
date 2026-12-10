@@ -204,10 +204,10 @@ export function WorkoutTemplateEditor({
             Só quem publicou, ou o dono, muda este plano.
           </p>
         )}
-        <fieldset disabled={!canEdit} className="contents">
+        <fieldset disabled={!canEdit} className="min-w-0 space-y-4">
           <div className="flex flex-wrap items-end gap-3">
             <div className="min-w-0 flex-1 basis-64 space-y-1">
-              <Label htmlFor={ids.title} className="text-xs text-muted-foreground">
+              <Label htmlFor={ids.title} className="block text-xs leading-4 text-muted-foreground">
                 Nome do plano
               </Label>
               <Input
@@ -267,7 +267,7 @@ export function WorkoutTemplateEditor({
 
           <section
             aria-label="Dados do plano"
-            className="grid gap-4 rounded-2xl border border-subtle bg-card p-4 md:grid-cols-2 xl:grid-cols-5"
+            className="grid grid-cols-1 gap-4 rounded-2xl border border-subtle bg-card p-4 md:grid-cols-2 xl:grid-cols-[auto_minmax(19rem,1.4fr)_minmax(0,1fr)] min-[1400px]:grid-cols-[auto_minmax(19rem,1.5fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.3fr)]"
           >
             <div className="space-y-1.5">
               <span className="block text-xs font-medium text-muted-foreground">Agenda</span>
@@ -286,6 +286,7 @@ export function WorkoutTemplateEditor({
                 <div className="flex items-center gap-2">
                   <Input
                     type="date"
+                    className="min-w-0 flex-1"
                     aria-label="Início"
                     value={form.startDate}
                     onChange={(e) => set('startDate', e.target.value)}
@@ -295,6 +296,7 @@ export function WorkoutTemplateEditor({
                   </span>
                   <Input
                     type="date"
+                    className="min-w-0 flex-1"
                     aria-label="Fim"
                     value={form.endDate}
                     min={form.startDate || undefined}
@@ -306,7 +308,7 @@ export function WorkoutTemplateEditor({
               )}
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor={ids.level} className="text-xs text-muted-foreground">
+              <Label htmlFor={ids.level} className="block text-xs leading-4 text-muted-foreground">
                 Nível
               </Label>
               <Select
@@ -370,7 +372,7 @@ export function WorkoutTemplateEditor({
                 onBlur={() => tagDraft.trim() && addTag()}
               />
             </div>
-            <div className="space-y-1.5">
+            <div className="space-y-1.5 md:col-span-2 min-[1400px]:col-span-1">
               <span className="block text-xs font-medium text-muted-foreground">Comunidade</span>
               {template && canEdit ? (
                 <>
@@ -403,8 +405,8 @@ export function WorkoutTemplateEditor({
                 </p>
               )}
             </div>
-            <div className="space-y-1 md:col-span-2 xl:col-span-5">
-              <Label htmlFor={ids.description} className="text-xs text-muted-foreground">
+            <div className="col-span-full space-y-1.5">
+              <Label htmlFor={ids.description} className="block text-xs leading-4 text-muted-foreground">
                 Descrição
               </Label>
               <Textarea
