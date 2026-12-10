@@ -668,9 +668,10 @@ describe('WorkoutPage — início do Treino (#377)', () => {
       'href',
       '/workout/plans',
     );
+    // Direto no Novo plano (#542, o #480 do app).
     expect(within(plans).getByRole('link', { name: /Novo plano/ })).toHaveAttribute(
       'href',
-      '/workout/plans',
+      '/workout/plans/new',
     );
   });
 

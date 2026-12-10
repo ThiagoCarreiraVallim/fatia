@@ -4,7 +4,12 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react';
-import { activeSessionIdFromError, planPreview, workoutApi } from '@fatia/api-client';
+import {
+  activeSessionIdFromError,
+  friendlyErrorMessage,
+  planPreview,
+  workoutApi,
+} from '@fatia/api-client';
 import { Button } from '@/components/ui/button';
 import {
   Drawer,
@@ -90,7 +95,10 @@ export function PlanPreviewSheet({
           )}
           {plan.isError && (
             <div className="p-4">
-              <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
+              <ErrorState
+                message={friendlyErrorMessage(plan.error, 'Não foi possível carregar o treino.')}
+                onRetry={() => void plan.refetch()}
+              />
             </div>
           )}
 
