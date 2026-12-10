@@ -184,7 +184,7 @@ function CurrentExercise({
   const units = useUnitPrefs();
   const last = group.sets[group.sets.length - 1];
   const target = group.targetSets ?? 0;
-  const done = target > 0 && group.sets.length >= target;
+  const done = group.ended === true || (target > 0 && group.sets.length >= target);
   const inProgress = !done && group.sets.length > 0;
   const editingSet = group.sets.find((s) => s.id === editing) ?? null;
 
@@ -251,7 +251,17 @@ function CurrentExercise({
             </button>
           </>
         )}
-        {done ? (
+        {group.ended ? (
+          // Encerrado pelo "⋯" (#542): volta a valer com um toque.
+          <button
+            type="button"
+            onClick={onStart}
+            aria-label={`Retomar ${group.exerciseName}`}
+            className="anim-press ms-1 h-10 shrink-0 rounded-full bg-surface-3 px-3.5 text-[13px] font-bold text-foreground"
+          >
+            Retomar
+          </button>
+        ) : done ? (
           <span className="ms-1 shrink-0 text-[13px] font-bold text-muted-foreground">✓ Feito</span>
         ) : (
           <button

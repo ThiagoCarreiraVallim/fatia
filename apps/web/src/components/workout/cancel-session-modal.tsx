@@ -23,9 +23,21 @@ interface Props {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   session: WorkoutSession;
+  /**
+   * O "Sair sem salvar" do "⋯" da sessão (#542) é o mesmo descarte do "Cancelar
+   * treino" do Treino atual, dito como a pessoa pediu.
+   */
+  title?: string;
+  confirmLabel?: string;
 }
 
-export function CancelSessionModal({ open, onOpenChange, session }: Props) {
+export function CancelSessionModal({
+  open,
+  onOpenChange,
+  session,
+  title = 'Cancelar treino',
+  confirmLabel = 'Sim, cancelar treino',
+}: Props) {
   const qc = useQueryClient();
   const router = useRouter();
 
@@ -51,7 +63,7 @@ export function CancelSessionModal({ open, onOpenChange, session }: Props) {
     <Drawer open={open} onOpenChange={onOpenChange}>
       <DrawerContent className="px-4 pb-6">
         <DrawerHeader className="px-0">
-          <DrawerTitle>Cancelar treino</DrawerTitle>
+          <DrawerTitle>{title}</DrawerTitle>
           <DrawerDescription>
             Isso irá apagar a sessão e todos os exercícios registrados. Essa ação não pode ser
             desfeita.
@@ -71,7 +83,7 @@ export function CancelSessionModal({ open, onOpenChange, session }: Props) {
             onClick={() => cancel.mutate()}
             disabled={cancel.isPending}
           >
-            {cancel.isPending ? 'Cancelando...' : 'Sim, cancelar treino'}
+            {cancel.isPending ? 'Cancelando...' : confirmLabel}
           </Button>
 
           <DrawerClose asChild>

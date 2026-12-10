@@ -23,6 +23,7 @@ import { cn } from '@/lib/utils';
 import { groupTone } from './group-tone';
 import { CommunityBadge, MyGymToggle, useInCommunity } from './my-gym-filter';
 import { ExerciseGroupLine, ExerciseThumb } from './plan-exercise-row';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 
 interface Props {
   open: boolean;
@@ -155,6 +156,11 @@ export function AddExerciseDrawer({
     <Drawer open={open} onOpenChange={onOpenChange}>
       {/* Al-T8: tela cheia sobre a barra (z-50), no fundo da tela e não da folha. */}
       <DrawerContent className="mt-0 h-[100dvh] max-h-[100dvh] rounded-t-none bg-background px-4 pb-[calc(env(safe-area-inset-bottom)+22px)] pt-[env(safe-area-inset-top)] [&>div[aria-hidden]:first-child]:hidden">
+        {/* Exercícios marcados e não adicionados: fechar pergunta antes (#542). */}
+        <DiscardGuard
+          dirty={count > 0 && !addBatch.isPending}
+          description="Os exercícios marcados ainda não entraram no plano."
+        />
         <DrawerHeader className="flex items-center gap-2 px-0 pt-3">
           <DrawerClose asChild>
             <button type="button" aria-label="Fechar" className={headerButtonClass()}>

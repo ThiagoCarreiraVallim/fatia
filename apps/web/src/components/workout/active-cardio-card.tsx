@@ -257,7 +257,7 @@ export function ActiveCardioCard({ sessionId, group, onFinishExercise, nav }: Pr
           className="h-12 w-full rounded-full text-sm font-extrabold"
           onClick={onFinishExercise}
         >
-          Finalizar Exercício
+          Encerrar exercício
         </Button>
       </div>
     </div>

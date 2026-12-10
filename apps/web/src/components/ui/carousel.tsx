@@ -17,6 +17,13 @@ type CarouselProps = {
   plugins?: CarouselPlugin;
   orientation?: 'horizontal' | 'vertical';
   setApi?: (api: CarouselApi) => void;
+  /**
+   * O padding horizontal do pai, em px (#542, o #477 do app): o carrossel sai
+   * dele com margem negativa e o devolve por dentro, então o primeiro card
+   * continua alinhado ao resto da tela, mas os cards rolam até a borda em vez
+   * de sumirem cortados no padding.
+   */
+  bleed?: number;
 };
 
 type CarouselContextProps = {
@@ -41,81 +48,100 @@ function useCarousel() {
 const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
->(({ orientation = 'horizontal', opts, setApi, plugins, className, children, ...props }, ref) => {
-  const [carouselRef, api] = useEmblaCarousel(
-    { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y' },
-    plugins,
-  );
-  const [canScrollPrev, setCanScrollPrev] = React.useState(false);
-  const [canScrollNext, setCanScrollNext] = React.useState(false);
+>(
+  (
+    {
+      orientation = 'horizontal',
+      opts,
+      setApi,
+      plugins,
+      bleed = 0,
+      className,
+      style,
+      children,
+      ...props
+    },
+    ref,
+  ) => {
+    const [carouselRef, api] = useEmblaCarousel(
+      { ...opts, axis: orientation === 'horizontal' ? 'x' : 'y' },
+      plugins,
+    );
+    const [canScrollPrev, setCanScrollPrev] = React.useState(false);
+    const [canScrollNext, setCanScrollNext] = React.useState(false);
 
-  const onSelect = React.useCallback((api: CarouselApi) => {
-    if (!api) return;
-    setCanScrollPrev(api.canScrollPrev());
-    setCanScrollNext(api.canScrollNext());
-  }, []);
+    const onSelect = React.useCallback((api: CarouselApi) => {
+      if (!api) return;
+      setCanScrollPrev(api.canScrollPrev());
+      setCanScrollNext(api.canScrollNext());
+    }, []);
 
-  const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api]);
-  const scrollNext = React.useCallback(() => api?.scrollNext(), [api]);
+    const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api]);
+    const scrollNext = React.useCallback(() => api?.scrollNext(), [api]);
 
-  React.useEffect(() => {
-    if (!api || !setApi) return;
-    setApi(api);
-  }, [api, setApi]);
+    React.useEffect(() => {
+      if (!api || !setApi) return;
+      setApi(api);
+    }, [api, setApi]);
 
-  React.useEffect(() => {
-    if (!api) return;
-    // Silenciado, não corrigido (#187). O `canScrollPrev/Next` é leitura de um
-    // sistema externo: o embla só existe depois que o carrossel está no DOM, e
-    // quem sabe se dá para rolar é ele, não o React. Não há como derivar isso no
-    // render — a primeira leitura tem de vir depois do commit, exatamente como
-    // as leituras seguintes, que chegam pelos eventos `select` e `reInit`
-    // assinados nas duas linhas abaixo. É o caso que a própria documentação da
-    // regra chama de "subscribe for updates from some external system"; só a
-    // leitura inicial é síncrona, e ela não tem outro lugar para morar.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    onSelect(api);
-    api.on('reInit', onSelect);
-    api.on('select', onSelect);
-    return () => {
-      api?.off('select', onSelect);
-    };
-  }, [api, onSelect]);
+    React.useEffect(() => {
+      if (!api) return;
+      // Silenciado, não corrigido (#187). O `canScrollPrev/Next` é leitura de um
+      // sistema externo: o embla só existe depois que o carrossel está no DOM, e
+      // quem sabe se dá para rolar é ele, não o React. Não há como derivar isso no
+      // render — a primeira leitura tem de vir depois do commit, exatamente como
+      // as leituras seguintes, que chegam pelos eventos `select` e `reInit`
+      // assinados nas duas linhas abaixo. É o caso que a própria documentação da
+      // regra chama de "subscribe for updates from some external system"; só a
+      // leitura inicial é síncrona, e ela não tem outro lugar para morar.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      onSelect(api);
+      api.on('reInit', onSelect);
+      api.on('select', onSelect);
+      return () => {
+        api?.off('select', onSelect);
+      };
+    }, [api, onSelect]);
 
-  return (
-    <CarouselContext.Provider
-      value={{
-        carouselRef,
-        api,
-        opts,
-        orientation: orientation || (opts?.axis === 'y' ? 'vertical' : 'horizontal'),
-        scrollPrev,
-        scrollNext,
-        canScrollPrev,
-        canScrollNext,
-      }}
-    >
-      <div
-        ref={ref}
-        className={cn('relative', className)}
-        role="region"
-        aria-roledescription="carousel"
-        {...props}
+    return (
+      <CarouselContext.Provider
+        value={{
+          carouselRef,
+          api,
+          opts,
+          orientation: orientation || (opts?.axis === 'y' ? 'vertical' : 'horizontal'),
+          scrollPrev,
+          scrollNext,
+          canScrollPrev,
+          canScrollNext,
+          bleed,
+        }}
       >
-        {children}
-      </div>
-    </CarouselContext.Provider>
-  );
-});
+        <div
+          ref={ref}
+          // Arrastar com o mouse não seleciona o texto dos cards (o Embla não impede).
+          className={cn('relative select-none', className)}
+          style={bleed ? { ...style, marginInline: -bleed } : style}
+          role="region"
+          aria-roledescription="carousel"
+          {...props}
+        >
+          {children}
+        </div>
+      </CarouselContext.Provider>
+    );
+  },
+);
 Carousel.displayName = 'Carousel';
 
 const CarouselContent = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => {
-    const { carouselRef, orientation } = useCarousel();
+  ({ className, style, ...props }, ref) => {
+    const { carouselRef, orientation, bleed } = useCarousel();
     return (
       <div ref={carouselRef} className="overflow-hidden">
         <div
           ref={ref}
+          style={bleed ? { ...style, paddingInline: bleed } : style}
           className={cn(
             'flex',
             orientation === 'horizontal' ? '-ml-3' : '-mt-3 flex-col',

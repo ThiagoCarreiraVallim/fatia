@@ -1286,6 +1286,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #544  | Web igual ao app: ditado com estados (#519); Hoje e Sair da conta (#515)                                           | em revisão (PR) | web, docs                       |
 | #543  | Nutrição na web igual ao app: chip no meio, faixas até a borda, semana arrastável e "Descartar alterações?"        | em revisão (PR) | web, docs                       |
 | #536  | Painel: uma linha de botões só, com as ações da página na barra do topo (Pn-*)                                     | em revisão (PR) | web, docs                       |
+| #542  | Treino na web igual ao app: toasts, menu ⋯, prévia do plano, "Descartar alterações?", semana e carrosséis          | em revisão (PR) | web, docs                       |
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1406,6 +1407,26 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** web lint, typecheck e vitest (198 arquivos, 1569 testes). Vermelho antes do código, com o código da main: `org-shell-page-actions.test.tsx` (Planos e dicas e Para revisar dentro do shell de verdade: "Nova dica" fora do topo e "Comunicado" no topo), em `~/.cache/fatia-vis/536/red-main-page-actions.txt`; depois, os do celular (Planos e dicas, Comunicados e Moderação em duas linhas; Agenda com dois "+"), o `.hx` com o painel aberto e o "Enviar para…" do editor de treino, cada um pelo seu motivo. `org-shell-actions.test.tsx` cobre o `PanelActions` (portal, celular, troca de página).
 - **Passada visual (2026-12-09):** as 41 rotas do painel em 1440, 1024 e 390, escuro e claro, mais painel lateral e diálogos abertos, com o `checks.js` da #520. Prints, `checks.json` e folhas por página em `~/.cache/fatia-vis/536/<página>/final/`; pranchas em `board/`; a tabela página × ações (prancha × antes × depois) está no PR.
 - **Fica para depois:** Pn-05 (ficha) tem WhatsApp e "Pedir avaliação" na barra, e a Pn-M2 o verde de WhatsApp: a ficha não tem o telefone do aluno (pede API). Pn-24 "Gerar com IA" no editor de dieta: o recurso não existe.
+
+#542 (branch `fix/542-web-correcoes-treino`; nenhuma migration, env, API ou MCP nova; só web; sem ADR nova):
+
+- **O que entrou:** o que a #491 (bda5a065), a #495 (#483/#484) e a parte de treino da #489 (#475–#480) fizeram só no app chega ao Treino da web.
+  - **#491, toasts:** um por vez (`toast-queue.ts`). O mais novo fica, e o anterior sai subindo, em vez de empilhar em cima do cabeçalho.
+  - **#491, menu ⋯ da sessão:** "Encerrar exercício" (ou "Pular exercício" sem série feita) usa o estado compartilhado de encerrados, e o "pulado" local saiu. O encerrado ganha "Retomar" no menu e na lista. "Sair sem salvar" abre o `CancelSessionModal` de sempre.
+  - **#491, figura:** a figura do exercício mostra o lado e o recorte dos músculos que ele trabalha (`figureSideFor`, `muscleFocusViewBox`, `view="auto"`), sempre com o `MuscleDiagram` completo.
+  - **#491, número:** carga e reps valem a cada tecla, sem precisar sair do campo, e o palpite que chega depois não troca o número que a pessoa está editando.
+  - **#483/#484, prévia:** `PlanPreviewSheet` (`components/workout/plan-preview-sheet.tsx`) com os músculos, o equipamento, os exercícios (cada um abre o "Como fazer") e "Começar". Abre nos cards (Seus músculos hoje, Último treino), no "Começar" dos planos e do bloco e no "Abrir" da agenda. `useStartSession` saiu dos cards para `use-start-session.ts`.
+  - **#483, descarte:** as folhas do plano (editar exercício, adicionar exercícios) perguntam "Descartar alterações?" com o `useDiscardGuard` da #543.
+  - **#475/#476, cards:** o nome do plano com 22 px, até duas linhas. "Séries por músculo na semana" virou o `MuscleDiagram` com intensidade (os três mais treinados e os esquecidos). "Ver números" troca para os medidores.
+  - **#479/#480, semana e carrosséis:** a faixa da semana usa o `WeekPager` da #543 com `GET /workout/week?date=`, as setas "Semana anterior" e "Próxima semana" e o hoje do servidor; ela segue a virada do dia (`training-week.ts`). Os carrosséis (cards, planos, treinos rápidos) vão até a borda (`Carousel` ganhou `bleed`) e não selecionam texto ao arrastar com o mouse (`select-none`). O "+" do topo e o card "Novo plano" vão para `/workout/plans/new`.
+- **Decisões:**
+  - A prévia fica montada em cada tela que a abre. O "Iniciar" da página do plano segue começando direto, como no app.
+  - As setas da faixa da semana são só da web: sem toque, o arrasto não é óbvio.
+  - O título do exercício hifeniza (`hyphens-auto`). "Desenvolvimento" passava por baixo da figura em 390.
+  - A folha da prévia usa `bg-background`, como o app, para os cartões se destacarem.
+- **Verificado:** web vitest (211 arquivos, 1646 testes), lint e typecheck. Vermelhos antes do código, em `~/.cache/fatia-vis/542/red/`: `01-toaster` (dois toasts juntos), `02-menu-ended` (encerrar, pular e o que fica de fora do plano), `03-figura-foco`, `04-numero` (o valor só valia ao sair do campo e o palpite o trocava), `05-descartar` (Esc e "Fechar" com mudança fechavam sem perguntar), `06-previa-cards` e `07-previa-planos-agenda` (começava sem prévia), `08-inicio` ("+" e "Novo plano", carrosséis até a borda, semana seguinte e anterior), `09-carrossel` (sem `select-none`) e `10-titulo-quebra`.
+- **Passada visual (2026-12-09):** web em 390 e 1440, escuro e claro: início (cards, séries e números, semana anterior, planos arrastados, treinos rápidos, página inteira), prévia (cards, "Como fazer" e volta, planos), sessão (menu, encerrado com toast, retomar, dois toasts, sair sem salvar, número digitando e Esc, fim da página) e editor (folha, adicionar e os dois "Descartar alterações?"), em `web/`. App no emulador (claro) em `app/`, lado a lado em `side/`.
+- **Fica para depois:** os pontinhos de página do carrossel de cards (o app tem, a web não, vem de antes). No celular, o toast cobre o cabeçalho da sessão por alguns segundos (posição de toast que já existia). O "Descartar alterações?" da #543 deixa passar um Esc que chega antes do efeito que arma a guarda (menos de 50 ms depois da mudança); a correção é o `setGuard` num `useLayoutEffect`. Na 1440, o ConfirmSheet vira painel lateral de altura inteira, com muito espaço vazio (vem de antes). Nutrição (#543) e #492 (nativo) ficam fora.
 
 ## Etapas seguintes
 

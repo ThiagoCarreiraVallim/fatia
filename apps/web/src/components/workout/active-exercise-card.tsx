@@ -119,6 +119,7 @@ export function ActiveExerciseCard({
   // série em andamento, e a seguinte volta a herdar a que acabou de sair.
   const [touchedAt, setTouchedAt] = useState<number | null>(null);
   const touched = isTouchedForSet(touchedAt, doneSets);
+  const touch = () => setTouchedAt(doneSets);
 
   // Calculado no render e não dentro do efeito para que as dependências sejam
   // só os dois números: os objetos de série trocam de identidade a cada refetch
@@ -249,8 +250,9 @@ export function ActiveExerciseCard({
               accessibleLabel={`carga em ${units.loadUnit === 'LB' ? 'libras' : 'quilos'} para ${group.exerciseName}`}
               value={loadFieldValue(weight, units.loadUnit)}
               step={units.loadUnit === 'LB' ? 5 : 2.5}
+              onEditStart={touch}
               onChange={(n) => {
-                setTouchedAt(doneSets);
+                touch();
                 setWeight(loadToKg(Math.max(0, n), units.loadUnit));
               }}
               caption={
@@ -273,8 +275,9 @@ export function ActiveExerciseCard({
               value={reps}
               step={1}
               integer
+              onEditStart={touch}
               onChange={(n) => {
-                setTouchedAt(doneSets);
+                touch();
                 setReps(Math.max(0, Math.round(n)));
               }}
               caption={group.targetReps ? `meta ${group.targetReps}` : null}
@@ -300,7 +303,7 @@ export function ActiveExerciseCard({
         onClick={onFinishExercise}
         className="anim-press mx-auto flex h-11 items-center px-4 text-[13px] font-bold text-muted-foreground"
       >
-        Finalizar exercício
+        Encerrar exercício
       </button>
 
       {logSet.isError && (
@@ -335,6 +338,11 @@ export function ActiveExerciseCard({
 /**
  * Campo de número com `−`/`+` e toque no valor para digitar.
  *
+ * O digitado sobe a cada tecla (#542, o #485 do app), e não só ao sair do
+ * campo: no celular, tocar no "Concluir série" preso embaixo não tira o foco do
+ * campo, e o número tem de ir junto. `onEditStart` avisa que a pessoa pegou o
+ * campo, para o palpite da série não trocar o número embaixo do cursor.
+ *
  * Os rótulos nomeiam o exercício ("Aumentar carga em quilos para Supino"), como
  * no app: dois "Aumentar" idênticos na mesma tela não dizem a quem usa leitor de
  * tela qual dos dois está sob o foco. Alvos de 44px pelo mesmo motivo do
@@ -347,6 +355,7 @@ function Stepper({
   step,
   integer,
   onChange,
+  onEditStart,
   caption,
   hint,
 }: {
@@ -357,6 +366,7 @@ function Stepper({
   step: number;
   integer?: boolean;
   onChange: (n: number) => void;
+  onEditStart?: () => void;
   /** Logo abaixo do número: o recorde, a meta. */
   caption?: ReactNode;
   hint?: string;
@@ -364,9 +374,20 @@ function Stepper({
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
 
+  // Esc desiste: volta o número de quando o campo foi pego.
+  const [before, setBefore] = useState(value);
+
   function startEditing() {
+    onEditStart?.();
+    setBefore(value);
     setDraft(formatNumber(value));
     setEditing(true);
+  }
+
+  function type(text: string) {
+    setDraft(text);
+    const parsed = parseDecimalInput(text);
+    if (parsed != null) onChange(integer ? Math.round(parsed) : parsed);
   }
 
   function commit() {
@@ -387,12 +408,15 @@ function Stepper({
           type="text"
           inputMode={integer ? 'numeric' : 'decimal'}
           value={draft}
-          onChange={(e) => setDraft(e.target.value)}
+          onChange={(e) => type(e.target.value)}
           onFocus={(e) => e.target.select()}
           onBlur={commit}
           onKeyDown={(e) => {
             if (e.key === 'Enter') (e.target as HTMLInputElement).blur();
-            if (e.key === 'Escape') setEditing(false);
+            if (e.key === 'Escape') {
+              onChange(before);
+              setEditing(false);
+            }
           }}
           className="h-12 w-full bg-transparent text-center font-display text-[40px] font-semibold text-foreground tabular-nums outline-none"
           aria-label={`Valor de ${accessibleLabel}`}

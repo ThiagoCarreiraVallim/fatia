@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type {
@@ -32,7 +32,13 @@ vi.mock('@/components/workout/exercise-search-drawer', () => ({
   ExerciseSearchDrawer: () => null,
 }));
 vi.mock('@/components/workout/finish-session-modal', () => ({ FinishSessionModal: () => null }));
-vi.mock('@/components/workout/cancel-session-modal', () => ({ CancelSessionModal: () => null }));
+vi.mock('@/components/workout/cancel-session-modal', () => ({
+  CancelSessionModal: ({ open, title }: { open: boolean; title?: string }) =>
+    open ? <h2>{title ?? 'Cancelar treino'}</h2> : null,
+}));
+// O aviso do "Encerrar exercício" (#542) e o "Desfazer" dele.
+const toastMock = vi.hoisted(() => vi.fn());
+vi.mock('sonner', () => ({ toast: toastMock }));
 // O card de leitura em si fica de fora; só o pé dele (as ações da lista) interessa.
 vi.mock('@/components/workout/exercise-detail-card', () => ({
   ExerciseDetailCard: ({ footer }: { footer?: ReactNode }) => <div>{footer}</div>,
@@ -211,7 +217,7 @@ describe('WorkoutPage — troca de exercício na sessão', () => {
     );
     expect(weightValue()).toBe('62,5');
 
-    await user.click(screen.getByRole('button', { name: /finalizar exercício/i }));
+    await user.click(screen.getByRole('button', { name: /^encerrar exercício$/i }));
 
     expect(await screen.findByRole('heading', { name: 'Rosca direta' })).toBeInTheDocument();
     await waitFor(() => expect(weightValue()).toBe('20'));
@@ -309,7 +315,7 @@ describe('WorkoutPage — arrumar a sessão pelo Treino atual', () => {
     expect(screen.queryByRole('button', { name: 'Adicionar exercício' })).toBeNull();
   });
 
-  it('"Iniciar" traz o exercício para o foco, inclusive um pulado', async () => {
+  it('"Iniciar" traz o exercício para o foco, e "Retomar" o encerrado', async () => {
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Supino reto' })).toBeInTheDocument();
@@ -318,15 +324,15 @@ describe('WorkoutPage — arrumar a sessão pelo Treino atual', () => {
     await user.click(within(sheet).getByRole('button', { name: 'Iniciar Agachamento' }));
     expect(await screen.findByRole('heading', { name: 'Agachamento' })).toBeInTheDocument();
 
-    // Pula o agachamento: o foco volta ao primeiro aberto, o supino. Pula o
-    // supino também, e o agachamento — pulado — ainda dá para trazer de volta.
-    await user.click(screen.getByRole('button', { name: /finalizar exercício/i }));
+    // Encerra o agachamento: o foco volta ao primeiro aberto, o supino. Encerra o
+    // supino também, e o agachamento — encerrado — volta pelo "Retomar" (#542).
+    await user.click(screen.getByRole('button', { name: /^encerrar exercício$/i }));
     expect(await screen.findByRole('heading', { name: 'Supino reto' })).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: /finalizar exercício/i }));
+    await user.click(screen.getByRole('button', { name: /^encerrar exercício$/i }));
     expect(await screen.findByRole('heading', { name: 'Rosca direta' })).toBeInTheDocument();
 
     sheet = await openSheet(user);
-    await user.click(within(sheet).getByRole('button', { name: 'Iniciar Agachamento' }));
+    await user.click(within(sheet).getByRole('button', { name: 'Retomar Agachamento' }));
     expect(await screen.findByRole('heading', { name: 'Agachamento' })).toBeInTheDocument();
   });
 
@@ -499,7 +505,7 @@ describe('WorkoutPage — sessão guiada (#377)', () => {
     renderPage();
     await screen.findByRole('heading', { name: 'Supino reto' });
 
-    await user.click(screen.getByRole('button', { name: /finalizar exercício/i }));
+    await user.click(screen.getByRole('button', { name: /^encerrar exercício$/i }));
     const picking = await screen.findByRole('region', { name: 'Qual o próximo?' });
     expect(
       within(picking).getByRole('button', { name: 'Adicionar exercício' }),
@@ -519,7 +525,7 @@ describe('WorkoutPage — sessão guiada (#377)', () => {
     const user = userEvent.setup();
     renderPage();
     await screen.findByRole('heading', { name: 'Supino reto' });
-    await user.click(screen.getByRole('button', { name: /finalizar exercício/i }));
+    await user.click(screen.getByRole('button', { name: /^encerrar exercício$/i }));
     await user.click(
       await screen.findByRole('switch', { name: 'Passar sozinho para o próximo exercício' }),
     );
@@ -662,9 +668,10 @@ describe('WorkoutPage — início do Treino (#377)', () => {
       'href',
       '/workout/plans',
     );
+    // Direto no Novo plano (#542, o #480 do app).
     expect(within(plans).getByRole('link', { name: /Novo plano/ })).toHaveAttribute(
       'href',
-      '/workout/plans',
+      '/workout/plans/new',
     );
   });
 
@@ -871,5 +878,70 @@ describe('WorkoutPage — circuito aberto (#380)', () => {
       </QueryClientProvider>,
     );
     await waitFor(() => expect(routerReplace).toHaveBeenCalledWith('/workout/circuit/s1'));
+  });
+});
+
+/**
+ * O "⋯" da sessão guiada (#542, o #473 do app): encerrar o exercício sem as
+ * séries que faltam (conta como feito, com "Desfazer" no aviso), retomar o
+ * encerrado e sair sem salvar.
+ */
+describe('WorkoutPage — menu ⋯ da sessão (#542)', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    window.localStorage.clear();
+    getActiveSession.mockResolvedValue(session);
+    getPersonalRecord.mockResolvedValue(null);
+    getLastSet.mockResolvedValue(null);
+    getPrescription.mockResolvedValue({ status: 'insufficient_history' });
+  });
+
+  async function openMenu(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(screen.getByRole('button', { name: 'Mais opções do treino' }));
+    return screen.findByRole('menu');
+  }
+
+  it('encerra o exercício, segue para o próximo e o aviso desfaz', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Supino reto' });
+
+    const menu = await openMenu(user);
+    expect(within(menu).getByRole('menuitem', { name: 'Sair sem salvar' })).toBeInTheDocument();
+    await user.click(within(menu).getByRole('menuitem', { name: 'Pular exercício' }));
+
+    expect(await screen.findByRole('heading', { name: 'Rosca direta' })).toBeInTheDocument();
+    expect(toastMock).toHaveBeenCalledWith(
+      'Supino reto encerrado',
+      expect.objectContaining({ action: expect.objectContaining({ label: 'Desfazer' }) }),
+    );
+    const undo = toastMock.mock.calls[0]![1].action.onClick as () => void;
+    act(() => undo());
+    expect(await screen.findByRole('heading', { name: 'Supino reto' })).toBeInTheDocument();
+  });
+
+  it('o encerrado volta pelo "Retomar" do menu', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Supino reto' });
+    await user.click(
+      within(await openMenu(user)).getByRole('menuitem', { name: 'Pular exercício' }),
+    );
+    await screen.findByRole('heading', { name: 'Rosca direta' });
+
+    await user.click(
+      within(await openMenu(user)).getByRole('menuitem', { name: 'Retomar Supino reto' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Supino reto' })).toBeInTheDocument();
+  });
+
+  it('"Sair sem salvar" pede confirmação', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    await screen.findByRole('heading', { name: 'Supino reto' });
+    await user.click(
+      within(await openMenu(user)).getByRole('menuitem', { name: 'Sair sem salvar' }),
+    );
+    expect(await screen.findByRole('heading', { name: 'Sair sem salvar?' })).toBeInTheDocument();
   });
 });

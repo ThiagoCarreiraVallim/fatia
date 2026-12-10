@@ -20,6 +20,12 @@ vi.mock('next/link', () => ({
   ),
 }));
 
+// A prévia (#542) tem testes próprios; aqui só importa que o "Começar" a abre.
+vi.mock('@/components/workout/plan-preview-sheet', () => ({
+  PlanPreviewSheet: ({ planId }: { planId: string | null }) =>
+    planId ? <p>Prévia de {planId}</p> : null,
+}));
+
 vi.mock('@fatia/api-client', async () => {
   const actual = await vi.importActual<typeof import('@fatia/api-client')>('@fatia/api-client');
   return {
@@ -132,18 +138,16 @@ describe('PlansPage', () => {
     expect(screen.getByText('Supino reto')).toBeInTheDocument();
   });
 
-  it('Começar abre a sessão do plano direto da lista', async () => {
+  // #542 (o #484 do app): o "Começar" mostra o treino antes; o da prévia abre a sessão.
+  it('Começar mostra a prévia do plano antes de abrir a sessão', async () => {
     listPlans.mockResolvedValue([
       { ...PUSH, exercises: [line('Supino reto', 'peito', 3, 90)] } as WorkoutPlan,
     ]);
-    startSession.mockResolvedValue({ id: 's1' } as never);
     const user = userEvent.setup();
     renderPage();
     await user.click(await screen.findByRole('button', { name: 'Começar Push' }));
-    await waitFor(() =>
-      expect(startSession).toHaveBeenCalledWith(expect.objectContaining({ planId: 'p1' })),
-    );
-    await waitFor(() => expect(push).toHaveBeenCalledWith('/workout'));
+    expect(screen.getByText('Prévia de p1')).toBeInTheDocument();
+    expect(startSession).not.toHaveBeenCalled();
   });
 
   it('plano vazio não começa', async () => {
@@ -182,6 +186,25 @@ describe('PlansPage', () => {
     renderPage();
     expect(await screen.findByText('Semana 2 de 4')).toBeInTheDocument();
     expect(screen.getByText('1 de 3 sessões nesta semana')).toBeInTheDocument();
+  });
+
+  it('o Começar do bloco também passa pela prévia (#542)', async () => {
+    listPlans.mockResolvedValue([PUSH]);
+    getActiveBlock.mockResolvedValue({
+      id: 'b',
+      planId: 'p1',
+      planName: 'Push',
+      kindLabel: 'Hipertrofia',
+      weeksTotal: 4,
+      currentWeek: { weekNumber: 2, sessionsDone: 1, sessionsTarget: 3 },
+    } as unknown as TrainingBlock);
+    const user = userEvent.setup();
+    renderPage();
+    // O do bloco vem antes da lista (o do card tem o mesmo nome).
+    await screen.findByText('Semana 2 de 4');
+    await user.click(screen.getAllByRole('button', { name: 'Começar Push' })[0]!);
+    expect(screen.getByText('Prévia de p1')).toBeInTheDocument();
+    expect(startSession).not.toHaveBeenCalled();
   });
 
   it('aba Circuitos (#380): só os circuitos, com o selo e o resumo; Começar abre o relógio', async () => {

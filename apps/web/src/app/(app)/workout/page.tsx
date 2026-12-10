@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
+import { toast } from 'sonner';
 import { Check, ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import {
   buildExerciseGroups,
   circuitRunPath,
+  markEndedExercises,
   moveExerciseInOrder,
   orderExerciseGroups,
   pickFocusedGroup,
@@ -22,8 +24,8 @@ import { ActiveExerciseCard } from '@/components/workout/active-exercise-card';
 import { ActiveCardioCard } from '@/components/workout/active-cardio-card';
 import { RemoveExerciseModal } from '@/components/workout/remove-exercise-modal';
 import { RpeModal } from '@/components/workout/rpe-modal';
-import { SessionHeader } from '@/components/workout/session-header';
-import { isExerciseComplete } from '@/components/workout/format';
+import { SessionHeader, type SessionMenuItem } from '@/components/workout/session-header';
+import { endExerciseLabel, isExerciseComplete } from '@/components/workout/format';
 import {
   CurrentExerciseList,
   CurrentWorkoutSheet,
@@ -34,9 +36,13 @@ import { Switch } from '@/components/ui/switch';
 import { useSessionRestTimer } from '@/components/workout/rest-timer-provider';
 import { useSessionLayout } from '@/components/workout/use-session-layout';
 import { useWakeLock } from '@/components/workout/use-wake-lock';
-import { usePendingExercises } from '@/components/workout/use-pending-exercises';
+import { useEndedExercises, usePendingExercises } from '@/components/workout/use-pending-exercises';
+import { toastDuration } from '@/components/ui/toaster';
 import { WorkoutHome } from '@/components/workout/workout-home';
 import { Skeleton } from '@/components/ui/skeleton';
+
+/** Ninguém é pulado só na tela: encerrar vale em todas (`useEndedExercises`). */
+const NONE_SKIPPED: ReadonlySet<number> = new Set();
 
 /**
  * Sessão em andamento — no PWA ela vive aqui, porque não existe rota de sessão.
@@ -62,29 +68,50 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
   const [searchOpen, setSearchOpen] = useState(false);
   const [finishOpen, setFinishOpen] = useState(false);
   const [cancelOpen, setCancelOpen] = useState(false);
+  const [exitOpen, setExitOpen] = useState(false);
   const [removeTarget, setRemoveTarget] = useState<ExerciseGroup | null>(null);
   const [rpeTarget, setRpeTarget] = useState<SessionSet | null>(null);
   const [announcement, setAnnouncement] = useState('');
-  const [skippedExerciseIds, setSkippedExerciseIds] = useState<Set<number>>(new Set());
   // Escolhidos na busca e ainda sem série (ver `buildExerciseGroups`): no cache,
   // onde o Treino livre e o "Repetir" (#381) os deixam ao abrir a sessão.
   const { pending, add: addPending, drop: dropPending } = usePendingExercises(session.id);
+  // Encerrados pelo "⋯" (#542): contam como feitos aqui, no Treino atual e na barra.
+  const { ended, setEnded } = useEndedExercises(session.id);
   const [pickedId, setPickedId] = useState<number | null>(null);
   const [currentOpen, setCurrentOpen] = useState(false);
   // Desligado o "passar sozinho", o fim de um exercício mostra a lista do que
   // falta (prancha Al-T3, estado "escolhendo") em vez de abrir o próximo.
   const [autoAdvance, setAutoAdvance] = useAutoAdvance();
   const [picking, setPicking] = useState(false);
-  const groups = orderExerciseGroups(
-    buildExerciseGroups(session.plannedExercises, session.sets, pending),
-    session.exerciseOrder,
+  const groups = markEndedExercises(
+    orderExerciseGroups(
+      buildExerciseGroups(session.plannedExercises, session.sets, pending),
+      session.exerciseOrder,
+    ),
+    ended,
   );
-  const focused = pickFocusedGroup(groups, skippedExerciseIds, pickedId);
+  const focused = pickFocusedGroup(groups, NONE_SKIPPED, pickedId);
 
-  function skipExercise(exerciseId: number) {
-    setSkippedExerciseIds((prev) => new Set(prev).add(exerciseId));
-    if (pickedId === exerciseId) setPickedId(null);
+  /**
+   * "Encerrar exercício" (#542, o #473 do app): as séries que faltam ficam de
+   * fora e a tela segue para o próximo aberto. O aviso desfaz, porque o menu
+   * fica a um toque do "Finalizar" e o engano é fácil.
+   */
+  function endExercise(target: ExerciseGroup) {
+    setEnded(target.exerciseId, true);
+    if (pickedId === target.exerciseId) setPickedId(null);
     if (!autoAdvance) setPicking(true);
+    toast(`${target.exerciseName} encerrado`, {
+      duration: toastDuration(true),
+      action: {
+        label: 'Desfazer',
+        onClick: () => {
+          setEnded(target.exerciseId, false);
+          setPickedId(target.exerciseId);
+          setPicking(false);
+        },
+      },
+    });
   }
 
   // "Exercício X de N": as setas andam até o vizinho ainda por fazer.
@@ -107,13 +134,9 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
     groups.length > 0 && ((!picking && !focused) || (picking && remaining.length === 0));
   const doneSets = groups.reduce((acc, g) => acc + g.sets.length, 0);
 
-  /** Traz o exercício para o foco — inclusive um que a pessoa tinha pulado. */
+  /** Traz o exercício para o foco — inclusive um encerrado, que volta a valer. */
   function doNow(exerciseId: number) {
-    setSkippedExerciseIds((prev) => {
-      const next = new Set(prev);
-      next.delete(exerciseId);
-      return next;
-    });
+    setEnded(exerciseId, false);
     setPickedId(exerciseId);
     setPicking(false);
     // O card em foco fica no topo: quem escolheu pode ter rolado a página.
@@ -201,9 +224,36 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
     </button>
   );
 
+  // O "⋯" do cabeçalho (#542): encerrar o exercício em foco, retomar o último
+  // encerrado e sair sem salvar.
+  const lastEnded = [...ended]
+    .reverse()
+    .map((id) => groups.find((g) => g.exerciseId === id))
+    .find((g) => g != null);
+  const menu: SessionMenuItem[] = [];
+  if (!picking && focused && !isExerciseComplete(focused)) {
+    menu.push({ label: endExerciseLabel(focused), onSelect: () => endExercise(focused) });
+  }
+  if (lastEnded) {
+    menu.push({
+      label: `Retomar ${lastEnded.exerciseName}`,
+      // Sem rolar (o `doNow` rola): o menu já está no topo, junto do card.
+      onSelect: () => {
+        setEnded(lastEnded.exerciseId, false);
+        setPickedId(lastEnded.exerciseId);
+        setPicking(false);
+      },
+    });
+  }
+  menu.push({ label: 'Sair sem salvar', destructive: true, onSelect: () => setExitOpen(true) });
+
   return (
     <div ref={topRef} className="scroll-mt-20 space-y-4 px-5 pt-4 pb-4">
-      <SessionHeader startedAt={session.startedAt} onFinish={() => setFinishOpen(true)} />
+      <SessionHeader
+        startedAt={session.startedAt}
+        onFinish={() => setFinishOpen(true)}
+        menu={menu}
+      />
 
       {/* Montada sempre, e não junto com o texto: um `aria-live` que nasce já
           preenchido costuma não ser anunciado. */}
@@ -238,11 +288,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
                     {g.exerciseName}
                   </span>
                   <span className="shrink-0 rounded-full bg-card px-2 py-0.5 text-[11px] font-bold text-muted-foreground">
-                    {skippedExerciseIds.has(g.exerciseId)
-                      ? 'Pulado'
-                      : g.isPlanned
-                        ? `${g.sets.length} de ${g.targetSets ?? 0}`
-                        : 'Extra'}
+                    {g.isPlanned ? `${g.sets.length} de ${g.targetSets ?? 0}` : 'Extra'}
                   </span>
                 </button>
               </li>
@@ -293,7 +339,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
           sessionStartedAt={session.startedAt}
           group={focused}
           rest={rest}
-          onFinishExercise={() => skipExercise(focused.exerciseId)}
+          onFinishExercise={() => endExercise(focused)}
           onExerciseComplete={() => {
             if (!autoAdvance) setPicking(true);
           }}
@@ -310,7 +356,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
           key={focused.exerciseId}
           sessionId={session.id}
           group={focused}
-          onFinishExercise={() => skipExercise(focused.exerciseId)}
+          onFinishExercise={() => endExercise(focused)}
           nav={exerciseNav}
         />
       )}
@@ -393,6 +439,13 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
       />
       <FinishSessionModal open={finishOpen} onOpenChange={setFinishOpen} session={session} />
       <CancelSessionModal open={cancelOpen} onOpenChange={setCancelOpen} session={session} />
+      <CancelSessionModal
+        open={exitOpen}
+        onOpenChange={setExitOpen}
+        session={session}
+        title="Sair sem salvar?"
+        confirmLabel="Sair sem salvar"
+      />
       <CurrentWorkoutSheet
         open={currentOpen}
         onOpenChange={setCurrentOpen}

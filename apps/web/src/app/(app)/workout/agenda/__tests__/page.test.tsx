@@ -35,6 +35,10 @@ vi.mock('@/components/ui/drawer', () => {
     DrawerClose: Passthrough,
   };
 });
+vi.mock('@/components/workout/plan-preview-sheet', () => ({
+  PlanPreviewSheet: ({ planId }: { planId: string | null }) =>
+    planId ? <p>Prévia de {planId}</p> : null,
+}));
 vi.mock('@fatia/api-client', async () => {
   const actual = await vi.importActual<typeof import('@fatia/api-client')>('@fatia/api-client');
   return {
@@ -44,7 +48,7 @@ vi.mock('@fatia/api-client', async () => {
   };
 });
 
-import { agendaApi } from '@fatia/api-client';
+import { agendaApi, workoutApi } from '@fatia/api-client';
 import AgendaPage from '../page';
 
 const api = vi.mocked(agendaApi);
@@ -119,6 +123,16 @@ describe('Agenda (Al-T24)', () => {
     expect(screen.getByText('qui, 13 nov')).toBeInTheDocument();
     expect(screen.getByText('hoje · sessão 3')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Abrir' })).toBeInTheDocument();
+  });
+
+  // #542 (o #484 do app): o "Abrir" do dia mostra o treino antes de começar.
+  it('Abrir o treino do dia mostra a prévia do plano', async () => {
+    api.range.mockResolvedValue(agenda());
+    const user = userEvent.setup();
+    renderPage();
+    await user.click(await screen.findByRole('button', { name: 'Abrir' }));
+    expect(screen.getByText('Prévia de p1')).toBeInTheDocument();
+    expect(workoutApi.startSession).not.toHaveBeenCalled();
   });
 
   it('remarcar: escolhe um dia de hoje ao fim do plano e confirma', async () => {

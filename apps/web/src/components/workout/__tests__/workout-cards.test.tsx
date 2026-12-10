@@ -1,6 +1,7 @@
 import type React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WorkoutCardsCarousel } from '../cards/workout-cards';
 
@@ -22,6 +23,12 @@ vi.mock('../muscle-diagram', () => ({
         .join(';')}
     </div>
   ),
+}));
+
+// A prévia do treino (#542) tem testes próprios; aqui só importa quem a abre.
+vi.mock('../plan-preview-sheet', () => ({
+  PlanPreviewSheet: ({ planId }: { planId: string | null }) =>
+    planId ? <p>Prévia de {planId}</p> : null,
 }));
 
 // O Embla mede a tela (matchMedia, ResizeObserver), que o jsdom não tem.
@@ -114,7 +121,6 @@ describe('cards da aba Treino', () => {
 
     const semana = screen.getByRole('region', { name: 'Séries por músculo na semana' });
     expect(within(semana).getByText('meta 12')).toBeVisible();
-    expect(within(semana).getByRole('meter', { name: 'Peito: 6 de 12 séries' })).toBeVisible();
   });
 
   it('o último treino mostra a sensação marcada no fim (#377)', async () => {
@@ -153,5 +159,90 @@ describe('cards da aba Treino', () => {
     renderCards();
     await screen.findByRole('region', { name: 'Seus músculos hoje' });
     expect(screen.queryByRole('region', { name: 'Repetir o último treino' })).toBeNull();
+  });
+
+  // #542 (o #484 do app): os cards não começam direto, mostram o treino antes.
+  it('"Pull" e "Repetir" abrem a prévia do plano em vez de começar', async () => {
+    vi.mocked(workoutApi.getWeeklyMuscleSummary).mockResolvedValue({
+      from: '2026-11-08',
+      target: 12,
+      sets: [],
+      rested: [{ group: 'costas', daysSince: 4 }],
+      suggestedPlan: { id: 'pull', name: 'Pull', groups: ['costas'] },
+    });
+    vi.mocked(workoutApi.getLastSession).mockResolvedValue({
+      id: 's1',
+      userId: 'u',
+      planId: 'legs',
+      plan: { id: 'legs', name: 'Legs' },
+      startedAt: '2026-11-13T10:00:00Z',
+      completedAt: '2026-11-13T10:53:00Z',
+      notes: null,
+      sets: [],
+    });
+    const user = userEvent.setup();
+    renderCards();
+    await user.click(await screen.findByRole('button', { name: 'Pull' }));
+    expect(screen.getByText('Prévia de pull')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Repetir' }));
+    expect(screen.getByText('Prévia de legs')).toBeInTheDocument();
+    expect(workoutApi.startSession).not.toHaveBeenCalled();
+  });
+
+  // #542 (o #475 do app): o nome do plano no "Último treino" a 22 px, sem
+  // quebrar a hierarquia com os outros cards.
+  it('o nome do último treino cai para 22 px', async () => {
+    vi.mocked(workoutApi.getWeeklyMuscleSummary).mockResolvedValue({
+      from: '2026-11-08',
+      target: 12,
+      sets: [],
+      rested: [],
+      suggestedPlan: null,
+    });
+    vi.mocked(workoutApi.getLastSession).mockResolvedValue({
+      id: 's1',
+      userId: 'u',
+      planId: 'p',
+      plan: { id: 'p', name: 'Treino A — superiores com ênfase em costas' },
+      startedAt: '2026-11-13T10:00:00Z',
+      completedAt: '2026-11-13T10:53:00Z',
+      notes: null,
+      sets: [],
+    });
+    renderCards();
+    const nome = await screen.findByText('Treino A — superiores com ênfase em costas');
+    expect(nome).toHaveClass('text-[22px]');
+    expect(nome).not.toHaveClass('text-[28px]');
+  });
+
+  // #542 (o #476 do app): o corpo pintado pela intensidade da semana, com os
+  // mais treinados e os esquecidos; os números de cada grupo a um toque.
+  it('séries por músculo: a figura pela intensidade e os números num toque', async () => {
+    vi.mocked(workoutApi.getWeeklyMuscleSummary).mockResolvedValue({
+      from: '2026-11-08',
+      target: 12,
+      sets: [
+        { group: 'peito', sets: 12 },
+        { group: 'costas', sets: 4 },
+        { group: 'pernas', sets: 0 },
+      ],
+      rested: [],
+      suggestedPlan: null,
+    });
+    vi.mocked(workoutApi.getLastSession).mockResolvedValue(null);
+    const user = userEvent.setup();
+    renderCards();
+    const semana = await screen.findByRole('region', { name: 'Séries por músculo na semana' });
+    const corpo = within(semana).getByRole('img', {
+      name: 'Mais treinados: Peito, 12 séries; Costas, 4 séries. Pernas sem série.',
+    });
+    expect(corpo).toHaveAttribute('data-testid', 'diagrama');
+    expect(corpo.textContent).toContain('chest=hsl(var(--primary))');
+    expect(corpo.textContent).toContain('lats=hsl(var(--primary) / 0.35)');
+    expect(within(semana).queryByRole('meter')).toBeNull();
+
+    await user.click(within(semana).getByRole('button', { name: 'Ver os números de cada grupo' }));
+    expect(within(semana).getByRole('meter', { name: 'Peito: 12 de 12 séries' })).toBeVisible();
+    expect(within(semana).getByRole('button', { name: 'Ver a figura' })).toBeInTheDocument();
   });
 });

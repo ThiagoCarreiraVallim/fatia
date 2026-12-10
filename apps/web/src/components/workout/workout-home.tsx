@@ -3,7 +3,16 @@
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
-import { CalendarDays, ChevronRight, Heart, History, Plus, Timer, Zap } from 'lucide-react';
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Heart,
+  History,
+  Plus,
+  Timer,
+  Zap,
+} from 'lucide-react';
 import {
   friendlyErrorMessage,
   blockRow,
@@ -12,6 +21,7 @@ import {
   planExercisePreview,
   planMuscleBars,
   QUICK_TEMPLATES,
+  shiftDay,
   trainingWeekLabel,
   WEEKDAY_LETTERS,
   workoutApi,
@@ -21,73 +31,144 @@ import {
 import { ErrorState } from '@/components/elements/error-state';
 import { Carousel, CarouselContent, CarouselItem } from '@/components/ui/carousel';
 import { Skeleton } from '@/components/ui/skeleton';
+import { WeekPager } from '@/components/ui/week-pager';
+import { mondayOf } from '@/components/ui/week-pager-math';
+import { hojeIso } from '@/lib/dias';
 import { TabHeader, headerButtonClass } from '@/components/layout/tab-header';
 import { cn } from '@/lib/utils';
 import { BlockTimeline } from './block-timeline';
 import { WorkoutCardsCarousel } from './cards/workout-cards';
 import { groupTone } from './group-tone';
 import { ReceivedOfferNotice } from './received-offer-notice';
+import { emptyTrainingWeek, followTodayWeek } from './training-week';
 
 const sectionTitle = 'font-display text-[17px] font-semibold text-foreground';
 
 /**
  * A faixa da semana (prancha Al-T1), no mesmo desenho do `DayStrip` da
- * Nutrição: hoje em verde, os dias treinados contornados.
+ * Nutrição: hoje em verde, os dias treinados contornados. Arrasta de semana em
+ * semana (#542, o #479 do app) com o mesmo `WeekPager` da Nutrição, e na web
+ * também pelas setas; a semana atual vem do resumo dos músculos, as outras de
+ * `GET /workout/week`.
  */
-function WeekStrip({ week }: { week: TrainingWeek }) {
+function WeekStrip({ current }: { current: TrainingWeek }) {
+  // O hoje do servidor (o mesmo fuso das marcas da semana); sem ele, o do aparelho.
+  const today = current.days.find((d) => d.today)?.date ?? hojeIso();
+  const [anchor, setAnchor] = useState(today);
+  // A aba fica aberta: na virada do dia, a semana de hoje vai para o novo hoje.
+  const [seenToday, setSeenToday] = useState(today);
+  if (today !== seenToday) {
+    setSeenToday(today);
+    setAnchor(followTodayWeek(anchor, seenToday, today));
+  }
+  const shown = useTrainingWeek(mondayOf(anchor), current, today);
+  const arrow =
+    'anim-press relative flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground after:absolute after:-inset-1.5 hover:bg-muted';
+
   return (
     <section aria-labelledby="treino-semana" className="space-y-2.5">
-      <div className="flex items-baseline justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h2 id="treino-semana" className={sectionTitle}>
           Semana
         </h2>
-        <span className="text-[13px] text-muted-foreground">{trainingWeekLabel(week)}</span>
+        <div className="flex items-center gap-1">
+          <span className="mr-1 text-[13px] text-muted-foreground">{trainingWeekLabel(shown)}</span>
+          <button
+            type="button"
+            aria-label="Semana anterior"
+            onClick={() => setAnchor((a) => shiftDay(a, -7))}
+            className={arrow}
+          >
+            <ChevronLeft size={18} aria-hidden />
+          </button>
+          <button
+            type="button"
+            aria-label="Próxima semana"
+            onClick={() => setAnchor((a) => shiftDay(a, 7))}
+            className={arrow}
+          >
+            <ChevronRight size={18} aria-hidden />
+          </button>
+        </div>
       </div>
-      <ol className="flex justify-between gap-1.5">
-        {week.days.map((d, i) => {
-          const day = dayOfMonth(d.date);
-          const chip = (
-            <>
-              <span aria-hidden className="text-xs font-semibold">
-                {WEEKDAY_LETTERS[i]}
-              </span>
-              <b
-                aria-hidden
-                className={cn('font-display text-base tabular-nums', !d.today && 'text-foreground')}
-              >
-                {day}
-              </b>
-            </>
-          );
-          const tone = cn(
-            'flex h-16 flex-col items-center justify-center gap-0.5 rounded-field',
-            d.today
-              ? 'bg-primary text-primary-foreground'
-              : cn(
-                  'bg-muted text-faint',
-                  (d.trained || d.active) &&
-                    'shadow-[inset_0_0_0_1.5px_hsl(var(--primary-text)/0.5)]',
-                ),
-          );
-          const label = `Dia ${day}${d.today ? ', hoje' : ''}${
-            d.active ? ', treino em andamento' : d.trained ? ', treinou' : ''
-          }`;
-          return (
-            <li key={d.date} className="flex-1" aria-current={d.today ? 'date' : undefined}>
-              {d.trained ? (
-                <Link href="/workout/history" aria-label={label} className={cn(tone, 'anim-press')}>
-                  {chip}
-                </Link>
-              ) : (
-                <div aria-label={label} className={tone}>
-                  {chip}
-                </div>
-              )}
-            </li>
-          );
-        })}
-      </ol>
+      <WeekPager
+        anchor={anchor}
+        today={today}
+        onAnchorChange={setAnchor}
+        bleed={20}
+        renderWeek={(monday) => <WeekChips monday={monday} current={current} today={today} />}
+      />
     </section>
+  );
+}
+
+/** A semana da segunda `monday`: a atual sem ir ao servidor; enquanto carrega, sem marcas. */
+function useTrainingWeek(monday: string, current: TrainingWeek, today: string): TrainingWeek {
+  const isCurrent = monday === current.start;
+  const week = useQuery({
+    queryKey: ['workout', 'week', monday],
+    queryFn: () => workoutApi.getTrainingWeek(monday),
+    enabled: !isCurrent,
+  });
+  if (isCurrent) return current;
+  return week.data ?? emptyTrainingWeek(monday, today);
+}
+
+function WeekChips({
+  monday,
+  current,
+  today,
+}: {
+  monday: string;
+  current: TrainingWeek;
+  today: string;
+}) {
+  const week = useTrainingWeek(monday, current, today);
+  return (
+    <ol className="flex justify-between gap-1.5">
+      {week.days.map((d, i) => {
+        const day = dayOfMonth(d.date);
+        const chip = (
+          <>
+            <span aria-hidden className="text-xs font-semibold">
+              {WEEKDAY_LETTERS[i]}
+            </span>
+            <b
+              aria-hidden
+              className={cn('font-display text-base tabular-nums', !d.today && 'text-foreground')}
+            >
+              {day}
+            </b>
+          </>
+        );
+        const tone = cn(
+          'flex h-16 flex-col items-center justify-center gap-0.5 rounded-field',
+          d.today
+            ? 'bg-primary text-primary-foreground'
+            : cn(
+                'bg-muted text-faint',
+                (d.trained || d.active) &&
+                  'shadow-[inset_0_0_0_1.5px_hsl(var(--primary-text)/0.5)]',
+              ),
+        );
+        const label = `Dia ${day}${d.today ? ', hoje' : ''}${
+          d.active ? ', treino em andamento' : d.trained ? ', treinou' : ''
+        }`;
+        return (
+          <li key={d.date} className="flex-1" aria-current={d.today ? 'date' : undefined}>
+            {d.trained ? (
+              <Link href="/workout/history" aria-label={label} className={cn(tone, 'anim-press')}>
+                {chip}
+              </Link>
+            ) : (
+              <div aria-label={label} className={tone}>
+                {chip}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ol>
   );
 }
 
@@ -153,7 +234,7 @@ function PlansSection() {
       )}
 
       {plans.data && (
-        <Carousel opts={{ align: 'start', dragFree: true }}>
+        <Carousel opts={{ align: 'start', dragFree: true }} bleed={20}>
           <CarouselContent>
             {/* Os circuitos têm o atalho deles em "Outros jeitos de treinar". */}
             {plans.data
@@ -164,9 +245,9 @@ function PlansSection() {
                 </CarouselItem>
               ))}
             <CarouselItem className="basis-[36%] sm:basis-1/4">
-              {/* As telas de plano são da #378: daqui só se chega até elas. */}
+              {/* Direto no Novo plano (#542, o #480 do app). */}
               <Link
-                href="/workout/plans"
+                href="/workout/plans/new"
                 className="anim-press flex h-full min-h-32 flex-col items-center justify-center gap-2 rounded-card text-muted-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--border-strong))]"
               >
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-muted">
@@ -266,7 +347,7 @@ function QuickTemplates() {
       <h2 id="treino-rapidos" className={sectionTitle}>
         Treinos rápidos
       </h2>
-      <Carousel opts={{ align: 'start', dragFree: true }}>
+      <Carousel opts={{ align: 'start', dragFree: true }} bleed={20}>
         <CarouselContent>
           {QUICK_TEMPLATES.map((q) => (
             <CarouselItem key={q.id} className="basis-[72%] sm:basis-1/2">
@@ -372,14 +453,14 @@ export function WorkoutHome() {
         <Link href="/workout/history" aria-label="Histórico" className={headerButtonClass()}>
           <History size={20} aria-hidden />
         </Link>
-        <Link href="/workout/plans" aria-label="Novo plano" className={headerButtonClass()}>
+        <Link href="/workout/plans/new" aria-label="Novo plano" className={headerButtonClass()}>
           <Plus size={20} aria-hidden />
         </Link>
       </TabHeader>
 
       <ReceivedOfferNotice />
 
-      {muscles.data?.week && <WeekStrip week={muscles.data.week} />}
+      {muscles.data?.week && <WeekStrip current={muscles.data.week} />}
 
       <WorkoutCardsCarousel />
 

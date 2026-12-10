@@ -11,8 +11,21 @@ vi.mock('@fatia/api-client', async () => {
 // O "Como fazer" tem testes próprios; aqui só importa o topo da sessão.
 vi.mock('../exercise-detail-drawer', () => ({ ExerciseDetailDrawer: () => null }));
 vi.mock('../muscle-diagram', () => ({
-  MuscleDiagram: ({ primaryMuscles }: { primaryMuscles: string[] }) => (
-    <div role="img" aria-label={`Músculos: ${primaryMuscles.join(', ')}`} />
+  MuscleDiagram: ({
+    primaryMuscles,
+    view,
+    focus,
+  }: {
+    primaryMuscles: string[];
+    view?: string;
+    focus?: boolean;
+  }) => (
+    <div
+      role="img"
+      aria-label={`Músculos: ${primaryMuscles.join(', ')}`}
+      data-view={view}
+      data-focus={focus ? 'sim' : 'não'}
+    />
   ),
 }));
 
@@ -35,11 +48,11 @@ const base: Exercise = {
   youtubeVideoIdPt: null,
 };
 
-function renderMedia() {
+function renderMedia(exerciseName = 'Leg press') {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={client}>
-      <ExerciseHeading exerciseId={9} exerciseName="Leg press" />
+      <ExerciseHeading exerciseId={9} exerciseName={exerciseName} />
     </QueryClientProvider>,
   );
 }
@@ -104,5 +117,31 @@ describe('ExerciseHeading — vídeo e músculos na sessão (#377)', () => {
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Como fazer Leg press' })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Músculos: quadriceps' })).toBeInTheDocument();
+  });
+
+  // #542 (o #474 do app): sem vídeo, a figura ao lado do nome mostra o lado
+  // dos músculos treinados, com zoom neles, e não a frente inteira e pequena.
+  it('sem vídeo, a figura escolhe o lado e dá zoom nos músculos', async () => {
+    getExercise.mockResolvedValue({ ...base, primaryMuscles: ['lats'], secondaryMuscles: [] });
+    renderMedia();
+    const figure = await screen.findByRole('img', { name: 'Músculos: lats' });
+    expect(figure).toHaveAttribute('data-view', 'auto');
+    expect(figure).toHaveAttribute('data-focus', 'sim');
+  });
+
+  // A figura de 116 px estreita a coluna: nome com palavra longa
+  // ("Desenvolvimento") quebra com hífen em vez de passar por baixo dela.
+  it('o nome com palavra longa quebra em vez de passar por baixo da figura', async () => {
+    getExercise.mockResolvedValue({
+      ...base,
+      name: 'Desenvolvimento Militar com Barra',
+      primaryMuscles: ['shoulders'],
+    });
+    renderMedia('Desenvolvimento Militar com Barra');
+    const title = await screen.findByRole('heading', {
+      level: 2,
+      name: 'Desenvolvimento Militar com Barra',
+    });
+    expect(title).toHaveClass('break-words', 'hyphens-auto');
   });
 });

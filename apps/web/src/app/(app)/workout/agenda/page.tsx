@@ -44,7 +44,8 @@ import {
 } from '@/components/ui/drawer';
 import { Segmented } from '@/components/ui/segmented';
 import { Skeleton } from '@/components/ui/skeleton';
-import { useStartSession } from '@/components/workout/cards/workout-cards';
+import { PlanPreviewSheet } from '@/components/workout/plan-preview-sheet';
+import { useStartSession } from '@/components/workout/use-start-session';
 import { hojeIso } from '@/lib/dias';
 import { cn } from '@/lib/utils';
 
@@ -78,6 +79,7 @@ export default function AgendaPage() {
   const [picked, setPicked] = useState<string | null>(null);
   const [moving, setMoving] = useState<AgendaItem | null>(null);
   const start = useStartSession();
+  const [preview, setPreview] = useState<string | null>(null);
 
   const grid = view === 'week' ? agendaWeek(anchor) : monthGrid(anchor);
   const q = useQuery({
@@ -151,7 +153,12 @@ export default function AgendaPage() {
           picked={picked}
           onPick={setPicked}
           starting={start.isPending}
-          onOpen={(item) => start.mutate(item.planId, { onSuccess: () => router.push('/workout') })}
+          // Com plano, a prévia antes de começar (#542, o #484 do app).
+          onOpen={(item) =>
+            item.planId
+              ? setPreview(item.planId)
+              : start.mutate(item.planId, { onSuccess: () => router.push('/workout') })
+          }
           onReschedule={setMoving}
         />
       )}
@@ -167,6 +174,7 @@ export default function AgendaPage() {
           }}
         />
       )}
+      <PlanPreviewSheet planId={preview} onOpenChange={(open) => !open && setPreview(null)} />
     </div>
   );
 }

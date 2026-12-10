@@ -11,11 +11,14 @@ import {
   circuitBarSnapshot,
   circuitRunPath,
   circuitState,
+  markEndedExercises,
+  buildExerciseGroups,
   workoutApi,
   type WorkoutSession,
 } from '@fatia/api-client';
 import { Icon } from '@/components/ui/icon';
 import { useSessionRestTimer } from '@/components/workout/rest-timer-provider';
+import { useEndedExercises } from '@/components/workout/use-pending-exercises';
 
 /** Altura da barra e o que as telas ganham de margem embaixo quando ela aparece. */
 export const ACTIVE_WORKOUT_BAR_HEIGHT = 56;
@@ -63,7 +66,9 @@ export function ActiveWorkoutBar({
         ),
       )
     : null;
-  const view = activeWorkoutBarView(session, rest, now, snapshot);
+  // Encerrados pelo "⋯" da sessão (#542): a barra segue o mesmo foco.
+  const { ended } = useEndedExercises(session.id);
+  const view = activeWorkoutBarView(session, rest, now, snapshot, ended);
   const target = circuit ? circuitRunPath(session.id) : href;
   // A sessão não traz o plano; a lista de planos já está em cache na aba Treino.
   const plans = useQuery({
@@ -77,9 +82,13 @@ export function ActiveWorkoutBar({
   // A linha fina embaixo (#377): séries feitas contra as planejadas. Sem plano,
   // não há contra o que medir e ela some.
   // No circuito as séries só nascem no fim: a linha ficaria parada em zero.
+  // As séries de um exercício encerrado (#542) que ficaram de fora saem da meta.
   const planned = circuit
     ? 0
-    : (session.plannedExercises ?? []).reduce((acc, e) => acc + (e.targetSets ?? 0), 0);
+    : markEndedExercises(
+        buildExerciseGroups(session.plannedExercises, session.sets, []),
+        ended,
+      ).reduce((acc, g) => acc + (g.ended ? g.sets.length : (g.targetSets ?? 0)), 0);
   const done = session.sets?.length ?? 0;
 
   return (
