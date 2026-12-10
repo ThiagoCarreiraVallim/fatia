@@ -326,8 +326,70 @@ describe('streamChat', () => {
 
     const [erro] = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
 
-    expect(onUnauthorized).toHaveBeenCalledWith({ path: '/api/chat', body: null });
+    expect(onUnauthorized).toHaveBeenCalledWith({
+      path: '/api/chat',
+      body: null,
+      attempt: 1,
+      authorization: null,
+    });
     expect(erro.data).toEqual({ code: 'AI_UNAUTHORIZED' });
+  });
+
+  // #557: o AI_UNAUTHORIZED do chat segue a regra do apiFetch: renova, refaz uma vez.
+  it('401 com "retry" do transporte reabre a conversa uma vez, com o token novo', async () => {
+    let token = 'velho';
+    const onUnauthorized = vi.fn(async () => {
+      token = 'novo';
+      return 'retry' as const;
+    });
+    configure({ headers: () => ({ Authorization: `Bearer ${token}` }), onUnauthorized });
+    fetchMock
+      .mockResolvedValueOnce(new Response('{}', { status: 401 }))
+      .mockResolvedValueOnce(sse(['event: done\ndata: {"status":"completed"}\n\n']));
+
+    const eventos = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
+
+    expect(eventos.map((e) => e.event)).not.toContain('error');
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const segunda = fetchMock.mock.calls[1]![1] as RequestInit;
+    expect(new Headers(segunda.headers).get('Authorization')).toBe('Bearer novo');
+    expect(onUnauthorized).toHaveBeenCalledWith(
+      expect.objectContaining({ attempt: 1, authorization: 'Bearer velho' }),
+    );
+  });
+
+  it('401 de novo depois do "retry" avisa com attempt 2 e emite o erro, sem laço', async () => {
+    const onUnauthorized = vi.fn(async () => 'retry' as const);
+    configure({ onUnauthorized });
+    fetchMock.mockImplementation(async () => new Response('{}', { status: 401 }));
+
+    const [erro] = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
+
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual(
+      [1, 2],
+    );
+    expect(erro.data).toEqual({ code: 'AI_UNAUTHORIZED' });
+  });
+
+  it('renovação sem rede (nos cabeçalhos ou no 401) vira erro de rede do chat, sem lançar', async () => {
+    configure({
+      headers: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    const [semToken] = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
+    expect(semToken.data).toEqual({ code: 'AI_NETWORK_ERROR' });
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    configure({
+      onUnauthorized: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    fetchMock.mockResolvedValue(new Response('{}', { status: 401 }));
+    const [no401] = await coletar(streamChat({ conversationId: CONVERSA, message: 'oi' }));
+    expect(no401.data).toEqual({ code: 'AI_NETWORK_ERROR' });
   });
 });
 

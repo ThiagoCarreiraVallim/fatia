@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { NetworkError } from '@fatia/api-client';
 import { OidcError, type TokenResponse } from '../oidc';
 import { SessionManager, toStoredSession } from '../session-manager';
 import type { StoredSession, TokenStore } from '../token-store';
@@ -46,7 +47,7 @@ function tokenResponse(overrides: Partial<TokenResponse> = {}): TokenResponse {
 function build(opts: {
   store: TokenStore;
   refresh?: ReturnType<typeof vi.fn>;
-  onSessionEnded?: () => void;
+  onSessionEnded?: (reason: string) => void;
   onTokens?: (s: StoredSession) => void;
   now?: number;
 }) {
@@ -141,15 +142,30 @@ describe('SessionManager', () => {
     await expect(manager.getAccessToken()).resolves.toBeNull();
     expect(store.value).toBeNull();
     expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(onSessionEnded).toHaveBeenCalledWith('invalid_grant');
   });
 
-  it('não derruba a sessão quando o refresh falha por rede', async () => {
+  // #557: devolver o token vencido "para a sessão sobreviver" fazia a API responder 401, e o
+  // 401 deslogava. A falha passageira agora é erro de rede: nem token vencido, nem pedido sem token.
+  it('refresh que falha por rede não derruba a sessão e falha como NetworkError', async () => {
     // Treinar no subsolo da academia não pode custar o login.
     const store = memoryStore(session({ expiresAt: NOW - 1 }));
     const refresh = vi.fn().mockRejectedValue(new TypeError('Network request failed'));
     const { manager, onSessionEnded } = build({ store, refresh });
 
-    await expect(manager.getAccessToken()).resolves.toBe('access-antigo');
+    const erro = await manager.getAccessToken().catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(NetworkError);
+    expect((erro as NetworkError).kind).toBe('offline');
+    expect(store.value?.refreshToken).toBe('refresh-1');
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it('Logto fora (erro que não é invalid_grant) também é passageiro', async () => {
+    const store = memoryStore(session({ expiresAt: NOW - 1 }));
+    const refresh = vi.fn().mockRejectedValue(new OidcError('server_error', 'reiniciando'));
+    const { manager, onSessionEnded } = build({ store, refresh });
+
+    await expect(manager.getAccessToken()).rejects.toBeInstanceOf(NetworkError);
     expect(store.value).not.toBeNull();
     expect(onSessionEnded).not.toHaveBeenCalled();
   });
@@ -158,7 +174,7 @@ describe('SessionManager', () => {
     const store = memoryStore(session({ expiresAt: NOW - 1, refreshToken: null }));
     const { manager, onSessionEnded } = build({ store });
     await expect(manager.getAccessToken()).resolves.toBeNull();
-    expect(onSessionEnded).toHaveBeenCalledTimes(1);
+    expect(onSessionEnded).toHaveBeenCalledWith('no-refresh-token');
     expect(store.value).toBeNull();
   });
 
@@ -249,5 +265,111 @@ describe('SessionManager — tokens novos para o IdentitySync (ADR 050)', () => 
     expect(store.value).toBeNull();
     expect(manager.current).toBeNull();
     expect(onTokens).not.toHaveBeenCalled();
+  });
+});
+
+/**
+ * #557: um 401 da API não é "sessão acabou". Com o refresh token ainda bom, renova e o pedido
+ * é refeito uma vez; só `invalid_grant` ou o 401 com o token recém-renovado encerram.
+ */
+describe('SessionManager.recoverFromUnauthorized (#557)', () => {
+  it('401 com refresh token válido renova (forceRefresh) e manda refazer', async () => {
+    const store = memoryStore(session());
+    const refresh = vi.fn().mockResolvedValue(tokenResponse());
+    const { manager, onSessionEnded } = build({ store, refresh });
+    await manager.restore();
+
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+    ).resolves.toBe('retry');
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(manager.current?.accessToken).toBe('access-novo');
+    expect(store.value?.refreshToken).toBe('refresh-2');
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it('dois 401 ao mesmo tempo geram uma renovação só', async () => {
+    let answer: (res: TokenResponse) => void = () => undefined;
+    const refresh = vi.fn(
+      () =>
+        new Promise<TokenResponse>((resolve) => {
+          answer = resolve;
+        }),
+    );
+    const { manager } = build({ store: memoryStore(session()), refresh });
+    await manager.restore();
+
+    const both = Promise.all([
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+    ]);
+    await vi.waitFor(() => expect(refresh).toHaveBeenCalled());
+    answer(tokenResponse());
+
+    await expect(both).resolves.toEqual(['retry', 'retry']);
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('o 401 que chega depois de outra renovação só refaz, sem renovar de novo', async () => {
+    // Com rotação, renovar duas vezes com o mesmo refresh token leva invalid_grant.
+    const refresh = vi.fn().mockResolvedValue(tokenResponse());
+    const { manager } = build({ store: memoryStore(session()), refresh });
+    await manager.restore();
+
+    await manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 });
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+    ).resolves.toBe('retry');
+    expect(refresh).toHaveBeenCalledTimes(1);
+  });
+
+  it('401 de novo com o token recém-renovado encerra a sessão, sem laço', async () => {
+    const store = memoryStore(session());
+    const refresh = vi.fn().mockResolvedValue(tokenResponse());
+    const { manager, onSessionEnded } = build({ store, refresh });
+    await manager.restore();
+
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-novo', attempt: 2 }),
+    ).resolves.toBe('ended');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(store.value).toBeNull();
+    expect(onSessionEnded).toHaveBeenCalledWith('repeated-401');
+  });
+
+  it('invalid_grant na renovação do 401 encerra a sessão', async () => {
+    const store = memoryStore(session());
+    const refresh = vi.fn().mockRejectedValue(new OidcError('invalid_grant', 'revogado'));
+    const { manager, onSessionEnded } = build({ store, refresh });
+    await manager.restore();
+
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+    ).resolves.toBe('ended');
+    expect(store.value).toBeNull();
+    expect(onSessionEnded).toHaveBeenCalledWith('invalid_grant');
+  });
+
+  it('renovação do 401 sem rede não desloga e falha como NetworkError', async () => {
+    const store = memoryStore(session());
+    const refresh = vi.fn().mockRejectedValue(new TypeError('Network request failed'));
+    const { manager, onSessionEnded } = build({ store, refresh });
+    await manager.restore();
+
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: 'access-antigo', attempt: 1 }),
+    ).rejects.toBeInstanceOf(NetworkError);
+    expect(store.value).not.toBeNull();
+    expect(onSessionEnded).not.toHaveBeenCalled();
+  });
+
+  it('sem sessão no cofre, o 401 não refaz nem encerra de novo', async () => {
+    const refresh = vi.fn();
+    const { manager, onSessionEnded } = build({ store: memoryStore(null), refresh });
+    await expect(
+      manager.recoverFromUnauthorized({ rejectedToken: null, attempt: 1 }),
+    ).resolves.toBe('ended');
+    expect(refresh).not.toHaveBeenCalled();
+    expect(onSessionEnded).not.toHaveBeenCalled();
   });
 });

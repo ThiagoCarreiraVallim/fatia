@@ -1,15 +1,39 @@
 import { describe, expect, it, vi } from 'vitest';
 import { textoDeErroDoChat } from '@fatia/api-client';
-import { readDictationResponse } from '../dictation-response';
+import { readDictationResponse, transcribeWithSession } from '../dictation-response';
 
 /** O ditado lido como as demais chamadas do app: sessão encerrada no 401, texto do chat no 402. */
 describe('readDictationResponse', () => {
-  it('401 encerra a sessão pelo transporte, como qualquer chamada', async () => {
-    const onUnauthorized = vi.fn();
+  // #557: o 401 do ditado segue a regra das outras chamadas: renova e manda de novo, uma vez.
+  it('401 passa pelo transporte, que renova, e o áudio sobe de novo uma vez', async () => {
+    const onUnauthorized = vi.fn(async () => 'retry' as const);
+    const upload = vi
+      .fn()
+      .mockResolvedValueOnce({ status: 401, body: '', authorization: 'Bearer velho' })
+      .mockResolvedValueOnce({ status: 200, body: '{"text":"almocei"}', authorization: 'Bearer novo' });
 
-    const resultado = await readDictationResponse(401, '', { onUnauthorized });
+    const resultado = await transcribeWithSession(upload, { onUnauthorized });
 
-    expect(onUnauthorized).toHaveBeenCalledWith({ path: '/api/chat/transcribe', body: null });
+    expect(onUnauthorized).toHaveBeenCalledWith({
+      path: '/api/chat/transcribe',
+      body: null,
+      attempt: 1,
+      authorization: 'Bearer velho',
+    });
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(resultado).toEqual({ text: 'almocei', error: null });
+  });
+
+  it('401 de novo depois de renovar avisa com attempt 2 e mostra o erro, sem laço', async () => {
+    const onUnauthorized = vi.fn(async () => 'retry' as const);
+    const upload = vi.fn().mockResolvedValue({ status: 401, body: '', authorization: 'Bearer x' });
+
+    const resultado = await transcribeWithSession(upload, { onUnauthorized });
+
+    expect(upload).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual(
+      [1, 2],
+    );
     expect(resultado.text).toBeNull();
     expect(resultado.error).toBe(textoDeErroDoChat({ code: 'AI_UNAUTHORIZED' }));
   });
