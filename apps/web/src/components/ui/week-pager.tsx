@@ -8,6 +8,8 @@ import { moveAnchor, pageIndexOf, weekPages } from './week-pager-math';
 const RANGE = { back: 156, forward: 52 };
 /** Sem evento de rolagem por este tempo, a faixa assentou. */
 const SETTLE_MS = 120;
+/** Arrasto do mouse, em px, que troca de semana. */
+const SWIPE = 48;
 /** Arrasto do mouse, em px, a partir do qual o clique no dia não vale. */
 const DRAG_SLOP = 6;
 
@@ -140,9 +142,11 @@ export function WeekPager({
         if (!d?.moved || !el?.clientWidth) return;
         justDragged.current = true;
         el.releasePointerCapture?.(e.pointerId);
-        // Uma semana por gesto, como o `snap-always` do toque.
-        const raw = Math.round(el.scrollLeft / el.clientWidth);
-        const to = Math.max(shown.current - 1, Math.min(shown.current + 1, raw));
+        // Uma semana por gesto, como o `snap-always` do toque; e basta um
+        // arrasto curto (o mesmo limiar do swipe de antes), não meia faixa.
+        const dx = e.clientX - d.x;
+        const step = Math.abs(dx) >= SWIPE ? -Math.sign(dx) : 0;
+        const to = Math.max(0, Math.min(pages.length - 1, shown.current + step));
         el.style.scrollSnapType = '';
         el.scrollTo({ left: to * el.clientWidth, behavior: reducedMotion() ? 'auto' : 'smooth' });
         onScroll();

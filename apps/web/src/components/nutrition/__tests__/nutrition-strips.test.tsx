@@ -105,4 +105,30 @@ describe('faixa de dias da Nutrição (#479)', () => {
       vi.useRealTimers();
     }
   });
+
+  it('um arrasto curto do mouse já troca de semana, sem precisar de meia faixa', async () => {
+    vi.useFakeTimers();
+    try {
+      const onChange = renderStrip();
+      const pager = screen.getByRole('group', { name: 'Semanas' });
+      measure(pager, { clientWidth: 390 });
+      pager.scrollLeft = 156 * 390;
+      const scrollTo = vi.fn(({ left }: { left: number }) => {
+        pager.scrollLeft = left;
+      });
+      Object.defineProperty(pager, 'scrollTo', { configurable: true, value: scrollTo });
+      const mouse = { pointerType: 'mouse', button: 0, pointerId: 1 };
+      fireEvent.pointerDown(pager, { ...mouse, clientX: 100 });
+      fireEvent.pointerMove(pager, { ...mouse, clientX: 160 });
+      fireEvent.pointerMove(pager, { ...mouse, clientX: 200 });
+      fireEvent.pointerUp(pager, { ...mouse, clientX: 200 });
+      expect(scrollTo).toHaveBeenLastCalledWith(expect.objectContaining({ left: 155 * 390 }));
+      await act(async () => {
+        vi.advanceTimersByTime(400);
+      });
+      expect(onChange).toHaveBeenCalledWith('2026-11-18');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });
