@@ -157,3 +157,32 @@ def test_turno_pela_rota_leva_cliente_e_a_recusa_vira_score(
         "retomada",
     }
     assert [(s["name"], s["value"]) for s in scores] == [("confirmation_refused", 1)]
+
+
+def test_cabecalho_longo_demais_e_ignorado_e_nao_derruba_a_foto(
+    settings_factory, monkeypatch, exportador
+):
+    """O header é só agrupamento do painel: fora do formato, some — nunca um 422 na foto."""
+    import fatia_agent.api as modulo
+
+    monkeypatch.setattr(
+        modulo, "build_provider", lambda _settings, **_kw: VisaoFalsa(RESPOSTA_BOA, None)
+    )
+    settings = settings_factory(
+        langfuse_public_key="pk-lf-teste",
+        langfuse_secret_key="sk-lf-teste",
+        agent_api_key="chave-do-agente",
+    )
+    longo = "a" * 65
+    resposta = TestClient(create_app(settings)).post(
+        "/recognize-meal",
+        json={
+            "image_base64": base64.b64encode(JPEG_MINIMO).decode("ascii"),
+            "media_type": "image/jpeg",
+        },
+        headers={"X-Fatia-Agent-Key": "chave-do-agente", "X-Fatia-Trace-User": longo},
+    )
+    assert resposta.status_code == 200
+    tracing.get_langfuse(settings).flush()  # type: ignore[union-attr]
+    tudo = json.dumps([dict(s.attributes or {}) for s in exportador.get_finished_spans()])
+    assert longo not in tudo
