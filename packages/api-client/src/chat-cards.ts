@@ -317,7 +317,8 @@ export function toolLineLabel(
     case 'error':
       return `${title} · não deu certo`;
     case 'declined':
-      return `${title} · você recusou`;
+      // O "não" do cartão é o Ajustar: nada foi gravado, e a pessoa quer mudar algo (#545).
+      return `${title} · você pediu ajuste`;
     case 'not_run':
       return `${title} · não chegou a rodar`;
     case 'done':

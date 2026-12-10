@@ -999,7 +999,9 @@ describe('ChatScreen', () => {
       montar();
 
       // `findAll`: o rótulo tem duas camadas (a da troca animada), como todo passo.
-      expect(await screen.findAllByText('Registrar refeição · você recusou')).not.toHaveLength(0);
+      expect(await screen.findAllByText('Registrar refeição · você pediu ajuste')).not.toHaveLength(
+        0,
+      );
       expect(screen.queryByLabelText('Feito')).not.toBeInTheDocument();
     });
 

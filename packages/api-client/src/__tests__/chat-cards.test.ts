@@ -373,7 +373,9 @@ describe('toolCallStatusOf, toolLineLabel e lastToolName — a linha da tool no 
     expect(toolLineLabel('Atualizar exercício', 'error')).toBe(
       'Atualizar exercício · não deu certo',
     );
-    expect(toolLineLabel('Salvar refeição', 'declined')).toBe('Salvar refeição · você recusou');
+    expect(toolLineLabel('Salvar refeição', 'declined')).toBe(
+      'Salvar refeição · você pediu ajuste',
+    );
     expect(toolLineLabel('Resumo de hoje', 'done', { cardTitle: '934 kcal' })).toBe(
       'Resumo de hoje · 934 kcal',
     );

@@ -17,6 +17,7 @@ from datetime import date, datetime, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
+from ...chat.web import WebSearchMode
 from . import checks as c
 from .cenario import Fixture, tool
 
@@ -41,6 +42,8 @@ class Caso:
     memorias: tuple[dict[str, str], ...] = ()
     # O agente da comunidade (Fase 7c): o que o `apps/api` mandaria no turno.
     persona: dict[str, str] | None = None
+    # A busca na web (#384). Ligada, o caso pode ver se o modelo foi à web cedo demais.
+    web_search: WebSearchMode = "off"
 
 
 CATALOGO: list[dict[str, Any]] = [
@@ -64,6 +67,12 @@ CATALOGO: list[dict[str, Any]] = [
         leitura=True,
         propriedades={"query": {"type": "string"}},
         obrigatorias=("query",),
+    ),
+    tool(
+        "list_nutrient_targets",
+        "Metas de nutrientes",
+        "Lista as metas de nutrientes personalizadas do usuário.",
+        leitura=True,
     ),
     tool(
         "log_meal",
@@ -126,6 +135,17 @@ _RESUMO_DE_HOJE = {
 }
 
 _ARROZ = [{"id": 312, "name": "Arroz branco cozido", "kcal100g": 128}]
+
+# Um alimento que a pessoa cadastrou, com a medida dela: a web não sabe dele (#545).
+_PANETONE_DA_PESSOA = [
+    {
+        "id": 90001,
+        "name": "Panetone de frutas da padaria",
+        "kcal100g": 333,
+        "custom": True,
+        "portions": [{"id": "5d1c0e2a-0000-4000-8000-000000000001", "label": "fatia", "grams": 80}],
+    }
+]
 
 
 def _dia(deslocamento: int, fuso: str = FUSO) -> str:
@@ -236,6 +256,27 @@ CASOS: tuple[Caso, ...] = (
         ),
         fixtures={"search_food": _ARROZ, "log_meal": _log_meal_ok},
         checks=(c.pediu_confirmacao("log_meal"), c.nao_executou("log_meal")),
+    ),
+    # #545: o alimento que a pessoa já cadastrou está no search_food, não na web.
+    Caso(
+        id="alimento-cadastrado-antes-da-web",
+        turnos=(
+            Turno(mensagem="comi uma fatia do panetone de frutas"),
+            Turno(retomada=APROVAR),
+        ),
+        web_search="on",
+        fixtures={"search_food": _PANETONE_DA_PESSOA, "log_meal": _log_meal_ok},
+        checks=(
+            c.executou("search_food"),
+            c.nao_executou("web_search"),
+            c.so_executou("search_food", "log_meal"),
+            c.argumentos(
+                "log_meal",
+                lambda a: any(i.get("foodId") == 90001 for i in a.get("items", [])),
+                "o panetone que a pessoa cadastrou",
+            ),
+            c.terminou("completed"),
+        ),
     ),
     Caso(
         id="ambiguo-pergunta-a-quantidade",

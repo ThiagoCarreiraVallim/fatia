@@ -29,7 +29,7 @@ import type {
 import { erroDoChat } from './chat';
 
 /**
- * `refused` e `not_run` não são falha da tool: a pessoa recusou a escrita, ou a
+ * `refused` e `not_run` não são falha da tool: a pessoa tocou em Ajustar, ou a
  * conversa seguiu antes de ela rodar. A tela não os mostra como "não deu certo".
  */
 export type ChatToolStatus = 'running' | 'success' | 'error' | 'refused' | 'not_run';
@@ -40,14 +40,18 @@ export type ChatToolStatus = 'running' | 'success' | 'error' | 'refused' | 'not_
  * atravessa o fio. Os mesmos prefixos do PWA (`components/chat/partes.tsx`), e
  * um teste lê o agente para o texto daqui não ficar para trás.
  */
-export const TOOL_REFUSED_PREFIX = 'A pessoa recusou';
+export const TOOL_REFUSED_PREFIX = 'A pessoa tocou em Ajustar';
+/** O texto de antes da #545, nas conversas gravadas até ali: o mesmo botão, outro nome. */
+const LEGACY_TOOL_REFUSED_PREFIX = 'A pessoa recusou';
 export const TOOL_NOT_RUN_PREFIX = 'Não executada';
 
 /** O desfecho de uma chamada, a partir do que o agente gravou. */
 function toolOutcome(erro: boolean, content: unknown): Pick<ChatToolPart, 'status' | 'errorText'> {
   if (!erro) return { status: 'success' };
   const texto = typeof content === 'string' ? content : '';
-  if (texto.startsWith(TOOL_REFUSED_PREFIX)) return { status: 'refused' };
+  if (texto.startsWith(TOOL_REFUSED_PREFIX) || texto.startsWith(LEGACY_TOOL_REFUSED_PREFIX)) {
+    return { status: 'refused' };
+  }
   if (texto.startsWith(TOOL_NOT_RUN_PREFIX)) return { status: 'not_run' };
   return { status: 'error', ...(texto ? { errorText: texto } : {}) };
 }
