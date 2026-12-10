@@ -1,0 +1,77 @@
+"""Chamadas de IA fora do turno (#546): foto, rótulo, título e ditado viram trace.
+
+O `apps/api` manda quem pediu em `X-Fatia-Trace-User`; o agente só repassa o
+HMAC dele ao Langfuse, como no chat.
+"""
+
+import base64
+import json
+
+import pytest
+from fastapi.testclient import TestClient
+from langfuse import Langfuse
+from opentelemetry.sdk.trace import TracerProvider
+from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
+
+from fatia_agent import tracing
+from fatia_agent.api import create_app
+from fatia_agent.providers.base import Usage
+from fatia_agent.tracing import hashed_user_id, mask
+
+from .recognition.test_recognize_meal import JPEG_MINIMO, RESPOSTA_BOA, VisaoFalsa
+
+USUARIO = "6a1f0f8e-3d0e-4d8f-9a55-0c1d2e3f4a5b"
+
+
+@pytest.fixture
+def exportador():
+    spans = InMemorySpanExporter()
+    provider = TracerProvider()
+    cliente = Langfuse(
+        public_key="pk-lf-teste",
+        secret_key="sk-lf-teste",
+        base_url="http://127.0.0.1:9",
+        tracer_provider=provider,
+        span_exporter=spans,
+        mask=mask,
+    )
+    tracing.reset_langfuse(cliente)
+    yield spans
+    tracing.reset_langfuse(None)
+    provider.shutdown()
+
+
+def test_foto_de_refeicao_vira_geracao_com_a_pessoa_em_hmac(
+    settings_factory, monkeypatch, exportador
+):
+    import fatia_agent.api as modulo
+
+    uso = Usage(model="google/gemma-4-12b-qat", input_units=1200, output_units=90)
+    monkeypatch.setattr(
+        modulo, "build_provider", lambda _settings, **_kw: VisaoFalsa(RESPOSTA_BOA, uso)
+    )
+    settings = settings_factory(
+        langfuse_public_key="pk-lf-teste",
+        langfuse_secret_key="sk-lf-teste",
+        agent_api_key="chave-do-agente",
+    )
+    resposta = TestClient(create_app(settings)).post(
+        "/recognize-meal",
+        json={
+            "image_base64": base64.b64encode(JPEG_MINIMO).decode("ascii"),
+            "media_type": "image/jpeg",
+        },
+        headers={"X-Fatia-Agent-Key": "chave-do-agente", "X-Fatia-Trace-User": USUARIO},
+    )
+    assert resposta.status_code == 200
+
+    tracing.get_langfuse(settings).flush()  # type: ignore[union-attr]
+    atributos = [dict(s.attributes or {}) for s in exportador.get_finished_spans()]
+    (geracao,) = [a for a in atributos if a.get("langfuse.observation.type") == "generation"]
+    assert geracao["user.id"] == hashed_user_id(USUARIO, settings)
+    assert "recognize-meal" in geracao["langfuse.trace.tags"]  # type: ignore[operator]
+    assert geracao["langfuse.observation.model.name"] == "google/gemma-4-12b-qat"
+    tudo = json.dumps(atributos, default=str)
+    assert USUARIO not in tudo
+    assert base64.b64encode(JPEG_MINIMO).decode("ascii") not in tudo
+    assert "arroz branco cozido" in tudo
