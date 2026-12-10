@@ -51,11 +51,13 @@ export type StepState =
 
 /**
  * Os dois desfechos que o próprio agente escreve, e que não são falha da tool:
- * a pessoa recusou a escrita, ou a conversa seguiu antes de ela rodar. Casados
+ * a pessoa tocou em Ajustar (nada foi gravado), ou a conversa seguiu antes de ela rodar. Casados
  * pelo texto — é o que atravessa o fio —, e `contrato-das-tools.test.ts` lê as
  * constantes do agente para o texto daqui não ficar para trás.
  */
-export const REFUSED_PREFIX = 'A pessoa recusou';
+export const REFUSED_PREFIX = 'A pessoa tocou em Ajustar';
+/** O texto de antes da #545, nas conversas gravadas até ali: o mesmo botão, outro nome. */
+const LEGACY_REFUSED_PREFIX = 'A pessoa recusou';
 export const NOT_RUN_PREFIX = 'Não executada';
 
 /**
@@ -74,7 +76,8 @@ export function stepLabel(titulo: string, estado: StepState, gravacao = false): 
     case 'falhou':
       return `${titulo} · não deu certo`;
     case 'recusada':
-      return `${titulo} · você recusou`;
+      // O "não" do cartão é o Ajustar: nada foi gravado, e a pessoa quer mudar algo (#545).
+      return `${titulo} · você pediu ajuste`;
     case 'nao_rodou':
       return `${titulo} · não chegou a rodar`;
     default:
@@ -92,7 +95,8 @@ export function stepState(
   const falhou = isError || (status.type === 'incomplete' && status.reason === 'error');
   if (!falhou) return 'feito';
   const texto = typeof result === 'string' ? result : '';
-  if (texto.startsWith(REFUSED_PREFIX)) return 'recusada';
+  if (texto.startsWith(REFUSED_PREFIX) || texto.startsWith(LEGACY_REFUSED_PREFIX))
+    return 'recusada';
   if (texto.startsWith(NOT_RUN_PREFIX)) return 'nao_rodou';
   return 'falhou';
 }

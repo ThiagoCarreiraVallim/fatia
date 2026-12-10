@@ -129,6 +129,10 @@ MAX_RODADAS_DE_TOOL = 4
 # que é **do usuário**: um agente em laço gastaria a cota do Claude dele.
 MAX_TOOLS_POR_RODADA = 5
 
+# Buscas na web por mensagem da pessoa. A pergunta é escrita só a partir da última fala dela
+# (`web.build_query`), então a segunda busca do mesmo pedido seria a mesma busca (#545).
+MAX_WEB_SEARCHES_PER_TURN = 1
+
 # Mensagens do estado que entram no prompt. O checkpoint guarda a conversa
 # inteira; o teto é para que uma conversa longa não vire um prompt de megabytes
 # contra o gateway pago.
@@ -146,7 +150,15 @@ AVISO_DE_CORTE = "… (mensagem cortada por tamanho)"
 # argumentos **executam**, e JSON cortado ao meio ou falha ou grava o pedaço.
 MAX_ARGUMENTOS_APROVADOS = 8_000
 
-RECUSADA = "A pessoa recusou esta alteração na tela. Nada foi gravado."
+# O "não" do cartão de escrita (web e app) é o botão **Ajustar**: "não grava, diga o que mudar".
+# Com a prévia inválida, é o único botão. Chamar isso de recusa fazia o modelo responder "então
+# não registrei" e, quando a pessoa insistia, propor de novo o mesmo registro (#545). Começa com
+# o texto que as telas procuram (`REFUSED_PREFIX`, `TOOL_REFUSED_PREFIX`).
+RECUSADA = (
+    "A pessoa tocou em Ajustar no cartão. Nada foi gravado: ela quer mudar algo antes de gravar. "
+    "Não diga que ela desistiu. Confira o que você propôs (refeição, horário, alimento, "
+    "quantidade), pergunte o que mudar se não souber, e proponha de novo já corrigido."
+)
 
 NAO_EXECUTADA = "Não executada: a conversa seguiu antes de esta chamada rodar."
 
@@ -635,6 +647,11 @@ def montar_grafo(checkpointer: BaseCheckpointSaver[str] | None) -> GrafoDaConver
             if nome == web.NAME:
                 if contexto.web_search == "off" or contexto.search_web is None:
                     novas.append(resultado(web.OFF, erro=True))
+                    continue
+                # A pergunta sai sempre da mesma fala da pessoa: a segunda busca do pedido
+                # repetiria a primeira, pagando de novo pelo mesmo resultado (#545).
+                if _web_searches_this_turn([*mensagens, *novas]) >= MAX_WEB_SEARCHES_PER_TURN:
+                    novas.append(resultado(web.ALREADY_SEARCHED))
                     continue
                 # A pergunta nunca vem do argumento do modelo: é escrita à parte, só com a
                 # última fala da pessoa, e uma vez só — a que o aceite mostra é a buscada.
@@ -1154,6 +1171,19 @@ async def _search(
     if not achado.sources:
         return web.NO_RESULTS, False, None
     return web.text_for_model(achado), False, web.sources_artifact(query, achado)
+
+
+# Resultados de `web_search` em que a busca não saiu: não contam para o teto.
+_NO_SEARCH_SENT = frozenset({web.OFF, web.DECLINED, web.ALREADY_SEARCHED, web.EMPTY_QUERY})
+
+
+def _web_searches_this_turn(mensagens: Sequence[AnyMessage]) -> int:
+    """Quantas buscas na web saíram desde a última fala da pessoa."""
+    return sum(
+        1
+        for m in _do_turno(mensagens)
+        if isinstance(m, ToolMessage) and m.name == web.NAME and m.content not in _NO_SEARCH_SENT
+    )
 
 
 def _ultima_fala_da_pessoa(mensagens: Sequence[AnyMessage]) -> str:

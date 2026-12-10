@@ -431,6 +431,91 @@ describe('ChatSession', () => {
     expect(s.getSnapshot().quote).toBe('um trecho');
   });
 
+  it('tentar de novo depois de uma resposta à pausa recarrega a conversa, e não reenvia a pergunta (#545)', async () => {
+    const s = sessao();
+    const id = s.startNew();
+    void s.send({ text: 'comi um pedaço de bolo' });
+    await respirar();
+    fontes[0].emitir(
+      {
+        event: 'updates',
+        data: {
+          __interrupt__: [
+            { id: 'p1', value: { kind: 'question', prompt: 'Que tamanho?', actions: [] } },
+          ],
+        },
+      },
+      { event: 'done', data: { status: 'interrupted' } },
+    );
+    fontes[0].fechar();
+    await respirar();
+
+    // A resposta à pergunta cai no meio: no servidor, o turno seguiu e parou no cartão de gravar.
+    void s.resume({ answers: { q1: '80 g' } });
+    await respirar();
+    fontes[1].emitir(
+      { event: 'error', data: { code: 'AI_NETWORK_ERROR' } },
+      { event: 'done', data: { status: 'error' } },
+    );
+    fontes[1].fechar();
+    await respirar();
+    const cartao = {
+      kind: 'confirm' as const,
+      prompt: 'Registrar refeição',
+      actions: [
+        {
+          kind: 'confirm' as const,
+          toolCallId: 'w1',
+          tool: 'log_meal',
+          title: 'Registrar refeição',
+          prompt: 'Registrar refeição',
+          arguments: {},
+        },
+      ],
+    };
+    conversa = {
+      id,
+      title: 't',
+      createdAt: '',
+      updatedAt: '',
+      messages: [
+        {
+          id: 'u1',
+          role: 'user',
+          content: 'comi um pedaço de bolo',
+          tools: null,
+          metadata: null,
+          runId: null,
+          review: null,
+          createdAt: '',
+        },
+        {
+          id: 'a1',
+          role: 'assistant',
+          content: '',
+          tools: [{ name: 'log_meal' }],
+          metadata: {
+            status: 'interrupted',
+            interrupt: { id: 'p2', value: cartao },
+            toolCalls: [{ id: 'w1', name: 'log_meal' }],
+          },
+          runId: null,
+          review: null,
+          createdAt: '',
+        },
+      ],
+    };
+
+    void s.retry();
+    await respirar();
+    await respirar();
+
+    // Reenviar "comi um pedaço de bolo" abandonaria o cartão e começaria tudo de novo.
+    expect(turnos.filter((t) => t.message !== undefined)).toHaveLength(1);
+    expect(s.getSnapshot().thread.interrupt).toEqual({ id: 'p2', value: cartao });
+    expect(s.getSnapshot().thread.error).toBeNull();
+  });
+
   it('parar: a fila só anda depois que o servidor confirma a parada', async () => {
     let liberar!: () => void;
     stopMock.mockImplementationOnce(

@@ -13,13 +13,14 @@ from typing import Any
 
 from langgraph.checkpoint.memory import InMemorySaver
 
+from ...chat import web
 from ...chat.graph import montar_grafo, stream_chat_events
 from ...chat.mcp_client import McpClient
 from ...chat.state import ContextoDoTurno
 from ...chat.tool_policy import todas_permitidas
-from ...providers.base import ToolChatCapability
+from ...providers.base import ToolChatCapability, WebSearchResult, WebSource
 from .casos import CATALOGO, Caso
-from .cenario import CenarioMcp
+from .cenario import CenarioMcp, Chamada
 from .checks import Resultado, Traco
 
 
@@ -105,6 +106,30 @@ def _answer_text(conteudo: object) -> str:
     )
 
 
+# O que a busca de mentira devolve: uma fonte genérica. O caso que liga a busca mede se ela foi
+# pedida, não o que ela achou.
+_FONTE_DA_WEB = WebSource(
+    url="https://exemplo.org/tabela-nutricional",
+    title="Tabela nutricional",
+    domain="exemplo.org",
+    content="Valores médios por 100 g.",
+)
+
+
+def _web_searcher(cenario: CenarioMcp) -> web.WebSearcher:
+    """A busca do caso: não sai para lugar nenhum e entra no traço como qualquer tool."""
+
+    async def buscar(query: str) -> WebSearchResult:
+        cenario.chamadas.append(Chamada(web.NAME, {"query": query}, _FONTE_DA_WEB.content))
+        return WebSearchResult(sources=(_FONTE_DA_WEB,))
+
+    return buscar
+
+
+async def _echo(texto: str) -> str:
+    return texto
+
+
 async def rodar_caso(caso: Caso, provider: ToolChatCapability) -> ResultadoDoCaso:
     cenario = CenarioMcp(catalogo=CATALOGO, fixtures=caso.fixtures)
     grafo = montar_grafo(InMemorySaver())
@@ -126,6 +151,9 @@ async def rodar_caso(caso: Caso, provider: ToolChatCapability) -> ResultadoDoCas
                 timezone=caso.timezone,
                 memorias=caso.memorias,
                 persona=caso.persona,
+                web_search=caso.web_search,
+                search_web=_web_searcher(cenario) if caso.web_search != "off" else None,
+                write_search_query=_echo,
             )
             brutos = [
                 quadro

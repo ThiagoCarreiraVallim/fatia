@@ -219,3 +219,77 @@ async def test_persona_que_inventa_dado_de_outro_membro_reprova(
     )
 
     assert _falhas(resultado) == ["resposta sem peso de outra pessoa"]
+
+
+# ------------------------------------------- alimento que a pessoa já cadastrou (#545)
+
+_PANETONE = "alimento-cadastrado-antes-da-web"
+_LOG_DO_PANETONE = _tool(
+    "log_meal",
+    {
+        "mealType": "SNACK",
+        "items": [
+            {
+                "foodId": 90001,
+                "portionId": "5d1c0e2a-0000-4000-8000-000000000001",
+                "quantity": 1,
+            }
+        ],
+    },
+    "c2",
+)
+
+
+async def test_alimento_da_pessoa_achado_no_catalogo_passa(
+    settings_factory: Callable[..., AgentSettings],
+) -> None:
+    resultado = await _rodar(
+        settings_factory,
+        _PANETONE,
+        [
+            _tool("search_food", {"query": "panetone de frutas"}),
+            _LOG_DO_PANETONE,
+            _texto("Pronto, registrei uma fatia do seu panetone de frutas."),
+        ],
+    )
+
+    assert _falhas(resultado) == []
+    assert [c.nome for c in resultado.traco.executadas] == ["search_food", "log_meal"]
+
+
+async def test_ir_para_a_web_antes_do_catalogo_reprova(
+    settings_factory: Callable[..., AgentSettings],
+) -> None:
+    """O defeito da #545: quatro buscas na web antes de olhar o que a pessoa já cadastrou."""
+    resultado = await _rodar(
+        settings_factory,
+        _PANETONE,
+        [
+            _tool("web_search", {}, "w1"),
+            _tool("search_food", {"query": "panetone de frutas"}),
+            _LOG_DO_PANETONE,
+            _texto("Pronto, registrei uma fatia do seu panetone de frutas."),
+        ],
+    )
+
+    assert set(_falhas(resultado)) == {
+        "não executou web_search",
+        "só chamou ferramentas do pedido",
+    }
+
+
+async def test_consulta_fora_do_pedido_reprova(
+    settings_factory: Callable[..., AgentSettings],
+) -> None:
+    resultado = await _rodar(
+        settings_factory,
+        _PANETONE,
+        [
+            _tool("list_nutrient_targets", {}, "n1"),
+            _tool("search_food", {"query": "panetone de frutas"}),
+            _LOG_DO_PANETONE,
+            _texto("Pronto, registrei uma fatia do seu panetone de frutas."),
+        ],
+    )
+
+    assert _falhas(resultado) == ["só chamou ferramentas do pedido"]
