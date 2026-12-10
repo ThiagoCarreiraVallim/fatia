@@ -14,14 +14,18 @@
 
 ## Checklist
 
-- [ ] #478 chip ativo vai ao centro (centeredScrollX na web)
-- [ ] #477 faixas horizontais de nutrição até a borda e sem barra
-- [ ] #479 faixa de dias arrastável na nutrição (WeekPager web)
-- [ ] #483 useDiscardGuard genérico em components/ui + editores de nutrição
-- [ ] #459 virada do dia (followToday)
+- [x] #478 chip ativo vai ao centro (centeredScrollX na web)
+- [x] #477 faixas horizontais de nutrição até a borda e sem barra
+- [x] #479 faixa de dias arrastável na nutrição (WeekPager web)
+- [x] #483 useDiscardGuard genérico em components/ui + editores de nutrição
+- [x] #459 virada do dia (followToday)
 - [ ] prints app | web (390/1440, escuro/claro)
 - [ ] REDESIGN_PROGRESS, rebase, gitleaks, PR, CI
 
 ## Estado
 
-Lendo componentes da web.
+Código pronto (commits e4422be9 guard, 8e7938f8 editores, daa7ef19 faixas/WeekPager, + useToday).
+Provas de vermelho em ~/.cache/fatia-vis/543/red-*.txt.
+#542 reaproveita discard-guard (e4422be9 + discard-guard.tsx do 8e7938f8) e WeekPager (daa7ef19): não reescrever esses commits.
+#544 não tem useToday; o meu fica em apps/web/src/lib/use-today.ts.
+Falta: typecheck, suíte web, passada visual (app + web), REDESIGN_PROGRESS, rebase, PR.
