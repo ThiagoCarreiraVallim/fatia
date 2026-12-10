@@ -1288,6 +1288,24 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #536  | Painel: uma linha de botões só, com as ações da página na barra do topo (Pn-*)                                     | em revisão (PR) | web, docs                       |
 | #542  | Treino na web igual ao app: toasts, menu ⋯, prévia do plano, "Descartar alterações?", semana e carrosséis          | em revisão (PR) | web, docs                       |
 | #549  | Site: copy nova de Personais, Academias, Criadores e Planos, e alinhamento de /pro e /ajuda (tabela no PR)         | em revisão (PR) | site, docs                      |
+| #535  | Painel: editores e estados abertos (formulários, diálogos, abas, painel lateral) com espaço e campos inteiros      | em revisão (PR) | web, docs                       |
+
+#535 (branch `fix/535-estados-painel`; nenhuma migration, env, API ou MCP nova; só web; sem ADR nova):
+
+- **Causa principal:** nos editores de plano de treino e alimentar, os campos ficavam num `<fieldset className="contents">`. Com `display: contents`, o `space-y-4` do `<form>` não chegava aos filhos, e tudo ficava colado. A grade "Dados do plano" do treino tinha `xl:grid-cols-5`, então as duas datas do Período não cabiam em 1/5 e a segunda ficava sob o select de Nível. O Nível usava `<Label>` (`leading-none`, 12 px) e os outros rótulos usavam `<span>` (16 px).
+- **O que entrou:**
+  - fieldset `min-w-0 space-y-4` nos dois editores;
+  - grade do treino com 1 coluna (`grid-cols-1`, que no 390 também tira o vazamento de 14 px), 2 no `md`, 3 no `xl` e 5 a partir de 1400 px, com o Período em 19 rem no mínimo e as datas `min-w-0 flex-1`;
+  - rótulos `<Label>` dos editores como `block text-xs leading-4`;
+  - `NumField` sem `space-y-1` quando o rótulo é só para leitor de tela, o que alinha Séries, Carga e Descanso com Repetições;
+  - linha de exercício numa linha só do `md` em diante, alinhada aos títulos das colunas, e sessões ao lado do editor só no `xl`;
+  - no editor de dieta, refeições e equivalentes lado a lado só no `xl`;
+  - questionário com as duas colunas só no `xl` e o texto "Obrigatória" ao lado do interruptor;
+  - desafio com as duas colunas só no `xl`;
+  - números dos convites em `auto-fit` de 9,5 rem.
+- **Verificado:** testes de espaçamento nos dois editores. Antes do código, eles ficavam vermelhos por `expected fieldset not to have class "contents"`.
+- **Passada visual (2026-12-09):** 36 estados abertos por clique no Playwright, em 1440, 1280, 1024 e 390, escuro e claro. Prints e `checks.json` em `~/.cache/fatia-vis/535/<estado>/{antes,depois}/`, pranchas Pn-09, Pn-09b e Pn-24 em `board/`. `textOverlap`, `cut`, `hscroll` e `covered` deram zero, com uma exceção: o `textOverlap` em 390 de "Enviar para…", porque o painel cobre a tela inteira e a tabela fica por baixo dele.
+- **Fica para depois:** o texto `faint` das Ferramentas do assistente mede 3,9:1 no escuro (token do DS). As edições de desafio, hábito, comunicado, oferta, benefício e automação usam o mesmo formulário da criação, e o seed não traz oferta, benefício nem automação para abrir.
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
