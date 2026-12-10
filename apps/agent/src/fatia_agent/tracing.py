@@ -11,7 +11,7 @@ não guardar uma cópia da vida da pessoa em outro fornecedor:
 - **Sai:** a pergunta e a resposta, passadas por `mask` (e-mail, CPF, CNPJ e
   telefone viram marcadores); o modelo, os tokens, o custo e o tempo de cada
   chamada; o nome, a duração e o desfecho de cada tool **com a entrada e a saída
-  dela, mascaradas e cortadas** (#546, ADR 054; `LANGFUSE_CAPTURE_TOOL_IO=false`
+  dela, mascaradas e cortadas** (#546, ADR 055; `LANGFUSE_CAPTURE_TOOL_IO=false`
   volta ao só-tamanho da ADR 034); as pausas e as retomadas; o `code` e a mensagem
   de cada erro; os avisos de log do turno.
 - **Não sai:** as fotos (viram `[imagem]`), o áudio, o id da pessoa (vai um HMAC
@@ -228,7 +228,7 @@ def messages_for_trace(
 
     Imagem vira `[imagem]`, sempre. Sem `tool_io` (o desenho da ADR 034), o
     resultado de tool vira só o tamanho e os argumentos de tool call ficam de
-    fora; com ele (ADR 054), os dois vão cortados — e o `mask` do cliente passa
+    fora; com ele (ADR 055), os dois vão cortados — e o `mask` do cliente passa
     por cima de tudo.
     """
     saida: list[dict[str, Any]] = []

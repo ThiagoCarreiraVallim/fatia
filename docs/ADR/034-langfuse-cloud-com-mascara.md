@@ -1,6 +1,8 @@
 # ADR 034 — Langfuse Cloud para o chat, com máscara e sem o resultado das tools
 
-**Status:** Accepted (Fase 9c, 18/10/2026)
+**Status:** Accepted (Fase 9c, 18/10/2026) — ampliada pela [ADR 055](./055-langfuse-completo.md):
+desde a #546 a entrada e a saída das tools vão, mascaradas e cortadas (desligável), e há prompts,
+scores e experiments no Langfuse.
 **Data:** 2026-10-18
 
 ## Contexto

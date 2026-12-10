@@ -170,6 +170,18 @@ describe('HostedAiService — sem direito, o agente não é chamado', () => {
 describe('HostedAiService — toda chamada grava uso com quem pagou', () => {
   const comunidade = { paidBy: 'GROUP', groupId: SEAT_GROUP };
 
+  it('o agente recebe quem pediu, para o trace do Langfuse (#546)', async () => {
+    const { service, agent } = build();
+
+    await service.recognizeMeal(USER, JPEG);
+    await service.readLabel(USER, JPEG);
+    await service.transcribe(USER, Buffer.from('a'), 'audio/mp4');
+
+    expect(agent.recognizeMeal).toHaveBeenCalledWith(JPEG, USER);
+    expect(agent.readLabel).toHaveBeenCalledWith(JPEG, USER);
+    expect(agent.transcribe).toHaveBeenCalledWith(Buffer.from('a'), 'audio/mp4', USER);
+  });
+
   it('foto sai precificada: modelo e unidades do agente, pago pela comunidade', async () => {
     const { service, usage } = build();
 

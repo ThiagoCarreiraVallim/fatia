@@ -106,15 +106,19 @@ describe('/privacy — o que já era verdade e continua', () => {
   });
 
   it('declara o Langfuse como operador, com o que recebe e o que não recebe', () => {
-    // ADR 034: o trace do chat sai para um fornecedor. O que a página promete é o que o código do
-    // agente garante (`messages_for_trace`, `hashed_user_id`), e nada além.
+    // ADR 034 e 055: o trace da IA sai para um fornecedor. O que a página promete é o que o código
+    // do agente garante (`mask`, `messages_for_trace`, `hashed_user_id`), e nada além. Desde a
+    // #546 o resultado das consultas vai (mascarado), e a página tem de dizer isso.
     const texto = textoDaPagina();
 
     expect(texto).toMatch(/Langfuse/);
     // A conta é da região EUA: a transferência internacional precisa estar dita.
     expect(texto).toMatch(/Langfuse \(servidores nos Estados Unidos\)/);
     expect(texto).toMatch(/e-mail, CPF, CNPJ e telefone mascarados/i);
-    expect(texto).toMatch(/Não recebe o resultado dessas consultas, suas fotos, seus áudios/i);
+    expect(texto).toMatch(/o que essas consultas devolveram/i);
+    expect(texto).toMatch(/foto do prato, rótulo, ditado/i);
+    expect(texto).toMatch(/Não recebe suas fotos/i);
+    expect(texto).not.toMatch(/Não recebe o resultado dessas consultas/i);
   });
 
   it('declara os serviços de aviso, e que o aviso nunca traz dado de saúde', () => {

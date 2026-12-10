@@ -127,6 +127,8 @@ export class ChatService {
     dto: SendChatMessageDto,
     bearer: string,
     destino: DestinoDoStream,
+    /** De onde a pessoa fala (#546): vai ao agente só como tag do trace no Langfuse. */
+    client?: 'web' | 'app',
   ): Promise<void> {
     if (dto.message !== undefined && dto.resume !== undefined) {
       throw new BadRequestException(
@@ -184,6 +186,7 @@ export class ChatService {
           toolModes,
           // O agente o devolve no header da gravação automática; vale só enquanto este turno corre.
           runToken: run.token,
+          ...(client ? { client } : {}),
           memories: (await this.memorias.list(user.id)).map(({ id, content }) => ({
             id,
             content,

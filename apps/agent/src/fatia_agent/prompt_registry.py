@@ -1,4 +1,4 @@
-"""Prompts editáveis no Langfuse Prompt Management, com o código como reserva (#546, ADR 054).
+"""Prompts editáveis no Langfuse Prompt Management, com o código como reserva (#546, ADR 055).
 
 ## O chat nunca espera o Langfuse
 

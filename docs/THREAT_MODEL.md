@@ -632,23 +632,39 @@ um aviso, levar quem toca para fora do app.
 serviços vê o texto (que por isso é neutro) e o caminho, que no convite inclui o token do
 convite — o mesmo que já vai no e-mail, e que só vale para a conta do endereço convidado.
 
-### 19. Observabilidade do chat no Langfuse (Fase 9c, ADR 034)
+### 19. Observabilidade da IA no Langfuse (Fase 9c, ADR 034; ampliada pela ADR 055, #546)
 
 O que um atacante — ou o próprio fornecedor — ganharia: o registro de saúde de alguém, ligado ao
 cadastro dela, numa base fora da Fatia.
 
-- **O que não sai.** Resultado e argumentos das tools, fotos, áudio e o id da conta
-  (`messages_for_trace`, `hashed_user_id`; `tests/test_tracing.py` confere o texto de uma tool e o
-  id da pessoa ausentes de todos os spans exportados, com vermelho provado).
-- **O que sai mascarado.** Pergunta e resposta, sem e-mail, CPF, CNPJ e telefone (`mask`).
+- **O que não sai.** Fotos (viram `[imagem]`), áudio, o id da conta e o comentário livre do voto
+  (`messages_for_trace`, `hashed_user_id`; `tests/test_tracing.py` e `tests/test_tracing_routes.py`
+  conferem a foto em base64 e o id da pessoa ausentes de todos os spans exportados).
+- **O que sai mascarado (desde a ADR 055).** Pergunta e resposta, **e a entrada e a saída de cada
+  tool** (cortadas em 4 000 caracteres), a resposta ao `ask_user`, a mensagem de erro e os avisos
+  de log do turno — todos sem e-mail, CPF, CNPJ e telefone (`mask`;
+  `tests/test_tracing_full.py`). `LANGFUSE_CAPTURE_TOOL_IO=false` volta a mandar só o tamanho do
+  resultado.
+- **Fora do chat.** Foto do prato, rótulo, título e ditado: a API manda ao agente só o HMAC de quem
+  pediu (`X-Fatia-Trace-User`, `apps/api/src/ai/agent-trace.ts`), nunca o id cru; o corpo da foto
+  continua lista fechada (`http-agent.adapter.spec.ts`).
 - **O id é um HMAC** com a `AGENT_API_KEY`: o Langfuse agrupa os traces de uma pessoa sem ter como
   chegar ao cadastro dela, e quem tem o banco da Fatia não precisa do Langfuse para nada.
 - **Voto sem comentário.** O comentário livre do 👎 fica no Postgres; ao Langfuse vão o sinal e os
   motivos fechados.
 - **Desligável.** Sem as duas chaves, nada é enviado.
+- **Prompt vindo do Langfuse (ADR 055).** Quem escreve no projeto do Langfuse muda o texto que o
+  modelo lê. Mitigação: as garantias de segurança são mecanismo de código (confirmação antes de
+  gravar, recorte de tools, isolamento por pessoa — ADR 022/023), não instrução; só versões com o
+  `code_sha` do código atual valem (`prompt_registry.py`), então uma mudança no código derruba as
+  versões antigas; `LANGFUSE_PROMPTS_ENABLED=false` desliga; o acesso ao projeto é só do dono.
+- **Langfuse fora do ar não derruba nem atrasa.** Prompt em cache e buscado em segundo plano, com
+  o texto do código como reserva; traces e scores em lote, fora do caminho da resposta.
 
-**Não mitigado:** a pergunta e a resposta continuam sendo saúde em prosa, mascaradas só nos
-padrões de identificação; a retenção é a do projeto na Langfuse Cloud (EUA) — transferência internacional, declarada na política de privacidade.
+**Não mitigado:** a pergunta, a resposta e agora o resultado das consultas (refeições, peso,
+treino) continuam sendo saúde em prosa, mascarados só nos padrões de identificação; a retenção é a
+do projeto na Langfuse Cloud (EUA) — transferência internacional, declarada na política de
+privacidade.
 
 ### 20. Resposta do chat desacoplada da requisição (Fase 9d, ADR 035)
 

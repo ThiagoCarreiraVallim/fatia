@@ -103,7 +103,7 @@ class AgentSettings(BaseSettings):
     langfuse_sample_rate: float = 1.0
     # `production`, `staging`, `dev`… — separa os traces no mesmo projeto.
     langfuse_environment: str = "default"
-    # Entrada e saída de cada tool no span dela, mascaradas e cortadas (#546, ADR 054).
+    # Entrada e saída de cada tool no span dela, mascaradas e cortadas (#546, ADR 055).
     # `false` volta ao desenho da ADR 034: só o nome, a duração e o tamanho do resultado.
     langfuse_capture_tool_io: bool = True
     # Prompt Management (#546): os prompts editáveis no Langfuse, com o texto do código como
