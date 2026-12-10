@@ -475,7 +475,7 @@ export function WorkoutTemplateEditor({
       {/* Fora do formulário: o envio do diálogo não pode disparar o "Salvar". */}
       {template && (
         <Dialog open={sending} onOpenChange={setSending}>
-          <DialogContent className="max-w-2xl">
+          <DialogContent className="max-h-[90dvh] max-w-2xl overflow-y-auto">
             <DialogHeader>
               <DialogTitle>{`Enviar ${template.title}`}</DialogTitle>
             </DialogHeader>
