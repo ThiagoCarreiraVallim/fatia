@@ -32,7 +32,10 @@ vi.mock('@fatia/api-client', async () => {
     groupsApi: { get: vi.fn() },
     panelApi: { counts: vi.fn(), search: vi.fn(), overview: vi.fn() },
     usersApi: { me: vi.fn() },
-    announcementsApi: { settings: vi.fn(), create: vi.fn() },
+    announcementsApi: { settings: vi.fn(), create: vi.fn(), recent: vi.fn(), list: vi.fn() },
+    moderationApi: { polls: vi.fn(), reports: vi.fn(), removed: vi.fn(), bans: vi.fn() },
+    feedApi: { list: vi.fn() },
+    communityAgendaAdminApi: { manage: vi.fn() },
     setupApi: { ...actual.setupApi, get: vi.fn(), setGuide: vi.fn() },
     contentApi: { plans: vi.fn(), tips: vi.fn(), publishPlan: vi.fn() },
     sendsApi: { recipients: vi.fn(), send: vi.fn() },
@@ -41,7 +44,10 @@ vi.mock('@fatia/api-client', async () => {
 
 import {
   announcementsApi,
+  communityAgendaAdminApi,
+  moderationApi,
   contentApi,
+  feedApi,
   groupsApi,
   panelApi,
   sendsApi,
@@ -50,7 +56,10 @@ import {
   type PlanTemplate,
 } from '@fatia/api-client';
 import { AppTopBar, TopBarProvider } from '@/components/layout/app-top-bar';
+import OrgAgendaPage from '@/app/(org)/org/[groupId]/agenda/page';
+import OrgAnnouncementsPage from '@/app/(org)/org/[groupId]/announcements/page';
 import OrgContentPage from '@/app/(org)/org/[groupId]/content/page';
+import OrgModerationPage from '@/app/(org)/org/[groupId]/moderation/page';
 import { OrgShell } from '../org-shell';
 
 function abrir(pagina: ReactNode) {
@@ -205,6 +214,57 @@ describe('Barra do topo do painel com as páginas de verdade (#536)', () => {
       within(linha as HTMLElement).getByRole('button', { name: 'Novo plano alimentar' }),
     ).toBeInTheDocument();
     expect(screen.getAllByRole('button', { name: 'Novo plano de treino' })).toHaveLength(1);
+  });
+
+  it('Comunicados e enquetes no celular (390): o verde no topo do app e uma linha só na página', async () => {
+    janela(false);
+    nav.pathname = '/org/g1/announcements';
+    vi.mocked(announcementsApi.recent).mockResolvedValue([]);
+    vi.mocked(announcementsApi.list).mockResolvedValue([]);
+    vi.mocked(moderationApi.polls).mockResolvedValue([]);
+    const { app, corpo } = abrir(<OrgAnnouncementsPage />);
+    await screen.findByRole('link', { name: 'Ver no mural' });
+    const mural = within(corpo()).getByRole('link', { name: 'Ver no mural' });
+    expect(within(app()).getByRole('button', { name: 'Novo comunicado' })).toBeInTheDocument();
+    const linha = mural.closest('[data-panel-actions]') as HTMLElement;
+    expect(linha.className).toMatch(/flex-nowrap/);
+    expect(within(linha).getByRole('button', { name: 'Nova enquete' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Novo comunicado' })).toHaveLength(1);
+  });
+
+  it('Moderação no celular (390): o Comunicado verde no topo do app e uma linha só na página', async () => {
+    janela(false);
+    nav.pathname = '/org/g1/moderation';
+    vi.mocked(feedApi.list).mockResolvedValue({ pins: [], posts: [] } as never);
+    vi.mocked(moderationApi.reports).mockResolvedValue([]);
+    vi.mocked(moderationApi.removed).mockResolvedValue([]);
+    vi.mocked(moderationApi.bans).mockResolvedValue([]);
+    const { app, corpo } = abrir(<OrgModerationPage />);
+    await screen.findByRole('link', { name: 'Ver o mural como membro' });
+    const mural = within(corpo()).getByRole('link', { name: 'Ver o mural como membro' });
+    expect(within(app()).getByRole('button', { name: 'Comunicado' })).toBeInTheDocument();
+    const linha = mural.closest('[data-panel-actions]') as HTMLElement;
+    expect(linha.className).toMatch(/flex-nowrap/);
+    expect(within(linha).getByRole('link', { name: 'Enquete' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Comunicado' })).toHaveLength(1);
+  });
+
+  it('Agenda no celular (Pn-M5): um "+" só, o da Agenda de hoje', async () => {
+    janela(false);
+    nav.pathname = '/org/g1/agenda';
+    vi.mocked(communityAgendaAdminApi.manage).mockResolvedValue({
+      groupId: 'g1',
+      timezone: 'America/Sao_Paulo',
+      from: '2026-11-30',
+      to: '2027-01-03',
+      occurrences: [],
+      classes: [],
+      events: [],
+    } as never);
+    const { app } = abrir(<OrgAgendaPage />);
+    await screen.findByRole('region', { name: 'Agenda de hoje' });
+    expect(within(app()).queryAllByRole('button', { name: /^Nova aula/ })).toHaveLength(0);
+    expect(screen.getAllByRole('button', { name: /^Nova aula/ })).toHaveLength(1);
   });
 
   it('página sem ações na prancha (Pn-02 Para revisar): o topo não ganha botões padrão', async () => {

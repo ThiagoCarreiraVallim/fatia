@@ -27,6 +27,7 @@ import {
 import { communityKeys, orgKeys } from '@/components/community/query-keys';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { AnnouncementEditor } from '@/components/org/announcement-editor';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -153,28 +154,49 @@ export default function OrgModerationPage() {
     onError: (err) => toast(apiErrorMessage(err, 'Não deu para desfazer agora.')),
   });
 
-  return (
-    <div className="max-w-3xl space-y-6">
-      {/* A barra do topo da Pn-14: ver o mural, enquete e comunicado. */}
-      <PanelActions>
+  const secundarias = (
+    <>
+      <Link
+        href={`/community/${g.id}`}
+        className={buttonVariants({ variant: 'outline', size: 'bar' })}
+      >
+        <Eye aria-hidden /> Ver o mural como membro
+      </Link>
+      {comunica && (
         <Link
-          href={`/community/${g.id}`}
+          href={panelHref(g.id, 'announcements')}
           className={buttonVariants({ variant: 'outline', size: 'bar' })}
         >
-          <Eye aria-hidden /> Ver o mural como membro
+          <ListChecks aria-hidden /> Enquete
         </Link>
-        {comunica && (
-          <>
-            <Link
-              href={panelHref(g.id, 'announcements')}
-              className={buttonVariants({ variant: 'outline', size: 'bar' })}
+      )}
+    </>
+  );
+
+  return (
+    <div className="max-w-3xl space-y-6">
+      {/* A barra do topo da Pn-14: ver o mural, enquete e comunicado. No celular, o
+          Comunicado é o verde do topo do app e os outros dois ficam numa linha aqui. */}
+      <PanelActions
+        mobile={
+          comunica ? (
+            <button
+              type="button"
+              aria-label="Comunicado"
+              className={headerButtonClass('lime')}
+              onClick={novoComunicado}
             >
-              <ListChecks aria-hidden /> Enquete
-            </Link>
-            <Button size="bar" onClick={novoComunicado}>
-              <Plus aria-hidden /> Comunicado
-            </Button>
-          </>
+              <Plus size={20} aria-hidden />
+            </button>
+          ) : undefined
+        }
+        mobileRow={secundarias}
+      >
+        {secundarias}
+        {comunica && (
+          <Button size="bar" onClick={novoComunicado}>
+            <Plus aria-hidden /> Comunicado
+          </Button>
         )}
       </PanelActions>
       <section className="space-y-2" aria-labelledby="fixados">

@@ -28,7 +28,6 @@ import {
 } from '@/components/org/agenda/occurrence-panel';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
-import { headerButtonClass } from '@/components/layout/tab-header';
 import { useOptionalSidePanel, type SidePanelContent } from '@/components/org/side-panel';
 import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -235,18 +234,8 @@ export default function OrgAgendaPage() {
             Para informar e engajar. “Vou” é só interesse: sem vaga, lista de espera ou presença.
           </p>
         </div>
-        <PanelActions
-          mobile={
-            <button
-              type="button"
-              aria-label="Nova aula"
-              className={headerButtonClass('lime')}
-              onClick={() => openForm()}
-            >
-              <Plus size={20} aria-hidden />
-            </button>
-          }
-        >
+        {/* No celular, o "+" é o da Agenda de hoje (Pn-M5): nada no topo do app. */}
+        <PanelActions mobile={null}>
           {/* Com o painel lateral aberto, só a ação principal fica (Pn-39, `.hx`). */}
           {!painelAberto && (
             <Button asChild variant="outline" size="bar">

@@ -21,6 +21,7 @@ import {
   type AnnouncementRepeat,
 } from '@fatia/api-client';
 import { communityKeys, orgKeys } from '@/components/community/query-keys';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { AnnouncementEditor } from '@/components/org/announcement-editor';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
@@ -505,6 +506,20 @@ export default function OrgAnnouncementsPage() {
     onError: (err) => toast(apiErrorMessage(err, 'Não deu para cancelar agora.')),
   });
 
+  const secundarias = (
+    <>
+      <Link
+        href={`/community/${g.id}`}
+        className={buttonVariants({ variant: 'outline', size: 'bar' })}
+      >
+        <Eye aria-hidden /> Ver no mural
+      </Link>
+      <Button variant="outline" size="bar" onClick={openPollForm} disabled={aberto !== null}>
+        <Vote aria-hidden /> Nova enquete
+      </Button>
+    </>
+  );
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -514,22 +529,23 @@ export default function OrgAnnouncementsPage() {
             Avisos no mural e no celular, e perguntas à comunidade.
           </p>
         </div>
-        {/* Na barra do topo (Pn-26, #536); no celular, numa linha aqui. */}
-        <PanelActions>
-          <Link
-            href={`/community/${g.id}`}
-            className={buttonVariants({ variant: 'outline', size: 'bar' })}
-          >
-            <Eye aria-hidden /> Ver no mural
-          </Link>
-          <Button
-            variant="outline"
-            size="bar"
-            onClick={openPollForm}
-            disabled={aberto !== null}
-          >
-            <Vote aria-hidden /> Nova enquete
-          </Button>
+        {/* Na barra do topo (Pn-26, #536). No celular, o verde do topo do app é o
+            comunicado e as outras duas ficam numa linha aqui. */}
+        <PanelActions
+          mobile={
+            <button
+              type="button"
+              aria-label="Novo comunicado"
+              className={headerButtonClass('lime')}
+              onClick={novoComunicado}
+              disabled={aberto !== null}
+            >
+              <Megaphone size={20} aria-hidden />
+            </button>
+          }
+          mobileRow={secundarias}
+        >
+          {secundarias}
           <Button size="bar" onClick={novoComunicado} disabled={aberto !== null}>
             <Megaphone aria-hidden /> Novo comunicado
           </Button>
