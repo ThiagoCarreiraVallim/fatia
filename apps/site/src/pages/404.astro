@@ -1,5 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
+import { mainActionLabel, mainActionHref } from '../lib/site';
 
 /** Página não encontrada (#415), fiel à prancha Site-404. Fora do índice (`noindex`). */
 ---
@@ -9,7 +10,7 @@ import Site from '../layouts/Site.astro';
   description="Essa página não existe."
   path="/404/"
   noindex
-  primary={{ label: 'Baixar grátis', href: '/#baixar' }}
+  primary={{ label: mainActionLabel, href: mainActionHref }}
 >
   <section style="position:relative;min-height:760px;display:flex;align-items:center;overflow:hidden"><div class="slice" style="width:720px;height:720px;right:-160px;top:20px;opacity:.12"></div><div class="wrap" style="display:flex;flex-direction:column;gap:24px;align-items:flex-start"><span class="eb ld">Erro 404</span><h1 class="h1"><span class="wd"><span style="--i:0">Essa</span></span> <span class="wd"><span style="--i:1">fatia</span></span><br><span class="wd lime"><span style="--i:2">não</span></span> <span class="wd lime"><span style="--i:3">existe.</span></span></h1><p class="lead ld" style="--i:3">O link pode ter mudado ou o convite expirou. Se veio de uma academia, peça um link novo para a equipe.</p><div class="ld" style="--i:4;display:flex;gap:10px;flex-wrap:wrap"><a class="btn pri" href="/">Ir para o início<i class="ic s16 ar i-arrowR" aria-hidden="true"></i></a><a class="btn out" href="/ajuda/">Central de ajuda</a></div></div></section>
 </Site>

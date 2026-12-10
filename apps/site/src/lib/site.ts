@@ -72,6 +72,16 @@ export const site = {
   companyCnpj: import.meta.env.PUBLIC_COMPANY_CNPJ ?? '',
 } as const;
 
+/**
+ * A ação principal do site (#533, #549). Sem loja publicada (o app ainda não está nas lojas), o
+ * botão diz "Criar conta grátis" e leva à conta no navegador; com `PUBLIC_*_STORE_URL` no build,
+ * volta sozinho a "Baixar grátis".
+ */
+export const hasStore = Boolean(site.appStoreUrl || site.playStoreUrl);
+export const mainActionLabel = hasStore ? 'Baixar grátis' : 'Criar conta grátis';
+/** Para onde a ação vai numa página sem os botões das lojas: o bloco das lojas da Home, ou o cadastro. */
+export const mainActionHref = hasStore ? '/#baixar' : site.signupUrl;
+
 /** Os preços prontos para escrever, iguais em todas as páginas. */
 export const prices = planPrices({
   proMonthlyCents: site.proPrices.monthlyCents,

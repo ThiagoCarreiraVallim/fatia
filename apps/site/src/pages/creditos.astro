@@ -1,6 +1,7 @@
 ---
 import Site from '../layouts/Site.astro';
 import credits from '../../public/assets/img/credits.json';
+import { mainActionLabel, mainActionHref } from '../lib/site';
 
 /**
  * Créditos das fotografias do site (#415): a lista que a linha do rodapé abre. Toda foto vem de
@@ -14,7 +15,7 @@ const by = (s: string) => s.replace(/^Photograph by /, '').replace(/\s*\(.*\)\.?
   title="Créditos das fotografias do site do Fatia"
   description="De onde vêm as fotografias do site do Fatia, com autor e licença de cada uma."
   path="/creditos/"
-  primary={{ label: 'Baixar grátis', href: '/#baixar' }}
+  primary={{ label: mainActionLabel, href: mainActionHref }}
 >
   <section style="position:relative;min-height:560px;display:flex;align-items:center;overflow:hidden">
     <div class="wrap" style="display:flex;flex-direction:column;gap:24px;padding-top:72px;padding-bottom:72px">

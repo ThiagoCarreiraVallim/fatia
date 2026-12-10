@@ -1,20 +1,13 @@
 ---
 import Site from '../layouts/Site.astro';
 import Stores from '../components/site/Stores.astro';
-import { prices, GRACE_DAYS, site } from '../lib/site';
+import { prices, GRACE_DAYS, site, hasStore, mainActionLabel as mainAction } from '../lib/site';
 
 /**
  * Home (#415), fiel à prancha Site-Home (e Site-Home-m no celular): a mesma marcação e a mesma folha
  * (`board.css`), com as animações dela. O que mudou da prancha está no REDESIGN_PROGRESS (#415):
  * lojas do env, sem QR nem aviso de cookies, preços da config e o relógio, que o app ainda não lê.
  */
-
-/**
- * A ação principal da página (#533): sem loja publicada (o app ainda não está nas lojas), o botão
- * leva à conta no navegador e diz isso; com `PUBLIC_*_STORE_URL` no build, volta a "Baixar grátis".
- */
-const hasStore = Boolean(site.appStoreUrl || site.playStoreUrl);
-const mainAction = hasStore ? 'Baixar grátis' : 'Criar conta grátis';
 
 /** As perguntas da página, para o `FAQPage` do JSON-LD e para a lista da seção. */
 const FAQ = [

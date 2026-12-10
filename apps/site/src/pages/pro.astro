@@ -2,7 +2,7 @@
 import DsIcon from '../components/DsIcon.astro';
 import type { IconName } from '@fatia/design';
 import Base from '../layouts/Base.astro';
-import { site } from '../lib/site';
+import { site, hasStore } from '../lib/site';
 
 /**
  * `fat.ia.br/pro` (#386, prancha Si-04): assinar o PRO na web.
@@ -71,7 +71,7 @@ const METHODS = [
         }
       </ul>
       <p class="text-sm text-muted-foreground">
-        Registro manual, metas, conquistas e sua própria IA pelo MCP seguem grátis.
+        Registro manual, metas, conquistas e a conexão com o ChatGPT e o Claude seguem grátis.
       </p>
     </div>
 
@@ -119,7 +119,7 @@ const METHODS = [
           Assinar PRO
         </button>
         <p class="text-xs text-muted-foreground">
-          Quem nunca teve o PRO começa com 7 dias grátis. Renova sozinho. Cancele quando quiser: o PRO
+          Quem nunca teve o PRO começa com {site.trialDays} dias grátis. Renova sozinho. Cancele quando quiser: o PRO
           vale até o fim do período pago.
         </p>
         <p class="flex gap-2 text-xs text-muted-foreground">
@@ -129,9 +129,13 @@ const METHODS = [
         </p>
       </form>
 
-      <p class="text-sm text-muted-foreground">
-        Assinou pelo app da App Store ou do Google Play? A assinatura é gerenciada lá.
-      </p>
+      {
+        hasStore && (
+          <p class="text-sm text-muted-foreground">
+            Assinou pelo app da App Store ou do Google Play? A assinatura é gerenciada lá.
+          </p>
+        )
+      }
     </div>
   </section>
 </Base>

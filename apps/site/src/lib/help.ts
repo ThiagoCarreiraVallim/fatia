@@ -36,12 +36,12 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'Como crio minha conta?',
         answer:
-          'Abra o app ou o Fatia na web e toque em Criar conta. Dá para entrar com Google ou Apple. O cadastro sugere metas de calorias e macros a partir do seu peso, altura e objetivo.',
+          'Abra o app ou o Fatia no navegador e toque em Criar conta, com o seu e-mail. O cadastro sugere metas de calorias e macros a partir do seu peso, altura e objetivo.',
       },
       {
         question: 'O Fatia é grátis?',
         answer:
-          'Sim. Registrar refeições, treinos, água, peso e passos, as metas, o progresso e as comunidades são grátis. Só a IA hospedada (chat, foto do prato e ditado) é do PRO.',
+          'Sim. Registrar refeições, treinos, água, peso e passos, as metas, o progresso e as comunidades são grátis. Só a IA dentro do app (chat, foto do prato e ditado) é do PRO.',
       },
       {
         question: 'Uso no celular ou no computador?',
@@ -110,7 +110,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'Como cancelo o PRO?',
         answer:
-          'Assinou na web: dá para cancelar em Você › Meu plano quando quiser, e o PRO vale até o fim do período pago. Assinou pela App Store ou pelo Google Play: cancele nas assinaturas da loja.',
+          'Em Você › Meu plano dá para cancelar quando quiser, e o PRO vale até o fim do período pago.',
       },
       {
         question: 'E se o pagamento atrasar?',
@@ -120,7 +120,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'Posso usar a minha própria IA?',
         answer:
-          'Pode, de graça. Conecte o Fatia ao Claude ou a outro cliente compatível com MCP e registre conversando; a conta da IA é sua.',
+          'Pode, de graça. Conecte o Fatia ao ChatGPT ou ao Claude e registre conversando; a conta da IA é sua.',
       },
     ],
   },
@@ -153,7 +153,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'Como exporto ou apago meus dados?',
         answer:
-          'Em Você › Exportar meus dados você baixa tudo em JSON. Em Você › Apagar minha conta você apaga a conta e todos os dados, sem formulário.',
+          'Em Você › Exportar meus dados você baixa tudo num arquivo. Em Você › Apagar minha conta você apaga a conta e todos os dados, sem formulário.',
       },
     ],
   },
@@ -171,7 +171,7 @@ export const HELP_CATEGORIES: HelpCategory[] = [
       {
         question: 'Como convido os alunos?',
         answer:
-          'Por link, por e-mail ou por uma lista em CSV, no painel em Convites. Quem entra pelo convite passa pelas boas-vindas da comunidade.',
+          'Por link, por e-mail ou por uma planilha com a lista, no painel em Convites. Quem entra pelo convite passa pelas boas-vindas da comunidade.',
       },
       {
         question: 'Quanto custa a IA para os alunos?',
