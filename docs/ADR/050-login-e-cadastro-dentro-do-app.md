@@ -98,7 +98,9 @@ Mitigações:
   rodar `pnpm --filter @fatia/api-client test` e o roteiro de `TESTAR_O_APP.md`.
 - O cadastro precisa do conector de e-mail (SMTP) no Logto: o Logto exige e-mail verificado para
   cadastro por e-mail.
-- A web continua na tela do Logto (fora deste escopo).
+- A web continua na tela do Logto (fora deste escopo). Revisto na
+  [ADR 054](./054-login-da-web-pela-experience-api-no-servidor.md): a web passou ao mesmo fluxo,
+  pelo servidor do Next.
 
 ### Neutras
 
