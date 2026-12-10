@@ -164,7 +164,7 @@ export function PwaInstallPrompt() {
             type="button"
             onClick={dismiss}
             aria-label="Fechar aviso de instalação"
-            className="-mr-1 -mt-1 shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground"
+            className="-mr-3 -mt-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground"
           >
             <X size={18} />
           </button>

@@ -251,7 +251,7 @@ export default function AgendaOccurrenceScreen() {
           </View>
         ) : null}
         {estado === 'registered' ? (
-          <View className="flex-row items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5">
+          <View className="flex-row items-center gap-3 rounded-card bg-primary/15 px-4 py-3.5">
             <Icon name="check" size={18} color={colors.primaryText} />
             <Text className="flex-1 text-sm font-semibold text-foreground">
               Aula registrada · {o.durationMin} min
