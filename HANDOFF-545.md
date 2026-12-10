@@ -24,15 +24,19 @@
 
 ## Plano / checklist
 
-- [ ] agente: Ajustar ≠ recusa (texto para o modelo + prompt) — teste vermelho primeiro
-- [ ] agente: teto de web_search por turno (1) — teste vermelho
-- [ ] agente: prompt com ordem search_food → web, sem tools irrelevantes; caso no eval + teste
-- [ ] web/app/api-client: reconhecer o desfecho novo (prefixo) mantendo o antigo
-- [ ] app: retry depois de retomada recarrega a conversa (não reenvia a pergunta) — vitest vermelho
-- [ ] web: idem — vitest vermelho
-- [ ] mensagens vazias: teste das telas (web historyToMessages / app threadFromHistory)
+- [x] agente: Ajustar ≠ recusa (texto para o modelo + prompt) — teste vermelho primeiro
+- [x] agente: teto de web_search por turno (1) — teste vermelho
+- [x] agente: prompt com ordem search_food → web, sem tools irrelevantes; caso no eval + teste
+- [x] web/app/api-client: reconhecer o desfecho novo (prefixo) mantendo o antigo
+- [x] app: retry depois de retomada recarrega a conversa (não reenvia a pergunta) — vitest vermelho
+- [x] web: idem — vitest vermelho
+- [x] mensagens vazias: teste das telas (web historyToMessages / app threadFromHistory)
 - [ ] lint/typecheck/testes dos pacotes; gitleaks; PR; CI
 
 ## Estado
 
-- Investigação concluída; começando os testes vermelhos do agente.
+- Agente, clientes e retry (web+app) feitos e verdes. Web usa `aui.threads().reloadMainThread()`
+  (o `aui.thread().unstable_refetchThread` é undefined no runtime do LangGraph — o live-join usa ele).
+- Mensagens vazias: telas já pulam linha sem texto e sem tool (testes existentes); API grava a linha
+  vazia de propósito (cartão no F5, desfecho).
+- Falta: rebase, apagar HANDOFF, gitleaks, PR, CI.

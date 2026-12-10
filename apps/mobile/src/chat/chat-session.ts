@@ -113,6 +113,12 @@ export class ChatSession {
   private turn = 0;
   /** O texto da última mensagem enviada, já com a citação: o que "Tentar de novo" reenvia. */
   private lastText: string | null = null;
+  /**
+   * O último turno respondeu a uma pausa. "Tentar de novo" depois dele não pode reenviar a
+   * pergunta: isso abandonava a pausa que o servidor ainda tinha (o cartão "sumia") e começava o
+   * pedido do zero (#545). O certo é ler a conversa como ela ficou lá.
+   */
+  private lastTurnWasResume = false;
 
   constructor(
     private readonly newId: () => string,
@@ -214,6 +220,7 @@ export class ChatSession {
     if (!texto) return;
     const turno = ++this.turn;
     this.lastText = texto;
+    this.lastTurnWasResume = false;
     // Mandar é decidir: a fila parada pelo erro volta a andar depois desta resposta.
     if (this.snapshot.queuePaused) this.set({ queuePaused: false });
     this.setThread((t) =>
@@ -304,6 +311,7 @@ export class ChatSession {
   /** "Tentar de novo": reenvia a mensagem que falhou, como foi (a citação já vai nela). */
   async retry(): Promise<void> {
     if (this.snapshot.thread.running) return;
+    if (this.lastTurnWasResume) return this.refresh();
     // Sem envio nesta sessão (o erro veio de uma resposta acompanhada ao reabrir): a última fala.
     const ultima = [...this.snapshot.thread.messages].reverse().find((m) => m.role === 'user');
     const texto = this.lastText ?? (ultima?.role === 'user' ? ultima.text : null);
@@ -334,10 +342,35 @@ export class ChatSession {
     const conversationId = this.snapshot.conversationId;
     const pausa = this.snapshot.thread.interrupt;
     if (!conversationId || !pausa || this.snapshot.thread.running) return;
+    this.lastTurnWasResume = true;
     this.setThread((t) => ({ ...t, interrupt: null, running: true, error: null }));
     await this.follow(
       streamChat({ conversationId, resume: { interruptId: pausa.id, value } }, this.signal()),
     );
+  }
+
+  /**
+   * A conversa como o servidor a tem, sem perder a fila nem a citação. Depois de uma resposta à
+   * pausa que falhou no caminho, é lá que está o que aconteceu: a pausa de novo (o turno nem
+   * chegou), o cartão seguinte, ou a resposta pronta.
+   */
+  private async refresh(): Promise<void> {
+    const conversationId = this.snapshot.conversationId;
+    if (!conversationId) return;
+    const turno = ++this.turn;
+    this.lastTurnWasResume = false;
+    this.setThread((t) => ({ ...t, error: null }));
+    try {
+      const conversa = await getConversation(conversationId);
+      if (this.turn !== turno || this.snapshot.conversationId !== conversationId) return;
+      this.set({ thread: threadFromHistory(conversa.messages) });
+      if (conversa.running) void this.follow(joinChatRun(conversationId, this.signal()));
+    } catch (erro) {
+      if (this.turn !== turno || this.snapshot.conversationId !== conversationId) return;
+      this.lastTurnWasResume = true;
+      const falha = erroDoChat(erro instanceof ApiError ? erro.body : null);
+      this.setThread((t) => ({ ...t, error: falha }));
+    }
   }
 
   /** Parar é no servidor; a conexão daqui fecha junto. */

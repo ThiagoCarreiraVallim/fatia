@@ -150,6 +150,12 @@ export type ChatRuntimeExtras = {
    * Sem ele, a pergunta ficava na tela sem resposta e sem aviso.
    */
   turnError: unknown;
+  /**
+   * O último turno foi a resposta a uma pausa. "Tentar de novo" então recarrega a
+   * conversa em vez de reenviar a pergunta: a volta que falhou pode ter aberto um
+   * cartão novo no servidor, e uma mensagem nova o abandonaria (#545).
+   */
+  lastTurnWasResume: () => boolean;
 };
 
 export function useChatRuntime({
@@ -187,6 +193,8 @@ export function useChatRuntime({
   // O `done` chega antes do `persisted`, que é quem diz o id da resposta: o tempo
   // espera aqui até saber a quem pertence.
   const pendingTiming = useRef<TurnTiming | null>(null);
+  // Lido no clique de "Tentar de novo", e não no render: ver `lastTurnWasResume`.
+  const ultimoFoiRetomada = useRef(false);
   // O id com que a tela desenha a resposta do turno em curso — ver `answerGroups`.
   const answerId = useRef<string | undefined>(undefined);
   // Em ref, e lidos só no `stream` e no voto: o runtime relê o `stream` a cada
@@ -245,6 +253,7 @@ export function useChatRuntime({
               ? { agentGroupId: agenteEscolhido.current }
               : {}),
           };
+      ultimoFoiRetomada.current = Boolean(config.command?.resume);
       // Aqui, e não no `start`: um turno parado ou recusado antes do `start` deixava
       // o erro do turno anterior voltar para a tela, abaixo da pergunta nova.
       setTurnError(null);
@@ -271,6 +280,8 @@ export function useChatRuntime({
   const load = useCallback(async (threadId: string) => {
     try {
       const conversa = await getConversation(threadId);
+      // O histórico novo é a verdade: o erro de uma volta anterior não vale mais.
+      setTurnError(null);
       if (conversa.running) setParaAcompanhar(threadId);
       const pausa = pausaPendente(conversa.messages);
       setTimings((antes) => ({ ...antes, ...timingsFromHistory(conversa.messages) }));
@@ -358,6 +369,8 @@ export function useChatRuntime({
     },
   });
 
+  const lastTurnWasResume = useCallback(() => ultimoFoiRetomada.current, []);
+
   const markStopped = useCallback((messageId: string) => {
     setStopped((antes) => new Set([...antes, messageId]));
   }, []);
@@ -376,6 +389,7 @@ export function useChatRuntime({
     timings,
     stopped,
     turnError: turnError && turnError.conversa === conversationId ? turnError.erro : null,
+    lastTurnWasResume,
     markStopped,
     voto: {
       pendente: votoPendente,

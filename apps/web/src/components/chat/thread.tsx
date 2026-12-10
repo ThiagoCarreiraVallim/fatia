@@ -67,6 +67,7 @@ import {
   useIsStopped,
   useMarkStopped,
   useTurnError,
+  useLastTurnWasResume,
 } from './chat-runtime-provider';
 import { useDitado } from './use-ditado';
 import { AutorDaResposta, SeletorDeAgente } from './agente';
@@ -130,6 +131,7 @@ function MensagemDaPessoa() {
 function FailedAnswer({ error, answerId }: { error: unknown; answerId?: string }) {
   const lastQuestion = useAuiState((s) => failedQuestion(s.thread.messages, answerId));
   const aui = useAui();
+  const lastTurnWasResume = useLastTurnWasResume();
   const erro = erroDoChat(error);
   // O plano acabou no meio da conversa (ADR 024): tentar de novo daria o mesmo 402.
   if (erro.code === 'AI_PLAN_REQUIRED') {
@@ -155,9 +157,12 @@ function FailedAnswer({ error, answerId }: { error: unknown; answerId?: string }
     );
   }
   // Reenvia a pergunta como mensagem nova: o estado da conversa está no
-  // agente, e refazer "o turno do meio" exigiria bifurcar o checkpoint.
+  // agente, e refazer "o turno do meio" exigiria bifurcar o checkpoint. Depois
+  // da resposta a uma pausa, não: a volta que falhou pode ter aberto um cartão
+  // novo no servidor, e reenviar a pergunta o abandonaria (#545). Recarrega.
   const retry = () => {
-    if (lastQuestion) aui.thread().append(lastQuestion);
+    if (lastTurnWasResume()) void aui.threads().reloadMainThread();
+    else if (lastQuestion) aui.thread().append(lastQuestion);
   };
   // Prancha Al-M11, "Fora do ar": a mensagem ficou salva, e tentar de novo a um toque.
   if (estado === 'down') {

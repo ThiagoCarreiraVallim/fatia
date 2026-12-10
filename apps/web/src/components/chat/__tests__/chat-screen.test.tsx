@@ -764,6 +764,100 @@ describe('ChatScreen', () => {
     expect(corpos[2]).toMatchObject({ message: 'quanto comi hoje?' });
   });
 
+  it('"Tentar de novo" depois de responder a uma pausa recarrega a conversa, e não reenvia a pergunta (#545)', async () => {
+    // Reenviar a pergunta abandonava o cartão que o servidor já tinha aberto
+    // na volta que falhou: a pessoa via a mesma frase de novo e o cartão sumia.
+    montar();
+    const user = await enviar('comi uma fatia de bolo');
+    fontes[0].emitir(
+      {
+        event: 'updates',
+        data: {
+          __interrupt__: [
+            {
+              id: 'pausa-1',
+              value: {
+                kind: 'continue',
+                prompt: 'Já consultei 4 coisas. Continuo?',
+                actions: [],
+                count: 4,
+              },
+            },
+          ],
+        },
+      },
+      { event: 'done', data: { status: 'interrupted' } },
+    );
+    fontes[0].fechar();
+    const pausa = await screen.findByRole('group', { name: 'Já consultei 4 coisas. Continuo?' });
+    await user.click(within(pausa).getByRole('button', { name: 'Continuar' }));
+    await waitFor(() => expect(fontes).toHaveLength(2));
+    expect(corpos[1]).toMatchObject({ resume: { interruptId: 'pausa-1' } });
+
+    // A volta seguinte abriu o cartão de gravar no servidor, mas a conexão caiu.
+    conversaGravada = {
+      id: CONVERSA,
+      title: 'Lanche',
+      createdAt: '2026-09-25T12:00:00Z',
+      updatedAt: '2026-09-25T12:00:00Z',
+      messages: [
+        {
+          id: 'm1',
+          role: 'user',
+          content: 'comi uma fatia de bolo',
+          tools: null,
+          metadata: null,
+          runId: null,
+          review: null,
+          createdAt: '2026-09-25T12:00:00Z',
+        },
+        {
+          id: 'm2',
+          role: 'assistant',
+          content: '',
+          tools: [{ name: 'log_meal' }],
+          metadata: {
+            status: 'interrupted',
+            interrupt: {
+              id: 'pausa-2',
+              value: {
+                kind: 'confirm',
+                prompt: 'Registrar refeição',
+                actions: [
+                  {
+                    kind: 'confirm',
+                    toolCallId: 'w1',
+                    tool: 'log_meal',
+                    title: 'Registrar refeição',
+                    prompt: 'Registrar refeição',
+                    arguments: { grams: 80 },
+                  },
+                ],
+              },
+            },
+          },
+          runId: 'r',
+          review: null,
+          createdAt: '2026-09-25T12:00:01Z',
+        },
+      ],
+    };
+    fontes[1].emitir(
+      { event: 'error', data: { code: 'AI_PROVIDER_ERROR', message: 'x' } },
+      { event: 'done', data: { status: 'error' } },
+    );
+    fontes[1].fechar();
+    expect(await screen.findByText('A IA está fora do ar')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Tentar de novo' }));
+
+    const cartao = await screen.findByRole('group', { name: 'Ação aguardando confirmação' });
+    expect(within(cartao).getByRole('button', { name: 'Gravar' })).toBeInTheDocument();
+    expect(fontes).toHaveLength(2);
+    expect(corpos.filter((c) => 'message' in c)).toHaveLength(1);
+    expect(screen.queryByText('A IA está fora do ar')).not.toBeInTheDocument();
+  });
+
   it('depois de parar, a fila espera o servidor fechar o turno', async () => {
     let liberar!: () => void;
     stopChatRunMock.mockImplementationOnce(

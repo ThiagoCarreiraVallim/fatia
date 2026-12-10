@@ -124,6 +124,7 @@ const ExtrasContext = createContext<ChatRuntimeExtras>({
   timings: {},
   stopped: new Set(),
   turnError: null,
+  lastTurnWasResume: () => false,
 });
 const MarkStoppedContext = createContext<(messageId: string) => void>(() => undefined);
 type LiveJoinState = ReturnType<typeof useChatRuntime>['liveJoin'];
@@ -144,6 +145,7 @@ export const useConversaAberta = () => useContext(ConversaContext);
 export const useTurnTiming = (messageId: string) => useContext(ExtrasContext).timings[messageId];
 export const useIsStopped = (messageId: string) => useContext(ExtrasContext).stopped.has(messageId);
 export const useTurnError = () => useContext(ExtrasContext).turnError;
+export const useLastTurnWasResume = () => useContext(ExtrasContext).lastTurnWasResume;
 export const useMarkStopped = () => useContext(MarkStoppedContext);
 export const useLiveJoin = () => useContext(LiveJoinContext);
 
@@ -208,6 +210,7 @@ export function ChatRuntimeProvider({ children }: { children: ReactNode }) {
     timings,
     stopped,
     turnError,
+    lastTurnWasResume,
     markStopped,
     voto,
   } = useChatRuntime({
@@ -237,8 +240,16 @@ export function ChatRuntimeProvider({ children }: { children: ReactNode }) {
     [titulosDoServidor, titulos],
   );
   const extras = useMemo(
-    () => ({ titulos: todosOsTitulos, artefatos, plano, timings, stopped, turnError }),
-    [todosOsTitulos, artefatos, plano, timings, stopped, turnError],
+    () => ({
+      titulos: todosOsTitulos,
+      artefatos,
+      plano,
+      timings,
+      stopped,
+      turnError,
+      lastTurnWasResume,
+    }),
+    [todosOsTitulos, artefatos, plano, timings, stopped, turnError, lastTurnWasResume],
   );
 
   return (
