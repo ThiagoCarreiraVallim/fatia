@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 const auth = vi.hoisted(() => ({ user: null as null | { id: string } }));
 vi.mock('@/lib/auth-server', () => ({ getCurrentUser: async () => auth.user }));
 vi.mock('next/headers', () => ({ headers: async () => new Headers() }));
-vi.mock('@/lib/social-targets', () => ({ loadSocialTargets: async () => [] }));
+vi.mock('@/lib/social-targets', () => ({
+  loadSocialTargets: async () => [],
+  loadPasswordPolicy: async () => undefined,
+}));
 vi.mock('@/components/community/invite', () => ({
   InviteAccept: () => <p>aceitar</p>,
   InviteSignedOut: () => <p>criar conta pelo convite</p>,
@@ -103,7 +106,7 @@ describe('/c/[token] (#416, Si-02)', () => {
     );
     expect(screen.getByRole('link', { name: 'Já tenho conta' })).toHaveAttribute(
       'href',
-      `/api/logto/sign-in?next=%2Fc%2F${TOKEN}`,
+      `/login?modo=entrar&next=%2Fc%2F${TOKEN}`,
     );
   });
 

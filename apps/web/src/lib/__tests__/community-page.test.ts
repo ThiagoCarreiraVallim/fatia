@@ -23,7 +23,7 @@ describe('página pública da comunidade (#416)', () => {
 
   it('quem está fora cria a conta e volta para a folha de entrar', () => {
     expect(joinHref('treinocomalu', false)).toBe(
-      '/api/logto/sign-in?tela=cadastro&next=%2Fcommunity%3Fjoin%3D1%26code%3Dtreinocomalu',
+      '/login?next=%2Fcommunity%3Fjoin%3D1%26code%3Dtreinocomalu',
     );
     expect(joinHref('treinocomalu', true)).toBe('/community?join=1&code=treinocomalu');
   });

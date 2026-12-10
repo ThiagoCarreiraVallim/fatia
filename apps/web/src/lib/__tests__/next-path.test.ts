@@ -26,12 +26,12 @@ describe('safeNextPath', () => {
 });
 
 describe('signInHref', () => {
-  it('leva a tela e o retorno', () => {
-    expect(signInHref(null)).toBe('/api/logto/sign-in');
-    expect(signInHref('/c/tok')).toBe('/api/logto/sign-in?next=%2Fc%2Ftok');
-    expect(signInHref('/c/tok', 'cadastro')).toBe(
-      '/api/logto/sign-in?tela=cadastro&next=%2Fc%2Ftok',
-    );
+  it('leva às telas da web, não à do Logto (#541): entrar, criar conta e esqueci a senha', () => {
+    expect(signInHref(null)).toBe('/login?modo=entrar');
+    expect(signInHref('/c/tok')).toBe('/login?modo=entrar&next=%2Fc%2Ftok');
+    expect(signInHref('/c/tok', 'cadastro')).toBe('/login?next=%2Fc%2Ftok');
+    expect(signInHref(null, 'cadastro')).toBe('/login');
+    expect(signInHref('/you', 'senha')).toBe('/forgot-password?next=%2Fyou');
   });
 
   it('Google e Apple vão direto ao conector (#371)', () => {
