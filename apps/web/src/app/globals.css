@@ -305,6 +305,15 @@
   .anim-toast {
     animation: ds-toast 500ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
   }
+  /* Um toast por vez (#542): o que sai sobe e apaga, rápido, em vez de descer
+     por trás do novo (o padrão do `sonner` para o que não está na frente). */
+  [data-sonner-toast].anim-toast[data-removed='true'] {
+    --y: translateY(-60%) !important;
+    opacity: 0 !important;
+    transition:
+      transform 180ms ease-in,
+      opacity 180ms ease-in !important;
+  }
   .anim-shim {
     background: linear-gradient(
         90deg,
@@ -358,6 +367,9 @@
     .anim-press:active:not(:disabled) {
       transition: none;
       transform: none;
+    }
+    [data-sonner-toast].anim-toast[data-removed='true'] {
+      transition: none !important;
     }
   }
 }
