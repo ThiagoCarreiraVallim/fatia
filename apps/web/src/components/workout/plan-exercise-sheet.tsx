@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useDiscardGuard } from '@/components/ui/discard-guard';
 import { Minus, Plus, Trash2 } from 'lucide-react';
 import {
   ageFromBirthDate,
@@ -59,7 +60,7 @@ export function PlanExerciseSheet({ item, open, onOpenChange, ...rest }: Props) 
   return (
     <Drawer open={open && !!item} onOpenChange={onOpenChange}>
       <DrawerContent className="px-4 pb-6">
-        {/* Fechar sem salvar descarta o rascunho: nada é gravado até o Salvar. */}
+        {/* Nada é gravado até o Salvar; fechar com mudança pergunta antes (#542). */}
         {item && <SheetForm key={item.id} item={item} {...rest} />}
       </DrawerContent>
     </Drawer>
@@ -82,9 +83,11 @@ function SheetForm({
   removing,
   error,
 }: Omit<Props, 'open' | 'item' | 'onOpenChange'> & { item: WorkoutPlanExercise }) {
-  const [draft, setDraft] = useState<PlanExerciseDraft>(() =>
-    draftFromPlanExercise(item, loadUnit),
-  );
+  const [initial] = useState<PlanExerciseDraft>(() => draftFromPlanExercise(item, loadUnit));
+  const [draft, setDraft] = useState<PlanExerciseDraft>(initial);
+  // Mexeu e não salvou: tocar fora, Esc e arrastar perguntam antes (#542, o #483
+  // do app). Salvando, não pergunta: o rascunho já está indo para o plano.
+  const guard = useDiscardGuard(!saving && JSON.stringify(draft) !== JSON.stringify(initial));
   const [confirmRemove, setConfirmRemove] = useState(false);
   const errors = validateDraft(draft);
   const valid = Object.keys(errors).length === 0;
@@ -340,6 +343,7 @@ function SheetForm({
         </button>
       </div>
 
+      {guard.dialog}
       <ConfirmDialog
         open={confirmRemove}
         onOpenChange={setConfirmRemove}
