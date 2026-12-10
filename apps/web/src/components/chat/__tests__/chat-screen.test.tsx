@@ -1,4 +1,4 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -1325,7 +1325,13 @@ describe('ChatScreen', () => {
     montar();
 
     await user.click(await screen.findByRole('button', { name: 'Ditar mensagem' }));
-    await user.click(await screen.findByRole('button', { name: 'Parar de gravar' }));
+    // Gravando (Al-M17, #544): a barra toma o lugar do campo, com Cancelar e Parar.
+    expect(await screen.findByTestId('dictation-recording')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Mensagem para o Fatia' }),
+    ).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cancelar o ditado' })).toBeEnabled();
+    await user.click(screen.getByRole('button', { name: 'Parar e transcrever' }));
 
     await waitFor(() =>
       expect(screen.getByRole('textbox', { name: 'Mensagem para o Fatia' })).toHaveValue(
@@ -1336,6 +1342,71 @@ describe('ChatScreen', () => {
     expect(pararTrilha).toHaveBeenCalled();
     expect(corpos).toHaveLength(0);
     vi.unstubAllGlobals();
+  });
+});
+
+describe('ChatScreen — o ditado com estados (#544)', () => {
+  class GravadorFalso {
+    static isTypeSupported = () => true;
+    mimeType = 'audio/webm';
+    onstop: (() => void) | null = null;
+    ondataavailable: ((e: { data: Blob }) => void) | null = null;
+    start() {}
+    stop() {
+      this.ondataavailable?.({ data: new Blob(['a'], { type: this.mimeType }) });
+      this.onstop?.();
+    }
+  }
+
+  beforeEach(() => {
+    vi.stubGlobal('MediaRecorder', GravadorFalso);
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: vi.fn() }] })) },
+    });
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it('transcrevendo mostra o spinner no lugar do campo, e a falha vira aviso que fecha', async () => {
+    recursos = { photos: false, dictation: true };
+    let falhar: (err: unknown) => void = () => undefined;
+    transcribeAudioMock.mockImplementationOnce(
+      () =>
+        new Promise((_, reject) => {
+          falhar = reject;
+        }),
+    );
+    const user = userEvent.setup();
+    montar();
+
+    await user.click(await screen.findByRole('button', { name: 'Ditar mensagem' }));
+    await user.click(await screen.findByRole('button', { name: 'Parar e transcrever' }));
+    expect(await screen.findByText('Transcrevendo…')).toBeInTheDocument();
+    expect(
+      screen.queryByRole('textbox', { name: 'Mensagem para o Fatia' }),
+    ).not.toBeInTheDocument();
+
+    falhar(new Error('rede'));
+    const aviso = await screen.findByRole('alert');
+    expect(aviso).toHaveTextContent('Não deu para transcrever agora. Tente de novo ou digite.');
+    expect(screen.getByRole('textbox', { name: 'Mensagem para o Fatia' })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: 'Fechar o aviso do ditado' }));
+    expect(screen.queryByText(/Não deu para transcrever/)).not.toBeInTheDocument();
+  });
+
+  it('Cancelar volta ao campo sem transcrever', async () => {
+    recursos = { photos: false, dictation: true };
+    const user = userEvent.setup();
+    montar();
+
+    await user.click(await screen.findByRole('button', { name: 'Ditar mensagem' }));
+    await user.click(await screen.findByRole('button', { name: 'Cancelar o ditado' }));
+
+    expect(
+      await screen.findByRole('textbox', { name: 'Mensagem para o Fatia' }),
+    ).toBeInTheDocument();
+    expect(transcribeAudioMock).not.toHaveBeenCalled();
   });
 });
 
@@ -1773,7 +1844,7 @@ describe('ChatScreen — o agente da comunidade (Fase 7c)', () => {
       const user = userEvent.setup();
       montar();
       await user.click(await screen.findByRole('button', { name: 'Ditar mensagem' }));
-      await user.click(await screen.findByRole('button', { name: 'Parar de gravar' }));
+      await user.click(await screen.findByRole('button', { name: 'Parar e transcrever' }));
       expect(await screen.findByRole('dialog', { name: 'Antes de conversar' })).toBeInTheDocument();
       vi.unstubAllGlobals();
     });

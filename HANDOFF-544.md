@@ -7,15 +7,15 @@
 
 ## Checklist
 
-- [ ] Ditado: máquina de estados na web (idle/starting/recording/transcribing) + testes vermelhos
-- [ ] Ditado: barra gravando (ponto, tempo, onda, Cancelar, Parar) e transcrevendo (spinner) no lugar do campo
-- [ ] Ditado: erro com botão de fechar; trava de toque duplo
-- [ ] Menu da IA usa o mesmo hook
+- [x] Ditado: máquina de estados na web (idle/starting/recording/transcribing) + testes vermelhos
+- [x] Ditado: barra gravando (ponto, tempo, onda, Cancelar, Parar) e transcrevendo (spinner) no lugar do campo
+- [x] Ditado: erro com botão de fechar; trava de toque duplo
+- [x] Menu da IA usa o mesmo hook
 - [ ] Hoje: verificar topos vazios na web
-- [ ] Sair: verificar corrida na web
+- [x] Sair: verificado, não se aplica (sem cofre de sessão no cliente; saída é navegação ao handler do servidor)
 - [ ] Prints app | web (390/1440, escuro/claro)
 - [ ] REDESIGN_PROGRESS, rebase, gitleaks, PR, CI
 
 ## Estado
 
-- Início: lendo o código.
+- Ditado implementado e verde (red em ~/.cache/fatia-vis/544/red-dictation.txt). API 4544 e web 3544 rodando (PIDs em /tmp/544-*.pid). Próximo: Hoje e prints.

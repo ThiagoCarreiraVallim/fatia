@@ -8,7 +8,7 @@ vi.mock('@fatia/api-client', async (original) => ({
 import type { LangChainMessage } from '@assistant-ui/react-langgraph';
 import { ApiError } from '@fatia/api-client';
 import { adaptadorDeFoto, fotosDaMensagem, LADO_MAXIMO, recodificarFoto } from '../foto';
-import { formatoDeGravacao } from '../use-ditado';
+import { recordingFormat } from '../use-dictation';
 import { SENT_PHOTO_MARK, historyToMessages } from '../historico';
 
 afterEach(() => {
@@ -126,10 +126,10 @@ describe('fotosDaMensagem', () => {
   });
 });
 
-describe('formatoDeGravacao', () => {
+describe('recordingFormat', () => {
   it('escolhe o primeiro que o navegador grava, e nada quando não grava nenhum', () => {
-    expect(formatoDeGravacao((tipo) => tipo === 'audio/mp4')).toBe('audio/mp4');
-    expect(formatoDeGravacao(() => false)).toBeUndefined();
+    expect(recordingFormat((tipo) => tipo === 'audio/mp4')).toBe('audio/mp4');
+    expect(recordingFormat(() => false)).toBeUndefined();
   });
 });
 
