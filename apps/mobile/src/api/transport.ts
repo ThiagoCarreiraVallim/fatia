@@ -18,7 +18,10 @@ import { env } from '@/env';
  */
 export function installMobileApiTransport(deps: {
   getAccessToken: () => Promise<string | null>;
-  onSessionEnded: () => void;
+  recoverFromUnauthorized: (input: {
+    rejectedToken: string | null;
+    attempt: number;
+  }) => Promise<'retry' | 'ended'>;
 }): void {
   const transport: ApiTransport = {
     resolveUrl: (path) => `${env.apiUrl}${path}`,
@@ -36,11 +39,22 @@ export function installMobileApiTransport(deps: {
     // corpo inteiro no fim; o da Expo lê em stream. Só o chat usa este.
     streamFetch: expoFetch as unknown as typeof fetch,
 
-    // Chegar aqui significa que o token que o SessionManager considerou válido
-    // foi recusado pela API — revogação no servidor, ou relógio do aparelho
-    // fora de hora. Renovar não resolve; o caminho é login novo.
-    onUnauthorized: () => deps.onSessionEnded(),
+    // Um 401 não é "sessão acabou" (#557). A sessão renova e o pedido é refeito uma vez; só
+    // `invalid_grant` ou o 401 do pedido refeito encerram, e nenhum dos dois revoga. Antes daqui
+    // saía `signOut()`, que revogava o refresh token: qualquer 401 deslogava de vez.
+    onUnauthorized: async ({ attempt, authorization }) => {
+      const decision = await deps.recoverFromUnauthorized({
+        rejectedToken: bearerToken(authorization),
+        attempt,
+      });
+      return decision === 'retry' ? 'retry' : undefined;
+    },
   };
 
   configureApiClient(transport);
+}
+
+function bearerToken(authorization: string | null): string | null {
+  const match = authorization?.match(/^Bearer (.+)$/);
+  return match ? match[1]! : null;
 }

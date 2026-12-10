@@ -120,7 +120,69 @@ describe('apiFetch', () => {
     expect(onUnauthorized).toHaveBeenCalledWith({
       path: '/api/foo',
       body: { source: 'proxy-no-token' },
+      attempt: 1,
+      authorization: null,
     });
+  });
+
+  // #557: o 401 com o refresh token ainda bom não pode virar "Sessão expirada". O transporte
+  // renova e pede para refazer; o pedido sai de novo, uma vez, com o cabeçalho novo.
+  it('401 seguido de "retry" do transporte refaz o pedido uma vez, com o cabeçalho novo', async () => {
+    let token = 'velho';
+    const onUnauthorized = vi.fn(async () => {
+      token = 'novo';
+      return 'retry' as const;
+    });
+    configure({ headers: () => ({ Authorization: `Bearer ${token}` }), onUnauthorized });
+    fetchMock
+      .mockResolvedValueOnce(jsonResponse({}, { status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({ ok: true }));
+
+    await expect(apiFetch('/api/foo', { method: 'POST', body: '{"a":1}' })).resolves.toEqual({
+      ok: true,
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    const segunda = fetchMock.mock.calls[1]![1] as RequestInit;
+    expect(new Headers(segunda.headers).get('Authorization')).toBe('Bearer novo');
+    expect(segunda.body).toBe('{"a":1}');
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    expect(onUnauthorized).toHaveBeenCalledWith(
+      expect.objectContaining({ attempt: 1, authorization: 'Bearer velho' }),
+    );
+  });
+
+  it('o 401 do pedido refeito avisa o transporte com attempt 2 e não entra em laço', async () => {
+    const onUnauthorized = vi.fn(async (_ctx: { attempt: number }) => 'retry' as const);
+    configure({ onUnauthorized });
+    fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
+
+    const erro = await apiFetch('/api/foo').catch((e: unknown) => e);
+
+    expect(erro).toBeInstanceOf(ApiError);
+    expect((erro as ApiError).status).toBe(401);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized.mock.calls.map(([ctx]) => (ctx as { attempt: number }).attempt)).toEqual([
+      1, 2,
+    ]);
+  });
+
+  it('sem "retry" (o PWA só registra) o 401 é lançado sem refazer o pedido', async () => {
+    configure({ onUnauthorized: vi.fn() });
+    fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
+    await expect(apiFetch('/api/foo')).rejects.toThrow('Sessão expirada');
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('renovação que falha por rede dentro do 401 vira NetworkError, não "Sessão expirada"', async () => {
+    configure({
+      onUnauthorized: async () => {
+        throw new TypeError('Network request failed');
+      },
+    });
+    fetchMock.mockResolvedValue(jsonResponse({}, { status: 401 }));
+    const erro = await apiFetch('/api/foo').catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(NetworkError);
+    expect((erro as NetworkError).kind).toBe('offline');
   });
 
   it('falha de rede vira NetworkError em português, com o erro cru na cause (#493)', async () => {

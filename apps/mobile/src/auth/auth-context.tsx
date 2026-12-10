@@ -36,8 +36,14 @@ import { env } from '@/env';
 import { discover, exchangeCode, memoizeDiscovery, revokeToken } from './oidc';
 import { makePkce, type Pkce } from './pkce';
 import { SessionManager, toStoredSession } from './session-manager';
+import {
+  appendSessionEnd,
+  finishSessionEnd,
+  SESSION_END_LOG_KEY,
+  type SessionEndReason,
+} from './session-end';
 import { secureTokenStore } from './token-store';
-import { sairDaLoja } from '@/billing/purchases';
+import { storeLogOut } from '@/billing/purchases';
 import { RestCountdown } from '../../modules/rest-countdown';
 
 // Fecha a aba do navegador do sistema assim que o callback volta (login social).
@@ -93,6 +99,11 @@ interface AuthContextValue {
   takeSignupName(): string | null;
   /** Renova os tokens agora (depois da troca de e-mail). */
   refreshSession(): Promise<void>;
+  /** A API respondeu 401: renova e diz se o pedido deve ser refeito (#557). */
+  recoverFromUnauthorized(input: {
+    rejectedToken: string | null;
+    attempt: number;
+  }): Promise<'retry' | 'ended'>;
   /** Mensagem do último erro do login social, para a tela mostrar. */
   error: string | null;
 }
@@ -122,6 +133,36 @@ async function loadExperience(): Promise<PublicSignInExperience> {
   });
   if (!res.ok) throw new Error('Não deu para carregar o login agora. Tente de novo.');
   return (await res.json()) as PublicSignInExperience;
+}
+
+/**
+ * O que fica no aparelho além do cofre e não pode passar para a próxima conta: como a sessão
+ * foi aberta, a compra da loja (ADR 024), a notificação do treino e os toques guardados com o
+ * app encerrado (#472).
+ */
+async function clearDeviceState(): Promise<void> {
+  await SecureStore.deleteItemAsync(VIA_KEY).catch(() => undefined);
+  await storeLogOut();
+  try {
+    RestCountdown?.reset();
+  } catch {
+    // Sem o módulo, nada guardado.
+  }
+}
+
+/**
+ * Registro do motivo de cada fim de sessão, sem dado pessoal (#557): uma linha no log do
+ * aparelho (`adb logcat -s ReactNativeJS`) e os últimos motivos no cofre, para confirmar em
+ * campo se alguém ainda é deslogado sem ter tocado em "Sair".
+ */
+function recordSessionEnd(reason: SessionEndReason): void {
+  console.log(`[auth] sessão encerrada: ${reason}`);
+  void SecureStore.getItemAsync(SESSION_END_LOG_KEY)
+    .catch(() => null)
+    .then((previous) =>
+      SecureStore.setItemAsync(SESSION_END_LOG_KEY, appendSessionEnd(previous, reason, new Date())),
+    )
+    .catch(() => undefined);
 }
 
 /** Uma interação de cadastro ou recuperação em curso, entre as duas telas. */
@@ -159,7 +200,18 @@ export function AuthProvider({
         endpoints,
         clientId: env.logtoAppId,
         resource: env.logtoAudience,
-        onSessionEnded: () => setStatus('signedOut'),
+        // Fim forçado (invalid_grant, 401 repetido, sem refresh token): o cofre já foi limpo
+        // pelo SessionManager; aqui limpa o resto do aparelho, **sem revogar** (#557).
+        onSessionEnded: (reason) => {
+          void finishSessionEnd(reason, {
+            record: recordSessionEnd,
+            clearDeviceState: async () => {
+              await clearDeviceState();
+              setStatus('signedOut');
+            },
+            revoke: async () => undefined,
+          });
+        },
         onTokens: (session) => announce(session.idToken),
       }),
     [announce],
@@ -348,6 +400,10 @@ export function AuthProvider({
     [manager, announce],
   );
 
+  /**
+   * O "Sair" da pessoa. É o único caminho que revoga o refresh token no Logto (#557); o fim
+   * forçado da sessão passa pelo `onSessionEnded` do SessionManager.
+   */
   const signOut = useCallback(async () => {
     // Limpa o cofre primeiro. Se a chamada ao Logto falhar por rede, o token
     // local já saiu — sair pela metade é pior que sair sem avisar o servidor.
@@ -355,44 +411,44 @@ export function AuthProvider({
     const refreshToken = manager.current?.refreshToken ?? null;
     const via = await SecureStore.getItemAsync(VIA_KEY).catch(() => null);
     await manager.clear();
-    await SecureStore.deleteItemAsync(VIA_KEY).catch(() => undefined);
-    // A próxima pessoa no aparelho não herda a compra da loja (ADR 024).
-    await sairDaLoja();
-    // Nem a notificação do treino, nem os toques guardados com o app encerrado (#472).
-    try {
-      RestCountdown?.reset();
-    } catch {
-      // Sem o módulo, nada guardado.
-    }
-    setStatus('signedOut');
-    try {
-      const discovery = await endpoints();
-      if (refreshToken && discovery.revocationEndpoint) {
-        await revokeToken(discovery.revocationEndpoint, {
-          clientId: env.logtoAppId,
-          token: refreshToken,
-        });
-      }
-      // Só o login social deixa sessão no navegador do sistema; sem encerrá-la,
-      // o próximo "Google" entraria direto na mesma conta.
-      if (via === 'browser' && discovery.endSessionEndpoint && idToken) {
-        const url = new URL(discovery.endSessionEndpoint);
-        url.searchParams.set('id_token_hint', idToken);
-        url.searchParams.set(
-          'post_logout_redirect_uri',
-          AuthSession.makeRedirectUri({ scheme: 'fatia', path: REDIRECT_PATH }),
-        );
-        await WebBrowser.openAuthSessionAsync(url.toString(), null);
-      }
-    } catch {
-      // Sessão local já está limpa; falhar aqui não muda o estado do app.
-    }
+    await finishSessionEnd('user', {
+      record: recordSessionEnd,
+      clearDeviceState: async () => {
+        await clearDeviceState();
+        setStatus('signedOut');
+      },
+      revoke: async () => {
+        const discovery = await endpoints();
+        if (refreshToken && discovery.revocationEndpoint) {
+          await revokeToken(discovery.revocationEndpoint, {
+            clientId: env.logtoAppId,
+            token: refreshToken,
+          });
+        }
+        // Só o login social deixa sessão no navegador do sistema; sem encerrá-la,
+        // o próximo "Google" entraria direto na mesma conta.
+        if (via === 'browser' && discovery.endSessionEndpoint && idToken) {
+          const url = new URL(discovery.endSessionEndpoint);
+          url.searchParams.set('id_token_hint', idToken);
+          url.searchParams.set(
+            'post_logout_redirect_uri',
+            AuthSession.makeRedirectUri({ scheme: 'fatia', path: REDIRECT_PATH }),
+          );
+          await WebBrowser.openAuthSessionAsync(url.toString(), null);
+        }
+      },
+    });
   }, [manager]);
 
   const getAccessToken = useCallback(() => manager.getAccessToken(), [manager]);
   const refreshSession = useCallback(async () => {
     await manager.forceRefresh();
   }, [manager]);
+  const recoverFromUnauthorized = useCallback(
+    (input: { rejectedToken: string | null; attempt: number }) =>
+      manager.recoverFromUnauthorized(input),
+    [manager],
+  );
   const takeSignupName = useCallback(() => {
     const name = signupName.current;
     signupName.current = null;
@@ -415,6 +471,7 @@ export function AuthProvider({
       freshIdentity,
       takeSignupName,
       refreshSession,
+      recoverFromUnauthorized,
       error,
     }),
     [
@@ -431,6 +488,7 @@ export function AuthProvider({
       freshIdentity,
       takeSignupName,
       refreshSession,
+      recoverFromUnauthorized,
       error,
     ],
   );

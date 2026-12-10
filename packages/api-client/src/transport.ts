@@ -44,10 +44,31 @@ export interface ApiTransport {
 
   /**
    * Chamado quando a API responde 401, antes do erro ser lançado. O web apenas
-   * registra diagnóstico; o mobile derruba a sessão e manda para o login.
+   * registra diagnóstico. O mobile tenta recuperar a sessão (renova o token) e
+   * devolve `'retry'`: o pedido sai de novo, **uma vez**, com cabeçalhos novos.
+   * Se o pedido refeito também levar 401, este método é chamado de novo com
+   * `attempt: 2` — é a deixa para encerrar a sessão sem entrar em laço (#557).
+   *
+   * Lançar aqui (renovação sem rede) faz o pedido falhar como `NetworkError`,
+   * não como "sessão expirada".
    */
-  onUnauthorized?(context: { path: string; body: unknown }): void | Promise<void>;
+  onUnauthorized?(
+    context: UnauthorizedContext,
+  ): UnauthorizedDecision | Promise<UnauthorizedDecision>;
 
   /** Tempo máximo por requisição. Padrão: 15 s. */
   timeoutMs?: number;
 }
+
+/** O que o transporte recebe num 401 (#557). */
+export interface UnauthorizedContext {
+  path: string;
+  body: unknown;
+  /** 1 no primeiro 401 deste pedido; 2 quando o pedido refeito também levou 401. */
+  attempt: number;
+  /** O `Authorization` que foi neste pedido, para comparar com o token atual. */
+  authorization: string | null;
+}
+
+/** `'retry'` refaz o pedido uma vez; qualquer outra coisa deixa o 401 seguir. */
+export type UnauthorizedDecision = 'retry' | void | undefined;

@@ -18,7 +18,8 @@
  */
 
 import type { ApiTransport } from './transport';
-import { apiFetch, getConfiguredTransport } from './http';
+import { apiFetch, askTransportOnUnauthorized, getConfiguredTransport } from './http';
+import { networkErrorKind } from './errors';
 
 /**
  * Códigos de erro do chat, pelo lugar onde nascem.
@@ -353,39 +354,65 @@ type Abertura = { ok: true; res: Response } | { ok: false; frames: ChatStreamFra
  */
 const ESPERAS_DA_CONVERSA_OCUPADA_MS = [500, 1000, 2000, 4000];
 
-async function abrirStream(
+async function openStream(
   path: string,
   init: RequestInit,
   signal: AbortSignal | undefined,
 ): Promise<Abertura | null> {
   const transport: ApiTransport = getConfiguredTransport();
-  const headers = new Headers(init.headers);
-  headers.set('Accept', 'text/event-stream');
-  const extra = await transport.headers?.(path);
-  if (extra) new Headers(extra).forEach((valor, chave) => headers.set(chave, valor));
-  const doFetch = transport.streamFetch ?? transport.fetch ?? fetch;
-  let res: Response;
-  try {
-    res = await doFetch(transport.resolveUrl(path), {
-      ...transport.requestInit?.(),
-      ...init,
-      headers,
-      signal,
-    });
-  } catch {
-    if (signal?.aborted) return null;
-    return { ok: false, frames: [...comoQuadros({ code: 'AI_NETWORK_ERROR' })] };
-  }
-  if (res.status === 204) return { ok: false, frames: [] };
-  if (!res.ok || !res.body) {
+  // O 401 segue a regra do `apiFetch` (#557): o transporte renova e pede para refazer, uma vez.
+  for (let attempt = 1; ; attempt += 1) {
+    const headers = new Headers(init.headers);
+    headers.set('Accept', 'text/event-stream');
+    let extra: HeadersInit | undefined;
+    try {
+      extra = await transport.headers?.(path);
+    } catch (err) {
+      // A renovação do token caiu por rede: é erro de rede da conversa, não sessão expirada.
+      if (networkErrorKind(err))
+        return { ok: false, frames: [...comoQuadros({ code: 'AI_NETWORK_ERROR' })] };
+      throw err;
+    }
+    if (extra) new Headers(extra).forEach((valor, chave) => headers.set(chave, valor));
+    const doFetch = transport.streamFetch ?? transport.fetch ?? fetch;
+    let res: Response;
+    try {
+      res = await doFetch(transport.resolveUrl(path), {
+        ...transport.requestInit?.(),
+        ...init,
+        headers,
+        signal,
+      });
+    } catch {
+      if (signal?.aborted) return null;
+      return { ok: false, frames: [...comoQuadros({ code: 'AI_NETWORK_ERROR' })] };
+    }
+    if (res.status === 204) return { ok: false, frames: [] };
+    if (res.ok && res.body) return { ok: true, res };
+
     const error = await erroDeResposta(res);
     if (error.code === 'CHAT_RUN_IN_PROGRESS') {
       return { ok: false, busy: true, frames: [...comoQuadros(error)] };
     }
-    if (error.code === 'AI_UNAUTHORIZED') await transport.onUnauthorized?.({ path, body: null });
+    if (error.code === 'AI_UNAUTHORIZED') {
+      let decision;
+      try {
+        decision = await askTransportOnUnauthorized(transport, {
+          path,
+          body: null,
+          attempt,
+          authorization: headers.get('Authorization'),
+        });
+      } catch (err) {
+        if (networkErrorKind(err)) {
+          return { ok: false, frames: [...comoQuadros({ code: 'AI_NETWORK_ERROR' })] };
+        }
+        throw err;
+      }
+      if (decision === 'retry' && attempt === 1 && !signal?.aborted) continue;
+    }
     return { ok: false, frames: [...comoQuadros(error)] };
   }
-  return { ok: true, res };
 }
 
 /** Os quadros de um corpo SSE. **Lança** se a conexão cair no meio. */
@@ -443,7 +470,7 @@ async function* acompanhar(
     }
     await esperar(ESPERA_DA_RECONEXAO_MS[tentativa] ?? 4000, signal);
     if (signal?.aborted) return;
-    const aberto = await abrirStream(
+    const aberto = await openStream(
       `/api/chat/conversations/${encodeURIComponent(conversationId)}/live?after=${ultimo}`,
       { method: 'GET' },
       signal,
@@ -482,7 +509,7 @@ export async function* streamChat(
   init: StreamChatInit = {},
 ): AsyncGenerator<ChatStreamFrame> {
   const abrir = () =>
-    abrirStream(
+    openStream(
       '/api/chat',
       {
         method: 'POST',
@@ -515,7 +542,7 @@ export async function* joinChatRun(
   conversationId: string,
   init: StreamChatInit & { after?: number } = {},
 ): AsyncGenerator<ChatStreamFrame> {
-  const aberto = await abrirStream(
+  const aberto = await openStream(
     `/api/chat/conversations/${encodeURIComponent(conversationId)}/live?after=${init.after ?? 0}`,
     { method: 'GET' },
     init.signal,
