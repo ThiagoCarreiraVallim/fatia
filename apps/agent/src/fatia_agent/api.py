@@ -126,6 +126,10 @@ from .tracing import (
 # chat usa (`tracing.hashed_user_id`), e o id cru não viaja. Não é credencial e não decide
 # nada — é o agrupamento por pessoa no painel. Fora do formato, é ignorado.
 TraceUserHeader = Annotated[str | None, Header(alias="X-Fatia-Trace-User", max_length=64)]
+# De onde a pessoa fala (`web` ou `app`), só para tag do trace. Header, e não corpo: o corpo do
+# `/chat` recusa campo desconhecido, e um `apps/api` novo na frente de um agente velho derrubaria
+# o chat durante o deploy.
+ClientHeader = Annotated[str | None, Header(alias="X-Fatia-Client", max_length=8)]
 
 # Teto do lado do agente. O `apps/api` já corta antes (é ele quem fala com o
 # aparelho), mas quem gasta a inferência é este serviço, e um teto que só existe
@@ -322,8 +326,6 @@ class ChatRequest(BaseModel):
     # O token do turno aberto no `apps/api` (#385): volta no header da gravação automática, e o
     # `/mcp` só a aceita de um turno ativo desta conversa. Ausente, nada grava sem o OK.
     run_token: Annotated[str | None, Field(alias="runToken", min_length=1, max_length=64)] = None
-    # De onde a pessoa fala (#546): vira tag no Langfuse, e só isso.
-    client: Literal["web", "app"] | None = None
 
     @model_validator(mode="after")
     def _um_dos_dois(self) -> "ChatRequest":
@@ -852,6 +854,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
         payload: ChatRequest,
         x_fatia_agent_key: Annotated[str | None, Header()] = None,
         authorization: Annotated[str | None, Header()] = None,
+        chat_client: ClientHeader = None,
     ) -> StreamingResponse | JSONResponse:
         """Um turno de conversa, ou a retomada de uma pausa, em SSE (#248, ADR 023).
 
@@ -920,7 +923,7 @@ def create_app(settings: AgentSettings | None = None) -> FastAPI:
             message=payload.message,
             persona_group_id=str(payload.persona.group_id) if payload.persona else None,
             model=modelo,
-            client=payload.client,
+            client=chat_client if chat_client in ("web", "app") else None,
         )
         if payload.resume is not None:
             trace.resumed(payload.resume.value)

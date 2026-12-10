@@ -765,6 +765,8 @@ describe('HttpAgentAdapter — quem pediu, para o Langfuse (#546)', () => {
     dublarFetch(respostaSse('event: done\ndata: {}\n\n'));
     await montar().openTurn({ ...ENTRADA, client: 'app' });
     const [, init] = fetchMock.mock.calls[0] as [string, RequestInit];
-    expect(JSON.parse(init.body as string)).toMatchObject({ client: 'app' });
+    expect(init.headers).toMatchObject({ 'X-Fatia-Client': 'app' });
+    // No corpo, não: o `/chat` do agente recusa campo desconhecido (`extra: forbid`).
+    expect(JSON.parse(init.body as string)).not.toHaveProperty('client');
   });
 });

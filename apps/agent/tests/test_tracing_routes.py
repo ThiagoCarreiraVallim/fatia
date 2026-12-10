@@ -109,3 +109,51 @@ def test_cabecalho_fora_do_formato_e_ignorado(settings_factory, monkeypatch, exp
     tracing.get_langfuse(settings).flush()  # type: ignore[union-attr]
     tudo = json.dumps([dict(s.attributes or {}) for s in exportador.get_finished_spans()])
     assert USUARIO not in tudo
+
+
+def test_turno_pela_rota_leva_cliente_e_a_recusa_vira_score(
+    settings_factory, monkeypatch, exportador
+):
+    from .chat.support import fim, fragmento_de_texto, fragmento_de_tool
+    from .chat.test_chat_route import BEARER, app_com, corpo
+    from .chat.turno import quadros
+
+    scores: list[dict[str, object]] = []
+    monkeypatch.setattr(
+        tracing.get_langfuse(None),  # type: ignore[arg-type]
+        "create_score",
+        lambda **kw: scores.append(kw),
+    )
+    client, _, _ = app_com(
+        settings_factory,
+        turnos=[
+            [fragmento_de_tool(0, id="c1", name="log_meal", arguments="{}"), fim("tool_calls")],
+            [fragmento_de_texto("Tudo bem, não registrei.")],
+        ],
+        monkeypatch=monkeypatch,
+        langfuse_public_key="pk-lf-teste",
+        langfuse_secret_key="sk-lf-teste",
+    )
+    cabecalhos = {**BEARER, "X-Fatia-Client": "app"}
+    pausa = quadros([client.post("/chat", json=corpo(message="almocei"), headers=cabecalhos).text])
+    interrupcao = next(
+        d["__interrupt__"][0] for n, d in pausa if n == "updates" and "__interrupt__" in d
+    )
+    client.post(
+        "/chat",
+        json=corpo(
+            resume={"interruptId": interrupcao["id"], "value": {"approvals": {"c1": False}}}
+        ),
+        headers=cabecalhos,
+    )
+
+    tracing.get_langfuse(None).flush()  # type: ignore[union-attr, arg-type]
+    atributos = [{**(s.attributes or {}), "name": s.name} for s in exportador.get_finished_spans()]
+    raizes = [a for a in atributos if a.get("langfuse.observation.type") == "agent"]
+    assert [r["name"] for r in raizes] == ["chat-chat", "chat-resume"]
+    assert all("client:app" in r["langfuse.trace.tags"] for r in raizes)  # type: ignore[operator]
+    assert {a["name"] for a in atributos if a.get("langfuse.observation.type") == "event"} >= {
+        "pausa",
+        "retomada",
+    }
+    assert [(s["name"], s["value"]) for s in scores] == [("confirmation_refused", 1)]

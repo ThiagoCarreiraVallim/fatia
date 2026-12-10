@@ -243,7 +243,6 @@ export class HttpAgentAdapter extends AgentAdapter {
       // O modo da IA por categoria (ADR 039, #385). Ausente é tudo em Perguntar antes.
       ...(input.toolModes ? { toolModes: input.toolModes } : {}),
       ...(input.runToken ? { runToken: input.runToken } : {}),
-      ...(input.client ? { client: input.client } : {}),
       ...(input.resume
         ? { resume: input.resume }
         : {
@@ -260,6 +259,8 @@ export class HttpAgentAdapter extends AgentAdapter {
           ...this.keyHeader(),
           'Content-Type': 'application/json',
           Accept: 'text/event-stream',
+          // Só tag do trace (#546). Header, e não corpo: o agente recusa campo desconhecido.
+          ...(input.client ? { 'X-Fatia-Client': input.client } : {}),
           // O Bearer do usuário, intacto. É com ele que o agente chama o `/mcp`.
           Authorization: `Bearer ${input.bearer}`,
         },
