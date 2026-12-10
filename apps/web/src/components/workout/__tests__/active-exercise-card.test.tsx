@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ExerciseGroup, LoadPrescription, SessionSet } from '@fatia/api-client';
@@ -461,6 +461,46 @@ describe('ActiveExerciseCard', () => {
     );
     expect(weightValue()).toBe('72,5');
     expect(repsValue()).toBe('7');
+  });
+
+  // #542 (o #485 do app): no celular, tocar num botão não tira o foco do
+  // campo — o "Concluir série" preso embaixo é tocado com o teclado aberto, e o
+  // número digitado tem de ir junto, e não o de antes.
+  it('#542: o número digitado vale a cada tecla, sem precisar sair do campo', async () => {
+    const created = makeSet({ id: 'nova', weightKg: 60, reps: 8 });
+    logSet.mockResolvedValue(created);
+    const user = userEvent.setup();
+    renderCard();
+    await waitFor(() => expect(weightValue()).toBe('0'));
+
+    await user.click(screen.getByRole('button', { name: /^Editar carga em quilos/ }));
+    const field = screen.getByRole('textbox', {
+      name: 'Valor de carga em quilos para Supino reto',
+    });
+    fireEvent.change(field, { target: { value: '60' } });
+    fireEvent.click(screen.getByRole('button', { name: /concluir série/i }));
+
+    await waitFor(() => expect(logSet).toHaveBeenCalled());
+    expect(logSet.mock.calls[0]![1]).toMatchObject({ weightKg: 60 });
+  });
+
+  it('#542: pegar o campo segura o número; o palpite que chega depois não o troca', async () => {
+    let resolveLastSet: (set: SessionSet | null) => void = () => undefined;
+    getLastSet.mockReturnValue(
+      new Promise<SessionSet | null>((resolve) => {
+        resolveLastSet = resolve;
+      }),
+    );
+    const user = userEvent.setup();
+    renderCard();
+    await user.click(screen.getByRole('button', { name: /^Editar carga em quilos/ }));
+
+    resolveLastSet(makeSet({ id: 'antigo', weightKg: 62.5, reps: 10 }));
+    await waitFor(() => expect(screen.getByText('Anterior: 62,5 kg')).toBeInTheDocument());
+
+    // Desistiu de digitar: o número é o que estava quando pegou o campo.
+    await user.keyboard('{Escape}');
+    expect(weightValue()).toBe('0');
   });
 
   it('aceita carga digitada com vírgula e mostra do mesmo jeito', async () => {
