@@ -1,6 +1,6 @@
 ---
 import Site from '../layouts/Site.astro';
-import { site } from '../lib/site';
+import { site, mainActionLabel, mainActionHref } from '../lib/site';
 import { HELP_CATEGORIES } from '../lib/help';
 
 /**
@@ -44,7 +44,7 @@ const HELP_FAQ = HELP_CATEGORIES.flatMap((c) => c.articles);
   current="ajuda"
   share="/share/ajuda.jpg"
   faq={HELP_FAQ}
-  primary={{ label: 'Baixar grátis', href: '/#baixar' }}
+  primary={{ label: mainActionLabel, href: mainActionHref }}
 >
   <section style="position:relative;padding:80px 0 56px"><div class="halo sc" style="width:900px;height:900px;left:50%;margin-left:-450px;top:-520px"></div><div class="wrap" style="display:flex;flex-direction:column;align-items:center;text-align:center;gap:24px"><span class="eb ld" style="--i:0">Central de ajuda</span><h1 class="h1" style="font-size:clamp(44px,6vw,88px)"><span class="wd"><span style="--i:0">Como</span></span> <span class="wd"><span style="--i:1">podemos</span></span> <span class="wd lime"><span style="--i:2">ajudar?</span></span></h1><label class="ld" style="--i:3;width:100%;max-width:720px;height:68px;border-radius:18px;background:var(--w2);box-shadow:inset 0 0 0 1px var(--wl2),0 30px 60px -30px rgba(0,0,0,.8);display:flex;align-items:center;gap:12px;padding:0 10px 0 22px"><i class="ic  i-search" style="color:var(--tx3)" aria-hidden="true"></i><input type="search" data-help-q aria-label="Buscar na ajuda" aria-controls="artigos" placeholder="Ex.: como trocar um alimento do plano" style="flex:1;border:0;background:transparent;color:var(--tx);font:inherit;font-size:18px;outline:none;min-width:0"><button type="button" class="btn pri s hideS" data-help-go>Buscar</button></label><div class="ld" style="--i:4;display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><span class="sm">Mais buscados:</span><button class="tag" style="border:0;cursor:pointer" type="button" data-help-chip="foto do prato">foto do prato</button><button class="tag" style="border:0;cursor:pointer" type="button" data-help-chip="carência">carência</button><button class="tag" style="border:0;cursor:pointer" type="button" data-help-chip="apagar conta">apagar conta</button><button class="tag" style="border:0;cursor:pointer" type="button" data-help-chip="convite expirou">convite expirou</button></div></div></section>
 
@@ -54,13 +54,13 @@ const HELP_FAQ = HELP_CATEGORIES.flatMap((c) => c.articles);
   ))
 }</div></div></section>
 
-  <section class="sec t" style="padding-bottom:80px"><div class="wrap"><div class="sh"><span class="eb rv">Mais lidos</span><h2 class="h2 rv">Comece por aqui.</h2></div><div class="hl">{
+  <section class="sec t" style="padding-bottom:80px"><div class="wrap"><div class="sh"><span class="eb rv">Mais lidos</span><h2 class="h2 rv">Comece por aqui</h2></div><div class="hl">{
   TOP_READ.map((t, i) => (
     <a href={`#${t.anchor}`} class="rvL"><span class="k tn">{String(i + 1).padStart(2, '0')}</span><span style="display:flex;align-items:center;gap:20px;min-width:0"><span class="t" style="font-size:clamp(20px,2.2vw,30px)">{t.question}</span><span class="tag hideS">{t.category}</span></span><span class="go"><i class="ic  i-arrowR" style="" aria-hidden="true"></i></span></a>
   ))
 }</div></div></section>
 
-  <section class="sec t" style="padding-bottom:80px" id="artigos"><div class="wrap"><div class="sh"><span class="eb rv">Artigos</span><h2 class="h2 rv">Todas as respostas.</h2><p class="lead rv" role="status" data-help-status></p></div><div style="display:flex;flex-direction:column;gap:56px">{
+  <section class="sec t" style="padding-bottom:80px" id="artigos"><div class="wrap"><div class="sh"><span class="eb rv">Artigos</span><h2 class="h2 rv">Todas as respostas</h2><p class="lead rv" role="status" data-help-status></p></div><div style="display:flex;flex-direction:column;gap:56px">{
   HELP_CATEGORIES.map((c) => (
     <div id={`c-${c.id}`} data-help-cat style="scroll-margin-top:96px"><span class="eb" style="margin-bottom:8px">{c.title}</span><h3 class="h3" style="margin:0 0 16px">{c.heading}</h3><div class="faq">{
       c.articles.map((a) => (
@@ -78,7 +78,7 @@ const HELP_FAQ = HELP_CATEGORIES.flatMap((c) => c.articles);
   site.supportEmail && (
     <a class="card hv rv" href={`mailto:${site.supportEmail}`} style="gap:12px"><span class="ci b"><i class="ic  i-send" style="" aria-hidden="true"></i></span><b class="h3">E-mail</b><p class="p">{site.supportEmail}</p><span style="font-weight:700;color:var(--tx2)">Escrever</span></a>
   )
-}<a class="card hv rv" href={`${site.repoUrl}/issues`} style="gap:12px"><span class="ci"><i class="ic  i-chat" style="" aria-hidden="true"></i></span><b class="h3">Abrir uma issue</b><p class="p">O Fatia é código aberto: dúvida, erro ou ideia, a resposta fica pública no GitHub.</p><span style="font-weight:700;color:var(--tx2)">Abrir no GitHub</span></a></div></div></section><div style="height:80px"></div>
+}<a class="card hv rv" href={`${site.repoUrl}/issues`} style="gap:12px"><span class="ci"><i class="ic  i-chat" style="" aria-hidden="true"></i></span><b class="h3">Pergunte no GitHub</b><p class="p">O Fatia é código aberto: dúvida, erro ou ideia, a resposta fica pública no GitHub.</p><span style="font-weight:700;color:var(--tx2)">Abrir no GitHub</span></a></div></div></section><div style="height:80px"></div>
 </Site>
 
 <script>

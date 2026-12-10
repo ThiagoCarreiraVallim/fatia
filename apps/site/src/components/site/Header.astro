@@ -14,12 +14,13 @@ import type { NavWord } from './types';
  *
  * Uso:
  *
- *   <Header current="planos" primary={{ label: 'Baixar grátis', href: '/#baixar' }} />
+ *   <Header current="planos" primary={{ label: mainActionLabel, href: mainActionHref }} />
  *
  * - `current`: a palavra da página em que a pessoa está (`aria-current="page"`); vazio na 404 e nas
  *   páginas que não estão no menu.
  * - `primary`: o botão da direita, o mesmo das pranchas em cada página ("Baixar grátis",
- *   "Agendar demonstração", "Criar comunidade").
+   *   "Agendar demonstração", "Criar comunidade"). Nas páginas de quem registra, é a ação principal
+ *   de `lib/site` ("Criar conta grátis" até o app chegar às lojas, depois "Baixar grátis").
  *
  * "Equipes" abre os três públicos (Academias, Profissionais, Criadores) em cartões com a tela do
  * painel de cada um; um clique na palavra leva ao bloco de equipes da Home.

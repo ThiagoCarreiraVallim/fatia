@@ -1287,6 +1287,7 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #543  | Nutrição na web igual ao app: chip no meio, faixas até a borda, semana arrastável e "Descartar alterações?"        | em revisão (PR) | web, docs                       |
 | #536  | Painel: uma linha de botões só, com as ações da página na barra do topo (Pn-*)                                     | em revisão (PR) | web, docs                       |
 | #542  | Treino na web igual ao app: toasts, menu ⋯, prévia do plano, "Descartar alterações?", semana e carrosséis          | em revisão (PR) | web, docs                       |
+| #549  | Site: copy nova de Personais, Academias, Criadores e Planos, e alinhamento de /pro e /ajuda (tabela no PR)         | em revisão (PR) | site, docs                      |
 
 #532 (branch `fix/532-menu-painel`; nenhuma migration, env ou API nova; MCP: nada muda; sem ADR nova):
 
@@ -1393,6 +1394,27 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 - **Verificado:** web vitest (197 arquivos, 1510 testes), lint e typecheck. Vermelhos antes do código em `~/.cache/fatia-vis/543/`: `red-discard-guard.txt` (8, mais o clique fora), `red-discard-nutrition.txt` (5, "Unable to find … Descartar alterações?"), `red-strips.txt` (chip sem `scrollTo`, classes da faixa, semanas vizinhas, assentar), `red-strips-drag.txt` (arrasto de 100 px voltava para a mesma semana) e `red-rollover.txt` (2, resumo e URL sem o novo dia).
 - **Passada visual (2026-12-09):** web em 390 e 1440, escuro e claro: dia, filtro com micro escolhido, semana arrastando e anterior, busca, manual (com o "Descartar alterações?" e o Continuar editando), editar item, novo alimento e troca do plano, todos com o diálogo aberto (`web/`). App no emulador: dia, filtro, semana (claro e escuro), editar item, manual, novo alimento, plano e troca (escuro) em `app/`; lado a lado em `side/`.
 - **Fica para depois:** os editores de nutrição do app seguem sem a guarda; `meal-photo-screen` e as metas de nutrientes são páginas, não drawers, e ficaram sem ela; o arrasto por toque na web foi conferido só pelo `scroll-snap` nativo; as cópias de `week-pager-math` e `scroll-into-view` não são compartilhadas; na troca do plano a web não tem o cartão em volta das opções, como o app (vem de antes).
+
+#549 (branch `t3/site-copy-nova-paginas-549`; nenhuma migration, env, API ou MCP nova; sem ADR nova):
+
+- **O que mudou:** o texto de `personais`, `academias`, `criadores` e `planos`, os ajustes de `/pro` e `/ajuda` (com `lib/help.ts`) e a ação principal do menu. Layout, classes e animações das pranchas Site-Personais, Site-Academias, Site-Influencers, Site-Planos e Site-Ajuda ficam. As perguntas das quatro páginas passaram a sair do mesmo array do JSON-LD, como na Home.
+- **Ação principal:** `lib/site.ts` ganhou `hasStore`, `mainActionLabel` e `mainActionHref`, que a Home já tinha dentro da página (#533). Planos, Ajuda, 404 e Créditos mostram "Criar conta grátis" no menu enquanto o build não tiver `PUBLIC_*_STORE_URL`. Fora da Home e de Planos, o botão leva direto ao cadastro. Com loja, volta a "Baixar grátis" e ao bloco das lojas. Personais e Criadores seguem com "Criar comunidade" e Academias com "Agendar demonstração", como nas pranchas.
+- **Decisões:**
+  - Mesmas regras da #533: títulos de uma frase e sem ponto final, nada técnico (TACO, MCP, CSV, JSON, "IA hospedada") e IA dita como ChatGPT e Claude. Nas páginas de equipe saíram as regras de privacidade ("só com o que cada um compartilha", "grupos de 5 ou mais", "dado de saúde com nome, nunca"); a pergunta de privacidade de cada página foi trocada por outra (quem paga, demonstração).
+  - O card PRO de Planos diz "Ver o PRO". O botão "Assinar PRO" da `/pro` fica, porque é o próprio checkout.
+  - O que o produto não faz saiu, conferido no código:
+    - O assistente da equipe não monta rascunho de plano (`staff-tools.service.ts`). Agora ele "envia, você confirma", e a conversa desenhada mostra um envio.
+    - A ficha do aluno não tem visitas, e o "Para revisar" não recebe avaliações.
+    - O QR da recepção é só de check-in: o convite usa link ou código.
+    - O relatório do mês traz ativos, quem voltou e quem está em risco. Não traz visitas nem quem saiu.
+    - O PRO não "sugere ajustes no plano".
+    - A compra pelas lojas está desligada (`EXPO_PUBLIC_IAP_ENABLED=false`). A nota das lojas na `/pro` só aparece com loja no build, e a Ajuda e Planos não falam mais em cancelar na loja.
+    - O login é só por e-mail: saiu "Google ou Apple" da Ajuda.
+    - O prazo de "em risco" é configurável, com padrão de 7 dias. O texto parou de dizer "10 dias".
+    - A enquete mostra o resultado só a partir de 5 votos, então saiu "ao vivo".
+    - A agenda registra interesse, não presença.
+  - A frase do formulário de demonstração ("Usamos seus dados só para falar com você sobre a demonstração.") ficou; está na tabela do PR para o dono decidir.
+- **Verificado:** `pnpm --filter @fatia/site build`, lint, typecheck e os 21 testes. Prints antes e depois de cada página, 1440 e 390, em `~/.cache/fatia-vis/549/` (`before/`, `after/`, página inteira e por dobra).
 
 #536 (branch `fix/536-acoes-barra-topo`; nenhuma migration, env, API ou MCP nova; só web; sem ADR nova):
 
