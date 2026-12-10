@@ -272,7 +272,7 @@ describe('/api/auth/[action]', () => {
 
       const setCookies = res.headers.getSetCookie();
       expect(setCookies.find((c) => c.startsWith('fatia_auth_flow='))).toMatch(
-        /Max-Age=0|Expires=Thu, 01 Jan 1970/,
+        /Expires=Thu, 01 Jan 1970 00:00:00 GMT/,
       );
       expect(setCookies.find((c) => c.startsWith('fatia_signup_name='))).toContain('Ana%20Souza');
     });
@@ -408,7 +408,7 @@ describe('/api/auth/[action]', () => {
       });
       expect(handleSignInCallback).toHaveBeenCalledTimes(1);
       expect(res.headers.getSetCookie().find((c) => c.startsWith('fatia_auth_flow='))).toMatch(
-        /Max-Age=0|Expires=Thu, 01 Jan 1970/,
+        /Expires=Thu, 01 Jan 1970 00:00:00 GMT/,
       );
     });
 

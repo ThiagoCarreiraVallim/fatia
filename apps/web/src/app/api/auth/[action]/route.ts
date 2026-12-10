@@ -147,12 +147,15 @@ function setFlowCookie(res: NextResponse, flow: PendingFlow) {
 }
 
 function clearFlowCookie(res: NextResponse) {
+  // `Expires` no passado, não `maxAge: 0`: ao juntar com os cookies que o
+  // `@logto/next` grava por `cookies()`, o Next reescreve o cabeçalho e perde o
+  // `Max-Age=0` — o navegador ficava com o jar vazio como cookie de sessão.
   res.cookies.set(FLOW_COOKIE, '', {
     httpOnly: true,
     sameSite: 'strict',
     secure: secure(),
     path: FLOW_COOKIE_PATH,
-    maxAge: 0,
+    expires: new Date(0),
   });
 }
 
