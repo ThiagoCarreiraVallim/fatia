@@ -18,6 +18,15 @@ e, se quiser, editar por cima dele lá.
 
     uv run python -m fatia_agent.prompt_registry sync
 
+## O `code_sha` não é assinatura
+
+Ele impede versão **velha**, não versão **adulterada**: é o sha256 do texto
+público do repositório, e a `LANGFUSE_SECRET_KEY` que mora no env do agente basta
+para criar uma versão `production` com ele. Por isso há teto: versão maior que
+`MAX_GROWTH` vezes o texto do código (ou que `MAX_PROMPT_CHARS`) não vale — um
+prompt gigante estouraria o contexto de todo turno. O resto da mitigação está na
+ADR 055 (rotação da chave, conferência no painel).
+
 ## Quais prompts
 
 Os fixos: o sistema do chat (sem a data, a persona e a memória, que são do
@@ -113,15 +122,24 @@ def code_sha(text: str) -> str:
     return hashlib.sha256(text.encode()).hexdigest()[:16]
 
 
+# Teto da versão do Langfuse: até o dobro do texto do código, e nunca mais que isto.
+MAX_GROWTH = 2
+MAX_PROMPT_CHARS = 120_000
+
+
 def _matches(prompt: Any, code: str) -> bool:  # noqa: ANN401
     texto = getattr(prompt, "prompt", None)
     config = getattr(prompt, "config", None) or {}
-    return (
-        isinstance(texto, str)
-        and bool(texto.strip())
-        and isinstance(config, dict)
-        and config.get("code_sha") == code_sha(code)
-    )
+    if not isinstance(texto, str) or not texto.strip():
+        return False
+    if len(texto) > min(MAX_GROWTH * len(code), MAX_PROMPT_CHARS):
+        logger.warning(
+            "Prompt do Langfuse com %d caracteres (código: %d) passa do teto; fica o código.",
+            len(texto),
+            len(code),
+        )
+        return False
+    return isinstance(config, dict) and config.get("code_sha") == code_sha(code)
 
 
 def resolve_prompt(settings: AgentSettings, name: str) -> PromptRef:
@@ -158,6 +176,7 @@ def warm_up(settings: AgentSettings) -> None:
 
 
 def _refresh_in_background(client: Langfuse, name: str, label: str) -> None:
+    """Dispara a busca. Sem thread (processo sem memória), desiste: fica o código."""
     chave = (name, label)
     with _lock:
         if chave in _in_flight:
@@ -166,7 +185,13 @@ def _refresh_in_background(client: Langfuse, name: str, label: str) -> None:
             target=_fetch, args=(client, name, label), name=f"langfuse-prompt-{name}", daemon=True
         )
         _in_flight[chave] = thread
-    thread.start()
+    try:
+        thread.start()
+    except Exception:
+        # Sem liberar a chave, este prompt nunca mais seria buscado.
+        with _lock:
+            _in_flight.pop(chave, None)
+        logger.warning("Busca do prompt %s não começou; fica o código.", name, exc_info=True)
 
 
 def _fetch(client: Langfuse, name: str, label: str) -> None:
@@ -273,6 +298,8 @@ if __name__ == "__main__":
 
 
 __all__ = [
+    "MAX_GROWTH",
+    "MAX_PROMPT_CHARS",
     "PROMPTS",
     "PromptRef",
     "clear_cache",

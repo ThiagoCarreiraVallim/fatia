@@ -294,7 +294,9 @@ def test_sem_chaves_os_ganchos_novos_nao_fazem_nada(settings_factory):
     trace.finish(status="error", error_code="X", error_message="y")
 
 
-async def test_tools_da_equipe_viram_span_com_entrada_e_saida(settings_factory, exportador):
+async def test_tools_da_equipe_viram_span_so_com_o_tamanho(settings_factory, exportador):
+    """Os alunos não consentiram com a IA: da tool da equipe vai o desfecho, nunca o conteúdo."""
+
     class ToolsDaEquipe:
         async def call(
             self, name: str, arguments: dict[str, object]
@@ -309,8 +311,9 @@ async def test_tools_da_equipe_viram_span_com_entrada_e_saida(settings_factory, 
     atributos = _atributos(exportador)
     (span,) = _do_tipo(atributos, "tool")
     assert span["langfuse.observation.level"] == "WARNING"
-    assert "sem acesso" in str(span["langfuse.observation.output"])
-    assert "ana@exemplo.com" not in str(span["langfuse.observation.output"])
+    assert "langfuse.observation.output" not in span
+    assert "langfuse.observation.input" not in span
+    assert span["langfuse.observation.metadata.result_chars"] > 0
     (raiz,) = _do_tipo(atributos, "agent")
     assert "agent:staff" in raiz["langfuse.trace.tags"]  # type: ignore[operator]
     assert [s["name"] for s in exportador.scores] == ["tool_error"]

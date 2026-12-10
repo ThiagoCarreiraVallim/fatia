@@ -10,12 +10,18 @@ não guardar uma cópia da vida da pessoa em outro fornecedor:
 
 - **Sai:** a pergunta e a resposta, passadas por `mask` (e-mail, CPF, CNPJ e
   telefone viram marcadores); o modelo, os tokens, o custo e o tempo de cada
-  chamada; o nome, a duração e o desfecho de cada tool **com a entrada e a saída
-  dela, mascaradas e cortadas** (#546, ADR 055; `LANGFUSE_CAPTURE_TOOL_IO=false`
-  volta ao só-tamanho da ADR 034); as pausas e as retomadas; o `code` e a mensagem
-  de cada erro; os avisos de log do turno.
+  chamada; o nome, a duração e o desfecho de cada tool; as pausas e as retomadas;
+  o `code` e a mensagem de cada erro; os avisos de log do turno.
+- **Entrada e saída de tool, só das de registro** (#546, ADR 055): refeições,
+  alimentos, água, passos, peso e medidas, treino e metas (`TOOL_IO_DOMAIN`, lista
+  fechada). Antes de sair, o JSON perde as chaves de pessoa (`redact_personal`:
+  ids de gente, nome de quem tem cara de pessoa, contato, nascimento, URLs), passa
+  pelo `mask` e só então é cortado. Das outras — perfil, conta, comunidade,
+  lembretes, hábitos, memória e **todas** as do assistente da equipe, que falam de
+  alunos que não consentiram — vai só o tamanho, também na geração seguinte.
+  `LANGFUSE_CAPTURE_TOOL_IO=false` volta ao só-tamanho da ADR 034 para todas.
 - **Não sai:** as fotos (viram `[imagem]`), o áudio, o id da pessoa (vai um HMAC
-  dele), o e-mail, o comentário livre do voto.
+  dele, ou nada sem chave), o e-mail, o comentário livre do voto.
 
 ## Por que observações explícitas, e não "a observação corrente"
 
@@ -157,47 +163,61 @@ def trace_id_for(run_id: str) -> str:
     return trace_id
 
 
-def hashed_user_id(user_id: str, settings: AgentSettings) -> str:
-    """O id da pessoa como o Langfuse vê: HMAC com a chave do agente.
+def hashed_user_id(user_id: str, settings: AgentSettings) -> str | None:
+    """O id da pessoa como o Langfuse vê: HMAC-SHA256, 32 hex. `None` sem chave.
 
     Agrupa os traces de uma mesma pessoa sem entregar ao Langfuse o id que abre
-    o cadastro dela no nosso banco. A chave é a `AGENT_API_KEY`, que o Langfuse
-    não tem.
+    o cadastro dela no nosso banco. A chave é a `LANGFUSE_USER_HMAC_KEY` (só
+    disto) ou, sem ela, a `AGENT_API_KEY` — nenhuma das duas o Langfuse tem. Sem
+    chave alguma, não há pseudônimo: um HMAC de chave pública (o antigo
+    `fatia-agent`) se desfaz testando os ids, e o trace vai sem pessoa.
     """
-    chave = (settings.agent_api_key.strip() or "fatia-agent").encode()
-    return hmac.new(chave, user_id.encode(), hashlib.sha256).hexdigest()[:32]
+    chave = settings.langfuse_user_hmac_key.strip() or settings.agent_api_key.strip()
+    if not chave:
+        return None
+    return hmac.new(chave.encode(), user_id.encode(), hashlib.sha256).hexdigest()[:32]
 
 
 # ── Máscara ──────────────────────────────────────────────────────────────────
 
-# A ordem importa: o e-mail sai antes porque tem dígitos, e o CNPJ antes do CPF
-# porque os 14 dígitos dele contêm 11. Os limites `(?<![\w-])`/`(?![\w-])` não
-# são enfeite: os ids são UUIDs, e `4000-8000` dentro de um parece telefone.
-_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"), "[email]"),
-    (
-        re.compile(r"(?<![\w-])(?:\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}|\d{14})(?![\w-])"),
-        "[cnpj]",
-    ),
-    (re.compile(r"(?<![\w-])(?:\d{3}\.\d{3}\.\d{3}-\d{2}|\d{11})(?![\w-])"), "[cpf]"),
-    (
-        re.compile(
-            r"(?<![\w-])(?:"
-            r"(?:\+?55[\s-]?)?\(?\d{2}\)?[\s-]?9?\d{4}[\s-]?\d{4}"
-            r"|9?\d{4}-\d{4}"
-            r")(?![\w-])"
-        ),
-        "[telefone]",
-    ),
+# Um regex só, com alternativas em ordem: na posição em que um casa, os de depois
+# nem tentam. Por isso o que **fica** vem primeiro — UUID e hash hex (os ids e o
+# pseudônimo da pessoa), que de outro jeito teriam pedaços lidos como telefone ou
+# CPF —, depois o e-mail (tem dígitos), o CNPJ (os 14 dígitos dele contêm 11) e o
+# CPF. Os limites são `(?<!\d)`/`(?!\d)`, e não de palavra: `CPF12345678909`
+# colado na palavra tem de cair, e `1733750000000` (13 dígitos) não é nada.
+# Separador opcional `[.\s-]?`: `123 456 789 09`, `123456789-09`, `11 9 8765 4321`.
+_SEP = r"[.\s-]?"
+_MASK = re.compile(
+    r"(?P<keep>"
+    r"[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+    r"|(?<![0-9A-Za-z])[0-9a-fA-F]{32,}(?![0-9A-Za-z])"
+    r")"
+    r"|(?P<email>[\w.+-]+@[\w-]+(?:\.[\w-]+)+)"
+    r"|(?P<cnpj>(?<!\d)\d{2}\.?\d{3}\.?\d{3}/?\d{4}-?\d{2}(?!\d))"
+    # Os dois primeiros separadores iguais (`123.456.789-09`, `123 456 789 09`):
+    # três números de três dígitos soltos numa frase não viram CPF.
+    r"|(?P<cpf>(?<!\d)\d{3}(?P<sep>[.\s-]?)\d{3}(?P=sep)\d{3}" + _SEP + r"\d{2}(?!\d))"
+    r"|(?P<telefone>(?<!\d)(?:"
+    r"(?:\+?55" + _SEP + r")?\(?\d{2}\)?" + _SEP + r"9?" + _SEP + r"\d{4}" + _SEP + r"\d{4}"
+    # Sem DDD: celular (9 dígitos começando por 9) ou fixo com o traço.
+    r"|9" + _SEP + r"\d{4}" + _SEP + r"\d{4}"
+    r"|\d{4}-\d{4}"
+    r")(?!\d))"
 )
+
+
+def _mask_match(match: re.Match[str]) -> str:
+    for tipo in ("email", "cnpj", "cpf", "telefone"):
+        if match.group(tipo) is not None:
+            return f"[{tipo}]"
+    return match.group(0)  # `keep`: UUID ou hash, fica como está
 
 
 def mask(*, data: object, **_: object) -> object:
     """Tira e-mail, CPF, CNPJ e telefone de tudo o que vai para o Langfuse."""
     if isinstance(data, str):
-        for pattern, replacement in _PATTERNS:
-            data = pattern.sub(replacement, data)
-        return data
+        return _MASK.sub(_mask_match, data)
     if isinstance(data, Mapping):
         return {key: mask(data=value) for key, value in data.items()}
     if isinstance(data, list | tuple):
@@ -212,13 +232,170 @@ def clip(texto: str, teto: int = TOOL_IO_MAX_CHARS) -> str:
     return f"{texto[:teto]}… [+{len(texto) - teto} caracteres]"
 
 
-def _clip_json(valor: object) -> object:
-    """Entrada de tool: o objeto como veio, ou o JSON dele cortado se for grande."""
+# ── Tools: o que sai e o que não sai ─────────────────────────────────────────
+
+# Lista **fechada** das tools de registro: só delas a entrada e a saída vão ao trace
+# (revisão do #551). Tool nova nasce fora — perfil, conta, comunidade, lembretes,
+# hábitos, memória, equipe —, e dela vai só o tamanho. Entrar aqui é decisão: a
+# saída precisa ser do diário da própria pessoa, não do cadastro dela nem de outra.
+TOOL_IO_DOMAIN: frozenset[str] = frozenset(
+    {
+        # Refeições e alimentos.
+        "accept_nutrition_plan", "add_meal_item", "copy_day", "copy_meal",
+        "create_custom_food", "create_food_portion", "delete_custom_food",
+        "delete_food_portion", "delete_meal", "delete_meal_item", "delete_meal_photo",
+        "delete_meal_template", "delete_nutrient_target", "get_food", "get_meal",
+        "get_nutrient_summary", "get_nutrition_goals", "get_nutrition_history",
+        "get_nutrition_plan", "get_nutrition_summary", "list_custom_foods",
+        "list_food_groups", "list_meals", "list_meal_templates", "list_my_foods",
+        "list_nutrient_targets", "log_meal", "log_meal_template", "log_plan_meal",
+        "save_meal_template", "search_food", "set_food_favorite", "set_nutrient_target",
+        "set_nutrition_goals", "suggest_nutrition_goals", "swap_plan_item",
+        "undo_plan_swap", "update_custom_food", "update_meal", "update_meal_item",
+        "find_meals", "record_meal", "fix_meal", "update_my_targets",
+        # Água, passos, peso e medidas.
+        "log_water", "get_water_for_date", "get_water_history", "get_water_progress",
+        "list_water_logs", "update_water_log", "delete_water_log",
+        "log_steps", "get_steps_for_date", "get_steps_history", "get_steps_progress",
+        "list_step_logs", "update_step_log", "delete_step_log",
+        "log_weight", "get_weight_progress", "list_weight_logs", "update_weight_log",
+        "delete_weight_log", "record_measurement",
+        "log_assessment", "get_assessment", "list_assessments", "compare_assessments",
+        "get_today_summary", "get_week_summary", "get_day_overview", "get_period_overview",
+        "get_consistency", "get_streak",
+        # Treino.
+        "add_exercise_to_plan", "clone_exercise", "create_custom_exercise",
+        "create_training_block", "create_workout_plan", "delete_custom_exercise",
+        "delete_set", "delete_training_block", "delete_workout_plan",
+        "delete_workout_session", "explain_form", "finish_workout_session",
+        "get_active_workout_session", "get_exercise_details", "get_last_set_for_exercise",
+        "get_load_prescription", "get_personal_record", "get_training_block",
+        "get_weekly_muscle_summary", "get_workout_plan", "get_workout_session",
+        "list_exercises_by_muscle", "list_personal_records", "list_planned_sessions",
+        "list_workout_plans", "list_workout_sessions", "log_circuit_result", "log_set",
+        "remove_exercise_from_plan", "reorder_plan_exercises", "reschedule_planned_session",
+        "save_session_as_plan", "search_exercise", "set_exercise_favorite",
+        "start_workout_session", "update_custom_exercise", "update_plan_exercise",
+        "update_set", "update_workout_plan", "update_workout_session",
+        "get_cardio_progress", "get_strength_progress", "get_volume_progress",
+        "start_workout", "record_sets", "finish_workout", "get_exercise_insight",
+        "edit_workout_plan",
+        # Metas.
+        "create_goal", "get_goal", "list_goals", "update_goal", "complete_goal",
+        "delete_goal", "get_goals_overview", "mark_goal_done",
+    }
+)  # fmt: skip
+
+
+def tool_io_allowed(name: str) -> bool:
+    return name in TOOL_IO_DOMAIN
+
+
+REMOVED = "[removido]"
+
+# Quem é gente numa resposta da API. Chave com um destes nomes some inteira (o
+# objeto `createdBy`, a lista `members`); terminada por um deles + `Id`/`Ids`, é o id
+# de alguém (`userId`, `assignedByUserId`, `memberIds`) e some também.
+_PERSON_WORDS = (
+    "user|member|membership|student|owner|author|trainer|coach|professional|staff"
+    "|person|people|persons|creator|createdby|updatedby|assignedby|sharedby|sharedwith"
+    "|invitedby|inviter|invitee|viewer|requester|evaluator|assessor|grantee|grantor"
+    "|blockeduser|targetuser|participant|friend|follower|patient|client|customer"
+)
+_PERSON_KEY = re.compile(rf"^(?:{_PERSON_WORDS})s?$")
+_PERSON_ID_KEY = re.compile(rf"(?:{_PERSON_WORDS})ids?$")
+# Dado de pessoa onde quer que esteja.
+_PERSONAL_KEY = re.compile(
+    r"^(?:id|nickname|displayname|fullname|firstname|lastname|username|socialname"
+    r"|birthdate|birthday|dateofbirth|dob|cpf|cnpj|rg|bio|logtosub|url|address"
+    r"|(?:whatsapp|phone|email|avatar|mobile|cellphone|telefone)\w*|\w*url)$"
+)
+# Com uma destas no mesmo objeto, o objeto é de alguém, e o `name` dele é o nome.
+_PERSON_HINT = re.compile(
+    r"^(?:email\w*|birthdate|birthday|dateofbirth|whatsapp\w*|phone\w*|nickname|avatar\w*"
+    r"|cpf|bio|userid|memberid|membershipid|studentid|role)$"
+)
+
+
+def _norm(key: object) -> str:
+    return str(key).replace("_", "").replace("-", "").lower()
+
+
+def redact_personal(data: object) -> object:
+    """O JSON sem o que é de pessoa: troca o valor por `[removido]`, recursivo.
+
+    `name` sozinho fica (é o nome do alimento, do exercício), a não ser que o
+    objeto tenha cara de pessoa (e-mail, nascimento, telefone, apelido, foto…).
+    """
+    if isinstance(data, Mapping):
+        normas = {chave: _norm(chave) for chave in data}
+        de_pessoa = any(_PERSON_HINT.match(n) for n in normas.values())
+        saida: dict[Any, Any] = {}
+        for chave, valor in data.items():
+            n = normas[chave]
+            if (
+                _PERSON_KEY.match(n)
+                or _PERSON_ID_KEY.search(n)
+                or _PERSONAL_KEY.match(n)
+                or (de_pessoa and n == "name")
+            ):
+                saida[chave] = REMOVED
+            else:
+                saida[chave] = redact_personal(valor)
+        return saida
+    if isinstance(data, list | tuple):
+        return [redact_personal(item) for item in data]
+    return data
+
+
+def _payload_for_trace(valor: object) -> object:
+    """Entrada de tool: sem chaves de pessoa, mascarada e **só então** cortada.
+
+    O corte antes do `mask` partia um CPF no meio, e o pedaço já não casava.
+    """
+    limpo = mask(data=redact_personal(valor))
     try:
-        texto = json.dumps(valor, ensure_ascii=False, default=str)
+        texto = json.dumps(limpo, ensure_ascii=False, default=str)
     except (TypeError, ValueError):
-        return clip(str(valor))
-    return valor if len(texto) <= TOOL_IO_MAX_CHARS else clip(texto)
+        return clip(str(limpo))
+    return limpo if len(texto) <= TOOL_IO_MAX_CHARS else clip(texto)
+
+
+# `"chave": valor` num texto que não é JSON inteiro: o último recurso do filtro.
+_KEY_VALUE = re.compile(r'"([^"\\]{1,64})"(\s*:\s*)("(?:[^"\\]|\\.)*"|[^,}\]\s]+)')
+
+
+def _redact_json_text(texto: str) -> str:
+    """Um texto com JSON dentro, sem as chaves de pessoa.
+
+    A saída do `/mcp` é JSON; a mensagem de tool que volta ao modelo é esse JSON
+    cercado (`<<<RESULTADO DE x>>>`, ver `chat.graph`). Acha o JSON pelo primeiro
+    `{`/`[` e o último `}`/`]`; sem JSON válido, troca o valor de cada `"chave": …`
+    de pessoa que achar no texto.
+    """
+    inicio = min((i for i in (texto.find("{"), texto.find("[")) if i >= 0), default=-1)
+    fim = max(texto.rfind("}"), texto.rfind("]"))
+    if 0 <= inicio < fim:
+        try:
+            dado = json.loads(texto[inicio : fim + 1])
+        except ValueError:
+            pass
+        else:
+            meio = json.dumps(redact_personal(dado), ensure_ascii=False, indent=1)
+            return f"{texto[:inicio]}{meio}{texto[fim + 1 :]}"
+
+    def _troca(match: re.Match[str]) -> str:
+        filtrado = cast(dict[str, object], redact_personal({match.group(1): None}))
+        if filtrado.get(match.group(1)) == REMOVED:
+            return f'"{match.group(1)}"{match.group(2)}"{REMOVED}"'
+        return match.group(0)
+
+    return _KEY_VALUE.sub(_troca, texto)
+
+
+def _text_for_trace(texto: str) -> str:
+    """Saída de tool pelo mesmo caminho: sem chaves de pessoa, mascarada, cortada."""
+    return clip(cast(str, mask(data=_redact_json_text(texto))))
 
 
 def messages_for_trace(
@@ -228,18 +405,27 @@ def messages_for_trace(
 
     Imagem vira `[imagem]`, sempre. Sem `tool_io` (o desenho da ADR 034), o
     resultado de tool vira só o tamanho e os argumentos de tool call ficam de
-    fora; com ele (ADR 055), os dois vão cortados — e o `mask` do cliente passa
-    por cima de tudo.
+    fora; com ele (ADR 055), os dois vão — **só das tools da lista fechada**
+    (`TOOL_IO_DOMAIN`), sem as chaves de pessoa, mascarados e cortados. O
+    resultado de tool é reconhecido pelo `tool_call_id` da chamada que o pediu;
+    sem ele, só o tamanho.
     """
+    nomes: dict[str, str] = {}
+    for mensagem in messages:
+        for chamada in mensagem.get("tool_calls") or ():
+            if isinstance(chamada, Mapping) and chamada.get("id"):
+                funcao = chamada.get("function") or {}
+                nomes[str(chamada["id"])] = str(funcao.get("name", ""))
     saida: list[dict[str, Any]] = []
     for mensagem in messages:
         papel = str(mensagem.get("role", ""))
         conteudo = mensagem.get("content")
         if papel == "tool":
             tamanho = len(conteudo) if isinstance(conteudo, str) else 0
+            nome = nomes.get(str(mensagem.get("tool_call_id", "")), "")
             saida.append(
-                {"role": "tool", "content": clip(conteudo)}
-                if tool_io and isinstance(conteudo, str)
+                {"role": "tool", "content": _text_for_trace(conteudo)}
+                if tool_io and isinstance(conteudo, str) and tool_io_allowed(nome)
                 else {"role": "tool", "content": f"[resultado de tool, {tamanho} caracteres]"}
             )
             continue
@@ -268,7 +454,10 @@ def _tool_call_for_trace(chamada: Mapping[str, Any], *, tool_io: bool) -> object
     nome = funcao.get("name", "?")
     if not tool_io:
         return nome
-    return {"name": nome, "arguments": clip(str(funcao.get("arguments") or ""))}
+    argumentos = str(funcao.get("arguments") or "")
+    if not tool_io_allowed(str(nome)):
+        return {"name": nome, "arguments": f"[{len(argumentos)} caracteres]"}
+    return {"name": nome, "arguments": _text_for_trace(argumentos)}
 
 
 # ── O trace do turno ─────────────────────────────────────────────────────────
@@ -307,7 +496,7 @@ class ToolTrace:
             return
         try:
             self._observation.update(
-                output=clip(output) if self._capture_io and output is not None else None,
+                output=_text_for_trace(output) if self._capture_io and output is not None else None,
                 metadata={
                     "tool": self._name,
                     "is_error": is_error,
@@ -446,12 +635,21 @@ def _usage_details(uso: Any) -> dict[str, int] | None:  # noqa: ANN401
     return {chave: valor for chave, valor in detalhes.items() if valor} or None
 
 
+def _size(valor: object) -> int:
+    if valor is None:
+        return 0
+    try:
+        return len(json.dumps(valor, ensure_ascii=False, default=str))
+    except (TypeError, ValueError):
+        return len(str(valor))
+
+
 def _status(code: str | None, message: str | None) -> str | None:
     """`code: mensagem`, mascarada: a mensagem pode citar o que a pessoa escreveu."""
     if code is None:
         return None
     texto = f"{code}: {message}" if message else code
-    return cast(str, mask(data=clip(texto, 1000)))
+    return clip(cast(str, mask(data=texto)), 1000)
 
 
 def _pause_items(interrupts: Sequence[object], *, tool_io: bool) -> list[dict[str, Any]]:
@@ -471,8 +669,8 @@ def _pause_items(interrupts: Sequence[object], *, tool_io: bool) -> list[dict[st
                 "tool": acao.get("tool"),
                 "prompt": acao.get("prompt"),
             }
-            if tool_io and "arguments" in acao:
-                item["arguments"] = _clip_json(acao["arguments"])
+            if tool_io and "arguments" in acao and tool_io_allowed(str(acao.get("tool"))):
+                item["arguments"] = _payload_for_trace(acao["arguments"])
             itens.append({k: v for k, v in item.items() if v is not None})
     return itens
 
@@ -529,20 +727,22 @@ class LangfuseTurnTrace(TurnTrace):
         return GenerationTrace(observation)
 
     def tool(self, name: str, arguments: Mapping[str, Any] | None = None) -> ToolTrace:
+        # Entrada e saída só das tools de registro; das outras, o tamanho.
+        captura = self._tool_io and tool_io_allowed(name)
         try:
             with self._scope():
                 observation = self._root.start_observation(
                     name=name,
                     as_type="tool",
-                    input=_clip_json(dict(arguments))
-                    if self._tool_io and arguments is not None
+                    input=_payload_for_trace(dict(arguments))
+                    if captura and arguments is not None
                     else None,
-                    metadata={"tool": name},
+                    metadata={"tool": name, "arguments_chars": _size(arguments)},
                 )
         except Exception:
             logger.warning("Langfuse recusou o span da tool; o turno segue.", exc_info=True)
             return ToolTrace()
-        return ToolTrace(observation, name=name, trace_id=self.trace_id, capture_io=self._tool_io)
+        return ToolTrace(observation, name=name, trace_id=self.trace_id, capture_io=captura)
 
     def _event(self, **kwargs: Any) -> None:  # noqa: ANN401
         try:
@@ -563,7 +763,7 @@ class LangfuseTurnTrace(TurnTrace):
                 chave: valor
                 for chave, valor in value.items()
                 if chave in ("approvals", "approved", "answers")
-            } or {"value": _clip_json(dict(value))}
+            } or {"value": _payload_for_trace(dict(value))}
         else:
             saida = {"value": value}
         self._event(
@@ -587,7 +787,7 @@ class LangfuseTurnTrace(TurnTrace):
         self._event(
             name="log",
             level=nivel,
-            status_message=cast(str, mask(data=clip(mensagem, 1000))),
+            status_message=clip(cast(str, mask(data=mensagem)), 1000),
             metadata={"logger": record.name},
         )
 
@@ -629,9 +829,10 @@ def _trace_attributes(
         "metadata": {k: v for k, v in metadata.items() if v},
         "version": __version__,
     }
-    if user_id:
-        atributos["user_id"] = hashed_user_id(user_id, settings)
-    elif user_hash and _USER_HASH.fullmatch(user_hash):
+    pseudonimo = hashed_user_id(user_id, settings) if user_id else None
+    if pseudonimo:
+        atributos["user_id"] = pseudonimo
+    elif not user_id and user_hash and _USER_HASH.fullmatch(user_hash):
         # Já pseudônimo: o `apps/api` calcula o mesmo HMAC (`X-Fatia-Trace-User`).
         atributos["user_id"] = user_hash
     if session_id:
@@ -703,7 +904,9 @@ def start_turn_trace(
         cast(_Observation, root),
         attributes,
         trace_id=trace_id,
-        tool_io=settings.langfuse_capture_tool_io,
+        # Assistente da equipe: as tools dele falam de alunos, que não aceitaram a
+        # IA. Delas vai só o tamanho, no span e na geração (revisão do #551).
+        tool_io=settings.langfuse_capture_tool_io and tipo != "staff",
     )
 
 
@@ -848,7 +1051,11 @@ class _StaffTools(Protocol):
 
 
 class TracedTools:
-    """As tools do assistente da equipe, com um span por chamada (como o `McpClient`)."""
+    """As tools do assistente da equipe, com um span por chamada (como o `McpClient`).
+
+    O trace da equipe nasce com `tool_io` desligado (`start_turn_trace`): vai o nome,
+    o tamanho, a duração e o desfecho — nunca o que a tool leu dos alunos.
+    """
 
     def __init__(self, inner: _StaffTools, trace: TurnTrace) -> None:
         self._inner = inner
@@ -977,6 +1184,7 @@ __all__ = [
     "FEEDBACK_SCORE",
     "NOOP_TRACE",
     "TOOL_ERROR_SCORE",
+    "TOOL_IO_DOMAIN",
     "GenerationTrace",
     "ToolTrace",
     "TracedProvider",
@@ -992,8 +1200,10 @@ __all__ = [
     "messages_for_trace",
     "record_feedback",
     "record_generation",
+    "redact_personal",
     "reset_langfuse",
     "shutdown_langfuse",
     "start_turn_trace",
+    "tool_io_allowed",
     "trace_id_for",
 ]

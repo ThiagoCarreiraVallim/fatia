@@ -15,7 +15,13 @@ from fatia_agent.prompt_registry import PROMPTS, code_sha, resolve_prompt
 
 from .chat.support import duplo_do_mcp, fim, fragmento_de_texto, fragmento_de_tool
 from .chat.turno import CATALOGO, tool_do_catalogo, turno
-from .test_prompt_registry import NOME, LangfuseFalso, PromptFalso, _esperar_busca, _limpo  # noqa: F401
+from .test_prompt_registry import (  # noqa: F401
+    NOME,
+    LangfuseFalso,
+    PromptFalso,
+    _esperar_busca,
+    _limpo,
+)
 from .test_tracing_full import (  # noqa: F401
     USUARIO,
     _abrir,
@@ -164,15 +170,18 @@ async def test_tool_de_dominio_leva_entrada_e_saida_sem_dado_de_pessoa(
     )
     atributos = _atributos(exportador)
     tudo = json.dumps(atributos, ensure_ascii=False, default=str)
-    assert _vazou(
-        tudo,
-        (
-            ("id cru", USUARIO),
-            ("quem criou", "Prof. João Pedro"),
-            ("url assinada", "X-Amz-Signature"),
-            ("id de pessoa", "u-trainer-1"),
-        ),
-    ) == []
+    assert (
+        _vazou(
+            tudo,
+            (
+                ("id cru", USUARIO),
+                ("quem criou", "Prof. João Pedro"),
+                ("url assinada", "X-Amz-Signature"),
+                ("id de pessoa", "u-trainer-1"),
+            ),
+        )
+        == []
+    )
     (span,) = _do_tipo(atributos, "tool")
     assert "arroz branco cozido" in str(span["langfuse.observation.output"])
     assert "2026-12-09" in str(span["langfuse.observation.input"])
@@ -195,7 +204,7 @@ def test_filtro_de_chaves_e_recursivo():
             "imageUrl": "https://assinada",
             "items": [{"name": "aveia", "grams": 40, "foodId": "f-1"}],
             "student": {"name": "Carlos", "progress": 3},
-            "people": [{"name": "Carlos", "birthDate": "1990-01-01"}],
+            "rows": [{"name": "Carlos", "birthDate": "1990-01-01"}],
             "exerciseId": "e-1",
         }
     )
@@ -214,7 +223,7 @@ def test_filtro_de_chaves_e_recursivo():
         "items": [{"name": "aveia", "grams": 40, "foodId": "f-1"}],
         "student": "[removido]",
         # Objeto com cara de pessoa (nascimento, e-mail…) perde o nome junto.
-        "people": [{"name": "[removido]", "birthDate": "[removido]"}],
+        "rows": [{"name": "[removido]", "birthDate": "[removido]"}],
         "exerciseId": "e-1",
     }
 
@@ -401,3 +410,18 @@ def test_sem_chave_alguma_o_trace_vai_sem_pessoa(settings_factory, exportador): 
     trace.finish(status="completed")
     (raiz,) = _do_tipo(_atributos(exportador), "agent")
     assert "user.id" not in raiz
+
+
+def test_texto_que_nao_e_json_inteiro_tambem_perde_as_chaves_de_pessoa():
+    cercado = '<<<RESULTADO DE list_meals>>>\n{"userId": "u-1", "kcal": 300}\n<<<FIM>>>'
+    assert tracing._text_for_trace(cercado) == (
+        '<<<RESULTADO DE list_meals>>>\n{\n "userId": "[removido]",\n "kcal": 300\n}\n<<<FIM>>>'
+    )
+    quebrado = 'falhou: {"userId": "u-1", "avatarUrl": "https://x", "kcal": 300'
+    saida = tracing._text_for_trace(quebrado)
+    assert "u-1" not in saida and "https://x" not in saida and '"kcal": 300' in saida
+
+
+def test_resultado_de_tool_sem_tool_call_id_vai_so_como_tamanho():
+    saida = tracing.messages_for_trace([{"role": "tool", "content": '{"kcal": 300}'}], tool_io=True)
+    assert saida == [{"role": "tool", "content": "[resultado de tool, 13 caracteres]"}]

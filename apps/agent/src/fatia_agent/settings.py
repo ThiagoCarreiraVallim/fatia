@@ -106,6 +106,9 @@ class AgentSettings(BaseSettings):
     # Entrada e saída de cada tool no span dela, mascaradas e cortadas (#546, ADR 055).
     # `false` volta ao desenho da ADR 034: só o nome, a duração e o tamanho do resultado.
     langfuse_capture_tool_io: bool = True
+    # Chave do HMAC que vira o "usuário" no Langfuse (o pseudônimo da pessoa). Vazia: usa a
+    # `AGENT_API_KEY`. Sem nenhuma das duas, o trace vai sem pessoa (revisão do #551).
+    langfuse_user_hmac_key: str = ""
     # Prompt Management (#546): os prompts editáveis no Langfuse, com o texto do código como
     # reserva. `false` usa sempre o código. O rótulo escolhe a versão (`production`, `staging`).
     langfuse_prompts_enabled: bool = True

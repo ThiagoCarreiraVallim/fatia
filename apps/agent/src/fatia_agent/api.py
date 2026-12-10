@@ -124,8 +124,9 @@ from .tracing import (
 
 # Quem pediu a chamada (#546), já como HMAC: o `apps/api` calcula o mesmo pseudônimo que o
 # chat usa (`tracing.hashed_user_id`), e o id cru não viaja. Não é credencial e não decide
-# nada — é o agrupamento por pessoa no painel. Fora do formato, é ignorado.
-TraceUserHeader = Annotated[str | None, Header(alias="X-Fatia-Trace-User", max_length=64)]
+# nada — é o agrupamento por pessoa no painel. Fora do formato (32 hex), é ignorado — sem
+# `max_length` aqui: um header longo demais derrubaria a foto com 422 por causa do painel.
+TraceUserHeader = Annotated[str | None, Header(alias="X-Fatia-Trace-User")]
 # De onde a pessoa fala (`web` ou `app`), só para tag do trace. Header, e não corpo: o corpo do
 # `/chat` recusa campo desconhecido, e um `apps/api` novo na frente de um agente velho derrubaria
 # o chat durante o deploy.
