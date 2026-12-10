@@ -53,6 +53,7 @@ export function MobileComposer({
   ref,
   actions,
   attachments,
+  takeover,
   canSend,
   disabled = false,
   onValueChange,
@@ -92,6 +93,11 @@ export function MobileComposer({
   /** Botões ao lado do campo (foto, microfone). */
   actions?: ReactNode;
   attachments?: ReactNode;
+  /**
+   * O que toma o lugar do campo e do enviar enquanto existe: a barra do ditado, gravando ou
+   * transcrevendo (prancha Al-M17, #544). O texto do campo fica guardado com quem chama.
+   */
+  takeover?: ReactNode;
   /** Envio liberado mesmo sem texto — uma foto sozinha é uma pergunta. */
   canSend?: boolean;
   /** Campo e envio travados — a conversa ainda está abrindo. */
@@ -134,75 +140,77 @@ export function MobileComposer({
       {...props}
     >
       {attachments}
-      <div className="flex items-end gap-2">
-        {/* O campo da prancha IA-Estados ("Campo: microfone e enviar"): pílula com contorno
+      {takeover ?? (
+        <div className="flex items-end gap-2">
+          {/* O campo da prancha IA-Estados ("Campo: microfone e enviar"): pílula com contorno
             verde, a câmera dentro, à esquerda. */}
-        <div
-          className={cn(
-            field,
-            'flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-[22px] border border-primary/35 py-1 pl-1.5 pr-3',
-            !actions && 'pl-3.5',
-          )}
-        >
-          {actions}
-          <textarea
-            ref={campo}
-            rows={1}
-            value={value}
-            disabled={disabled}
-            onChange={(event) => onValueChange?.(event.target.value)}
-            onFocus={onFocus}
-            onBlur={onBlur}
-            onKeyDown={(event) => {
-              if (event.key !== 'Enter' || event.shiftKey) return;
-              // Teclado de composição (acento, IME): o Enter fecha o candidato,
-              // não envia. Sem isto, digitar "ç" no Android manda a mensagem pela
-              // metade.
-              if (event.nativeEvent.isComposing) return;
-              event.preventDefault();
-              if (disabled) return;
-              if (enfileiravel) onQueue?.();
-              else if (!running && temTexto) onSend?.();
-            }}
-            placeholder={placeholder}
-            aria-label={label}
-            /* `text-[16px]` não é escolha de estilo: abaixo de 16px o Safari do
-               iPhone dá zoom ao focar o campo e a tela inteira sai do lugar. */
-            className="min-w-0 flex-1 resize-none bg-transparent text-[16px] leading-snug text-foreground/85 outline-none placeholder:text-foreground/30"
-          />
-        </div>
-
-        {enfileiravel ? (
-          <button
-            type="button"
-            aria-label={queueLabel}
-            onClick={onQueue}
-            disabled={disabled}
+          <div
             className={cn(
               field,
-              'flex size-11 shrink-0 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-25',
+              'flex min-h-11 min-w-0 flex-1 items-center gap-1 rounded-[22px] border border-primary/35 py-1 pl-1.5 pr-3',
+              !actions && 'pl-3.5',
             )}
           >
-            <ListPlusIcon className="size-4" aria-hidden />
+            {actions}
+            <textarea
+              ref={campo}
+              rows={1}
+              value={value}
+              disabled={disabled}
+              onChange={(event) => onValueChange?.(event.target.value)}
+              onFocus={onFocus}
+              onBlur={onBlur}
+              onKeyDown={(event) => {
+                if (event.key !== 'Enter' || event.shiftKey) return;
+                // Teclado de composição (acento, IME): o Enter fecha o candidato,
+                // não envia. Sem isto, digitar "ç" no Android manda a mensagem pela
+                // metade.
+                if (event.nativeEvent.isComposing) return;
+                event.preventDefault();
+                if (disabled) return;
+                if (enfileiravel) onQueue?.();
+                else if (!running && temTexto) onSend?.();
+              }}
+              placeholder={placeholder}
+              aria-label={label}
+              /* `text-[16px]` não é escolha de estilo: abaixo de 16px o Safari do
+               iPhone dá zoom ao focar o campo e a tela inteira sai do lugar. */
+              className="min-w-0 flex-1 resize-none bg-transparent text-[16px] leading-snug text-foreground/85 outline-none placeholder:text-foreground/30"
+            />
+          </div>
+
+          {enfileiravel ? (
+            <button
+              type="button"
+              aria-label={queueLabel}
+              onClick={onQueue}
+              disabled={disabled}
+              className={cn(
+                field,
+                'flex size-11 shrink-0 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-25',
+              )}
+            >
+              <ListPlusIcon className="size-4" aria-hidden />
+            </button>
+          ) : null}
+          <button
+            type="button"
+            aria-label={running ? stopLabel : sendLabel}
+            onClick={running ? onStop : onSend}
+            disabled={disabled || (!running && !(canSend ?? value.trim() !== ''))}
+            className={cn(
+              limeButton,
+              'flex size-11 shrink-0 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-30',
+            )}
+          >
+            {running ? (
+              <SquareIcon className="size-3.5 fill-current" />
+            ) : (
+              <ArrowUpIcon className="size-5" />
+            )}
           </button>
-        ) : null}
-        <button
-          type="button"
-          aria-label={running ? stopLabel : sendLabel}
-          onClick={running ? onStop : onSend}
-          disabled={disabled || (!running && !(canSend ?? value.trim() !== ''))}
-          className={cn(
-            limeButton,
-            'flex size-11 shrink-0 items-center justify-center rounded-full disabled:pointer-events-none disabled:opacity-30',
-          )}
-        >
-          {running ? (
-            <SquareIcon className="size-3.5 fill-current" />
-          ) : (
-            <ArrowUpIcon className="size-5" />
-          )}
-        </button>
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -321,6 +321,16 @@
   .anim-pulse-dot {
     animation: ds-pulse 1.6s ease-out infinite;
   }
+  /* O ponto vermelho de gravando (Al-M17): o mesmo pulso, na cor do perigo. */
+  .anim-pulse-danger {
+    animation: ds-pulse-danger 1.6s ease-out infinite;
+  }
+  /* A onda do ditado (Al-M17): cada barra sobe e desce na sua altura (`--wave-h`). */
+  .anim-wave {
+    transform-origin: bottom;
+    transform: scaleY(var(--wave-h, 1));
+    animation: ds-wave 600ms ease-in-out infinite alternate both;
+  }
   .anim-press {
     transition: transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
@@ -339,7 +349,9 @@
     .anim-toast,
     .anim-shim,
     .anim-breathe,
-    .anim-pulse-dot {
+    .anim-pulse-dot,
+    .anim-pulse-danger,
+    .anim-wave {
       animation: none;
     }
     .anim-press,
@@ -404,6 +416,23 @@
   }
   100% {
     box-shadow: 0 0 0 12px hsl(var(--primary) / 0);
+  }
+}
+
+@keyframes ds-pulse-danger {
+  0% {
+    box-shadow: 0 0 0 0 hsl(var(--danger) / 0.6);
+  }
+  100% {
+    box-shadow: 0 0 0 12px hsl(var(--danger) / 0);
+  }
+}
+@keyframes ds-wave {
+  from {
+    transform: scaleY(calc(var(--wave-h, 1) * 0.45));
+  }
+  to {
+    transform: scaleY(var(--wave-h, 1));
   }
 }
 

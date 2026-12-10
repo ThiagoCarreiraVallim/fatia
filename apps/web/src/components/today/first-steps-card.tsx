@@ -45,7 +45,7 @@ export function FirstStepsCard() {
   return (
     <section
       aria-label="Primeiros passos"
-      className="flex flex-col gap-3 rounded-card bg-[linear-gradient(160deg,#1c2a18,hsl(var(--card)))] p-5 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.25)]"
+      className="flex flex-col gap-3 rounded-card bg-[linear-gradient(160deg,hsl(var(--primary)/0.14),hsl(var(--card)))] p-5 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.25)]"
     >
       <div className="flex items-center justify-between">
         <h2 className="text-h3">Primeiros passos</h2>

@@ -42,7 +42,8 @@ import { FoodSearchDrawer } from '@/components/nutrition/food-search-drawer';
 import { LogWaterDrawer } from '@/components/progress/log-water-drawer';
 import { BodyLogSheet } from '@/components/progress/body-log-sheet';
 import { queueFirstMessage } from '@/components/chat/drawer-message';
-import { useDitado } from '@/components/chat/use-ditado';
+import { useDictation } from '@/components/chat/use-dictation';
+import { DictationError } from '@/components/chat/dictation-bar';
 import { hojeIso } from '@/lib/dias';
 import { cn } from '@/lib/utils';
 import { aiLocked, aiUsable, useChatAvailability, useDrawerConversations } from './use-ai-state';
@@ -476,7 +477,6 @@ function AiMenuPanel({
   const conversations = useDrawerConversations(usable);
   const [draft, setDraft] = useState('');
   const [showManual, setShowManual] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
 
@@ -534,9 +534,9 @@ function AiMenuPanel({
     go(`/chat/${id}`);
   };
 
-  const ditado = useDitado(
-    (texto) => setDraft((atual) => (atual.trim() ? `${atual.trimEnd()} ${texto}` : texto)),
-    setNotice,
+  // O mesmo ditado do chat (#544), sem a barra: o botão alterna gravar e parar.
+  const dictation = useDictation((dictated) =>
+    setDraft((atual) => (atual.trim() ? `${atual.trimEnd()} ${dictated}` : dictated)),
   );
 
   const all = conversations.data ?? [];
@@ -849,10 +849,10 @@ function AiMenuPanel({
                 </ul>
               )}
 
-              {notice && (
-                <p role="alert" className="px-6 text-xs text-danger">
-                  {notice}
-                </p>
+              {dictation.error && (
+                <div className="px-4">
+                  <DictationError message={dictation.error} onDismiss={dictation.dismissError} />
+                </div>
               )}
 
               <form
@@ -903,15 +903,22 @@ function AiMenuPanel({
                 ) : availability?.dictation ? (
                   <button
                     type="button"
-                    aria-label={ditado.estado === 'gravando' ? 'Parar o ditado' : 'Ditar'}
-                    aria-pressed={ditado.estado === 'gravando'}
-                    disabled={ditado.estado === 'transcrevendo'}
+                    aria-label={
+                      dictation.state === 'recording'
+                        ? 'Parar o ditado'
+                        : dictation.state === 'transcribing'
+                          ? 'Transcrevendo'
+                          : 'Ditar'
+                    }
+                    aria-pressed={dictation.state === 'recording'}
+                    // Começando ou transcrevendo: um toque a mais não abre outra gravação.
+                    disabled={dictation.state === 'starting' || dictation.state === 'transcribing'}
                     onClick={() =>
-                      ditado.estado === 'gravando' ? ditado.parar() : void ditado.comecar()
+                      void (dictation.state === 'recording' ? dictation.stop() : dictation.start())
                     }
                     className="anim-press flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground disabled:opacity-60"
                   >
-                    <Icon name={ditado.estado === 'gravando' ? 'pause' : 'mic'} size={22} />
+                    <Icon name={dictation.state === 'recording' ? 'pause' : 'mic'} size={22} />
                   </button>
                 ) : null}
               </form>

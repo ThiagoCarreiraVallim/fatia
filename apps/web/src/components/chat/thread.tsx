@@ -6,9 +6,7 @@ import {
   CameraIcon,
   CheckIcon,
   CopyIcon,
-  LoaderCircleIcon,
   MicIcon,
-  SquareIcon,
   ThumbsDownIcon,
   ThumbsUpIcon,
   XIcon,
@@ -68,7 +66,8 @@ import {
   useMarkStopped,
   useTurnError,
 } from './chat-runtime-provider';
-import { useDitado } from './use-ditado';
+import { useDictation } from './use-dictation';
+import { DictationError, RecordingBar, TranscribingBar } from './dictation-bar';
 import { AutorDaResposta, SeletorDeAgente } from './agente';
 
 /**
@@ -411,61 +410,17 @@ function BotaoDeFoto({ disabled }: { disabled: boolean }) {
   );
 }
 
-function BotaoDeDitado({
-  disabled,
-  onAviso,
-  onGravando,
-}: {
-  disabled: boolean;
-  onAviso: (aviso: string | null) => void;
-  onGravando: (gravando: boolean) => void;
-}) {
-  const aui = useAui();
-  const queryClient = useQueryClient();
-  const ditado = useDitado(
-    (texto) => {
-      const atual = aui.composer().getState().text;
-      aui.composer().setText(atual.trim() ? `${atual.trimEnd()} ${texto}` : texto);
-      onAviso(null);
-    },
-    (mensagem) => onAviso(mensagem),
-    // Sem aceite (#384): relê o estado, e o aceite toma o lugar do campo.
-    () => {
-      onAviso(null);
-      void queryClient.invalidateQueries({ queryKey: CHAVE_DOS_ACEITES });
-    },
-  );
-  const gravando = ditado.estado === 'gravando';
-  const transcrevendo = ditado.estado === 'transcrevendo';
-  useEffect(() => onGravando(gravando), [gravando, onGravando]);
+/** O microfone dentro do campo: só começa o ditado; a barra (Al-M17) cuida do resto. */
+function DictationButton({ disabled, onStart }: { disabled: boolean; onStart: () => void }) {
   return (
     <button
       type="button"
-      aria-label={gravando ? 'Parar de gravar' : transcrevendo ? 'Transcrevendo' : 'Ditar mensagem'}
-      aria-pressed={gravando}
-      disabled={transcrevendo || (disabled && !gravando)}
-      onClick={() => {
-        onAviso(null);
-        if (gravando) ditado.parar();
-        else void ditado.comecar();
-      }}
-      className={cn(
-        ghostButton,
-        'size-9 shrink-0 rounded-full disabled:opacity-60',
-        gravando && 'text-danger hover:text-danger',
-      )}
+      aria-label="Ditar mensagem"
+      disabled={disabled}
+      onClick={onStart}
+      className={cn(ghostButton, 'size-9 shrink-0 rounded-full disabled:opacity-60')}
     >
-      {gravando ? (
-        <SquareIcon size={14} className="fill-current" aria-hidden />
-      ) : transcrevendo ? (
-        <LoaderCircleIcon
-          size={18}
-          className="animate-spin motion-reduce:animate-none"
-          aria-hidden
-        />
-      ) : (
-        <MicIcon size={18} aria-hidden />
-      )}
+      <MicIcon size={18} aria-hidden />
     </button>
   );
 }
@@ -563,8 +518,16 @@ function Composer() {
   const cotaEsgotada = useCotaEsgotada();
   const markStopped = useMarkStopped();
   const [digitando, setDigitando] = useState(false);
-  const [aviso, setAviso] = useState<string | null>(null);
-  const [gravando, setGravando] = useState(false);
+  const queryClient = useQueryClient();
+  const dictation = useDictation(
+    (dictated) => {
+      const atual = aui.composer().getState().text;
+      aui.composer().setText(atual.trim() ? `${atual.trimEnd()} ${dictated}` : dictated);
+    },
+    // Sem aceite (#384): relê o estado, e o aceite toma o lugar do campo.
+    () => void queryClient.invalidateQueries({ queryKey: CHAVE_DOS_ACEITES }),
+  );
+  const dictating = dictation.state !== 'idle';
   const podeEnviar = texto.trim() !== '' || temFoto;
   // "Parar" espera o servidor fechar o turno antes de a fila andar: a próxima esbarraria no 409.
   const [parando, setParando] = useState(false);
@@ -605,7 +568,7 @@ function Composer() {
       <>
         {recursos.photos ? <BotaoDeFoto disabled={abrindo} /> : null}
         {recursos.dictation ? (
-          <BotaoDeDitado disabled={abrindo} onAviso={setAviso} onGravando={setGravando} />
+          <DictationButton disabled={abrindo} onStart={() => void dictation.start()} />
         ) : null}
       </>
     ) : undefined;
@@ -620,16 +583,10 @@ function Composer() {
 
   return (
     <>
-      {aviso ? (
-        <p role="alert" className="shrink-0 px-5 pb-1 text-xs text-danger">
-          {aviso}
-        </p>
-      ) : null}
-      {gravando ? (
-        // O aviso de descarte da voz fica só na política de privacidade (#522).
-        <p role="status" className="shrink-0 px-5 pb-1 text-xs font-semibold text-danger">
-          Ouvindo…
-        </p>
+      {dictation.error ? (
+        <div className="shrink-0 px-4 pb-2">
+          <DictationError message={dictation.error} onDismiss={dictation.dismissError} />
+        </div>
       ) : null}
       <ComposerQueue
         itens={fila.itens}
@@ -666,6 +623,20 @@ function Composer() {
         stopLabel="Parar resposta"
         actions={acoes}
         attachments={<AnexosDoComposer />}
+        // A barra do ditado fica no lugar do campo (prancha Al-M17); o aviso de descarte da voz
+        // fica só na política de privacidade (#522).
+        takeover={
+          dictation.state === 'transcribing' ? (
+            <TranscribingBar />
+          ) : dictating ? (
+            <RecordingBar
+              startedAt={dictation.startedAt}
+              ready={dictation.state === 'recording'}
+              onCancel={() => void dictation.cancel()}
+              onStop={() => void dictation.stop()}
+            />
+          ) : undefined
+        }
         canSend={podeEnviar}
         onSend={enviar}
         onQueue={podeEnfileirar ? enfileirar : undefined}

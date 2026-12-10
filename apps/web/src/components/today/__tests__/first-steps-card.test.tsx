@@ -85,4 +85,19 @@ describe('Primeiros passos (Onb-11)', () => {
     await waitFor(() => expect(onboardingApi.firstSteps).toHaveBeenCalled());
     expect(container).toBeEmptyDOMElement();
   });
+
+  // #544: o começo do gradiente era o verde-escuro fixo do tema escuro (#1c2a18); no claro o
+  // cartão ficava escuro com texto escuro por cima, e os subtítulos sumiam.
+  it('o fundo segue o tema: nada de cor escura fixa no gradiente', async () => {
+    vi.mocked(onboardingApi.firstSteps).mockResolvedValue({
+      items: ITEMS,
+      doneCount: 1,
+      allDone: false,
+      visible: true,
+    });
+    renderCard();
+    const card = (await screen.findByText('Primeiros passos')).closest('section, div.rounded-card');
+    expect(card?.className).toMatch(/linear-gradient/);
+    expect(card?.className).not.toMatch(/#[0-9a-f]{6}/i);
+  });
 });
