@@ -12,6 +12,7 @@ import {
 } from '@fatia/api-client';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { connectHref } from '@/lib/connector-authorize';
 import { signInHref } from '@/lib/next-path';
 import {
   AUTH_INPUT,
@@ -42,6 +43,7 @@ export function AccountForm({
   socialTargets,
   passwordPolicy = DEFAULT_PASSWORD_POLICY,
   labeled = false,
+  connect,
 }: {
   next: string | null;
   /** Os conectores configurados no Logto (`loadSocialTargets`); vazio = sem botões. */
@@ -55,6 +57,11 @@ export function AccountForm({
   ctaStyle?: CSSProperties;
   /** Rótulos visíveis sobre os campos (Onb-01a); sem eles, só o placeholder (Onb-01b). */
   labeled?: boolean;
+  /**
+   * Login do conector MCP (#565, ADR 056): a autorização do facade vai junto em
+   * cada envio, e Google e Apple usam os links dela. Sem isto, é o login da web.
+   */
+  connect?: { authorize: string; socialHrefs: Partial<Record<SocialTarget, string>> };
 }) {
   const [mode, setMode] = useState(initialMode);
   const [step, setStep] = useState<'form' | 'code'>('form');
@@ -74,7 +81,10 @@ export function AccountForm({
   const showIssue =
     issueText && (touched || password.length >= policy.length.min) && issueText !== message;
 
-  const withNext = (body: Record<string, unknown>) => (next ? { ...body, next } : body);
+  const withNext = (body: Record<string, unknown>) =>
+    connect ? { ...body, connect: connect.authorize } : next ? { ...body, next } : body;
+  const socialHref = (target: SocialTarget) =>
+    connect ? connect.socialHrefs[target] : signInHref(next, undefined, { social: target });
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -187,6 +197,10 @@ export function AccountForm({
   }
 
   const forgotHref = (() => {
+    if (connect) {
+      const href = connectHref('/forgot-password', connect.authorize);
+      return email.trim() ? `${href}&${new URLSearchParams({ email: email.trim() })}` : href;
+    }
     const q = new URLSearchParams();
     if (email.trim()) q.set('email', email.trim());
     if (next) q.set('next', next);
@@ -290,9 +304,9 @@ export function AccountForm({
             <i aria-hidden className="h-px flex-1 bg-subtle" />
           </div>
           <div className={cn('grid gap-3', socialTargets.length > 1 && 'grid-cols-2')}>
-            {socialTargets.includes('google') && (
+            {socialTargets.includes('google') && socialHref('google') && (
               <Link
-                href={signInHref(next, undefined, { social: 'google' })}
+                href={socialHref('google')!}
                 prefetch={false}
                 aria-label="Google"
                 className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-card text-sm font-bold"
@@ -301,9 +315,9 @@ export function AccountForm({
                 Google
               </Link>
             )}
-            {socialTargets.includes('apple') && (
+            {socialTargets.includes('apple') && socialHref('apple') && (
               <Link
-                href={signInHref(next, undefined, { social: 'apple' })}
+                href={socialHref('apple')!}
                 prefetch={false}
                 aria-label="Apple"
                 className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#e5e2e1] text-sm font-bold text-[#111]"

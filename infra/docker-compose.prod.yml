@@ -46,6 +46,8 @@ services:
       # Endereço público da API, para os links que ela entrega (exportação de dados, #387).
       API_PUBLIC_URL: ${API_PUBLIC_URL:-https://api.${DOMAIN}}
       LOGTO_MCP_APP_ID: ${LOGTO_MCP_APP_ID}
+      # Login do conector MCP na tela do Fatia (#565, ADR 056). Vazio = a tela do Logto.
+      MCP_LOGIN_PAGE_URL: ${MCP_LOGIN_PAGE_URL-https://app.${DOMAIN}/connect}
       # App "Native" do Logto (o mesmo EXPO_PUBLIC_LOGTO_APP_ID do app). É o `aud` aceito no
       # ID token que o app manda a POST /users/me/identity (ADR 050). Vazio = o e-mail e o
       # nome reais só chegam pela Management API.
@@ -255,6 +257,9 @@ services:
       LOGTO_APP_SECRET: ${LOGTO_APP_SECRET}
       LOGTO_COOKIE_SECRET: ${LOGTO_COOKIE_SECRET:?defina LOGTO_COOKIE_SECRET (cifra a sessão e o fluxo de login)}
       LOGTO_BASE_URL: https://app.${DOMAIN}
+      # Só o id do app MCP do Logto (nunca o secret): a /connect confere que a autorização
+      # que o facade mandou é dele (#565, ADR 056). Vazio = a /connect recusa tudo.
+      LOGTO_MCP_APP_ID: ${LOGTO_MCP_APP_ID}
       # O site (menu e rodapé da página pública da comunidade e do convite, #416).
       SITE_URL: https://${DOMAIN}
       CLIENT_IP_SECRET: ${CLIENT_IP_SECRET:-}

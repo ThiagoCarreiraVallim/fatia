@@ -22,12 +22,15 @@ export function ForgotPasswordForm({
   lockedEmail,
   next,
   passwordPolicy = DEFAULT_PASSWORD_POLICY,
+  connect,
 }: {
   initialEmail: string;
   /** Logado: o e-mail da conta, sem edição. */
   lockedEmail: boolean;
   next: string | null;
   passwordPolicy?: PasswordPolicy;
+  /** A autorização do conector MCP (#565): no fim, entra no conector, não na web. */
+  connect?: string;
 }) {
   const [step, setStep] = useState<'email' | 'code'>('email');
   const [email, setEmail] = useState(initialEmail);
@@ -72,7 +75,10 @@ export function ForgotPasswordForm({
       return;
     }
     void run(async () => {
-      const res = await postAuth('reset', next ? { code, password, next } : { code, password });
+      const res = await postAuth(
+        'reset',
+        connect ? { code, password, connect } : next ? { code, password, next } : { code, password },
+      );
       if (!res.ok) return setMessage(res.error);
       window.location.assign(res.redirectTo ?? next ?? '/');
     });
