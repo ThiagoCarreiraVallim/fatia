@@ -185,6 +185,9 @@ describe('OAuthFacadeService', () => {
       // Sem `consent` o oidc-provider descarta o `offline_access` e o Logto não
       // emite refresh token: o Claude caía depois de uma hora (#565).
       expect(url.searchParams.get('prompt')?.split(' ')).toContain('consent');
+      // E `login`: sem ele o Logto reaproveita a sessão que o navegador tiver e entrega o
+      // código da conta de outra pessoa num computador compartilhado (revisão do #567).
+      expect(url.searchParams.get('prompt')?.split(' ')).toContain('login');
 
       expect(url.searchParams.get('state')).not.toBe('client-state');
       const persisted = prisma.mcpOAuthAuthorization.create.mock.calls[0][0].data;
@@ -689,6 +692,24 @@ describe('OAuthFacadeService', () => {
           expect(fetchMock).toHaveBeenCalledTimes(2);
         } finally {
           now.mockRestore();
+        }
+      });
+
+      it('a resposta guardada sai da memória quando a janela passa, sem esperar o mapa encher', async () => {
+        jest.useFakeTimers();
+        try {
+          fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => rotated });
+          await service.refreshToken({ refreshToken: 'velho' });
+          const replay = (service as unknown as { refreshReplay: Map<string, unknown> })
+            .refreshReplay;
+          expect(replay.size).toBe(1);
+
+          jest.advanceTimersByTime(61_000);
+
+          // Tokens de quem renovou não ficam na memória até a API reiniciar.
+          expect(replay.size).toBe(0);
+        } finally {
+          jest.useRealTimers();
         }
       });
 

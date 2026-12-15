@@ -102,6 +102,9 @@ export function formPostAuthorizeUrl(authorize: ConnectorAuthorize): string {
 export function connectorSocialUrl(authorize: ConnectorAuthorize, target: SocialTarget): string {
   const url = new URL(authorize.url);
   url.searchParams.set('direct_sign_in', `social:${target}`);
+  // Google e Apple vão pelo navegador: sem `login`, o Logto reaproveita a sessão que
+  // ele tiver e entrega o código da conta dessa sessão, sem perguntar (revisão do #567).
+  url.searchParams.set('prompt', 'login consent');
   return url.toString();
 }
 

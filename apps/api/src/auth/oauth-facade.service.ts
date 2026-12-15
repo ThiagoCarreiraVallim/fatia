@@ -178,7 +178,10 @@ export class OAuthFacadeService {
     // `/oidc/token` não devolve refresh token: o Claude perdia a conexão quando
     // o access token vencia, em uma hora (#565). O app MCP é próprio
     // (first-party), então o Logto consente sozinho, sem tela a mais.
-    url.searchParams.set('prompt', 'consent');
+    // `login` faz o Logto pedir a conta sempre: sem ele, a sessão que o navegador
+    // tiver no Logto (de um login social da web, por exemplo) é reaproveitada, e
+    // num computador compartilhado a IA de uma pessoa conectava à conta de outra.
+    url.searchParams.set('prompt', 'login consent');
     url.searchParams.set('resource', this.resolveResource(params.resource));
     return { logtoAuthorizeUrl: url.toString() };
   }
@@ -371,10 +374,16 @@ export class OAuthFacadeService {
         this.refreshReplay.delete(oldest);
       }
     }
+    // `delete` antes do `set`: o Map mantém a posição de uma chave regravada, e o
+    // "sai o mais antigo" acima tiraria uma entrada nova.
+    this.refreshReplay.delete(key);
     this.refreshReplay.set(key, { expiresAt: now + REFRESH_REPLAY_MS, response });
-    response.catch(() => {
+    const forget = () => {
       if (this.refreshReplay.get(key)?.response === response) this.refreshReplay.delete(key);
-    });
+    };
+    response.catch(forget);
+    // Passada a janela, a resposta (com os tokens) sai da memória, sem esperar o mapa encher.
+    setTimeout(forget, REFRESH_REPLAY_MS).unref();
   }
 
   private async callLogtoToken(body: Record<string, string>): Promise<Record<string, unknown>> {

@@ -199,7 +199,8 @@ describe('fluxo OAuth ponta a ponta (DCR → authorize → callback → token)',
     // offline_access é obrigatório para o Logto emitir refresh token.
     expect(authorizeUrl.searchParams.get('scope')).toContain('offline_access');
     // Sem `consent` o Logto descarta o `offline_access` e não emite refresh token (#565).
-    expect(authorizeUrl.searchParams.get('prompt')).toBe('consent');
+    // E `login`, para não reaproveitar a sessão do Logto do navegador (revisão do #567).
+    expect(authorizeUrl.searchParams.get('prompt')).toBe('login consent');
 
     // O state que mandamos ao Logto é nosso, não o do cliente — o do cliente é
     // devolvido no redirect final.
