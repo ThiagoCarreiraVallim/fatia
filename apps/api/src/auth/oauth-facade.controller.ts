@@ -59,7 +59,7 @@ export class OAuthFacadeController {
       },
       callback,
     );
-    res.redirect(302, logtoAuthorizeUrl);
+    res.redirect(302, this.facade.browserAuthorizeUrl(logtoAuthorizeUrl));
   }
 
   @Public()
