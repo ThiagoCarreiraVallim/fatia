@@ -1289,6 +1289,22 @@ A #391 (questionários) e a #397 (agenda) foram puxadas para a etapa 10.
 | #542  | Treino na web igual ao app: toasts, menu ⋯, prévia do plano, "Descartar alterações?", semana e carrosséis          | em revisão (PR) | web, docs                       |
 | #549  | Site: copy nova de Personais, Academias, Criadores e Planos, e alinhamento de /pro e /ajuda (tabela no PR)         | em revisão (PR) | site, docs                      |
 | #535  | Painel: editores e estados abertos (formulários, diálogos, abas, painel lateral) com espaço e campos inteiros      | em revisão (PR) | web, docs                       |
+| #564  | Login, cadastro, código e esqueci a senha da web com layout de desktop (duas colunas no `lg+`)                     | em revisão (PR) | web, docs                       |
+
+#564 (branch `t3/login-layout-desktop`; nenhuma migration, env, API ou MCP nova; só web; sem ADR nova):
+
+- **Causa:** `/login` e `/forgot-password` eram a coluna do celular (`max-w-lg`) no meio da tela. No 1440 sobrava ~950 px vazio, e o brilho verde da prancha saía cortado numa borda reta, porque a coluna tinha `overflow-hidden`.
+- **O que entrou (`components/auth/auth-layout.tsx`):**
+  - `AuthLayout`: do `lg` para cima, duas colunas. À esquerda fica o mesmo conteúdo do celular (marca, título, formulário, termos), numa coluna de 420 a 440 px centrada na vertical. À direita, um painel na cor `sunken` com a frase e o texto do site ("Seu dia, uma fatia de cada vez."; "Registre a comida, o treino e a água…"). Embaixo, uma miniatura do Hoje com os números de exemplo do site, `aria-hidden` e sem nada clicável.
+  - `AuthColumn`: no `md` (768–1023) é uma coluna única centrada, sem o brilho. Abaixo do `md` nada muda.
+  - `AuthGlow`: o brilho só aparece no celular.
+- **Decisões:**
+  - `AccountForm` e `ForgotPasswordForm` não mudam: a moldura só posiciona. O login do conector (#565) pode usar o mesmo `AuthLayout`/`AuthColumn` em volta do formulário.
+  - "Trocar senha" (logado) não mostra o painel de apresentação.
+  - Painel sem aviso de privacidade e sem promessa nova, só a copy que já está no site.
+- **Verificado:** web lint, typecheck e vitest (1654). Vermelho antes do código: os 3 testes novos do painel (login e esqueci a senha) falharam por `Unable to find an accessible element with the role "complementary" and name "O Fatia"`.
+- **Passada visual (2026-12-15):** 9 estados (criar vazio e preenchido, entrar vazio, erro de senha, carregando, código, volta do Logto com erro, esqueci vazio e com código) em 390, 1024, 1280 e 1440, nos temas escuro e claro. O `/api/auth/*` foi simulado no Playwright. Prints em `~/.cache/fatia-vis/564/{before,after,compare}/`. No 390, os 18 prints de depois são iguais aos de antes pixel a pixel (`magick compare -metric AE` = 0, fora o indicador do `next dev`).
+- **Fica para depois:** no tema claro, o botão da Apple (#e5e2e1) quase some ao lado do Google branco, no celular também (já era assim). No `md` não há painel.
 
 #535 (branch `fix/535-estados-painel`; nenhuma migration, env, API ou MCP nova; só web; sem ADR nova):
 

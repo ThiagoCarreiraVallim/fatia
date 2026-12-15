@@ -19,7 +19,7 @@
 
 ## Checklist
 - [x] prints antes (390/1024/1280/1440 × claro/escuro × 9 estados)
-- [ ] testes vermelhos (painel de marca no login e no esqueci; sem painel logado)
-- [ ] shell + painel
-- [ ] prints depois + comparação
+- [x] testes vermelhos (3, por falta do complementary "O Fatia")
+- [x] shell + painel (auth-layout.tsx)
+- [x] prints depois + comparação (390 idêntico, AE=0)
 - [ ] lint/typecheck/vitest web (lock pesado), gitleaks, PR, CI
