@@ -16,7 +16,10 @@
  * concessão da conta usada.
  */
 import { createHash, randomBytes } from 'node:crypto';
-import { createExperienceClient, signInWithPassword } from '../packages/api-client/src/auth-experience';
+import {
+  createExperienceClient,
+  signInWithPassword,
+} from '../packages/api-client/src/auth-experience';
 
 const env = (k: string) => {
   const v = process.env[k];
@@ -111,10 +114,18 @@ async function main() {
 async function race(rt2: string) {
   if (process.env.PROBE_REUSE) {
     // Um cliente que perdeu a resposta da rotação e tenta de novo com o token velho.
-    const rotated = await token({ grant_type: 'refresh_token', refresh_token: rt2, resource: audience });
+    const rotated = await token({
+      grant_type: 'refresh_token',
+      refresh_token: rt2,
+      resource: audience,
+    });
     console.log('rotação →', show(rotated), 'girou:', rotated.json.refresh_token !== rt2);
     await new Promise((r) => setTimeout(r, Number(process.env.PROBE_REUSE) * 1000));
-    const retry = await token({ grant_type: 'refresh_token', refresh_token: rt2, resource: audience });
+    const retry = await token({
+      grant_type: 'refresh_token',
+      refresh_token: rt2,
+      resource: audience,
+    });
     console.log(`de novo com o token velho, ${process.env.PROBE_REUSE}s depois →`, show(retry));
     const fresh = await token({
       grant_type: 'refresh_token',

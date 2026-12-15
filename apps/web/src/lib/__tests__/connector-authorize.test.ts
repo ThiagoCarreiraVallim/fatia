@@ -50,7 +50,10 @@ describe('parseConnectorAuthorizeUrl', () => {
     ['outro caminho', facadeUrl().replace('/oidc/auth', '/oidc/token')],
     ['outro app', facadeUrl({ client_id: 'web-app' })],
     ['callback de outro lugar', facadeUrl({ redirect_uri: 'https://evil.test/oauth/callback' })],
-    ['callback com sufixo', facadeUrl({ redirect_uri: 'https://api.fatia.test/oauth/callback?x=1' })],
+    [
+      'callback com sufixo',
+      facadeUrl({ redirect_uri: 'https://api.fatia.test/oauth/callback?x=1' }),
+    ],
     ['sem state', facadeUrl({ state: null })],
     ['sem PKCE', facadeUrl({ code_challenge: null })],
     ['PKCE plain', facadeUrl({ code_challenge_method: 'plain' })],

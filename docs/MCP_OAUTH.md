@@ -25,15 +25,15 @@ Claude  ──►  API do Fatia (AS público, faz DCR)  ──►  Logto (IdP re
 
 ## Mapeamento endpoint → Logto
 
-| O que o cliente MCP chama                     | Arquivo                                   | Para onde vai                                                                  |
-| --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------ |
-| `GET /.well-known/oauth-protected-resource`   | `oauth-discovery.controller.ts`           | Nada. Responde metadata apontando a própria API como AS                        |
-| `GET /.well-known/oauth-authorization-server` | `oauth-discovery.controller.ts`           | Nada. Anuncia os endpoints abaixo, `S256` e `token_endpoint_auth_method: none` |
-| `POST /oauth/register` (DCR, RFC 7591)        | `oauth-facade.{controller,service}.ts`    | Nada. Cria uma linha `McpOAuthClient` local com `client_id` = `mcp_<hex32>`    |
-| `GET /oauth/authorize`                        | idem                                      | Redireciona para `GET {LOGTO_ENDPOINT}/oidc/auth`                              |
-| `GET /oauth/callback`                         | idem                                      | Recebe o Logto e redireciona ao `redirect_uri` do cliente                      |
-| `POST /oauth/token`                           | idem                                      | `POST {LOGTO_ENDPOINT}/oidc/token`                                             |
-| `POST /mcp` (autenticado)                     | `mcp.controller.ts` + `jwt-auth.guard.ts` | Valida o JWT via JWKS do Logto                                                 |
+| O que o cliente MCP chama                     | Arquivo                                   | Para onde vai                                                                             |
+| --------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET /.well-known/oauth-protected-resource`   | `oauth-discovery.controller.ts`           | Nada. Responde metadata apontando a própria API como AS                                   |
+| `GET /.well-known/oauth-authorization-server` | `oauth-discovery.controller.ts`           | Nada. Anuncia os endpoints abaixo, `S256` e `token_endpoint_auth_method: none`            |
+| `POST /oauth/register` (DCR, RFC 7591)        | `oauth-facade.{controller,service}.ts`    | Nada. Cria uma linha `McpOAuthClient` local com `client_id` = `mcp_<hex32>`               |
+| `GET /oauth/authorize`                        | idem                                      | Redireciona para a `/connect` da web (ADR 056), que entra no `{LOGTO_ENDPOINT}/oidc/auth` |
+| `GET /oauth/callback`                         | idem                                      | Recebe o Logto e redireciona ao `redirect_uri` do cliente                                 |
+| `POST /oauth/token`                           | idem                                      | `POST {LOGTO_ENDPOINT}/oidc/token`                                                        |
+| `POST /mcp` (autenticado)                     | `mcp.controller.ts` + `jwt-auth.guard.ts` | Valida o JWT via JWKS do Logto                                                            |
 
 Os endpoints de discovery e o `/oauth/*` são marcados com `@Public()` — precisam responder sem
 token, senão o fluxo nunca começa.
@@ -79,12 +79,21 @@ Então grava um `McpOAuthAuthorization` e redireciona ao Logto. Três detalhes q
   faz match exato e responde `invalid_target`. `resolveResource()` sempre devolve o
   `LOGTO_AUDIENCE` configurado, ignorando o que veio.
 
-O scope enviado ao Logto sempre inclui `openid` e **`offline_access`** — sem o segundo o Logto
-não emite refresh token, e o Claude perderia o acesso a cada expiração.
+O scope enviado ao Logto sempre inclui `openid` e **`offline_access`**, com **`prompt=consent`**.
+Sem o `consent`, o oidc-provider do Logto descarta o `offline_access` e o `/oidc/token` não devolve
+refresh token: o Claude perdia o acesso quando o access token vencia, em uma hora (#565).
+
+**Para onde vai o navegador (ADR 056).** Com `MCP_LOGIN_PAGE_URL` (no compose:
+`https://app.<dominio>/connect`), o facade manda o navegador à tela de login do Fatia com a URL do
+Logto em `?authorize=`. A web confere que é a autorização do app MCP com o callback do facade
+(`apps/web/src/lib/connector-authorize.ts`), roda a Experience API contra ela no servidor (entrar,
+criar conta ou trocar a senha) e manda o navegador ao `/oauth/callback` com `code` e `state`. Google
+e Apple vão ao Logto com a mesma autorização (`direct_sign_in`). Vazia, o navegador vai direto ao
+Logto, como antes.
 
 ### 4. Callback
 
-O usuário faz login no Logto (a mesma conta do PWA) e consente. O Logto chama
+O usuário entra na `/connect` (ou na tela do Logto, sem `MCP_LOGIN_PAGE_URL`). O navegador chega a
 `GET /oauth/callback?code=<logto>&state=<nosso>`.
 
 O facade encontra a linha pelo `state`, guarda o `logtoCode`, **cunha um código próprio** e
@@ -120,8 +129,14 @@ Os tokens do Logto são repassados ao cliente **sem serem armazenados**.
 
 ### Refresh
 
-`grant_type=refresh_token` é repassado ao Logto. O facade não guarda refresh tokens, só o hash
-deles (ver "Quem conectou o quê").
+`grant_type=refresh_token` é repassado ao Logto, **sem o `scope` do cliente**: os escopos do
+discovery (`read`, `write`) não existem no Logto, e pedi-los dava `invalid_scope` (#565). O facade
+não guarda refresh tokens, só o hash deles (ver "Quem conectou o quê").
+
+**Repetição do refresh (#565).** A resposta de um refresh vale por 60 s para o mesmo refresh token
+(sha256 dele, em memória): a repetição recebe a mesma resposta sem ir ao Logto, e dois pedidos
+juntos vão uma vez só. Sem isso, um cliente que perdeu a resposta da rotação e tentava de novo com o
+token velho fazia o Logto revogar a concessão inteira (ver "Sessão do conector").
 
 Erro do Logto no `/oauth/token` (code ou refresh) sai como `OAuthError`, no formato da RFC 6749
 (`mapLogtoTokenError`). O que importa é não mandar `invalid_grant` à toa: com ele o Claude
@@ -167,6 +182,31 @@ de vínculo.
 - Quem conectou antes destas tabelas só aparece depois de conectar de novo: o refresh não cria
   conexão.
 
+## Sessão do conector
+
+Quanto o conector fica conectado depende do app MCP no Logto, reproduzido no Logto local 1.36 com
+`scripts/mcp-refresh-probe.ts` (nunca rode contra produção: o teste de reuso revoga a concessão):
+
+- **Refresh token** só com `offline_access` + `prompt=consent` (o facade manda os dois desde a #565).
+  Quem conectou antes disso tem uma conexão sem refresh token e precisa conectar de novo uma vez.
+- **Rotação:** com "Rotate refresh token" ligado, o Logto gira o token depois de 70% da validade. O
+  token velho ainda vale por 3 s; depois disso, usá-lo revoga a concessão inteira (`invalid_grant`).
+  A repetição do refresh no facade cobre o cliente que perdeu a resposta.
+- **Validade:** "Refresh token time-to-live" do app (14 dias no local). Quem não usa o conector por
+  esse tempo precisa conectar de novo; com uso, a rotação renova a validade. A concessão (Grant)
+  dura no máximo 180 dias no Logto.
+
+**Passo para o dono, no Logto de produção** (o código não mexe nele): console do Logto →
+Applications → o app do facade MCP (o do `LOGTO_MCP_APP_ID`) → Advanced settings:
+
+1. confira que **Rotate refresh token** está ligado (deixe ligado);
+2. suba **Refresh token time-to-live (days)** de 14 para **90** (ou até 180, o teto da concessão),
+   para o conector sobreviver a semanas sem uso;
+3. salve. Vale para os refresh tokens emitidos ou girados depois disso; quem conectou antes da #565
+   conecta de novo uma vez de qualquer jeito.
+
+"Always issue refresh token" não é preciso: o `prompt=consent` já resolve.
+
 ## Exigências do diretório de conectores
 
 Além da spec MCP genérica, a doc de [authentication](https://claude.com/docs/connectors/building/authentication)
@@ -187,9 +227,13 @@ tem pedidos específicos do Claude. Endereçados na #170:
 | `LOGTO_AUDIENCE`               | sim         | Identifier do recurso MCP no Logto. É o `aud` validado no JWT e o `resource` enviado — tem de bater **exatamente** com o registrado |
 | `LOGTO_MCP_APP_ID`             | sim         | App "Traditional Web" no Logto para o facade                                                                                        |
 | `LOGTO_MCP_APP_SECRET`         | sim         | Secret do app acima                                                                                                                 |
+| `MCP_LOGIN_PAGE_URL`           | não         | Tela de login do conector na web (`https://app.<dominio>/connect`). Vazia = a tela do Logto (ADR 056)                               |
 | `LOGTO_M2M_APP_ID` / `_SECRET` | não         | Só para `delete_my_account` apagar a identidade — ver [DATA_RETENTION](./DATA_RETENTION.md)                                         |
 
 **Redirect URI a cadastrar no app MCP do Logto:** `{URL pública da API}/oauth/callback`.
+
+**Na web:** `LOGTO_MCP_APP_ID` (só o id, nunca o secret) e `NEXT_PUBLIC_API_URL`; sem eles a
+`/connect` recusa toda autorização.
 
 ## Segurança do facade
 
@@ -247,7 +291,7 @@ Automatizado não cobre — precisa ser feito à mão uma vez, contra a instânc
 
 1. Claude → Settings → Connectors → Add custom connector, apontando para `{API}/mcp`.
 2. Confirmar que o Claude **não pede** client id nem secret (prova o DCR).
-3. Concluir o login no Logto e aceitar o consentimento.
+3. Concluir o login na tela do Fatia (`/connect`), com e-mail e senha, e voltar ao Claude.
 4. Pedir ao Claude "quais tools do Fatia você tem?" — deve listar as 87.
 5. Pedir "registre uma refeição de teste" e "inicie um treino" — o critério de pronto da épica #38.
 6. Conferir no banco que há um `McpOAuthClient` com `lastUsedAt` preenchido e, em Você › Conectar
