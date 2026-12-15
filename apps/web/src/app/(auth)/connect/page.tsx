@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
 import { AccountForm } from '@/components/auth/account-form';
+import { AuthColumn, AuthGlow, AuthLayout } from '@/components/auth/auth-layout';
 import {
   connectorConfig,
   connectorSocialUrl,
@@ -26,7 +27,8 @@ export const metadata: Metadata = {
  * fim o navegador volta ao callback do facade, que devolve a pessoa à IA.
  *
  * Não usa nem mexe na sessão da web: quem já está logado aqui digita a senha
- * da conta que vai conectar (pode ser outra), e continua logado na web.
+ * da conta que vai conectar (pode ser outra), e continua logado na web. No
+ * desktop, a mesma moldura do `/login`, com o painel do Fatia (#564).
  */
 export default async function ConnectPage({ searchParams }: Props) {
   const params = await searchParams;
@@ -42,6 +44,8 @@ export default async function ConnectPage({ searchParams }: Props) {
           Volte ao app da sua IA (o Claude, por exemplo) e peça para conectar o Fatia de novo. O
           link de conexão dura 10 minutos.
         </p>
+        {/* Empata com o espaço de cima da coluna: no desktop o bloco fica no meio. */}
+        <div aria-hidden className="hidden md:block md:flex-1" />
       </Shell>
     );
   }
@@ -99,12 +103,11 @@ export default async function ConnectPage({ searchParams }: Props) {
 
 function Shell({ children }: { children: ReactNode }) {
   return (
-    <div className="relative mx-auto flex min-h-dvh w-full max-w-lg flex-col gap-3.5 overflow-hidden px-6 pb-8 pt-[calc(env(safe-area-inset-top)+3rem)]">
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -right-[90px] top-10 h-[300px] w-[300px] rounded-full bg-[radial-gradient(circle,hsl(var(--primary)/0.25),transparent_70%)]"
-      />
-      {children}
-    </div>
+    <AuthLayout>
+      <AuthColumn className="overflow-hidden md:overflow-visible">
+        <AuthGlow />
+        {children}
+      </AuthColumn>
+    </AuthLayout>
   );
 }
