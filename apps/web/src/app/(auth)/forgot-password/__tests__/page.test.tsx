@@ -115,4 +115,20 @@ describe('esqueci minha senha (web, igual ao app — #541)', () => {
       '/login?modo=entrar',
     );
   });
+
+  it('desktop (#564): fora da conta, o painel do Fatia ao lado do formulário', async () => {
+    await renderPage();
+    expect(screen.getByRole('complementary', { name: 'O Fatia' })).toBeInTheDocument();
+  });
+
+  it('desktop (#564): logado ("Trocar senha"), sem o painel de apresentação', async () => {
+    vi.mocked(getCurrentUser).mockResolvedValue({
+      id: 'u1',
+      email: 'conta@ex.com',
+      name: 'Ana',
+      role: 'USER',
+    });
+    await renderPage();
+    expect(screen.queryByRole('complementary', { name: 'O Fatia' })).not.toBeInTheDocument();
+  });
 });
