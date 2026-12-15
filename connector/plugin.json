@@ -1,0 +1,13 @@
+{
+  "name": "fatia",
+  "version": "1.0.0",
+  "description": "Log meals, workouts, weight and habits in Fatia.",
+  "author": {
+    "name": "Fatia",
+    "url": "https://fat.ia.br"
+  },
+  "homepage": "https://fat.ia.br/docs/en/",
+  "repository": "https://github.com/ThiagoCarreiraVallim/fatia",
+  "license": "MIT",
+  "keywords": ["nutrition", "fitness", "workout", "health", "habits"]
+}

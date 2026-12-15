@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "fatia": {
+      "type": "http",
+      "url": "https://api.fat.ia.br/mcp"
+    }
+  }
+}
