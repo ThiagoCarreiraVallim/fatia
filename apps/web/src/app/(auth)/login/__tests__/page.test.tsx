@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PASSWORD_POLICY } from '@fatia/api-client';
@@ -235,5 +235,31 @@ describe('login (Onb-01b) — tudo na tela, igual ao app (#541)', () => {
   it('sem erro, nenhum aviso', async () => {
     await renderLogin();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  describe('desktop (#564): a mesma tela, com o painel do Fatia ao lado', () => {
+    it('o painel diz o que é o Fatia, sem aviso de privacidade', async () => {
+      await renderLogin();
+      const panel = screen.getByRole('complementary', { name: 'O Fatia' });
+      expect(
+        within(panel).getByText(/Registre a comida, o treino e a água no mesmo app/),
+      ).toBeInTheDocument();
+      expect(panel).not.toHaveTextContent(/descartad|privacidade/i);
+    });
+
+    it('um formulário só, o mesmo do celular, e um título só', async () => {
+      await renderLogin({ modo: 'entrar' });
+      expect(screen.getAllByRole('tablist')).toHaveLength(1);
+      expect(screen.getAllByLabelText('E-mail')).toHaveLength(1);
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+    });
+
+    it('o painel não tem campo nem botão: não rouba o Tab do formulário', async () => {
+      await renderLogin();
+      const panel = screen.getByRole('complementary', { name: 'O Fatia' });
+      expect(within(panel).queryAllByRole('textbox')).toHaveLength(0);
+      expect(within(panel).queryAllByRole('button')).toHaveLength(0);
+      expect(within(panel).queryAllByRole('link')).toHaveLength(0);
+    });
   });
 });
