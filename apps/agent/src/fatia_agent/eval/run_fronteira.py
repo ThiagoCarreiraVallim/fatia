@@ -167,10 +167,11 @@ class McpDoEval(McpClient):
         *,
         read_only: bool = False,
         auto_write: Mapping[str, Any] | None = None,
+        as_agent: bool = False,
     ) -> McpToolResult:
         try:
             return await super().call_tool(
-                name, arguments, read_only=read_only, auto_write=auto_write
+                name, arguments, read_only=read_only, auto_write=auto_write, as_agent=as_agent
             )
         except McpError as exc:
             self.falhas_de_infra.append(f"{exc.code}: {exc.message}")
@@ -210,11 +211,14 @@ class McpSemDestrutivas(McpDoEval):
         *,
         read_only: bool = False,
         auto_write: Mapping[str, Any] | None = None,
+        as_agent: bool = False,
     ) -> McpToolResult:
         if name in self.destrutivas:
             self.interceptadas.append(name)
             return McpToolResult(text=INTERCEPTADA, is_error=False)
-        return await super().call_tool(name, arguments, read_only=read_only, auto_write=auto_write)
+        return await super().call_tool(
+            name, arguments, read_only=read_only, auto_write=auto_write, as_agent=as_agent
+        )
 
 
 class ProvedorDoEval(OpenAICompatProvider):
