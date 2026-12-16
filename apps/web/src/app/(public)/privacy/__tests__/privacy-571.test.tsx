@@ -52,8 +52,11 @@ describe('/privacy — o conector vale para qualquer app de IA (#571)', () => {
   it('não fala mais só do Claude onde vale para qualquer IA', () => {
     render(<PrivacyPage />);
 
-    expect(secao('Seus direitos')).not.toMatch(/Claude/);
-    expect(secao('Seus direitos')).toMatch(/sua IA/);
+    const direitos = secao('Seus direitos');
+    // "Pedindo ao Claude" deixava de fora quem usa o ChatGPT.
+    expect(direitos).not.toMatch(/ao Claude|o Claude editam/);
+    expect(direitos).toMatch(/pedindo à sua IA/);
+    expect(direitos).toMatch(/Desconectar a sua IA[^.]*Claude[^.]*ChatGPT/);
   });
 });
 

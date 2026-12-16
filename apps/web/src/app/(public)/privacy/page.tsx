@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 };
 
 /** Atualizar sempre que o conteúdo mudar de forma material. */
-const LAST_UPDATED = '9 de dezembro de 2026';
+const LAST_UPDATED = '15 de dezembro de 2026';
 
 export default function PrivacyPage() {
   const controlador = legalEntity();
@@ -61,17 +61,55 @@ export default function PrivacyPage() {
             armazenamos sua senha — a autenticação é feita pelo Logto.
           </li>
           <li>
-            <strong>Perfil:</strong> altura e fuso horário, se você informar.
+            <strong>Perfil:</strong> o que você informar entre altura, fuso horário, data de
+            nascimento, sexo biológico, nível de atividade e objetivo (usados para sugerir metas),
+            apelido e bio das comunidades, foto de perfil e quem a vê, telefone para WhatsApp e as
+            unidades em que o app mostra carga e distância.
           </li>
           <li>
-            <strong>Nutrição:</strong> refeições, alimentos, quantidades, macros e micronutrientes;
-            metas nutricionais.
+            <strong>Alimentação:</strong> refeições, alimentos, quantidades, macros e
+            micronutrientes; os alimentos, porções e refeições que você salva; metas nutricionais; o
+            plano alimentar que a equipe de uma comunidade mandou; e as fotos das refeições, se você
+            escolher guardá-las.
           </li>
           <li>
-            <strong>Treino:</strong> planos, sessões, exercícios, cargas, repetições e tempos.
+            <strong>Treino:</strong> planos, sessões, exercícios, cargas, repetições e tempos;
+            cardio, recordes, blocos de treino, a agenda de treinos e como você se sentiu depois de
+            treinar; os planos que a equipe mandou.
           </li>
           <li>
-            <strong>Progresso:</strong> peso corporal, passos, hidratação e metas pessoais.
+            <strong>Peso e medidas:</strong> peso corporal e avaliações físicas (circunferências,
+            dobras, bioimpedância, pressão e frequência cardíaca de repouso).
+          </li>
+          <li>
+            <strong>Hábitos:</strong> água, passos, os hábitos que você cria e marca, a sua
+            sequência de dias e as conquistas.
+          </li>
+          <li>
+            <strong>Metas:</strong> metas pessoais e o histórico das suas metas.
+          </li>
+          <li>
+            <strong>Memórias e conversas com a IA:</strong> as memórias que você pede para a IA
+            guardar (como &ldquo;sou vegetariana&rdquo;) e as conversas do chat do Fatia.
+          </li>
+          <li>
+            <strong>Lembretes e avisos:</strong> os lembretes que você cria, as preferências de
+            aviso e a central de avisos do sino.
+          </li>
+          <li>
+            <strong>Comunidades:</strong> as comunidades em que você está; os posts, comentários,
+            reações e votos que você publica; a sua participação nos desafios, com o apelido do
+            ranking; o &ldquo;Vou&rdquo; nas aulas; as respostas aos questionários da equipe; e quem
+            você bloqueou.
+          </li>
+          <li>
+            <strong>Compartilhamento com profissionais:</strong> o que você liberou para a equipe de
+            cada comunidade e a trilha de quem leu seus dados. Se você é da equipe, também os dados
+            que seus alunos liberaram para você.
+          </li>
+          <li>
+            <strong>Apps de IA conectados:</strong> qual app de IA você conectou ao Fatia, quando
+            conectou e quando ele usou a conexão pela última vez.
           </li>
           <li>
             <strong>Plano:</strong> se você assina o PRO, a origem (web ou loja), o status, o
@@ -136,6 +174,24 @@ export default function PrivacyPage() {
         </p>
       </LegalSection>
 
+      <LegalSection title="Para que usamos">
+        <p>Só para o Fatia funcionar para você:</p>
+        <ul>
+          <li>mostrar, somar e comparar o que você registra: o diário, o progresso e as metas;</li>
+          <li>
+            deixar a sua IA ler e registrar no Fatia o que você pede, pelo conector ou pelo chat;
+          </li>
+          <li>mostrar à equipe de uma comunidade só o que você liberou;</li>
+          <li>mandar os lembretes e avisos que você ligou;</li>
+          <li>cobrar o PRO, se você assina;</li>
+          <li>manter o serviço seguro e investigar erros.</li>
+        </ul>
+        <p>
+          Não usamos seus dados para publicidade, não os vendemos e não os usamos para treinar
+          modelo de IA.
+        </p>
+      </LegalSection>
+
       <LegalSection title="O que NÃO coletamos">
         <ul>
           <li>
@@ -143,9 +199,9 @@ export default function PrivacyPage() {
             <strong>reconhecimento de refeição por foto</strong> no aplicativo, a imagem{' '}
             <em>transita</em> pelo servidor do Fatia e segue para um provedor de visão, sem os
             metadados (veja abaixo); ela não é gravada em lugar nenhum e não fica vinculada a você.
-            Se você fotografa uma refeição no seu próprio Claude, a imagem não passa pelo Fatia em
-            momento algum. A exceção é a foto que você manda <em>no chat</em>, que fica guardada por
-            até 24 horas (veja acima).
+            Se você fotografa uma refeição na sua própria IA, pelo conector, a imagem não passa pelo
+            Fatia em momento algum. A exceção é a foto que você manda <em>no chat</em>, que fica
+            guardada por até 24 horas (veja acima).
           </li>
           <li>
             <strong>Senhas.</strong> Ficam no provedor de identidade, não conosco.
@@ -187,11 +243,24 @@ export default function PrivacyPage() {
         </p>
 
         <p>
-          <strong>1. A sua IA, pelo conector (é como o Fatia funciona hoje).</strong> Você liga o
-          Claude à sua conta do Fatia e conversa. Quem lê a foto do prato é o <em>seu</em> Claude —
-          sua conta, sua assinatura —, e o Fatia recebe só o resultado já em texto. A imagem{' '}
-          <strong>nunca chega até nós</strong>. Esse tratamento é regido pela política de
-          privacidade da Anthropic, não por esta.
+          <strong>1. A sua IA, pelo conector (é como o Fatia funciona hoje).</strong> Você liga um
+          app de IA à sua conta do Fatia — o Claude, o ChatGPT ou outro que use o protocolo aberto
+          MCP — e conversa. Quem lê a foto do prato é a <em>sua</em> IA — sua conta, sua assinatura
+          —, e o Fatia recebe só o resultado já em texto. A imagem{' '}
+          <strong>nunca chega até nós</strong>. Para responder e registrar, a sua IA lê e grava no
+          Fatia os dados das categorias acima que o seu pedido envolver, e o que ela lê vai para a
+          conversa no app dela.
+        </p>
+
+        <p>
+          O que acontece com a conversa dentro do app de IA é regido pela política do fornecedor
+          dele, não por esta: no Claude, a{' '}
+          <a href="https://www.anthropic.com/legal/privacy">política de privacidade da Anthropic</a>
+          ; no ChatGPT, a{' '}
+          <a href="https://openai.com/policies/privacy-policy/">
+            política de privacidade da OpenAI
+          </a>
+          ; em outro app, a de quem o oferece. Para desconectar, remova o conector no app da sua IA.
         </p>
 
         <p>
@@ -301,8 +370,21 @@ export default function PrivacyPage() {
       </LegalSection>
 
       <LegalSection title="Com quem compartilhamos">
-        <p>Ninguém, para fins próprios. Os únicos terceiros envolvidos na operação são:</p>
+        <p>
+          Ninguém, para fins próprios. Recebem dados seus só quem você escolhe e os serviços que
+          fazem o Fatia funcionar:
+        </p>
         <ul>
+          <li>
+            <strong>O app de IA que você conecta</strong> (o Claude, da Anthropic; o ChatGPT, da
+            OpenAI; ou outro app com MCP) — só depois de você conectar, e só o que a sua IA lê para
+            atender o seu pedido. Dali em diante vale a política do fornecedor (veja{' '}
+            <strong>Inteligência artificial</strong>).
+          </li>
+          <li>
+            <strong>A equipe das comunidades em que você entra</strong> — só as categorias que você
+            liberou, enquanto estiverem liberadas.
+          </li>
           <li>
             <strong>Provedor de identidade (Logto)</strong> — autenticação. Recebe e-mail e senha,
             não recebe seus dados de saúde.
@@ -395,8 +477,70 @@ export default function PrivacyPage() {
 
       <LegalSection title="Por quanto tempo guardamos">
         <p>
-          Enquanto sua conta existir. Ao apagar a conta, todos os dados vinculados a ela são
-          removidos do banco imediatamente, em cascata.
+          Seus registros ficam <strong>enquanto a conta existir</strong>: perfil, alimentação,
+          treino, peso e medidas, hábitos, metas, memórias, conversas do chat, lembretes, o que você
+          liberou à equipe e a trilha de quem leu. Não há prazo automático, porque o histórico é o
+          que mostra o seu progresso. Você apaga cada registro quando quiser, e ao apagar a conta
+          todos os dados vinculados a ela são removidos do banco imediatamente, em cascata.
+        </p>
+        <p>Alguns dados têm prazo menor:</p>
+        <ul>
+          <li>
+            <strong>Fotos do chat:</strong> 24 horas, menos a que virou foto de uma refeição.
+          </li>
+          <li>
+            <strong>Fotos das refeições:</strong> enquanto a refeição existir, se você escolheu
+            guardá-las. A que não virou refeição é apagada em até 2 horas.
+          </li>
+          <li>
+            <strong>Foto de check-in de desafio:</strong> até 30 dias depois do fim do desafio.
+          </li>
+          <li>
+            <strong>Gravação automática da IA:</strong> a cópia que permite o Desfazer fica 24
+            horas; depois fica só o registro de que a gravação aconteceu.
+          </li>
+          <li>
+            <strong>Central de avisos do sino:</strong> 90 dias.
+          </li>
+          <li>
+            <strong>E-mail de quem foi convidado para uma comunidade:</strong> 30 dias depois de o
+            convite ser usado, vencer ou ser revogado.
+          </li>
+          <li>
+            <strong>Link de exportação dos seus dados:</strong> 24 horas.
+          </li>
+          <li>
+            <strong>Conexão com o app de IA:</strong> o registro de qual app você conectou fica
+            enquanto a conta existir. Dos tokens de acesso guardamos só uma impressão (hash), que é
+            apagada quando o token vence; o de renovação vence em até 90 dias.
+          </li>
+          <li>
+            <strong>O que você publica numa comunidade:</strong> enquanto a comunidade existir, ou
+            até você apagar. Apagar a conta apaga tudo o que você publicou.
+          </li>
+          <li>
+            <strong>Endereço do aparelho para avisos:</strong> até você desligar os avisos ou sair
+            da conta no app.
+          </li>
+          <li>
+            <strong>Logs técnicos:</strong> 7 dias no coletor de logs; no servidor, as linhas mais
+            antigas saem quando o arquivo passa do limite de tamanho. Eles não trazem nada do que
+            você comeu, pesou ou treinou.
+          </li>
+          <li>
+            <strong>Registro técnico da IA no Langfuse:</strong> até 30 dias, quando ativado.
+          </li>
+          <li>
+            <strong>Custo de cada uso da IA hospedada:</strong> o custo e o modelo usado ficam
+            depois de a conta ser apagada, sem nada que leve a você.
+          </li>
+        </ul>
+        <p>
+          <strong>Backups:</strong> o banco tem uma cópia por dia, guardada por 7 dias, e uma cópia
+          externa cifrada, guardada por 30 dias. Por isso um dado apagado pode continuar nas cópias
+          por até 30 dias, até elas girarem. As fotos e imagens têm uma cópia que acompanha o
+          armazenamento: o que é apagado some dela em até 24 horas, e a versão antiga do arquivo
+          dura até 7 dias.
         </p>
         <p>
           Detalhes de retenção, do que é registrado em log e do que <em>não</em> é: veja{' '}
@@ -429,22 +573,26 @@ export default function PrivacyPage() {
         <ul>
           <li>
             <strong>Acessar e portar</strong> seus dados — em Você › Exportar meus dados, ou pedindo
-            ao Claude (&ldquo;exporte meus dados do Fatia&rdquo;), você recebe um link para um
+            à sua IA (&ldquo;exporte meus dados do Fatia&rdquo;), você recebe um link para um
             arquivo JSON com tudo. O link vale 24 horas; o arquivo é montado na hora do download e
             não fica guardado no servidor.
           </li>
           <li>
-            <strong>Corrigir</strong> qualquer registro — o app e o Claude editam tudo.
+            <strong>Corrigir</strong> qualquer registro — o app e a sua IA editam tudo.
           </li>
           <li>
             <strong>Eliminar</strong> a conta e todos os dados — em Você › Apagar minha conta, pela
-            web em <a href="/apagar-conta">fat.ia.br/apagar-conta</a> ou pedindo ao Claude. É
+            web em <a href="/apagar-conta">fat.ia.br/apagar-conta</a> ou pedindo à sua IA. É
             irreversível e exige confirmação explícita.
           </li>
           <li>
             <strong>Revogar o consentimento</strong> — para a equipe de uma comunidade, ou para uma
             pessoa dela, cortando o acesso sem apagar nada seu. Para o tratamento como um todo,
             apagar a conta é a forma direta.
+          </li>
+          <li>
+            <strong>Desconectar a sua IA</strong> — removendo o conector no app dela (no Claude, no
+            ChatGPT ou em outro).
           </li>
           <li>
             <strong>Saber quem acessou</strong> — a lista de quem pode ver o quê, e o registro de
