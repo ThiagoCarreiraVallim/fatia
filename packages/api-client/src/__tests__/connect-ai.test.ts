@@ -157,8 +157,17 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
       'Entre com o mesmo e-mail desta conta: ana@email.com',
       'No ChatGPT, ative o conector na conversa antes de perguntar',
     ]);
-    expect(failureChecks('claude', url, null)[1]).toBe('Entre com o mesmo e-mail desta conta');
-    expect(failureChecks('claude', url, null)[2]).toMatch(/^No Claude/);
+    // #577: no Claude não há endereço nem link à mão; a verificação do link some.
+    expect(failureChecks('claude', url, null)).toEqual([
+      'Entre com o mesmo e-mail desta conta',
+      'No Claude, ligue o Fatia no menu de ferramentas da conversa antes de perguntar',
+    ]);
+  });
+
+  it('o tutorial deixa claro que colar o endereço é só no ChatGPT', () => {
+    const body = tutorialById(CONNECT_AI_TUTORIAL_ID)!.body.join(' ');
+    expect(body).toContain('no ChatGPT, cole o endereço inteiro, com o botão copiar');
+    expect(body).not.toMatch(/Se não funcionar: cole o endereço/);
   });
 
   it('"Ver o tutorial" abre um tutorial que existe na Ajuda', () => {

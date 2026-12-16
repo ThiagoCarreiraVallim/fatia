@@ -181,6 +181,21 @@ describe('Conectar sua IA (Al-V6)', () => {
     expect(screen.queryByText('Teste: “Qual é meu resumo de hoje?”')).not.toBeInTheDocument();
   });
 
+  it('no Claude, "Não funcionou?" não mostra endereço nenhum', async () => {
+    const user = setupUser();
+    renderScreen();
+    await waitFor(() => expect(api.overview).toHaveBeenCalled());
+
+    await user.click(screen.getByRole('button', { name: 'Não funcionou?' }));
+    const card = screen.getByRole('region', { name: 'Não funcionou' });
+    expect(within(card).queryByText(/Confira se o link/)).not.toBeInTheDocument();
+    expect(card.textContent).not.toContain(SERVER);
+    expect(within(card).getAllByRole('listitem')).toHaveLength(2);
+    expect(
+      within(card).getByText('Entre com o mesmo e-mail desta conta: ana@email.com'),
+    ).toBeInTheDocument();
+  });
+
   it('app sem MCP: usar a IA do Fatia ou exportar os dados (Al-V6e)', async () => {
     api.exportMyData.mockResolvedValue({ url: 'https://x.test/e', expiresAt: '' });
     const assign = vi.fn();
