@@ -9,7 +9,7 @@ import { McpThrottlerGuard } from './mcp-throttler.guard';
 import { McpToolRegistry } from './mcp-tool.registry';
 import { HEADER_SUPERFICIE, superficieDoHeader } from './intent/superficie';
 import { ConfigService } from '@nestjs/config';
-import { autoWriteFromRequest } from './auto-write-header';
+import { autoWriteFromRequest, revealsOwnerId } from './auto-write-header';
 
 @UseGuards(McpThrottlerGuard)
 @Throttle({ default: { ttl: 60_000, limit: 60 } })
@@ -36,17 +36,20 @@ export class McpController {
       );
     }
     // Gravação automática só do agente hospedado, com a credencial de serviço dele (#385).
-    const autoWrite = autoWriteFromRequest(
-      req.headers,
-      this.config.get<string>('AGENT_API_KEY', ''),
-    );
+    const agentKey = this.config.get<string>('AGENT_API_KEY', '');
+    const autoWrite = autoWriteFromRequest(req.headers, agentKey);
     const server = new McpServer(
       { name: 'fatia-mcp', version: '0.1.0' },
       { capabilities: { tools: {} } },
     );
     this.registry.bindAll(
       server,
-      { userId: user.id, timezone: user.timezone, ...(autoWrite ? { autoWrite } : {}) },
+      {
+        userId: user.id,
+        timezone: user.timezone,
+        revealOwnerId: revealsOwnerId(req.headers, agentKey),
+        ...(autoWrite ? { autoWrite } : {}),
+      },
       superficie,
     );
 

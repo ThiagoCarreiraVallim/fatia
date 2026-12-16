@@ -8,7 +8,12 @@ import { carregarTools, registryDeTeste } from './support/catalogo-servido';
 import type { Request, Response } from 'express';
 import { McpController } from '../mcp.controller';
 import type { McpToolRegistry } from '../mcp-tool.registry';
-import { autoWriteFromRequest, HEADER_AGENT_KEY, HEADER_AUTO_WRITE } from '../auto-write-header';
+import {
+  autoWriteFromRequest,
+  HEADER_AGENT_KEY,
+  HEADER_AUTO_WRITE,
+  revealsOwnerId,
+} from '../auto-write-header';
 
 /**
  * O header da gravação automática só vale vindo do agente hospedado (#385): um cliente OAuth ou de
@@ -83,6 +88,48 @@ describe('McpController com o header da gravação automática', () => {
       controller.handle(req, {} as Response, { id: 'u', timezone: 'UTC' } as never),
     ).rejects.toBeInstanceOf(ForbiddenException);
     expect(bindAll).not.toHaveBeenCalled();
+  });
+});
+
+describe('revealsOwnerId (#572)', () => {
+  it('o id da conta vai ao agente hospedado, que prova a chave', () => {
+    expect(revealsOwnerId({ [HEADER_AGENT_KEY]: CHAVE }, CHAVE)).toBe(true);
+  });
+
+  it('cliente OAuth ou de token de API não recebe: sem a chave, ou com outra', () => {
+    expect(revealsOwnerId({}, CHAVE)).toBe(false);
+    expect(revealsOwnerId({ [HEADER_AGENT_KEY]: 'outra' }, CHAVE)).toBe(false);
+  });
+
+  it('instância sem AGENT_API_KEY (inferência local) devolve, senão o chat dela não acha o dono', () => {
+    expect(revealsOwnerId({}, '')).toBe(true);
+    expect(revealsOwnerId({}, '  ')).toBe(true);
+  });
+});
+
+describe('McpController e o id da conta (#572)', () => {
+  async function boundContext(requestHeaders: Record<string, string>) {
+    const bindAll = jest.fn();
+    const registry = { intencaoHabilitada: () => false, bindAll } as unknown as McpToolRegistry;
+    const controller = new McpController(
+      registry,
+      { touch: async () => undefined } as never,
+      new ConfigService({ AGENT_API_KEY: CHAVE }),
+    );
+    const req = { headers: requestHeaders } as unknown as Request;
+    const res = { on: () => undefined } as unknown as Response;
+    await controller.handle(req, res, { id: 'u', timezone: 'UTC' } as never).catch(() => undefined);
+    return bindAll.mock.calls[0]?.[1] as Record<string, unknown>;
+  }
+
+  it('com a chave do agente, o contexto pede o id', async () => {
+    expect(await boundContext({ [HEADER_AGENT_KEY]: CHAVE })).toMatchObject({
+      revealOwnerId: true,
+    });
+  });
+
+  it('sem ela, não', async () => {
+    expect(await boundContext({})).toMatchObject({ revealOwnerId: false });
   });
 });
 
