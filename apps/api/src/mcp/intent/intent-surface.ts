@@ -499,23 +499,6 @@ export const INTENT_TOOLS = [
     },
   },
   {
-    name: 'stop_sharing',
-    title: 'Revogar acesso de um profissional',
-    // Fica onde a perna fica: `revoke_data_sharing` é restrita no chat (#481).
-    annotations: RESTRICTED,
-    description:
-      'Revoga todo o acesso de um profissional aos dados da pessoa. Para tirar só uma categoria, ' +
-      'é o caminho de liberar de novo com a lista menor. Exemplo: {"professional":"Carlos"}',
-    compoe: ['list_data_sharing', 'revoke_data_sharing'],
-    inputSchema: {
-      professional: z
-        .string()
-        .min(2)
-        .optional()
-        .describe('Nome do profissional. Obrigatório quando há mais de um com acesso.'),
-    },
-  },
-  {
     name: 'get_student_overview',
     title: 'Ver um aluno',
     annotations: READ_ONLY,

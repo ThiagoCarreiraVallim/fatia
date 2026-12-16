@@ -10,7 +10,9 @@ import {
   type McpToolDef,
 } from '../../common/decorators/tool.decorator';
 import { INTENT_TOOLS } from '../intent/intent-surface';
+import { CLOSED_WORLD_SOCIAL_WRITES, OPEN_WORLD_TOOLS, wireAnnotations } from '../tool-hints';
 import { servidaNa } from '../intent/superficie';
+import { catalogoServido, type ToolServida } from './support/catalogo-servido';
 
 /**
  * Guarda do catálogo de tools MCP (issue #94).
@@ -76,7 +78,7 @@ const TOOL_COUNT_PATTERN = /\*{0,2}(\d+)\*{0,2}\s+(?:tools|ferramentas|ações)\
 const TOOL_COUNT_SLICES: ReadonlyArray<{ file: string; text: string; count: () => number }> = [
   {
     file: 'README.md',
-    text: '(**B**, hoje 45 tools',
+    text: '(**B**, hoje 47 tools',
     // O catálogo do braço B do eval da fronteira: as de intenção mais as de entidade que a
     // superfície de intenção serve iguais.
     count: () =>
@@ -128,7 +130,8 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
   'excluir a conta': ['delete_my_account'],
   // Mudam QUEM vê a saúde de quem, e revogar não desfaz: quem leu, leu. Revogar e sair de uma
   // comunidade também ficam: são decisões de consentimento, que a pessoa toma na tela.
-  // `share_my_data` e `stop_sharing` são as de intenção, e ficam onde a perna fica.
+  // `share_my_data` é a de intenção, e fica onde a perna fica. `stop_sharing` saiu do braço B na
+  // #568: a perna dela, `revoke_data_sharing`, ficou destrutiva, e destrutiva não se redesenha.
   'compartilhar dados e consentir': [
     'accept_group_invite',
     'grant_data_sharing',
@@ -137,7 +140,6 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
     'revoke_data_sharing',
     'set_group_sharing',
     'share_my_data',
-    'stop_sharing',
   ],
   // Um link que abre sem login, com TODOS os dados da conta, inclusive as conversas.
   'exportar os dados': ['export_my_data'],
@@ -148,6 +150,12 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
 
 /** Onde moram as tools de nutrição, treino e progresso (água, peso, passos). */
 const DOMINIOS_QUE_A_IA_APAGA = /[\\/](nutrition|workout|progress)[\\/]mcp[\\/]/;
+
+/**
+ * Onde apagar pode ter cartão: os domínios da #481 e as memórias do assistente. `forget_memory`
+ * já era confirmável e apagava; a #568 só a marcou destrutiva, e o cartão nomeia a memória.
+ */
+const APAGA_COM_CARTAO = /[\\/](nutrition|workout|progress|chat[\\/]memory)[\\/]mcp[\\/]/;
 
 /** Escrita desses domínios que não é registro da pessoa: não entra no modo por categoria. */
 const SEM_CATEGORIA_DE_PROPOSITO = new Set(['refresh_achievements']);
@@ -345,7 +353,7 @@ const doc = readFileSync(MCP_DOC, 'utf8');
 /**
  * Tamanho do catálogo servido, medido no MESMO objeto que `McpToolRegistry.bindAll` entrega ao
  * `registerTool` — `name`, `title`, `description`, `annotations` (com o `title` repetido, como o
- * registry faz) e o JSON Schema do input.
+ * registry faz, e o `openWorldHint` da decisão central) e o JSON Schema do input.
  *
  * A medição mora aqui porque a prosa apodreceu: as docs seguiram afirmando "66,7 k caracteres"
  * depois de tools novas entrarem, e o número não tinha guarda nenhuma — só o `N tools` tinha.
@@ -359,7 +367,7 @@ const payload = tools.reduce(
       name: tool.name,
       title: tool.title,
       description: tool.description,
-      annotations: { title: tool.title, ...tool.annotations },
+      annotations: wireAnnotations(tool),
       inputSchema,
     }).length;
     // Denominador estreito: o que se mede quando se esquece que `title` e `annotations` também
@@ -388,7 +396,7 @@ const payload = tools.reduce(
  * número; o caso abaixo confere as duas pontas, então nem o texto some nem o número derrapa.
  */
 const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => string }> = [
-  { file: 'docs/MCP.md', text: '**177,3 k caracteres**', medido: () => emK(payload.cheio) },
+  { file: 'docs/MCP.md', text: '**181,3 k caracteres**', medido: () => emK(payload.cheio) },
   { file: 'docs/MCP.md', text: '(150,0 k)', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP.md',
@@ -397,7 +405,7 @@ const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => 
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**177,3 k caracteres**',
+    text: '**181,3 k caracteres**',
     medido: () => emK(payload.cheio),
   },
   { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 150,0 k', medido: () => emK(payload.estreito) },
@@ -803,7 +811,21 @@ describe.each(SUPERFICIES)('catálogo servido na superfície %s', (superficie) =
     // daquele grupo com `revokedAt` datado, e revogação não se desfaz — voltar
     // exige pedir entrada de novo e consentir a cada profissional outra vez.
     // Confirmar antes é o comportamento certo (#154).
-    const ALSO_DESTRUCTIVE = new Set(['remove_exercise_from_plan', 'leave_group']);
+    //
+    // Pelo critério do diretório do ChatGPT (#568): "deletion, overwriting, cancellation, access
+    // revocation", e "being able to undo an action does not, by itself, justify setting
+    // destructiveHint to false". `forget_memory` apaga a memória do banco (não é `delete_*`, mas
+    // apaga); `revoke_data_sharing` revoga o acesso de um profissional; `set_group_sharing`
+    // substitui as autorizações da equipe e, com `scopes: []`, revoga todas; `block_user` tira da
+    // outra pessoa o acesso ao que o usuário publica.
+    const ALSO_DESTRUCTIVE = new Set([
+      'remove_exercise_from_plan',
+      'leave_group',
+      'forget_memory',
+      'revoke_data_sharing',
+      'set_group_sharing',
+      'block_user',
+    ]);
 
     const wrong: string[] = [];
 
@@ -876,9 +898,9 @@ describe.each(SUPERFICIES)('catálogo servido na superfície %s', (superficie) =
       if (
         a.destructiveHint === true &&
         a.confirmableHint === true &&
-        !DOMINIOS_QUE_A_IA_APAGA.test(file)
+        !APAGA_COM_CARTAO.test(file)
       ) {
-        wrong.push(`${tool.name}: apagar com cartão só em nutrição, treino e progresso`);
+        wrong.push(`${tool.name}: apagar com cartão só em nutrição, treino, progresso e memórias`);
         continue;
       }
 
@@ -1295,5 +1317,62 @@ describe('modo da IA por categoria (ADR 039, #385)', () => {
 
   it('"Apagar todas" as memórias é só no app: não existe forget_all_memories', () => {
     expect(entidade.map(({ tool }) => tool.name)).not.toContain('forget_all_memories');
+  });
+});
+
+/**
+ * As três anotações que o diretório de plugins do ChatGPT exige em **toda** tool, com boolean
+ * explícito (#568): sem uma delas o envio para com `annotations_required`. Conferidas no
+ * `tools/list` servido de verdade, e não na classe: o que o portal lê é o fio.
+ */
+describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
+  const servidas: Partial<Record<(typeof SUPERFICIES)[number], ToolServida[]>> = {};
+
+  beforeAll(async () => {
+    for (const superficie of SUPERFICIES) servidas[superficie] = await catalogoServido(superficie);
+  });
+
+  it.each(SUPERFICIES)('serve readOnlyHint, destructiveHint e openWorldHint em toda tool (%s)', (s) => {
+    const sem = servidas[s]!.flatMap((tool) =>
+      (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as const)
+        .filter((hint) => typeof tool.annotations?.[hint] !== 'boolean')
+        .map((hint) => `${tool.name}.${hint}`),
+    );
+    expect(servidas[s]!.length).toBeGreaterThan(0);
+    expect(sem.sort()).toEqual([]);
+  });
+
+  /**
+   * `openWorldHint: true` é o que leva o dado ou o conteúdo do usuário a outras pessoas:
+   * publica no mural, envia a quem pediu, inscreve num ranking, abre o dado para a equipe ou
+   * cria um link que abre sem login. O resto fica na conta da pessoa (e nas comunidades
+   * fechadas de que ela faz parte, só lendo), que é o "bounded private account or workspace"
+   * da OpenAI. Nenhuma tool MCP alcança a internet pública: o Open Food Facts é só do REST.
+   *
+   * A lista é **travada**: tool que passa a publicar, ou que deixa de publicar, reprova aqui.
+   */
+  it('marca openWorldHint exatamente no que publica, envia ou expõe dado a outras pessoas', () => {
+    const abertas = (s: (typeof SUPERFICIES)[number]) =>
+      servidas[s]!.filter((t) => t.annotations.openWorldHint === true)
+        .map((t) => t.name)
+        .sort();
+    expect(abertas('entidade')).toEqual([
+      'accept_group_invite',
+      'accept_plan_offer',
+      'answer_questionnaire',
+      'comment_on_group_post',
+      'create_group_post',
+      'decline_plan_offer',
+      'export_my_data',
+      'grant_data_sharing',
+      'join_group',
+      'join_group_challenge',
+      'set_agenda_interest',
+      'set_group_sharing',
+      'submit_assessment_request',
+      'unblock_user',
+      'vote_group_poll',
+    ]);
+    expect(abertas('intencao')).toEqual(['export_my_data', 'set_group_sharing', 'share_my_data']);
   });
 });

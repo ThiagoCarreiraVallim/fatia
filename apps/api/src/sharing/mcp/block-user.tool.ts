@@ -13,7 +13,9 @@ export class BlockUserTool implements McpToolDef {
   constructor(private readonly blocks: BlockService) {}
   readonly name = 'block_user';
   readonly title = 'Bloquear pessoa';
-  readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: false };
+  // Destrutiva pela régua do diretório do ChatGPT (#568): tira da outra pessoa o acesso ao que o
+  // usuário publica ("access revocation"), e poder desfazer com `unblock_user` não basta.
+  readonly annotations = { readOnlyHint: false, destructiveHint: true, confirmableHint: false };
   readonly hostedInference = false;
   readonly appOnly = { screen: 'Mural', path: '/community/:groupId/feed' };
   readonly description =

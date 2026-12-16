@@ -18,7 +18,6 @@ import { RecordMeasurementTool } from '../intent/tools/record-measurement.tool';
 import { RecordSetsTool } from '../intent/tools/record-sets.tool';
 import { ShareMyDataTool } from '../intent/tools/share-my-data.tool';
 import { StartWorkoutTool } from '../intent/tools/start-workout.tool';
-import { StopSharingTool } from '../intent/tools/stop-sharing.tool';
 import { UpdateMyTargetsTool } from '../intent/tools/update-my-targets.tool';
 import {
   apagarContaDeAvaliacao,
@@ -97,7 +96,6 @@ const CASOS: Caso[] = [
     input: { professional: 'Carlos', scopes: ['NUTRITION'] },
     persona: 'usuario',
   },
-  { tool: StopSharingTool, input: { professional: 'Carlos' }, persona: 'usuario' },
 ];
 
 describe('isolamento por usuário nas tools de intenção', () => {
