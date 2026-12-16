@@ -276,6 +276,38 @@ def test_a_thread_e_de_quem_o_token_diz(settings_factory, monkeypatch):
     assert [m["content"] for m in segunda[1:]] == ["oi"]
 
 
+def test_o_get_me_do_dono_vai_com_a_chave_do_agente(settings_factory, monkeypatch):
+    """O `/mcp` só devolve o id da conta a quem prova ser o agente hospedado (#572).
+
+    Só a chamada do dono leva a chave: o `get_me` que o modelo pede não precisa do id, e
+    o `/mcp` o tira do texto quando ela falta.
+    """
+    transporte = mcp()
+    client, _, _ = app_com(
+        settings_factory,
+        turnos=[[fragmento_de_texto("oi")]],
+        mcp_transport=transporte,
+        monkeypatch=monkeypatch,
+        agent_api_key="segredo-compartilhado",
+    )
+
+    resposta = client.post(
+        "/chat",
+        json=corpo(message="oi"),
+        headers={**BEARER, "X-Fatia-Agent-Key": "segredo-compartilhado"},
+    )
+
+    assert resposta.status_code == 200
+    (do_dono,) = [
+        r
+        for r in transporte.requests
+        if json.loads(r.content).get("method") == "tools/call"
+        and json.loads(r.content)["params"]["name"] == "get_me"
+    ]
+    assert do_dono.headers["x-fatia-agent-key"] == "segredo-compartilhado"
+    assert "x-fatia-auto-write" not in do_dono.headers
+
+
 def test_get_me_sem_id_recusa_antes_do_fluxo(settings_factory, monkeypatch):
     client, provider_transport, _ = app_com(
         settings_factory,

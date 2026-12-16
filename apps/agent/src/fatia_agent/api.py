@@ -1174,7 +1174,8 @@ async def _owner_id(client: McpClient) -> str:
     o usuário que o token representa. Um `userId` no corpo seria a thread de
     outra pessoa a um campo adulterado de distância (ADR 023).
     """
-    resultado = await client.call_tool("get_me", {}, read_only=True)
+    # Com a credencial do agente: sem ela, o `/mcp` não devolve o id da conta (#572).
+    resultado = await client.call_tool("get_me", {}, read_only=True, as_agent=True)
     try:
         perfil: object = json.loads(resultado.text)
     except ValueError:
@@ -1183,7 +1184,8 @@ async def _owner_id(client: McpClient) -> str:
     if resultado.is_error or not isinstance(identificador, str) or not identificador:
         raise McpResponseUnparseable(
             "O /mcp não devolveu o id de quem está conversando em 'get_me' — sem ele não há "
-            "como saber de quem é a conversa."
+            "como saber de quem é a conversa. O /mcp só o devolve ao agente: confira se a "
+            "AGENT_API_KEY é a mesma aqui e no apps/api."
         )
     return identificador
 

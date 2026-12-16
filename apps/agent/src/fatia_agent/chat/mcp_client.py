@@ -159,6 +159,7 @@ class McpClient:
         *,
         read_only: bool = False,
         auto_write: Mapping[str, Any] | None = None,
+        as_agent: bool = False,
     ) -> "McpToolResult":
         """Executa a tool e devolve o texto que ela produziu.
 
@@ -166,21 +167,27 @@ class McpClient:
         como exceção: é assim que o registry do `apps/api` responde (ver
         `mcp-tool.registry.ts`), e o modelo precisa poder ler a categoria e se
         corrigir. Exceção aqui é falha de transporte ou de protocolo.
+
+        `as_agent` manda só a credencial de serviço: é com ela que o `get_me` do dono da
+        conversa traz o id da conta, que o `/mcp` não devolve a nenhum outro cliente (#572).
         """
         trace = self.tool_tracer(name, arguments) if self.tool_tracer is not None else None
+        headers: dict[str, str] | None = None
+        if auto_write is not None:
+            headers = {
+                HEADER_AUTO_WRITE: json.dumps(dict(auto_write)),
+                HEADER_AGENT_KEY: self._agent_key,
+            }
+        elif as_agent and self._agent_key:
+            headers = {HEADER_AGENT_KEY: self._agent_key}
         try:
             resultado = await self._rpc(
                 "tools/call",
                 {"name": name, "arguments": arguments},
                 read_only=read_only,
-                # Um header só, montado aqui: quem chama não escolhe header nenhum, e o
-                # Bearer continua sendo só o da construção.
-                headers={
-                    HEADER_AUTO_WRITE: json.dumps(dict(auto_write)),
-                    HEADER_AGENT_KEY: self._agent_key,
-                }
-                if auto_write is not None
-                else None,
+                # Montados acima: quem chama não escolhe header nenhum, e o Bearer
+                # continua sendo só o da construção.
+                headers=headers,
             )
         except McpError as exc:
             if trace is not None:
