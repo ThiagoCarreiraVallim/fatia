@@ -30,7 +30,6 @@ import { ListDataAccessLogTool } from '../../sharing/mcp/list-data-access-log.to
 import { ListDataSharingTool } from '../../sharing/mcp/list-data-sharing.tool';
 import { ListMyGroupsTool } from '../../sharing/mcp/list-my-groups.tool';
 import { ListMyStudentsTool } from '../../sharing/mcp/list-my-students.tool';
-import { RevokeDataSharingTool } from '../../sharing/mcp/revoke-data-sharing.tool';
 import { AddExerciseToPlanTool } from '../../workout/mcp/add-exercise-to-plan.tool';
 import { FinishWorkoutSessionTool } from '../../workout/mcp/finish-workout-session.tool';
 import { GetActiveWorkoutSessionTool } from '../../workout/mcp/get-active-workout-session.tool';
