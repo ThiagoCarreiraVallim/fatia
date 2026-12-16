@@ -1,5 +1,4 @@
 import { All, BadRequestException, Controller, Req, Res, UseGuards } from '@nestjs/common';
-import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { Throttle } from '@nestjs/throttler';
 import type { Request, Response } from 'express';
@@ -10,6 +9,7 @@ import { McpToolRegistry } from './mcp-tool.registry';
 import { HEADER_SUPERFICIE, superficieDoHeader } from './intent/superficie';
 import { ConfigService } from '@nestjs/config';
 import { autoWriteFromRequest, revealsOwnerId } from './auto-write-header';
+import { createMcpServer } from './mcp-server';
 
 @UseGuards(McpThrottlerGuard)
 @Throttle({ default: { ttl: 60_000, limit: 60 } })
@@ -38,10 +38,7 @@ export class McpController {
     // Gravação automática só do agente hospedado, com a credencial de serviço dele (#385).
     const agentKey = this.config.get<string>('AGENT_API_KEY', '');
     const autoWrite = autoWriteFromRequest(req.headers, agentKey);
-    const server = new McpServer(
-      { name: 'fatia-mcp', version: '0.1.0' },
-      { capabilities: { tools: {} } },
-    );
+    const server = createMcpServer();
     this.registry.bindAll(
       server,
       {
