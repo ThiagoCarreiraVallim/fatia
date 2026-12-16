@@ -26,6 +26,9 @@ describe('link do plugin oficial do Claude', () => {
   it('a página de conectar usa a config, e ninguém mais escreve a URL à mão', () => {
     const page = readFileSync(join(SRC, 'pages', 'claude-connect.astro'), 'utf8');
     expect(page).toContain('href={site.claudePluginUrl}');
+    // Sem caminho à mão: nem o endereço do servidor, nem "Add custom connector".
+    expect(page).not.toContain('site.mcpUrl');
+    expect(page).not.toContain('Add custom connector');
 
     const withLiteral = files(SRC)
       .filter((f) => readFileSync(f, 'utf8').includes(PLUGIN_ID))

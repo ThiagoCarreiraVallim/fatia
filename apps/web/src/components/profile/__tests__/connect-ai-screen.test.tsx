@@ -77,12 +77,12 @@ describe('Conectar sua IA (Al-V6)', () => {
         .getAllByRole('radio')
         .map((r) => r.textContent),
     ).toEqual(['Claude', 'ChatGPT', 'Outro app']);
-    expect(await screen.findByText('Abra Settings → Connectors')).toBeInTheDocument();
+    expect(await screen.findByRole('link', { name: /Adicionar ao Claude/ })).toBeInTheDocument();
   });
 
-  // #577: no Claude, o caminho principal é a listagem oficial no diretório; os passos à mão
-  // continuam embaixo. No ChatGPT e nos outros apps, não há atalho.
-  it('no Claude, "Adicionar ao Claude" abre a listagem oficial em outra aba; no ChatGPT, não aparece', async () => {
+  // #577: no Claude, o único caminho é a listagem oficial no diretório (um clique). Sem passos à
+  // mão e sem endereço para copiar. No ChatGPT e nos outros apps, nada muda.
+  it('no Claude, só "Adicionar ao Claude" (listagem oficial, outra aba); sem passos nem endereço', async () => {
     const user = setupUser();
     renderScreen();
 
@@ -90,12 +90,20 @@ describe('Conectar sua IA (Al-V6)', () => {
     expect(link).toHaveAttribute('href', CLAUDE_PLUGIN_URL);
     expect(link).toHaveAttribute('target', '_blank');
     expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
-    expect(screen.getByText('Ou adicione à mão:')).toBeInTheDocument();
-    expect(screen.getByText('Abra Settings → Connectors')).toBeInTheDocument();
+    await waitFor(() => expect(api.overview).toHaveBeenCalled());
+    expect(screen.queryByText(SERVER)).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Copiar endereço' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Abra Settings → Connectors')).not.toBeInTheDocument();
+    expect(screen.queryByText('Add custom connector')).not.toBeInTheDocument();
+    expect(screen.queryByText(/à mão/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('listitem')).not.toBeInTheDocument();
+    // O teste continua, para a pessoa confirmar que funcionou.
+    expect(screen.getByText('Teste: “Qual é meu resumo de hoje?”')).toBeInTheDocument();
 
     await user.click(screen.getByRole('radio', { name: 'ChatGPT' }));
     expect(screen.queryByRole('link', { name: /Adicionar ao Claude/ })).not.toBeInTheDocument();
-    expect(screen.queryByText('Ou adicione à mão:')).not.toBeInTheDocument();
+    expect(await screen.findByText(SERVER)).toBeInTheDocument();
+    expect(screen.getByText('Ative o modo desenvolvedor')).toBeInTheDocument();
   });
 
   it('cada passo abre e fecha; trocar de IA troca os passos', async () => {
@@ -118,6 +126,7 @@ describe('Conectar sua IA (Al-V6)', () => {
   it('o endereço vem da API; copiar avisa "Copiado" e abre o passo de autorizar com o e-mail', async () => {
     const user = setupUser();
     renderScreen();
+    await user.click(screen.getByRole('radio', { name: 'ChatGPT' }));
 
     expect(await screen.findByText(SERVER)).toBeInTheDocument();
     await user.click(screen.getByRole('button', { name: 'Copiar endereço' }));
@@ -133,6 +142,7 @@ describe('Conectar sua IA (Al-V6)', () => {
     writeText.mockRejectedValue(new Error('negado'));
     const user = setupUser();
     renderScreen();
+    await user.click(screen.getByRole('radio', { name: 'ChatGPT' }));
 
     await screen.findByText(SERVER);
     await user.click(screen.getByRole('button', { name: 'Copiar endereço' }));
@@ -151,9 +161,8 @@ describe('Conectar sua IA (Al-V6)', () => {
   it('"Não funcionou?" mostra as três verificações e leva ao tutorial da Ajuda (Al-V6d)', async () => {
     const user = setupUser();
     renderScreen();
-    await screen.findByText(SERVER);
-
     await user.click(screen.getByRole('radio', { name: 'ChatGPT' }));
+    await screen.findByText(SERVER);
     await user.click(screen.getByRole('button', { name: 'Não funcionou?' }));
 
     const card = screen.getByRole('region', { name: 'Não funcionou' });
@@ -178,7 +187,7 @@ describe('Conectar sua IA (Al-V6)', () => {
     vi.stubGlobal('location', { ...window.location, assign });
     const user = setupUser();
     renderScreen();
-    await screen.findByText(SERVER);
+    await waitFor(() => expect(api.overview).toHaveBeenCalled());
 
     await user.click(screen.getByRole('button', { name: 'Não funcionou?' }));
     await user.click(screen.getByRole('button', { name: 'Meu app não aceita MCP' }));
@@ -274,7 +283,7 @@ describe('Conectar sua IA (Al-V6)', () => {
 
   it('avisa da privacidade e não usa jargão de login', async () => {
     const { container } = renderScreen();
-    await screen.findByText(SERVER);
+    await waitFor(() => expect(api.overview).toHaveBeenCalled());
 
     expect(screen.getByText(/política de privacidade do app dela/)).toBeInTheDocument();
     for (const jargon of [/\bOAuth\b/i, /\bDCR\b/i, /\bLogto\b/i, /\bBearer\b/i]) {

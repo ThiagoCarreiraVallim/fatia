@@ -24,13 +24,9 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
     expect(AI_PROVIDER_OPTIONS.map((o) => o.label)).toEqual(['Claude', 'ChatGPT', 'Outro app']);
   });
 
-  it('cada IA tem quatro passos, com as palavras da tela dela', () => {
-    expect(connectSteps('claude', null).map((s) => s.title)).toEqual([
-      'Abra Settings → Connectors',
-      'Add custom connector',
-      'Cole o endereço',
-      'Entre e autorize',
-    ]);
+  it('ChatGPT e outros apps têm quatro passos, com as palavras da tela deles; o Claude, nenhum', () => {
+    // #577: no Claude, só o botão da listagem oficial (`directInstall`), sem caminho à mão.
+    expect(connectSteps('claude', null)).toEqual([]);
     expect(connectSteps('chatgpt', null).map((s) => s.title)).toEqual([
       'Abra Configurações → Apps e conectores',
       'Ative o modo desenvolvedor',
@@ -44,11 +40,7 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
   // oficial (um clique); os passos à mão viram a alternativa. As outras IAs não mudam.
   it('só o Claude tem o atalho da listagem oficial', () => {
     expect(CLAUDE_PLUGIN_URL).toBe('https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98');
-    expect(directInstall('claude')).toEqual({
-      label: 'Adicionar ao Claude',
-      url: CLAUDE_PLUGIN_URL,
-      manualLabel: 'Ou adicione à mão:',
-    });
+    expect(directInstall('claude')).toEqual({ label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL });
     expect(directInstall('chatgpt')).toBeNull();
     expect(directInstall('other')).toBeNull();
   });
@@ -57,7 +49,7 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
     expect(connectSteps('chatgpt', 'ana@email.com')[3]!.detail).toBe(
       'Com o mesmo e-mail desta conta: ana@email.com.',
     );
-    expect(connectSteps('claude', null)[3]!.detail).toBe('Com o mesmo e-mail desta conta.');
+    expect(connectSteps('other', null)[3]!.detail).toBe('Com o mesmo e-mail desta conta.');
   });
 
   describe('qual app é qual', () => {
