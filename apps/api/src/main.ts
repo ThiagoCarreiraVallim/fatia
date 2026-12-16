@@ -56,6 +56,8 @@ async function bootstrap() {
       // WWW-Authenticate do 401 anuncia como resource_metadata.
       '/.well-known/oauth-protected-resource/mcp',
       '/.well-known/oauth-authorization-server',
+      // Verificação de domínio do diretório de plugins do ChatGPT (#569).
+      '/.well-known/openai-apps-challenge',
       '/oauth/register',
       '/oauth/authorize',
       '/oauth/callback',

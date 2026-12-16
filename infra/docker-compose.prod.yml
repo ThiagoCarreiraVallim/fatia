@@ -107,6 +107,9 @@ services:
       INVITE_LINK_SECRET: ${INVITE_LINK_SECRET:-}
       # A web assina o IP do visitante nas chamadas do SSR (#416); o mesmo valor na web.
       CLIENT_IP_SECRET: ${CLIENT_IP_SECRET:-}
+      # Token de verificação de domínio do diretório do ChatGPT (#569), servido em
+      # /.well-known/openai-apps-challenge. Vazio = a rota responde 404.
+      OPENAI_APPS_CHALLENGE: ${OPENAI_APPS_CHALLENGE:-}
       # Comunicados com aviso por comunidade em 7 dias (#398).
       ANNOUNCEMENT_PUSH_WEEKLY_LIMIT: ${ANNOUNCEMENT_PUSH_WEEKLY_LIMIT:-3}
       # Avisos no celular pela Expo (ADR 033). A instância pública usa true.
