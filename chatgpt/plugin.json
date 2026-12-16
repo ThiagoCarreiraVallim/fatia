@@ -45,7 +45,7 @@
               "description": "Log a meal described in plain text. The foods are matched in the TACO catalog (names in Portuguese) and saved as one breakfast.",
               "prompt": "Log 2 scrambled eggs and a slice of whole wheat bread for breakfast today.",
               "tools_triggered": "search_food, log_meal",
-              "expected_behavior": "Finds egg and whole wheat bread with search_food and saves one breakfast with both items through log_meal, after the user confirms. The reply lists the items and the meal's calories and macros."
+              "expected_behavior": "Searches the catalog in Portuguese (\"ovo\", \"pão integral\") with search_food, then saves one breakfast with both items through log_meal after the user confirms, using the closest catalog match or an estimate. The reply lists the items and the meal's calories and macros."
             },
             {
               "description": "Daily summary and remaining calories, read-only.",
