@@ -66,6 +66,8 @@ const OWN_ACCOUNT_FIELDS: Readonly<Record<string, ReadonlySet<string>>> = {
 export interface SerializeOptions {
   /** O agente hospedado, que usa o `id` do `get_me` como dono da conversa. */
   revealOwnerId?: boolean;
+  /** Quem pergunta: o `createdByUserId` vira `mine` comparado a ele. */
+  ownerUserId?: string;
 }
 
 /**
