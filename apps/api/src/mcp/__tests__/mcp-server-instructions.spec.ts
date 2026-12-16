@@ -121,6 +121,15 @@ describe('/mcp: instructions do servidor', () => {
     for (const name of cited) expect(servedToolNames).toContain(name);
   });
 
+  it('registro claro grava direto; só o ambíguo pergunta, e apagar sempre pergunta', () => {
+    // O Fatia foi pensado para registrar rápido ("registra 2 ovos no café" grava direto). Pedir
+    // confirmação de toda escrita mudaria o conector do Claude, que já está em produção.
+    expect(instructions).not.toMatch(/before a write, confirm/i);
+    expect(instructions).toMatch(/if a write is ambiguous[^.]*ask first/i);
+    expect(instructions).toMatch(/otherwise save it/i);
+    expect(instructions).toMatch(/ask before any delete tool/i);
+  });
+
   it('não falam de um cliente só: o mesmo servidor serve ChatGPT e Claude', () => {
     expect(instructions).not.toMatch(/chatgpt|openai|claude|anthropic/i);
   });

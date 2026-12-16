@@ -18,7 +18,8 @@ export const MCP_SERVER_INSTRUCTIONS = [
     'Goals: get_nutrition_goals, then set_nutrition_goals. ' +
     'Fatia gives no medical advice, diagnosis or treatment.',
   '',
-  'Before a write, confirm what will be saved (foods and amounts, meal, date). Times without a UTC offset are in the ' +
+  'If a write is ambiguous (food, amount, meal or date), ask first; otherwise save it and say what was saved. ' +
+    'Times without a UTC offset are in the ' +
     "user's timezone (get_me). Ask before any delete tool: deletions cannot be undone. " +
     'Nutrition values are estimates. The food catalog is the Brazilian TACO table, with names in Portuguese, so search in ' +
     'Portuguese (for example "ovo" for egg). ' +
