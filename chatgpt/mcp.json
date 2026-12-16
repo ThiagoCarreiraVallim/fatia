@@ -1,0 +1,20 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/mcp.schema.json",
+  "mcpServers": {
+    "fatia": {
+      "type": "streamable-http",
+      "url": "https://api.fat.ia.br/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://api.fat.ia.br/oauth/authorize",
+            "tokenUrl": "https://api.fat.ia.br/oauth/token",
+            "registrationUrl": "https://api.fat.ia.br/oauth/register",
+            "client": { "mode": "dcr" }
+          }
+        }
+      }
+    }
+  }
+}

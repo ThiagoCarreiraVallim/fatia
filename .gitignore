@@ -91,3 +91,6 @@ e2e/playwright-report/
 
 # Arquivos de trabalho da taste skill (#415): nunca comitar.
 .taste-skill/
+
+# Pacote do plugin do ChatGPT (chatgpt/build-zip.sh)
+chatgpt/fatia-chatgpt-plugin.zip
