@@ -40,7 +40,10 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
   // oficial (um clique); os passos à mão viram a alternativa. As outras IAs não mudam.
   it('só o Claude tem o atalho da listagem oficial', () => {
     expect(CLAUDE_PLUGIN_URL).toBe('https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98');
-    expect(directInstall('claude')).toEqual({ label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL });
+    expect(directInstall('claude')).toEqual({
+      label: 'Adicionar ao Claude',
+      url: CLAUDE_PLUGIN_URL,
+    });
     expect(directInstall('chatgpt')).toBeNull();
     expect(directInstall('other')).toBeNull();
   });
