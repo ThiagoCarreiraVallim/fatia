@@ -13,7 +13,7 @@
 - **Quem treina e quer comer melhor.** App para iOS, Android e web. O plano **FREE** tem o registro inteiro — refeição, treino, água, peso, passos, metas e progresso — sem IA; o **PRO** acrescenta o chat com IA, a foto do prato e o ditado.
 - **Academias, boxes e estúdios.** Uma comunidade com a marca da casa: desafios de constância, mural moderado, planos prontos, catálogo dos seus aparelhos com os seus vídeos, um agente com as suas orientações e um painel para a equipe — que complementa o sistema de gestão da academia, não o substitui.
 - **Personais, nutricionistas e influencers.** Os mesmos recursos para acompanhar alunos e seguidores, com IA de presente para quem você escolher (assentos pagos pela comunidade).
-- **Quem prefere a própria IA ou o próprio servidor.** O conector MCP leva o produto inteiro para o Claude ou outro cliente, sem custo de IA para ninguém; e a stack sobe num VPS com um `docker compose`.
+- **Quem prefere a própria IA ou o próprio servidor.** O conector MCP leva o produto inteiro para o Claude ([adicionar ao Claude](https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98), pelo diretório oficial) ou outro cliente, sem custo de IA para ninguém; e a stack sobe num VPS com um `docker compose`.
 
 ## O que o torna diferente
 

@@ -17,8 +17,13 @@ export const site = {
   appUrl: `https://app.${DOMAIN}`,
   /** Base da API. O endpoint MCP é este + `/mcp`. */
   apiUrl: `https://api.${DOMAIN}`,
-  /** É esta URL que a pessoa cola no Claude ao adicionar o conector. */
+  /** O endpoint MCP: o que se cola num conector à mão (ChatGPT, outros apps, servidor próprio). */
   mcpUrl: `https://api.${DOMAIN}/mcp`,
+  /**
+   * A listagem oficial do Fatia no diretório de conectores do Claude (#577): adiciona em um clique,
+   * sem colar o `mcpUrl`. É o único caminho que a página de conectar mostra para o Claude.
+   */
+  claudePluginUrl: 'https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98',
   /** Fluxo guiado de conexão dentro do app (#164), para onde a landing empurra quem já tem conta. */
   connectGuideUrl: `https://app.${DOMAIN}/profile/connect`,
   repoUrl: 'https://github.com/ThiagoCarreiraVallim/fatia',

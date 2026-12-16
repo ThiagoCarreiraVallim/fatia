@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AI_PROVIDER_OPTIONS,
+  CLAUDE_PLUGIN_URL,
+  directInstall,
   connectedFootnote,
   connectedTitle,
   CONNECTED_WINDOW_DAYS,
@@ -22,13 +24,9 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
     expect(AI_PROVIDER_OPTIONS.map((o) => o.label)).toEqual(['Claude', 'ChatGPT', 'Outro app']);
   });
 
-  it('cada IA tem quatro passos, com as palavras da tela dela', () => {
-    expect(connectSteps('claude', null).map((s) => s.title)).toEqual([
-      'Abra Settings → Connectors',
-      'Add custom connector',
-      'Cole o endereço',
-      'Entre e autorize',
-    ]);
+  it('ChatGPT e outros apps têm quatro passos, com as palavras da tela deles; o Claude, nenhum', () => {
+    // #577: no Claude, só o botão da listagem oficial (`directInstall`), sem caminho à mão.
+    expect(connectSteps('claude', null)).toEqual([]);
     expect(connectSteps('chatgpt', null).map((s) => s.title)).toEqual([
       'Abra Configurações → Apps e conectores',
       'Ative o modo desenvolvedor',
@@ -38,11 +36,23 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
     expect(connectSteps('other', null)[1]!.title).toBe('Adicione um servidor remoto');
   });
 
+  // #577: o conector entrou no diretório do Claude. No Claude, o caminho principal é a listagem
+  // oficial (um clique); os passos à mão viram a alternativa. As outras IAs não mudam.
+  it('só o Claude tem o atalho da listagem oficial', () => {
+    expect(CLAUDE_PLUGIN_URL).toBe('https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98');
+    expect(directInstall('claude')).toEqual({
+      label: 'Adicionar ao Claude',
+      url: CLAUDE_PLUGIN_URL,
+    });
+    expect(directInstall('chatgpt')).toBeNull();
+    expect(directInstall('other')).toBeNull();
+  });
+
   it('o passo de autorizar mostra o e-mail da conta atual', () => {
     expect(connectSteps('chatgpt', 'ana@email.com')[3]!.detail).toBe(
       'Com o mesmo e-mail desta conta: ana@email.com.',
     );
-    expect(connectSteps('claude', null)[3]!.detail).toBe('Com o mesmo e-mail desta conta.');
+    expect(connectSteps('other', null)[3]!.detail).toBe('Com o mesmo e-mail desta conta.');
   });
 
   describe('qual app é qual', () => {
@@ -147,8 +157,17 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
       'Entre com o mesmo e-mail desta conta: ana@email.com',
       'No ChatGPT, ative o conector na conversa antes de perguntar',
     ]);
-    expect(failureChecks('claude', url, null)[1]).toBe('Entre com o mesmo e-mail desta conta');
-    expect(failureChecks('claude', url, null)[2]).toMatch(/^No Claude/);
+    // #577: no Claude não há endereço nem link à mão; a verificação do link some.
+    expect(failureChecks('claude', url, null)).toEqual([
+      'Entre com o mesmo e-mail desta conta',
+      'No Claude, ligue o Fatia no menu de ferramentas da conversa antes de perguntar',
+    ]);
+  });
+
+  it('o tutorial deixa claro que colar o endereço é só no ChatGPT', () => {
+    const body = tutorialById(CONNECT_AI_TUTORIAL_ID)!.body.join(' ');
+    expect(body).toContain('no ChatGPT, cole o endereço inteiro, com o botão copiar');
+    expect(body).not.toMatch(/Se não funcionar: cole o endereço/);
   });
 
   it('"Ver o tutorial" abre um tutorial que existe na Ajuda', () => {

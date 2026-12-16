@@ -12,6 +12,7 @@ import {
   connectedTitle,
   connectionFor,
   connectSteps,
+  directInstall,
   failureChecks,
   initialProvider,
   mcpConnectionsApi,
@@ -70,6 +71,7 @@ export function ConnectAiScreen() {
   const serverUrl = mcp.data?.serverUrl ?? null;
   const steps = connectSteps(current, email);
   const status = connectionFor(current, connections);
+  const install = directInstall(current);
 
   const pick = (next: AiProvider) => {
     setProvider(next);
@@ -119,77 +121,88 @@ export function ConnectAiScreen() {
         />
       </div>
 
-      <ol className="flex flex-col gap-2">
-        {steps.map((step, i) => {
-          const open = i === openStep;
-          return (
-            <li key={step.title}>
-              <button
-                type="button"
-                aria-expanded={open}
-                onClick={() => setOpenStep(i)}
+      {install ? (
+        <Button asChild size="xl" full>
+          <a href={install.url} target="_blank" rel="noopener noreferrer">
+            {install.label}
+            <Icon name="arrowUR" size={16} />
+          </a>
+        </Button>
+      ) : (
+        <>
+          <ol className="flex flex-col gap-2">
+            {steps.map((step, i) => {
+              const open = i === openStep;
+              return (
+                <li key={step.title}>
+                  <button
+                    type="button"
+                    aria-expanded={open}
+                    onClick={() => setOpenStep(i)}
+                    className={cn(
+                      'flex w-full items-start gap-3 rounded-card bg-card px-[18px] py-4 text-left',
+                      open && 'shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.45)]',
+                    )}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold',
+                        i <= openStep
+                          ? 'bg-primary/15 text-primary-text'
+                          : 'bg-muted text-muted-foreground',
+                      )}
+                    >
+                      {i + 1}
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
+                      <b className="text-[15px] text-foreground">{step.title}</b>
+                      {open && (
+                        <span className="text-[13px] leading-snug text-muted-foreground">
+                          {step.detail}
+                        </span>
+                      )}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+
+          <div className="flex flex-col gap-1.5">
+            <div className="flex items-center gap-2 rounded-[14px] bg-card py-1.5 pl-4 pr-1.5 shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+              <code
                 className={cn(
-                  'flex w-full items-start gap-3 rounded-card bg-card px-[18px] py-4 text-left',
-                  open && 'shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.45)]',
+                  'min-w-0 flex-1 text-[13px] text-primary-text',
+                  copy === 'failed' ? 'break-all' : 'truncate',
                 )}
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-extrabold',
-                    i <= openStep
-                      ? 'bg-primary/15 text-primary-text'
-                      : 'bg-muted text-muted-foreground',
-                  )}
-                >
-                  {i + 1}
-                </span>
-                <span className="flex min-w-0 flex-1 flex-col gap-1.5 pt-1">
-                  <b className="text-[15px] text-foreground">{step.title}</b>
-                  {open && (
-                    <span className="text-[13px] leading-snug text-muted-foreground">
-                      {step.detail}
-                    </span>
-                  )}
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center gap-2 rounded-[14px] bg-card py-1.5 pl-4 pr-1.5 shadow-[inset_0_0_0_1px_hsl(var(--border))]">
-          <code
-            className={cn(
-              'min-w-0 flex-1 text-[13px] text-primary-text',
-              copy === 'failed' ? 'break-all' : 'truncate',
+                {serverUrl ?? '…'}
+              </code>
+              <Button
+                type="button"
+                size="xs"
+                disabled={!serverUrl}
+                onClick={() => void copyAddress()}
+                aria-label={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
+              >
+                <Icon name={copy === 'copied' ? 'check' : 'layers'} size={16} />
+                {copy === 'copied' ? 'Copiado' : 'Copiar'}
+              </Button>
+            </div>
+            {copy === 'failed' && (
+              <p role="status" className="text-[13px] text-muted-foreground">
+                Seu navegador não deixou copiar. Selecione o endereço acima e copie à mão.
+              </p>
             )}
-          >
-            {serverUrl ?? '…'}
-          </code>
-          <Button
-            type="button"
-            size="xs"
-            disabled={!serverUrl}
-            onClick={() => void copyAddress()}
-            aria-label={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
-          >
-            <Icon name={copy === 'copied' ? 'check' : 'layers'} size={16} />
-            {copy === 'copied' ? 'Copiado' : 'Copiar'}
-          </Button>
-        </div>
-        {copy === 'failed' && (
-          <p role="status" className="text-[13px] text-muted-foreground">
-            Seu navegador não deixou copiar. Selecione o endereço acima e copie à mão.
-          </p>
-        )}
-        {mcp.isError && (
-          <p role="status" className="text-[13px] text-muted-foreground">
-            Não deu para carregar o endereço. Tente de novo em instantes.
-          </p>
-        )}
-      </div>
+            {mcp.isError && (
+              <p role="status" className="text-[13px] text-muted-foreground">
+                Não deu para carregar o endereço. Tente de novo em instantes.
+              </p>
+            )}
+          </div>
+        </>
+      )}
 
       {status && (
         <section

@@ -20,22 +20,37 @@ export const AI_PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
   { value: 'other', label: 'Outro app' },
 ];
 
+/**
+ * A listagem oficial do Fatia no diretório de conectores do Claude (#577). Por ela a pessoa
+ * adiciona o conector em um clique, sem colar o endereço do servidor. No Claude é o único caminho
+ * que a tela mostra (sem passos à mão nem endereço); quem roda o próprio servidor segue o
+ * `docs/MCP.md`.
+ */
+export const CLAUDE_PLUGIN_URL = 'https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98';
+
+export interface DirectInstall {
+  label: string;
+  url: string;
+}
+
+/** O atalho de um clique da IA, quando ela tem um. Só o Claude tem (o ChatGPT e os outros, não). */
+export function directInstall(provider: AiProvider): DirectInstall | null {
+  if (provider !== 'claude') return null;
+  return { label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL };
+}
+
 export interface ConnectStep {
   title: string;
   detail: string;
 }
 
 /**
- * Os passos de cada IA, com as palavras que aparecem na tela dela (o Claude em
- * inglês, o ChatGPT em português). O do ChatGPT segue a prancha e ainda precisa
- * do teste com conta de verdade antes do lançamento (REDESIGN_PROGRESS, #388).
+ * Os passos de cada IA, com as palavras que aparecem na tela dela. O do ChatGPT
+ * segue a prancha e ainda precisa do teste com conta de verdade antes do
+ * lançamento (REDESIGN_PROGRESS, #388). O Claude não tem passos: só o botão da
+ * listagem oficial (`directInstall`, #577).
  */
-const STEPS: Record<AiProvider, [string, string][]> = {
-  claude: [
-    ['Abra Settings → Connectors', 'No Claude, na web ou no app do computador.'],
-    ['Add custom connector', 'Nome: Fatia. Endereço: o link abaixo.'],
-    ['Cole o endereço', 'Use o botão copiar para não faltar nenhum pedaço.'],
-  ],
+const STEPS: Record<Exclude<AiProvider, 'claude'>, [string, string][]> = {
   chatgpt: [
     ['Abra Configurações → Apps e conectores', 'No ChatGPT, na web.'],
     ['Ative o modo desenvolvedor', 'Em Avançado. Só precisa fazer uma vez.'],
@@ -52,6 +67,7 @@ const STEPS: Record<AiProvider, [string, string][]> = {
 };
 
 export function connectSteps(provider: AiProvider, email: string | null): ConnectStep[] {
+  if (provider === 'claude') return [];
   return [
     ...STEPS[provider].map(([title, detail]) => ({ title, detail })),
     {
@@ -210,14 +226,17 @@ const CHAT_TIP: Record<AiProvider, string> = {
   other: 'No seu app, deixe o servidor do Fatia ligado na conversa antes de perguntar',
 };
 
-/** As três verificações do "Não funcionou?" (Al-V6d). */
+/**
+ * As verificações do "Não funcionou?" (Al-V6d). O Claude não tem endereço à mão (#577), então
+ * fica sem a do link: só o e-mail e a dica da conversa.
+ */
 export function failureChecks(
   provider: AiProvider,
   serverUrl: string,
   email: string | null,
 ): string[] {
   return [
-    `Confira se o link está inteiro: ${serverUrl}`,
+    ...(directInstall(provider) ? [] : [`Confira se o link está inteiro: ${serverUrl}`]),
     email
       ? `Entre com o mesmo e-mail desta conta: ${email}`
       : 'Entre com o mesmo e-mail desta conta',

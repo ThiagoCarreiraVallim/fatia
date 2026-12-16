@@ -5,7 +5,10 @@ account: meals, foods, workouts, sets, weight, water, steps, habits, goals and r
 gyms or communities you belong to. The app is in Brazilian Portuguese; Claude can talk to it in any
 language.
 
-- **Server:** `https://api.fat.ia.br/mcp` (remote MCP, OAuth sign-in)
+- **Add to Claude:** <https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98> (one click, from the
+  connector directory)
+- **Server:** `https://api.fat.ia.br/mcp` (remote MCP, OAuth sign-in; paste it as a custom connector
+  if you prefer adding it by hand)
 - **You need:** a Fatia account (free) at <https://app.fat.ia.br>. Nothing to install.
 - **Docs:** <https://fat.ia.br/docs/en/>
 - **Privacy policy:** <https://app.fat.ia.br/privacy> · **Terms:** <https://app.fat.ia.br/terms>
