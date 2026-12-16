@@ -100,7 +100,9 @@ describe('/mcp: instructions do servidor', () => {
   });
 
   it('o essencial está nos primeiros 512 caracteres', () => {
-    const head = instructions.slice(0, 512);
+    // O primeiro parágrafo inteiro, para nenhuma frase do essencial ficar cortada no meio.
+    const head = instructions.split('\n')[0];
+    expect(head.length).toBeLessThanOrEqual(512);
     expect(head).toContain('Fatia');
     // Como usar as tools principais.
     expect(head).toContain('get_today_summary');
