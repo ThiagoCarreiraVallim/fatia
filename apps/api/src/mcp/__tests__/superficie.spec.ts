@@ -94,10 +94,15 @@ import {
  * A #397 acrescentou as quatro tools da agenda da comunidade (`list_group_agenda`,
  * `set_agenda_interest`, `clear_agenda_interest` e `register_agenda_session`; nenhuma
  * destrutiva nem de intenção): muda o braço A.
+ * A #568 serviu `openWorldHint` em toda tool e marcou destrutivas `forget_memory`,
+ * `revoke_data_sharing`, `set_group_sharing` e `block_user` (régua do diretório do ChatGPT):
+ * mudam os dois braços. As três últimas passam a ser servidas iguais no braço B, por ser
+ * destrutivas, e `stop_sharing` sai dele, porque compunha uma destrutiva (B passa a 47, 30
+ * delas compartilhadas).
  */
 
-const SHA_ENTIDADE = '95a991681bb5cc5e835cd9198a1882bf59fd15a4c21f8fe49ab051109e9d1cc3';
-const SHA_INTENCAO = '7ebb85100bda0c26ee8d97df31f254f729517a99ee48117980891fe013d1f54e';
+const SHA_ENTIDADE = 'cc58657ec63b7b4305c9244ccab39a4714eb7bbc231c5303b38fc20645da7f3c';
+const SHA_INTENCAO = '9f2b2db127942b927452cc0ca5ffc35ca6debbbf01960e1f350052873402b5bb';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
 function comoPython(valor: unknown): string {
@@ -226,13 +231,13 @@ describe('superfície do /mcp', () => {
           .map((t) => t.name),
       ].sort();
       expect(intencao.map((t) => t.name).sort()).toEqual(esperadas);
-      expect(intencao).toHaveLength(45);
+      expect(intencao).toHaveLength(47);
       expect(shaDoCatalogo(intencao)).toBe(SHA_INTENCAO);
     });
 
     it('serve as de entidade compartilhadas byte a byte iguais nas duas superfícies', () => {
       const compartilhadas = intencao.filter((t) => !INTENT_TOOLS.some((i) => i.name === t.name));
-      expect(compartilhadas).toHaveLength(27);
+      expect(compartilhadas).toHaveLength(30);
       for (const tool of compartilhadas) {
         const naEntidade = entidade.find((t) => t.name === tool.name);
         expect(naEntidade).toEqual(tool);

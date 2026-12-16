@@ -59,7 +59,6 @@ import { RecordMeasurementTool } from '../intent/tools/record-measurement.tool';
 import { RecordSetsTool } from '../intent/tools/record-sets.tool';
 import { ShareMyDataTool } from '../intent/tools/share-my-data.tool';
 import { StartWorkoutTool } from '../intent/tools/start-workout.tool';
-import { StopSharingTool } from '../intent/tools/stop-sharing.tool';
 import { UpdateMyTargetsTool } from '../intent/tools/update-my-targets.tool';
 import {
   apagarContaDeAvaliacao,
@@ -534,32 +533,6 @@ describe('tool de intenção = sequência de pernas, sobre o mesmo seed', () => 
           return $(CompleteGoalTool, { goalId: meta.id }, usuario);
         },
         () => $(ListGoalsTool, {}, usuario),
-      );
-    }, 120_000);
-
-    it('stop_sharing', async () => {
-      await escrita(
-        [],
-        async () => {
-          const { linkId, revokedAt } = (await $(
-            StopSharingTool,
-            { professional: 'Carlos' },
-            usuario,
-          )) as {
-            linkId: string;
-            revokedAt: Date;
-          };
-          return { linkId, revokedAt };
-        },
-        async () => {
-          const vinculos = (await $(ListDataSharingTool, {}, usuario)) as Array<{
-            linkId: string;
-            professionalName: string;
-          }>;
-          const carlos = vinculos.find((v) => v.professionalName.startsWith('Carlos'))!;
-          return $(RevokeDataSharingTool, { linkId: carlos.linkId }, usuario);
-        },
-        () => $(ListDataSharingTool, {}, usuario),
       );
     }, 120_000);
 
