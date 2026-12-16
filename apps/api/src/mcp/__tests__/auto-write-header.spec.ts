@@ -123,7 +123,9 @@ describe('McpController e o id da conta (#572)', () => {
   }
 
   it('com a chave do agente, o contexto pede o id', async () => {
-    expect(await boundContext({ [HEADER_AGENT_KEY]: CHAVE })).toMatchObject({ revealOwnerId: true });
+    expect(await boundContext({ [HEADER_AGENT_KEY]: CHAVE })).toMatchObject({
+      revealOwnerId: true,
+    });
   });
 
   it('sem ela, não', async () => {
