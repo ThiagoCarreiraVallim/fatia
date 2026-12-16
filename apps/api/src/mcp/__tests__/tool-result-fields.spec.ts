@@ -7,7 +7,7 @@ import {
 } from '../../common/decorators/tool.decorator';
 import type { McpMetricsService } from '../../observability/mcp-metrics.service';
 import { McpToolRegistry } from '../mcp-tool.registry';
-import { CREATED_AT_KEPT_IN } from '../tool-result-sanitizer';
+import { CREATED_AT_KEPT_IN, isGoal, UPDATED_AT_KEPT_IN } from '../tool-result-sanitizer';
 import { registryDeTeste } from './support/catalogo-servido';
 import { TOOL_RESULT_SAMPLES } from './support/tool-result-samples';
 
@@ -21,11 +21,10 @@ import { TOOL_RESULT_SAMPLES } from './support/tool-result-samples';
  * que são dado da pessoa (`eatenAt`, `loggedAt`, `date`) continuam.
  */
 
-const SEMPRE_PROIBIDAS = new Set([
+const ALWAYS_FORBIDDEN = new Set([
   'userId',
   'ownerId',
   'authorId',
-  'updatedAt',
   'deletedAt',
   'clonedFromId',
   'fromTemplateId',
@@ -37,20 +36,21 @@ const SEMPRE_PROIBIDAS = new Set([
   'spanId',
 ]);
 
-function proibida(tool: string, chave: string): boolean {
-  if (SEMPRE_PROIBIDAS.has(chave)) return true;
+function isForbidden(tool: string, key: string, holder: object): boolean {
+  if (ALWAYS_FORBIDDEN.has(key)) return true;
   // O id de alguém: `createdByUserId`, `assignedByUserId`…
-  if (/UserId$/.test(chave)) return true;
-  return chave === 'createdAt' && !CREATED_AT_KEPT_IN.has(tool);
+  if (/UserId$/.test(key)) return true;
+  if (key === 'updatedAt') return !UPDATED_AT_KEPT_IN.has(tool);
+  return key === 'createdAt' && !CREATED_AT_KEPT_IN.has(tool) && !isGoal(holder);
 }
 
 /** Os caminhos das chaves proibidas, em qualquer profundidade. */
-function achados(tool: string, valor: unknown, caminho = '$'): string[] {
-  if (Array.isArray(valor)) return valor.flatMap((v, i) => achados(tool, v, `${caminho}[${i}]`));
-  if (valor === null || typeof valor !== 'object') return [];
-  return Object.entries(valor).flatMap(([chave, v]) => [
-    ...(proibida(tool, chave) ? [`${caminho}.${chave}`] : []),
-    ...achados(tool, v, `${caminho}.${chave}`),
+function findings(tool: string, value: unknown, path = '$'): string[] {
+  if (Array.isArray(value)) return value.flatMap((v, i) => findings(tool, v, `${path}[${i}]`));
+  if (value === null || typeof value !== 'object') return [];
+  return Object.entries(value).flatMap(([key, v]) => [
+    ...(isForbidden(tool, key, value) ? [`${path}.${key}`] : []),
+    ...findings(tool, v, `${path}.${key}`),
   ]);
 }
 
@@ -60,102 +60,100 @@ type Handler = (input: unknown) => Promise<{
 }>;
 
 /** A tool de verdade, devolvendo a amostra, servida pelo registry de verdade. */
-function servir(tool: McpToolDef, resultado: unknown, ctx: Partial<McpToolContext> = {}): Handler {
-  const dublê = Object.create(tool, {
-    execute: { value: async () => structuredClone(resultado) },
+function serve(tool: McpToolDef, result: unknown, ctx: Partial<McpToolContext> = {}): Handler {
+  const stub = Object.create(tool, {
+    execute: { value: async () => structuredClone(result) },
   }) as McpToolDef;
-  class Marcada {}
-  Reflect.defineMetadata(MCP_TOOL_METADATA, true, Marcada);
+  class Tagged {}
+  Reflect.defineMetadata(MCP_TOOL_METADATA, true, Tagged);
   const discovery = {
-    getProviders: () => [{ metatype: Marcada, instance: dublê }],
+    getProviders: () => [{ metatype: Tagged, instance: stub }],
   } as unknown as DiscoveryService;
   const metrics = { record: () => undefined } as unknown as McpMetricsService;
   const registry = new McpToolRegistry(discovery, metrics);
   registry.onModuleInit();
   const handlers = new Map<string, Handler>();
   const server = {
-    registerTool: (nome: string, _meta: unknown, handler: Handler) => handlers.set(nome, handler),
+    registerTool: (name: string, _meta: unknown, handler: Handler) => handlers.set(name, handler),
   } as unknown as McpServer;
   registry.bindAll(server, { userId: 'u1', timezone: 'America/Sao_Paulo', ...ctx });
   return handlers.get(tool.name)!;
 }
 
 const registry = registryDeTeste();
-const amostras = Object.entries(TOOL_RESULT_SAMPLES).sort(([a], [b]) => a.localeCompare(b));
+const samples = Object.entries(TOOL_RESULT_SAMPLES).sort(([a], [b]) => a.localeCompare(b));
+
+/** O texto que o modelo lê, já parseado. */
+async function modelText(name: string, ctx: Partial<McpToolContext> = {}): Promise<unknown> {
+  const sample = TOOL_RESULT_SAMPLES[name]!;
+  const response = await serve(registry.buscar(name)!, sample.result, ctx)(sample.input);
+  return JSON.parse(response.content[0].text) as unknown;
+}
 
 describe('respostas das tools sem campos internos (#572)', () => {
   it('as amostras cobrem as tools de leitura do chat', () => {
-    expect(amostras.length).toBeGreaterThan(50);
+    expect(samples.length).toBeGreaterThan(50);
   });
 
-  it.each(amostras)('%s: o texto que o modelo lê', async (nome, amostra) => {
-    const tool = registry.buscar(nome);
-    expect(tool).toBeDefined();
-
-    const resposta = await servir(tool!, amostra.result)(amostra.input);
-    const lido: unknown = JSON.parse(resposta.content[0].text);
-
-    expect(achados(nome, lido)).toEqual([]);
+  it.each(samples)('%s: o texto que o modelo lê', async (name) => {
+    expect(registry.buscar(name)).toBeDefined();
+    expect(findings(name, await modelText(name))).toEqual([]);
   });
 
-  it.each(amostras)('%s: o structuredContent do cartão', async (nome, amostra) => {
-    const resposta = await servir(registry.buscar(nome)!, amostra.result)(amostra.input);
-    expect(achados(nome, resposta.structuredContent ?? null)).toEqual([]);
+  it.each(samples)('%s: o structuredContent do cartão', async (name, sample) => {
+    const response = await serve(registry.buscar(name)!, sample.result)(sample.input);
+    expect(findings(name, response.structuredContent ?? null)).toEqual([]);
   });
 
   it('as amostras ainda trazem os campos proibidos, senão o guarda não prova nada', () => {
-    const crus = amostras.flatMap(([nome, a]) => achados(nome, a.result));
-    expect(crus.some((c) => c.endsWith('.userId'))).toBe(true);
-    expect(crus.some((c) => c.endsWith('.updatedAt'))).toBe(true);
-    expect(crus.some((c) => c.endsWith('.createdByUserId'))).toBe(true);
+    const raw = samples.flatMap(([name, s]) => findings(name, s.result));
+    expect(raw.some((p) => p.endsWith('.userId'))).toBe(true);
+    expect(raw.some((p) => p.endsWith('.updatedAt'))).toBe(true);
+    expect(raw.some((p) => p.endsWith('.createdByUserId'))).toBe(true);
   });
 
   it('ficam os ids que outra tool recebe e as datas que são dado da pessoa', async () => {
-    const refeicao = JSON.parse(
-      (await servir(registry.buscar('get_meal')!, TOOL_RESULT_SAMPLES.get_meal!.result)({}))
-        .content[0].text,
-    ) as Record<string, unknown> & { items: Array<Record<string, unknown>> };
-    expect(refeicao).toMatchObject({ id: 'm1', eatenAt: '2026-11-16T15:30:00.000Z' });
-    expect(refeicao.items[0]).toMatchObject({ mealId: 'm1', foodId: 10 });
+    const meal = (await modelText('get_meal')) as Record<string, unknown> & {
+      items: Array<Record<string, unknown>>;
+    };
+    expect(meal).toMatchObject({ id: 'm1', eatenAt: '2026-11-16T15:30:00.000Z' });
+    expect(meal.items[0]).toMatchObject({ mealId: 'm1', foodId: 10 });
 
-    const alunos = JSON.parse(
-      (
-        await servir(
-          registry.buscar('list_my_students')!,
-          TOOL_RESULT_SAMPLES.list_my_students!.result,
-        )({})
-      ).content[0].text,
-    ) as Array<Record<string, unknown>>;
-    expect(alunos[0]).toHaveProperty('membershipId');
+    const students = (await modelText('list_my_students')) as Array<Record<string, unknown>>;
+    expect(students[0]).toHaveProperty('membershipId');
 
-    const posts = JSON.parse(
-      (
-        await servir(
-          registry.buscar('list_group_posts')!,
-          TOOL_RESULT_SAMPLES.list_group_posts!.result,
-        )({ groupId: 'gr1' })
-      ).content[0].text,
-    ) as { posts: Array<Record<string, unknown>> };
-    expect(posts.posts[0]).toHaveProperty('createdAt', '2026-11-16T09:00:00.000Z');
+    const feed = (await modelText('list_group_posts')) as { posts: Array<Record<string, unknown>> };
+    expect(feed.posts[0]).toHaveProperty('createdAt', '2026-11-16T09:00:00.000Z');
+
+    const goals = (await modelText('list_goals')) as Array<Record<string, unknown>>;
+    expect(goals[0]).toHaveProperty('createdAt');
+  });
+
+  it('quem criou o registro vira `custom`/`mine`, comparado a quem pergunta (revisão do #579)', async () => {
+    const foods = (await modelText('list_my_foods')) as { items?: unknown } | unknown[];
+    const text = JSON.stringify(foods);
+    // A amostra do alimento próprio foi criada por `u1`, a pessoa do contexto.
+    expect(text).toContain('"custom":true');
+    expect(text).toContain('"mine":true');
+
+    const exercises = (await modelText('search_exercise')) as Array<Record<string, unknown>>;
+    expect(exercises[0]).toMatchObject({ custom: false, mine: false });
   });
 
   describe('get_me', () => {
-    const amostra = TOOL_RESULT_SAMPLES.get_me!;
-    const ler = async (ctx: Partial<McpToolContext>) =>
-      JSON.parse(
-        (await servir(registry.buscar('get_me')!, amostra.result, ctx)({})).content[0].text,
-      ) as Record<string, unknown>;
+    const readMe = async (ctx: Partial<McpToolContext>) =>
+      (await modelText('get_me', ctx)) as Record<string, unknown>;
 
     it('não ecoa o id da conta nem o estado interno do onboarding', async () => {
-      const eu = await ler({});
-      expect(eu).not.toHaveProperty('id');
-      expect(eu).not.toHaveProperty('onboardingStep');
-      expect(eu).not.toHaveProperty('onboardedAt');
-      expect(eu).toMatchObject({ name: 'Pessoa Teste', timezone: 'America/Sao_Paulo' });
+      const me = await readMe({});
+      expect(me).not.toHaveProperty('id');
+      expect(me).not.toHaveProperty('onboardingStep');
+      expect(me).not.toHaveProperty('onboardedAt');
+      expect(me).toMatchObject({ name: 'Pessoa Teste', timezone: 'America/Sao_Paulo' });
     });
 
     it('devolve o id só a quem o pede como dono da conversa (o agente hospedado)', async () => {
-      expect(await ler({ revealOwnerId: true })).toHaveProperty('id', 'u1');
+      expect(await readMe({ revealOwnerId: true })).toHaveProperty('id', 'u1');
     });
   });
 });

@@ -108,7 +108,7 @@ describe('revealsOwnerId (#572)', () => {
 });
 
 describe('McpController e o id da conta (#572)', () => {
-  async function contexto(headersDoPedido: Record<string, string>) {
+  async function boundContext(requestHeaders: Record<string, string>) {
     const bindAll = jest.fn();
     const registry = { intencaoHabilitada: () => false, bindAll } as unknown as McpToolRegistry;
     const controller = new McpController(
@@ -116,18 +116,18 @@ describe('McpController e o id da conta (#572)', () => {
       { touch: async () => undefined } as never,
       new ConfigService({ AGENT_API_KEY: CHAVE }),
     );
-    const req = { headers: headersDoPedido } as unknown as Request;
+    const req = { headers: requestHeaders } as unknown as Request;
     const res = { on: () => undefined } as unknown as Response;
     await controller.handle(req, res, { id: 'u', timezone: 'UTC' } as never).catch(() => undefined);
     return bindAll.mock.calls[0]?.[1] as Record<string, unknown>;
   }
 
   it('com a chave do agente, o contexto pede o id', async () => {
-    expect(await contexto({ [HEADER_AGENT_KEY]: CHAVE })).toMatchObject({ revealOwnerId: true });
+    expect(await boundContext({ [HEADER_AGENT_KEY]: CHAVE })).toMatchObject({ revealOwnerId: true });
   });
 
   it('sem ela, não', async () => {
-    expect(await contexto({})).toMatchObject({ revealOwnerId: false });
+    expect(await boundContext({})).toMatchObject({ revealOwnerId: false });
   });
 });
 

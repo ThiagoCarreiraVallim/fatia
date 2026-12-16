@@ -202,6 +202,7 @@ export class McpToolRegistry implements OnModuleInit {
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         async (input: any) => {
           const start = Date.now();
+          const modelView = { revealOwnerId: ctx.revealOwnerId, ownerUserId: ctx.userId };
           try {
             // Gravação automática (ADR 039): só pelo `AutoWriteService`, que confere o modo, os
             // limites e tira o retrato. Sem ele registrado, recusa — nunca grava sem o Desfazer.
@@ -220,7 +221,7 @@ export class McpToolRegistry implements OnModuleInit {
                 durationMs: Date.now() - start,
                 success: true,
               });
-              return ok(serializeForModel(tool.name, auto.data, ctx), auto.artifact);
+              return ok(serializeForModel(tool.name, auto.data, modelView), auto.artifact);
             }
             const data = await tool.execute(input, ctx);
             const durationMs = Date.now() - start;
@@ -228,7 +229,10 @@ export class McpToolRegistry implements OnModuleInit {
             // A métrica repete o log de propósito, sem o `userId`: ela é o que sobrevive semanas
             // agregada, e rótulo por usuário explodiria a cardinalidade do Prometheus.
             this.metrics.record({ tool: tool.name, durationMs, success: true });
-            return ok(serializeForModel(tool.name, data, ctx), artifactFor(tool, data, input));
+            return ok(
+              serializeForModel(tool.name, data, modelView),
+              artifactFor(tool, data, input),
+            );
           } catch (err) {
             const { category, text } = formatToolError(err);
             const durationMs = Date.now() - start;

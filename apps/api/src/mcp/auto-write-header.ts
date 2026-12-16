@@ -45,9 +45,9 @@ export function autoWriteFromRequest(
 ): McpAutoWriteRequest | null {
   if (headers[HEADER_AUTO_WRITE] === undefined) return null;
   const raw = headers[HEADER_AGENT_KEY];
-  const recebida = (Array.isArray(raw) ? raw[0] : raw) ?? '';
-  const esperada = agentKey.trim();
-  if (!esperada || !sameKey(recebida, esperada)) {
+  const received = (Array.isArray(raw) ? raw[0] : raw) ?? '';
+  const expected = agentKey.trim();
+  if (!expected || !sameKey(received, expected)) {
     throw new ForbiddenException(`${HEADER_AUTO_WRITE} só é aceito do agente hospedado.`);
   }
   return autoWriteFromHeader(headers[HEADER_AUTO_WRITE]);
@@ -62,10 +62,10 @@ export function revealsOwnerId(
   headers: Record<string, string | string[] | undefined>,
   agentKey: string,
 ): boolean {
-  const esperada = agentKey.trim();
-  if (!esperada) return true;
+  const expected = agentKey.trim();
+  if (!expected) return true;
   const raw = headers[HEADER_AGENT_KEY];
-  return sameKey((Array.isArray(raw) ? raw[0] : raw) ?? '', esperada);
+  return sameKey((Array.isArray(raw) ? raw[0] : raw) ?? '', expected);
 }
 
 /** Compara em tempo constante; o `sha256` iguala os tamanhos, que o `timingSafeEqual` exige. */

@@ -276,36 +276,36 @@ def test_a_thread_e_de_quem_o_token_diz(settings_factory, monkeypatch):
     assert [m["content"] for m in segunda[1:]] == ["oi"]
 
 
-def test_o_get_me_do_dono_vai_com_a_chave_do_agente(settings_factory, monkeypatch):
+def test_o_get_me_owner_call_vai_com_a_chave_do_agente(settings_factory, monkeypatch):
     """O `/mcp` só devolve o id da conta a quem prova ser o agente hospedado (#572).
 
     Só a chamada do dono leva a chave: o `get_me` que o modelo pede não precisa do id, e
     o `/mcp` o tira do texto quando ela falta.
     """
-    transporte = mcp()
+    transport = mcp()
     client, _, _ = app_com(
         settings_factory,
         turnos=[[fragmento_de_texto("oi")]],
-        mcp_transport=transporte,
+        mcp_transport=transport,
         monkeypatch=monkeypatch,
         agent_api_key="segredo-compartilhado",
     )
 
-    resposta = client.post(
+    response = client.post(
         "/chat",
         json=corpo(message="oi"),
         headers={**BEARER, "X-Fatia-Agent-Key": "segredo-compartilhado"},
     )
 
-    assert resposta.status_code == 200
-    (do_dono,) = [
+    assert response.status_code == 200
+    (owner_call,) = [
         r
-        for r in transporte.requests
+        for r in transport.requests
         if json.loads(r.content).get("method") == "tools/call"
         and json.loads(r.content)["params"]["name"] == "get_me"
     ]
-    assert do_dono.headers["x-fatia-agent-key"] == "segredo-compartilhado"
-    assert "x-fatia-auto-write" not in do_dono.headers
+    assert owner_call.headers["x-fatia-agent-key"] == "segredo-compartilhado"
+    assert "x-fatia-auto-write" not in owner_call.headers
 
 
 def test_get_me_sem_id_recusa_antes_do_fluxo(settings_factory, monkeypatch):
