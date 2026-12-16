@@ -50,4 +50,37 @@ describe('clientIp (#416, revisão #508)', () => {
     });
     expect(clientIp(r, undefined, now)).toBe('10.0.0.2');
   });
+
+  /**
+   * Produção está atrás do proxy da Cloudflare (revisão do #582): quem conecta no Traefik é o
+   * nó da CF, e o cliente vem no `CF-Connecting-IP`. O cabeçalho só vale quando o salto que o
+   * Traefik viu é da Cloudflare; de quem chega direto na origem, ele é forjável.
+   */
+  describe('atrás da Cloudflare', () => {
+    const viaCf = (headers: Record<string, string>) =>
+      ({ headers, ip: '10.0.0.2' }) as unknown as Request;
+
+    it('nó IPv4 da Cloudflare: vale o CF-Connecting-IP', () => {
+      const r = viaCf({ 'x-forwarded-for': '172.70.42.7', 'cf-connecting-ip': '203.0.113.66' });
+      expect(clientIp(r, undefined, now)).toBe('203.0.113.66');
+    });
+
+    it('nó IPv6 da Cloudflare: vale o CF-Connecting-IP, inclusive IPv6', () => {
+      const r = viaCf({
+        'x-forwarded-for': '2a06:98c0:3600::103',
+        'cf-connecting-ip': '2001:db8:1:2::9',
+      });
+      expect(clientIp(r, undefined, now)).toBe('2001:db8:1:2::9');
+    });
+
+    it('nó da Cloudflare sem CF-Connecting-IP: vale o salto anterior do X-Forwarded-For', () => {
+      const r = viaCf({ 'x-forwarded-for': '203.0.113.66, 162.158.1.20' });
+      expect(clientIp(r, undefined, now)).toBe('203.0.113.66');
+    });
+
+    it('quem chega direto na origem não troca o próprio IP forjando o CF-Connecting-IP', () => {
+      const r = viaCf({ 'x-forwarded-for': '198.51.100.7', 'cf-connecting-ip': '203.0.113.66' });
+      expect(clientIp(r, undefined, now)).toBe('198.51.100.7');
+    });
+  });
 });

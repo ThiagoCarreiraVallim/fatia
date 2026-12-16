@@ -5,6 +5,8 @@
  * bloqueio por conta (tentativas de senha) continua sendo do Logto.
  */
 
+import { forwardedClientIp } from '@fatia/design';
+
 /** Só um POST com `Origin` igual ao endereço público da web, em JSON. */
 export function sameOriginJson(req: Request, webOrigin: string): 'ok' | 'origin' | 'type' {
   const origin = req.headers.get('origin');
@@ -22,23 +24,26 @@ export function sameOriginJson(req: Request, webOrigin: string): 'ok' | 'origin'
 }
 
 /**
- * A chave de limite de quem chamou: o Traefik acrescenta o IP dele no fim do
- * `X-Forwarded-For`. IPv6 conta por /64 — quem tem um /64 tem 2^64 endereços,
- * e contar por endereço deixaria o teto sem efeito (revisão do #547).
+ * A chave de limite de quem chamou: o IP que o `forwardedClientIp` tira do `X-Forwarded-For`
+ * (o Traefik acrescenta no fim quem conectou nele) e, quando esse salto é um nó da Cloudflare,
+ * do `CF-Connecting-IP` (revisão do #582). IPv6 conta por /64 — quem tem um /64 tem 2^64
+ * endereços, e contar por endereço deixaria o teto sem efeito (revisão do #547).
  */
 export function requestIp(req: Request): string {
-  const ip = (req.headers.get('x-forwarded-for') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .pop();
-  return ip && ip.length <= 64 ? rateLimitKeyOfIp(ip) : 'unknown';
+  const ip = forwardedClientIp(
+    req.headers.get('x-forwarded-for'),
+    req.headers.get('cf-connecting-ip'),
+  );
+  return ip ? rateLimitKeyOfIp(ip) : 'unknown';
 }
 
 /** IPv4 como está; IPv6 pelo prefixo /64; IPv4 mapeado em IPv6 vira o IPv4. */
 export function rateLimitKeyOfIp(ip: string): string {
   if (!ip.includes(':')) return ip;
-  const addr = ip.replace(/^\[|\]$/g, '').split('%')[0]!.toLowerCase();
+  const addr = ip
+    .replace(/^\[|\]$/g, '')
+    .split('%')[0]!
+    .toLowerCase();
   const mapped = /^(?:0{0,4}:){0,5}(?:0{0,4}:)?ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(addr);
   if (mapped) return mapped[1]!;
   const [head = '', tail] = addr.split('::');
@@ -47,7 +52,11 @@ export function rateLimitKeyOfIp(ip: string): string {
   const groups =
     tail === undefined
       ? left
-      : [...left, ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+      : [
+          ...left,
+          ...Array<string>(Math.max(0, 8 - left.length - right.length)).fill('0'),
+          ...right,
+        ];
   if (groups.length < 4 || groups.some((g) => !/^[0-9a-f]{1,4}$/.test(g))) return addr;
   return `${groups
     .slice(0, 4)

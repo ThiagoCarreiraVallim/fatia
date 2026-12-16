@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Request } from 'express';
+import { forwardedClientIp } from '@fatia/design';
 
 /**
  * O IP do visitante que a web repassa quando a chamada sai do SSR dela (#416,
@@ -33,9 +34,9 @@ function signedIp(req: Request, secret: string | undefined, now: number): string
 }
 
 /**
- * O IP de quem chamou. Primeiro o IP que a web assinou; senão o último salto do
- * `X-Forwarded-For`, que o Traefik acrescenta (o começo do cabeçalho é o que o
- * cliente mandou e não vale).
+ * O IP de quem chamou. Primeiro o IP que a web assinou; senão o que o `forwardedClientIp`
+ * tira do `X-Forwarded-For` e do `CF-Connecting-IP`: o último salto (quem conectou no
+ * Traefik), ou, quando ele é um nó da Cloudflare, o cliente que ela repassa (revisão do #582).
  */
 export function clientIp(
   req: Request,
@@ -44,12 +45,14 @@ export function clientIp(
 ): string {
   const signed = signedIp(req, secret, now);
   if (signed) return signed;
-  const xff = req.headers['x-forwarded-for'];
-  const hops = (Array.isArray(xff) ? xff.join(',') : (xff ?? '')).split(',').map((s) => s.trim());
-  return hops.filter(Boolean).pop() ?? req.ip ?? 'anon';
+  return (
+    forwardedClientIp(req.headers['x-forwarded-for'], req.headers['cf-connecting-ip']) ??
+    req.ip ??
+    'anon'
+  );
 }
 
-/** Teto por IP para as rotas públicas, sem login (`/api/public/`, #415 e #416). */
+/** Teto por IP para as rotas públicas, sem login (`/api/public/`, #415 e #416) e o `/oauth/*` (#576). */
 @Injectable()
 export class ClientIpThrottlerGuard extends ThrottlerGuard {
   protected override getTracker(req: Request): Promise<string> {

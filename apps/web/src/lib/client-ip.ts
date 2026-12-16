@@ -1,5 +1,6 @@
 import { createHmac } from 'node:crypto';
 import { headers } from 'next/headers';
+import { forwardedClientIp } from '@fatia/design';
 
 /**
  * O IP do visitante para as chamadas que o SSR faz à API sem login (#416,
@@ -17,13 +18,10 @@ export async function clientIpHeaders(): Promise<Record<string, string>> {
   } catch {
     return {};
   }
-  // O Traefik acrescenta o IP de quem chamou no fim; o começo vem do cliente.
-  const ip = (h.get('x-forwarded-for') ?? '')
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .pop();
-  if (!ip || ip.length > 64) return {};
+  // O mesmo IP que a API contaria (revisão do #582): o último salto, ou o cliente que a
+  // Cloudflare repassa quando o salto é um nó dela.
+  const ip = forwardedClientIp(h.get('x-forwarded-for'), h.get('cf-connecting-ip'));
+  if (!ip) return {};
   const ts = String(Date.now());
   const sig = createHmac('sha256', secret).update(`${ip}|${ts}`).digest('base64url');
   return { 'x-fatia-client-ip': ip, 'x-fatia-client-ip-sig': `${ts}.${sig}` };
