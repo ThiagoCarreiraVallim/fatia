@@ -37,7 +37,11 @@ export interface DirectInstall {
 /** O atalho de um clique da IA, quando ela tem um. Só o Claude tem (o ChatGPT e os outros, não). */
 export function directInstall(provider: AiProvider): DirectInstall | null {
   if (provider !== 'claude') return null;
-  return { label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL, manualLabel: 'Ou adicione à mão:' };
+  return {
+    label: 'Adicionar ao Claude',
+    url: CLAUDE_PLUGIN_URL,
+    manualLabel: 'Ou adicione à mão:',
+  };
 }
 
 export interface ConnectStep {
