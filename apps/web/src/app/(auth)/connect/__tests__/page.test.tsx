@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_PASSWORD_POLICY } from '@fatia/api-client';
@@ -132,6 +132,42 @@ describe('/connect — login do conector na tela do Fatia (#565)', () => {
     const url = new URL(href, 'http://localhost:3030');
     expect(url.pathname).toBe('/forgot-password');
     expect(url.searchParams.get('authorize')).toBe(authorize);
+  });
+
+  it('avisa, antes de entrar, que a IA vai ler e registrar dados de saúde (#571)', async () => {
+    // OpenAI §4.2c: dado sensível "explicitly and prominently disclosed at or before the point of
+    // collection". É a única tela com aviso de privacidade no fluxo, por decisão do dono.
+    render(await ConnectPage({ searchParams: Promise.resolve({ authorize: authorizeUrl() }) }));
+
+    const aviso = screen.getByRole('note', { name: 'Dados de saúde' });
+    expect(aviso).toHaveTextContent(/dados de saúde/i);
+    expect(aviso).toHaveTextContent(/ler e registrar/i);
+    expect(aviso).toHaveTextContent(/alimentação/i);
+    expect(aviso).toHaveTextContent(/treino/i);
+    expect(aviso).toHaveTextContent(/peso/i);
+    expect(within(aviso).getByRole('link')).toHaveAttribute('href', '/privacy');
+
+    // Visível com o formulário, sem passo nem caixa a marcar: perto do Entrar e do Google.
+    const entrar = screen.getByRole('button', { name: 'Entrar' });
+    expect(entrar.compareDocumentPosition(aviso) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+  });
+
+  it('o aviso de saúde fica só na /connect: nem no link vencido, nem no esqueci a senha', async () => {
+    const { unmount } = render(
+      await ConnectPage({
+        searchParams: Promise.resolve({
+          authorize: authorizeUrl({ redirect_uri: 'https://evil.test/cb' }),
+        }),
+      }),
+    );
+    expect(screen.queryByRole('note', { name: 'Dados de saúde' })).not.toBeInTheDocument();
+    unmount();
+
+    render(
+      await ForgotPasswordPage({ searchParams: Promise.resolve({ authorize: authorizeUrl() }) }),
+    );
+    expect(screen.queryByText(/dados de saúde/i)).not.toBeInTheDocument();
   });
 
   it('autorização que não é do conector: aviso para conectar de novo, sem formulário', async () => {
