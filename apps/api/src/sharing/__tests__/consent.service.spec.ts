@@ -439,7 +439,7 @@ describe('a política pública promete só a superfície que existe', () => {
     // apodrece sozinha: quando a #157 criar a tela, este caso deixa a frase
     // voltar, em vez de depender de alguém lembrar.
     const pagina = readFileSync(PRIVACY, 'utf8');
-    expect(pagina).toContain('pedindo ao Claude');
+    expect(pagina).toContain('pedindo à sua IA');
 
     const telas = readdirSync(ROTAS_DO_APP, { recursive: true, encoding: 'utf8' }).filter((entry) =>
       /(consent|sharing|grupo|group)/i.test(entry),
