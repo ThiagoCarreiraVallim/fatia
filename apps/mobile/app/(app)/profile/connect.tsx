@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, View } from 'react-native';
+import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useQuery } from '@tanstack/react-query';
@@ -12,6 +12,7 @@ import {
   connectedTitle,
   connectionFor,
   connectSteps,
+  directInstall,
   failureChecks,
   initialProvider,
   mcpConnectionsApi,
@@ -79,6 +80,7 @@ export default function ConnectAiScreen() {
   const serverUrl = mcp.data?.serverUrl ?? null;
   const steps = connectSteps(current, email);
   const status = connectionFor(current, connections);
+  const install = directInstall(current);
 
   const pick = (next: AiProvider) => {
     setProvider(next);
@@ -122,6 +124,22 @@ export default function ConnectAiScreen() {
             onChange={pick}
           />
         </View>
+
+        {install ? (
+          <View className="gap-3">
+            <Button
+              size="xl"
+              accessibilityRole="link"
+              onPress={() => void Linking.openURL(install.url)}
+            >
+              <Text className="font-sans-bold text-[15px] text-primary-foreground">
+                {install.label}
+              </Text>
+              <Icon name="arrowUR" size={16} color={colors.primaryForeground} />
+            </Button>
+            <Text className="text-[12px] text-faint">{install.manualLabel}</Text>
+          </View>
+        ) : null}
 
         <View className="gap-2">
           {steps.map((step, i) => {

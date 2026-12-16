@@ -127,7 +127,7 @@ const TRUST = [
   <!-- Como conectar -->
   <section id="como-conectar" class="mx-auto max-w-5xl scroll-mt-20 px-6 py-12">
     <h2 class="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">Como conectar</h2>
-    <p class="mt-3 text-muted-foreground">Quatro passos, nenhum terminal.</p>
+    <p class="mt-3 text-muted-foreground">Três passos, nenhum terminal.</p>
     <ol class="mt-8 space-y-6">
       <li class="flex gap-5">
         <span
@@ -150,10 +150,23 @@ const TRUST = [
           class="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
           aria-hidden="true">2</span
         >
-        <div class="pt-1">
-          <h3 class="font-semibold">No Claude, abra Settings → Connectors</h3>
-          <div class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            Clique em “Add custom connector”.
+        <div class="min-w-0 pt-1">
+          <h3 class="font-semibold">Adicione o Fatia ao Claude</h3>
+          <a
+            href={site.claudePluginUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="font-display mt-3 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-3 text-sm font-bold text-primary-foreground transition-opacity hover:opacity-90"
+          >
+            Adicionar ao Claude
+            <Icon name="lucide:arrow-up-right" class="h-4 w-4" aria-hidden="true" />
+          </a>
+          <div class="mt-4 text-sm leading-relaxed text-muted-foreground">
+            Ou adicione à mão: no Claude, abra Settings → Connectors, clique em “Add custom
+            connector” e cole o endereço do servidor:
+            <code class="mt-2 block w-fit max-w-full break-all rounded bg-muted px-2 py-1 font-mono text-sm"
+              >{site.mcpUrl}</code
+            >
           </div>
         </div>
       </li>
@@ -161,23 +174,6 @@ const TRUST = [
         <span
           class="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
           aria-hidden="true">3</span
-        >
-        <div class="pt-1">
-          <h3 class="font-semibold">Cole o endereço do servidor</h3>
-          <div class="mt-1.5 text-sm leading-relaxed text-muted-foreground">
-            <code class="mt-2 inline-block rounded bg-muted px-2 py-1 font-mono text-sm"
-              >{site.mcpUrl}</code
-            >
-            <span class="mt-2 block"
-              >Só isso. Sem client ID, sem secret, sem token para copiar.</span
-            >
-          </div>
-        </div>
-      </li>
-      <li class="flex gap-5">
-        <span
-          class="font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary/10 font-bold text-primary"
-          aria-hidden="true">4</span
         >
         <div class="pt-1">
           <h3 class="font-semibold">Autorize</h3>

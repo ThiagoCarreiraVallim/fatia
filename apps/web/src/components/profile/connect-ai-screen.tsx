@@ -12,6 +12,7 @@ import {
   connectedTitle,
   connectionFor,
   connectSteps,
+  directInstall,
   failureChecks,
   initialProvider,
   mcpConnectionsApi,
@@ -70,6 +71,7 @@ export function ConnectAiScreen() {
   const serverUrl = mcp.data?.serverUrl ?? null;
   const steps = connectSteps(current, email);
   const status = connectionFor(current, connections);
+  const install = directInstall(current);
 
   const pick = (next: AiProvider) => {
     setProvider(next);
@@ -118,6 +120,18 @@ export function ConnectAiScreen() {
           onChange={pick}
         />
       </div>
+
+      {install && (
+        <div className="flex flex-col gap-3">
+          <Button asChild size="xl" full>
+            <a href={install.url} target="_blank" rel="noopener noreferrer">
+              {install.label}
+              <Icon name="arrowUR" size={16} />
+            </a>
+          </Button>
+          <span className="text-[12px] text-faint">{install.manualLabel}</span>
+        </div>
+      )}
 
       <ol className="flex flex-col gap-2">
         {steps.map((step, i) => {

@@ -20,7 +20,10 @@ Transport: **Streamable HTTP** (recomendação atual do MCP, suporta unidirecion
 
 ### Fluxo de conexão no Claude
 
-1. Usuário no Claude (web ou app) adiciona conector apontando para `https://api.fatia.dominio/mcp`
+1. Usuário adiciona o Fatia pela listagem oficial no diretório do Claude
+   (<https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98>, um clique) ou, à mão, como
+   conector personalizado apontando para `https://api.fatia.dominio/mcp` (é o caminho de quem
+   roda o próprio servidor)
 2. Claude faz GET em `/.well-known/oauth-protected-resource` → recebe URL do auth server (Logto)
 3. Claude faz Dynamic Client Registration no Logto (RFC 7591)
 4. Claude redireciona usuário pra tela de login do Logto

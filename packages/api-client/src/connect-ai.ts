@@ -20,6 +20,26 @@ export const AI_PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
   { value: 'other', label: 'Outro app' },
 ];
 
+/**
+ * A listagem oficial do Fatia no diretório de conectores do Claude (#577). Por ela a pessoa
+ * adiciona o conector em um clique, sem colar o endereço do servidor. É a mesma para toda
+ * instância: um servidor próprio (self-host) continua pelo caminho à mão.
+ */
+export const CLAUDE_PLUGIN_URL = 'https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98';
+
+export interface DirectInstall {
+  label: string;
+  url: string;
+  /** O que fica acima dos passos à mão, que viram a alternativa. */
+  manualLabel: string;
+}
+
+/** O atalho de um clique da IA, quando ela tem um. Só o Claude tem (o ChatGPT e os outros, não). */
+export function directInstall(provider: AiProvider): DirectInstall | null {
+  if (provider !== 'claude') return null;
+  return { label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL, manualLabel: 'Ou adicione à mão:' };
+}
+
 export interface ConnectStep {
   title: string;
   detail: string;
