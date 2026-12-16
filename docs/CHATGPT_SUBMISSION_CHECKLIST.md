@@ -151,7 +151,7 @@ O envio é um ZIP com `plugin.json` e `mcp.json`, subido em
 - **Starter prompts:** até 3, de até 128 caracteres.
 - **Revisão:** **exatamente 5 casos positivos e 3 negativos**, vídeo (`demo_recording_url`) e
   release notes. A credencial de teste vai só no formulário; `test_credentials` no ZIP é recusado.
-- **Categoria:** uma de uma lista fixa, que tem "Healthcare"
+- **Categoria:** "Health & Fitness", escolhida pelo dono na lista do portal (a doc cita "Healthcare", que atrai revisão mais rígida de saúde)
   ([erros de envio](https://developers.openai.com/plugins/deploy/submission-errors)).
 
 Antes da #570, o repo só tinha o pacote da Anthropic (`connector/`), e o servidor MCP não tinha

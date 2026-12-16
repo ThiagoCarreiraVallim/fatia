@@ -18,7 +18,7 @@
         "shortDescription": "Log meals, workouts and weight",
         "longDescription": "Fatia is a nutrition and training log for adults (18+) in Brazil. Connect your Fatia account to log and review your day in plain language.\n\nWhat you can do:\n- Log meals by describing them. Fatia matches foods from the Brazilian TACO food table, or saves your own estimate.\n- See today's calories, protein, carbs and fat against your daily goal ranges, plus water and steps.\n- Log strength and cardio workouts set by set, and review volume, personal records and progress.\n- Log your weight and see the trend and weekly averages.\n- Read and adjust your nutrition goals, habits and reminders.\n- If you belong to a gym or coach community in Fatia, read its plans and posts.\n\nYour data: Fatia stores what you log in your own Fatia account: food, workouts, weight, body measurements and habits. The tools only read and change the account you sign in with. Tools that delete data are marked as destructive, so you are asked before they run. The privacy policy explains how your data is used and kept.\n\nLimitations: Fatia is a logging and tracking tool. It does not give medical advice, diagnose conditions, or prescribe diets or treatment; talk to a health professional for that. Nutrition values are estimates. The Fatia app is in Brazilian Portuguese, and Fatia is available only in Brazil. You need a Fatia account (app.fat.ia.br), and you must be 18 or older.",
         "developerName": "Fatia",
-        "category": "Healthcare",
+        "category": "Health & Fitness",
         "capabilities": [
           "Log meals",
           "Daily nutrition summary",

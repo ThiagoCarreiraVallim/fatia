@@ -31,6 +31,7 @@ const CATEGORIES = [
   'Security',
   'Finance',
   'Healthcare',
+  'Health & Fitness', // aparece no portal (conferido pelo dono em 16/12/2026), mas não na doc
   'Travel',
   'Entertainment',
   'Other',
