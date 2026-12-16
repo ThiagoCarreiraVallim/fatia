@@ -28,11 +28,14 @@
 
 ## Veredito
 
-**Ainda não dá para submeter.** Três lacunas de código travam o envio no próprio portal:
+**Ainda não dá para submeter.** As três lacunas de código que travavam o envio no próprio portal
+estão feitas:
 
 1. `openWorldHint` em toda tool (#568);
 2. a rota de verificação de domínio (#569);
-3. o pacote ZIP com os casos de teste (#570).
+3. o pacote ZIP com os casos de teste (#570), em [`chatgpt/`](../chatgpt/).
+
+Falta o que só o dono faz (bloco E): identidade verificada, vídeo, conta de teste e token de domínio.
 
 Há ainda uma decisão do dono que pode reprovar na revisão: o público de 13 a 17 anos (bloco E).
 
@@ -114,6 +117,25 @@ Hoje essa URL dá 404. A issue cria a rota, que lê a env `OPENAI_APPS_CHALLENGE
 
 ### A3. Pacote do plugin e material da revisão — bloqueador 🔴 (#570)
 
+> **Feito na #570.** O pacote está em [`chatgpt/`](../chatgpt/):
+>
+> - `plugin.json` e `mcp.json` no formato Agent Plugins, com OAuth em modo `dcr` e país `BR`;
+> - a skill `fatia-daily-log`, porque um ZIP sem skill é recusado (`plugin_runtime_surface_missing`);
+> - os 5 casos positivos e os 3 negativos, com os positivos rodados contra a API local;
+> - as release notes.
+>
+> `bash chatgpt/build-zip.sh` monta o ZIP. O logo vem de `apps/site/public/icons`. O
+> [README](../chatgpt/README.md) tem o passo a passo no portal.
+>
+> O `/mcp` agora devolve `instructions` no `initialize`, com o essencial no primeiro parágrafo (até
+> 512 caracteres) e sem citar cliente, porque o mesmo servidor serve o Claude.
+>
+> Os specs `chatgpt-plugin-package` e `mcp-server-instructions` guardam os limites. Ficam com o dono:
+>
+> - o vídeo (`DEMO_RECORDING_URL` no build, ou o link no portal);
+> - a conta de teste;
+> - a identidade verificada (bloco E).
+
 O envio é um ZIP com `plugin.json` e `mcp.json`, subido em
 [platform.openai.com/plugins](https://platform.openai.com/plugins). O
 [submission](https://developers.openai.com/plugins/deploy/submission) define:
@@ -132,8 +154,8 @@ O envio é um ZIP com `plugin.json` e `mcp.json`, subido em
 - **Categoria:** uma de uma lista fixa, que tem "Healthcare"
   ([erros de envio](https://developers.openai.com/plugins/deploy/submission-errors)).
 
-O repo só tem o pacote da Anthropic (`connector/`). A issue também pede o `instructions` do servidor
-MCP, que hoje não existe. A doc recomenda "the most important details in the first 512 characters"
+Antes da #570, o repo só tinha o pacote da Anthropic (`connector/`), e o servidor MCP não tinha
+`instructions`. A doc recomenda "the most important details in the first 512 characters"
 ([mcp-server](https://developers.openai.com/plugins/build/mcp-server)).
 
 ### A4. Público de 13 a 17 anos — decisão do dono 🔴
@@ -378,15 +400,16 @@ Há três saídas, e nenhuma bloqueia a submissão:
 5. **Ler e aceitar os [App Developer Terms](https://openai.com/policies/developer-apps-terms/)**
    (28/09/2026). Pontos de atenção: aviso de privacidade antes do tratamento (§2.3); remoção "at any
    time and for any reason" (§7.5); lei da Califórnia e arbitragem; possíveis taxas futuras (§7.8).
-6. **Escolher os países** (`publication.countries`): só `BR`, ou sem restrição.
+6. **Escolher os países** (`publication.countries`). Decidido: só `BR`, já no `chatgpt/plugin.json`.
 7. **Preparar a conta de teste** para o revisor. Ela não pode ter MFA, código por e-mail ou SMS, nem
    magic link ([submission](https://developers.openai.com/plugins/deploy/submission)). Login por
    e-mail e senha na `/connect` atende. Os dados têm de ser de exemplo e cobrir os 5 casos
    positivos. A credencial vai só no formulário do portal.
-8. **Gravar o vídeo** com os 5 casos positivos e publicar num link acessível (`demo_recording_url`).
+8. **Gravar o vídeo** com os 5 casos positivos e publicar num link acessível. Para pôr o link no ZIP,
+   monte com `DEMO_RECORDING_URL=... bash chatgpt/build-zip.sh`; sem a variável, cole o link no portal.
 9. **Colar o token de domínio** do portal na env `OPENAI_APPS_CHALLENGE` de produção (depois da
    #569) e clicar em **Verify Domain**.
-10. **Subir o ZIP** (#570), rodar **Scan Tools**, conferir as anotações, marcar as declarações e
+10. **Subir o ZIP** (#570; passo a passo em [`chatgpt/README.md`](../chatgpt/README.md)), rodar **Scan Tools**, conferir as anotações, marcar as declarações e
     clicar em **Submit for review**. A resposta vem por e-mail, sem prazo ("Please do not contact
     support to request expedited review"). Depois de aprovado, o dono clica em **Publish**. A OpenAI
     varre o servidor todo dia: tool nova só aparece depois de passar nas checagens.
