@@ -8,7 +8,7 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 `tool-hints.ts` e no [checklist do ChatGPT](./CHATGPT_SUBMISSION_CHECKLIST.md).
 
 - `readOnlyHint: true` (82): as de leitura.
-- `destructiveHint: true` (25): `block_user`, `delete_custom_exercise`, `delete_custom_food`, `delete_food_portion`, `delete_goal`, `delete_habit`, `delete_meal`, `delete_meal_item`, `delete_meal_photo`, `delete_meal_template`, `delete_my_account`, `delete_nutrient_target`, `delete_reminder`, `delete_set`, `delete_step_log`, `delete_training_block`, `delete_water_log`, `delete_weight_log`, `delete_workout_plan`, `delete_workout_session`, `forget_memory`, `leave_group`, `remove_exercise_from_plan`, `revoke_data_sharing`, `set_group_sharing`.
+- `destructiveHint: true` (26): `block_user`, `delete_custom_exercise`, `delete_custom_food`, `delete_food_portion`, `delete_goal`, `delete_habit`, `delete_meal`, `delete_meal_item`, `delete_meal_photo`, `delete_meal_template`, `delete_my_account`, `delete_nutrient_target`, `delete_reminder`, `delete_set`, `delete_step_log`, `delete_training_block`, `delete_water_log`, `delete_weight_log`, `delete_workout_plan`, `delete_workout_session`, `forget_memory`, `grant_data_sharing`, `leave_group`, `remove_exercise_from_plan`, `revoke_data_sharing`, `set_group_sharing`.
 - `openWorldHint: true` (15): `accept_group_invite`, `accept_plan_offer`, `answer_questionnaire`, `comment_on_group_post`, `create_group_post`, `decline_plan_offer`, `export_my_data`, `grant_data_sharing`, `join_group`, `join_group_challenge`, `set_agenda_interest`, `set_group_sharing`, `submit_assessment_request`, `unblock_user`, `vote_group_poll`.
 
 ## `accept_group_invite`
@@ -542,7 +542,7 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `grant_data_sharing`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Replaces the whole list of data categories a professional can read; sending an empty list revokes their access.
 - `openWorldHint: true`: Lets one professional of a community read chosen parts of the user's health data.
 
 ## `join_group`

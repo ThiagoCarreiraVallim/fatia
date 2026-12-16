@@ -68,11 +68,11 @@ diretório de conectores da Anthropic, e é o que define quando o Claude pede co
 ao usuário antes de executar. O diretório do ChatGPT exige também `openWorldHint`, em toda tool
 (#568).
 
-| Grupo         | Quais                                                                                                                            | `readOnlyHint` | `destructiveHint` | Efeito no Claude   |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------- | ------------------ |
-| Leitura       | `get_` `list_` `search_` `explain_` `suggest_` `find_` `compare_`                                                                | `true`         | `false`           | roda sem confirmar |
+| Grupo         | Quais                                                                                                                                                  | `readOnlyHint` | `destructiveHint` | Efeito no Claude   |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ----------------- | ------------------ |
+| Leitura       | `get_` `list_` `search_` `explain_` `suggest_` `find_` `compare_`                                                                                      | `true`         | `false`           | roda sem confirmar |
 | Destrutiva    | `delete_`, `remove_exercise_from_plan`, `leave_group`, `forget_memory`, `revoke_data_sharing`, `grant_data_sharing`, `set_group_sharing`, `block_user` | `false`        | `true`            | sempre confirma    |
-| Escrita comum | os demais                                                                                                                        | `false`        | `false`           | roda sem confirmar |
+| Escrita comum | os demais                                                                                                                                              | `false`        | `false`           | roda sem confirmar |
 
 A régua do destrutivo é a do diretório do ChatGPT, a mais larga das duas: "deletion, overwriting,
 cancellation, access revocation", e poder desfazer não basta para `false`. Por isso revogar acesso

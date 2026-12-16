@@ -99,10 +99,13 @@ import {
  * mudam os dois braços. As três últimas passam a ser servidas iguais no braço B, por ser
  * destrutivas, e `stop_sharing` sai dele, porque compunha uma destrutiva (B passa a 47, 30
  * delas compartilhadas).
+ * A revisão do #582 marcou destrutiva `grant_data_sharing` (substitui a lista, e `[]` revoga):
+ * muda os dois braços. Ela passa a ser servida igual no braço B, e `share_my_data` sai dele pela
+ * mesma regra (B fica em 47, 31 delas compartilhadas).
  */
 
-const SHA_ENTIDADE = 'cc58657ec63b7b4305c9244ccab39a4714eb7bbc231c5303b38fc20645da7f3c';
-const SHA_INTENCAO = '9f2b2db127942b927452cc0ca5ffc35ca6debbbf01960e1f350052873402b5bb';
+const SHA_ENTIDADE = 'fa348d6dfb844c6735f4aa5c9f4a259181899dbcfa57954e22cd5e46156e29e2';
+const SHA_INTENCAO = 'b51bfa0ab4a7c4594cc735fae0a0f4b283dd4808af49900f9345d1460f9ac7e4';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
 function comoPython(valor: unknown): string {
@@ -237,7 +240,7 @@ describe('superfície do /mcp', () => {
 
     it('serve as de entidade compartilhadas byte a byte iguais nas duas superfícies', () => {
       const compartilhadas = intencao.filter((t) => !INTENT_TOOLS.some((i) => i.name === t.name));
-      expect(compartilhadas).toHaveLength(30);
+      expect(compartilhadas).toHaveLength(31);
       for (const tool of compartilhadas) {
         const naEntidade = entidade.find((t) => t.name === tool.name);
         expect(naEntidade).toEqual(tool);

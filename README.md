@@ -128,7 +128,7 @@ Contribuição gerada por IA é aceita nas mesmas condições de qualquer outra:
 As 181 tools são o CRUD inteiro, e um agente que paga por token talvez pedisse outra fronteira. O
 [eval da fronteira](docs/eval-fronteira-de-tools.md) mede isso com uma variável só: o mesmo agente, o
 mesmo prompt e as mesmas 31 tarefas contra o catálogo de entidade (**A**, hoje 181 tools) e contra um de
-intenção (**B**, hoje 47 tools, das quais 17 compõem as de entidade sem lógica própria), escolhido por um
+intenção (**B**, hoje 47 tools, das quais 16 compõem as de entidade sem lógica própria), escolhido por um
 header no `/mcp`. A medição publicada é de antes das Fases 3 a 5, com 106 e 40. A superfície de intenção é instrumento de medição: só sobe com
 `MCP_SUPERFICIE_INTENCAO=1` e é recusada em produção.
 
