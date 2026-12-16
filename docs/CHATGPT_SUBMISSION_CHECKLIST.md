@@ -371,9 +371,10 @@ Há três saídas, e nenhuma bloqueia a submissão:
 4. **Decidir os dados de saúde.** As guidelines (§4.2b) proíbem PHI. PHI é termo da HIPAA (EUA), e
    o Fatia não é entidade coberta, mas a doc não define o termo. Dado sensível pela lei local (saúde,
    na LGPD) só pode entrar se for "strictly necessary", com consentimento válido, e "explicitly and
-   prominently disclosed at or before the point of collection" (§4.2c). Hoje a `/connect` só tem o
-   link para os termos e a política, por decisão anterior de não pôr aviso de privacidade na tela.
-   Confirmar com o jurídico se isso basta para a OpenAI.
+   prominently disclosed at or before the point of collection" (§4.2c). Desde a #571 a `/connect`
+   mostra, logo abaixo do formulário, um aviso curto de que a IA vai ler e registrar dados de saúde,
+   com link para a política (única exceção, autorizada pelo dono, à regra de não pôr aviso de
+   privacidade nas telas). Confirmar com o jurídico se isso basta para a OpenAI.
 5. **Ler e aceitar os [App Developer Terms](https://openai.com/policies/developer-apps-terms/)**
    (28/09/2026). Pontos de atenção: aviso de privacidade antes do tratamento (§2.3); remoção "at any
    time and for any reason" (§7.5); lei da Califórnia e arbitragem; possíveis taxas futuras (§7.8).

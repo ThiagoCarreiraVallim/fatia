@@ -220,10 +220,11 @@ Existem **dois caminhos de IA**, e eles coexistem no mesmo usuário, no mesmo di
 diferentes, e confundi-los é o que tornava a descrição anterior desta seção falsa.
 
 **Caminho 1 — a IA do próprio usuário, pelo MCP.** É como o produto funciona hoje. O usuário
-conecta o Claude dele ao `/mcp` e conversa. Se fotografa um prato, quem olha a imagem é o Claude
-**dele**, na assinatura **dele**; o Fatia recebe só a chamada de tool com o resultado já
-estruturado. A imagem nunca chega aqui. O tratamento dessa conversa é regido pela política da
-Anthropic, não por esta. Custo de inferência para a Fatia: zero, por construção.
+conecta a IA dele (o Claude, o ChatGPT ou outro app com MCP) ao `/mcp` e conversa. Se fotografa um
+prato, quem olha a imagem é a IA **dele**, na assinatura **dele**; o Fatia recebe só a chamada de
+tool com o resultado já estruturado. A imagem nunca chega aqui. O tratamento dessa conversa é regido
+pela política do fornecedor do app (a da Anthropic, no Claude; a da OpenAI, no ChatGPT), não por
+esta (#571). Custo de inferência para a Fatia: zero, por construção.
 
 **Caminho 2 — a IA hospedada pela Fatia.** O código existe — reconhecimento por foto (#139), chat
 hospedado e ditado (#141). O destino revisado é o **OpenRouter** (host `openrouter.ai`), servindo o
