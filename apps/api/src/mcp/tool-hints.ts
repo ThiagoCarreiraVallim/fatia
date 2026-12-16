@@ -86,7 +86,7 @@ const DESTRUCTIVE_REASONS: Readonly<Record<string, string>> = {
   revoke_data_sharing:
     "Revokes a professional's access to the user's data, from their next request on.",
   grant_data_sharing:
-    "Replaces the whole list of data categories a professional can read; sending an empty list revokes their access.",
+    'Replaces the whole list of data categories a professional can read; sending an empty list revokes their access.',
   set_group_sharing:
     "Replaces the permissions of a community's staff with the list sent; an empty list revokes everyone's access.",
   block_user:

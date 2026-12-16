@@ -359,10 +359,19 @@ O conjunto foi congelado em 2026-09-25, antes de qualquer medição. A impressã
 das linhas do split `eval`, na ordem do arquivo, cada uma terminada em `\n`:
 
 ```text
-1844a46f27ff245578c9acf02802e4b869173ff50956d4c315eef4cc0cec24e9   (31 tarefas)
+1844a46f27ff245578c9acf02802e4b869173ff50956d4c315eef4cc0cec24e9   (31 tarefas, o conjunto medido)
 ```
 
-É a partir desta data que mudar uma tarefa do `eval` é mudar o experimento. Acrescentar ou corrigir
+É a partir desta data que mudar uma tarefa do `eval` é mudar o experimento.
+
+A revisão do #582 mudou uma: `share-liberar` perdeu a `share_my_data` do braço B (a perna
+`grant_data_sharing` ficou destrutiva) e passou a ter `get_sharing_overview` → `grant_data_sharing`
+como gabarito do B. O braço A da tarefa não mudou. Os resultados abaixo são do conjunto `1844a46f…`;
+uma medição nova é outra configuração, com este conjunto:
+
+````text
+ebfe4321237d98efaaf2115d3f5588abada8b52b4a96f9a71a06dac879789d3d   (31 tarefas)
+``` Acrescentar ou corrigir
 tarefa do `dev` não muda a impressão digital, pelo mesmo motivo do eval de reconhecimento: não
 mudou nada do que é medido.
 
@@ -372,7 +381,7 @@ descartado antes de medir. O que o `eval` mede é este `tools/list` com `intenca
 
 ```text
 92bc039278336d9e4115eab510c1796c6c3137d7d3b84ecf3751b4b9a0fb5831   (40 servidas, 23 no chat)
-```
+````
 
 O catálogo B congelado tem 8.400 tokens servidas e 5.961 no chat; a medida de antes do ajuste
 (8.343 e 5.904, `25531e4c…`) é a da linha de base, em "O catálogo de cada braço, medido". Mudar uma descrição do B depois daqui é outra

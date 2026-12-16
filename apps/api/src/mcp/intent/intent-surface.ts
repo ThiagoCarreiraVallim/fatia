@@ -74,11 +74,6 @@ const CONFIRMABLE: McpToolAnnotations = {
   destructiveHint: false,
   confirmableHint: true,
 };
-const RESTRICTED: McpToolAnnotations = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  confirmableHint: false,
-};
 
 /**
  * Datas relativas resolvidas **no servidor**, no fuso da conta. No braço A o

@@ -25,7 +25,6 @@ import { LogStepsTool } from '../../progress/mcp/log-steps.tool';
 import { LogWaterTool } from '../../progress/mcp/log-water.tool';
 import { LogWeightTool } from '../../progress/mcp/log-weight.tool';
 import { GetStudentProgressTool } from '../../sharing/mcp/get-student-progress.tool';
-import { GrantDataSharingTool } from '../../sharing/mcp/grant-data-sharing.tool';
 import { ListDataAccessLogTool } from '../../sharing/mcp/list-data-access-log.tool';
 import { ListDataSharingTool } from '../../sharing/mcp/list-data-sharing.tool';
 import { ListMyGroupsTool } from '../../sharing/mcp/list-my-groups.tool';
@@ -533,6 +532,5 @@ describe('tool de intenção = sequência de pernas, sobre o mesmo seed', () => 
         () => $(ListGoalsTool, {}, usuario),
       );
     }, 120_000);
-
   });
 });
