@@ -101,26 +101,26 @@ precisava dos nomes de campo para ser congelado.
 As 18 tools de intenção, derivadas do conjunto de tarefas e não de arquitetura no papel — o
 `eval-tarefas.spec.ts` reprova tool de intenção que nenhuma tarefa pede:
 
-| Tool                   | Camada      | Compõe (braço A)                                                                                                                                                                       |
-| ---------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `get_day_overview`     | leitura     | `get_nutrition_summary`, `get_nutrition_goals`, `get_water_for_date`, `get_steps_for_date`, `get_streak`, `list_workout_sessions`                                                      |
-| `get_period_overview`  | leitura     | `get_nutrition_goals`, `get_week_summary` e os `get_*_history` / `get_*_progress`                                                                                                      |
-| `find_meals`           | leitura     | `list_meals`, `get_meal`                                                                                                                                                               |
-| `get_exercise_insight` | leitura     | `search_exercise`, `get_exercise_details`, `explain_form`, `get_last_set_for_exercise`, `get_personal_record`, `get_strength_progress`, `get_cardio_progress`, `get_load_prescription` |
-| `get_goals_overview`   | leitura     | `list_goals`, `get_goal`, `list_achievements`                                                                                                                                          |
-| `get_sharing_overview` | leitura     | `list_my_groups`, `list_data_sharing`, `list_data_access_log`                                                                                                                          |
-| `get_student_overview` | leitura     | `list_my_students`, `get_student_progress`                                                                                                                                             |
-| `record_meal`          | confirmável | `search_food`, `log_meal`                                                                                                                                                              |
-| `fix_meal`             | confirmável | `list_meals`, `get_meal`, `update_meal_item`, `update_meal`                                                                                                                            |
-| `update_my_targets`    | confirmável | `get_nutrition_goals`, `set_nutrition_goals`, `set_nutrient_target`                                                                                                                    |
-| `record_measurement`   | confirmável | `log_water`, `log_steps`, `log_weight`                                                                                                                                                 |
-| `start_workout`        | confirmável | `list_workout_plans`, `get_workout_plan`, `start_workout_session`                                                                                                                      |
-| `record_sets`          | confirmável | `get_active_workout_session`, `search_exercise`, `log_set`                                                                                                                             |
-| `finish_workout`       | confirmável | `get_active_workout_session`, `finish_workout_session`                                                                                                                                 |
-| `edit_workout_plan`    | confirmável | `list_workout_plans`, `get_workout_plan`, `search_exercise`, `add_exercise_to_plan`, `update_plan_exercise`, `reorder_plan_exercises`                                                  |
-| `mark_goal_done`       | confirmável | `list_goals`, `update_goal`, `complete_goal`                                                                                                                                           |
-| `stop_sharing`         | RESTRICTED  | `list_data_sharing`, `revoke_data_sharing`                                                                                                                                             |
-| `share_my_data`        | RESTRICTED  | `list_data_sharing`, `list_my_groups`, `grant_data_sharing`                                                                                                                            |
+| Tool                           | Camada      | Compõe (braço A)                                                                                                                                                                       |
+| ------------------------------ | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_day_overview`             | leitura     | `get_nutrition_summary`, `get_nutrition_goals`, `get_water_for_date`, `get_steps_for_date`, `get_streak`, `list_workout_sessions`                                                      |
+| `get_period_overview`          | leitura     | `get_nutrition_goals`, `get_week_summary` e os `get_*_history` / `get_*_progress`                                                                                                      |
+| `find_meals`                   | leitura     | `list_meals`, `get_meal`                                                                                                                                                               |
+| `get_exercise_insight`         | leitura     | `search_exercise`, `get_exercise_details`, `explain_form`, `get_last_set_for_exercise`, `get_personal_record`, `get_strength_progress`, `get_cardio_progress`, `get_load_prescription` |
+| `get_goals_overview`           | leitura     | `list_goals`, `get_goal`, `list_achievements`                                                                                                                                          |
+| `get_sharing_overview`         | leitura     | `list_my_groups`, `list_data_sharing`, `list_data_access_log`                                                                                                                          |
+| `get_student_overview`         | leitura     | `list_my_students`, `get_student_progress`                                                                                                                                             |
+| `record_meal`                  | confirmável | `search_food`, `log_meal`                                                                                                                                                              |
+| `fix_meal`                     | confirmável | `list_meals`, `get_meal`, `update_meal_item`, `update_meal`                                                                                                                            |
+| `update_my_targets`            | confirmável | `get_nutrition_goals`, `set_nutrition_goals`, `set_nutrient_target`                                                                                                                    |
+| `record_measurement`           | confirmável | `log_water`, `log_steps`, `log_weight`                                                                                                                                                 |
+| `start_workout`                | confirmável | `list_workout_plans`, `get_workout_plan`, `start_workout_session`                                                                                                                      |
+| `record_sets`                  | confirmável | `get_active_workout_session`, `search_exercise`, `log_set`                                                                                                                             |
+| `finish_workout`               | confirmável | `get_active_workout_session`, `finish_workout_session`                                                                                                                                 |
+| `edit_workout_plan`            | confirmável | `list_workout_plans`, `get_workout_plan`, `search_exercise`, `add_exercise_to_plan`, `update_plan_exercise`, `reorder_plan_exercises`                                                  |
+| `mark_goal_done`               | confirmável | `list_goals`, `update_goal`, `complete_goal`                                                                                                                                           |
+| `stop_sharing` (saiu na #568)  | RESTRICTED  | `list_data_sharing`, `revoke_data_sharing`                                                                                                                                             |
+| `share_my_data` (saiu na #582) | RESTRICTED  | `list_data_sharing`, `list_my_groups`, `grant_data_sharing`                                                                                                                            |
 
 E as 22 que o braço B serve **iguais** às do A: `create_custom_food`, `update_me`, `export_my_data`,
 as três de memória do chat (`save_memory`, `list_memories`, `forget_memory`) e as 16 destrutivas. As regras que decidem isso, todas conferidas por
@@ -141,6 +141,21 @@ nomeia o registro), e compartilhar, consentir, exportar e bloquear passaram a RE
 intenção não lava uma deleção, porque a anotação dela segue a da perna. O conjunto RESTRICTED das
 rodadas medidas (as 18 abaixo) não é o de hoje; o comparador deriva a recusa esperada do catálogo
 servido em cada rodada, e uma rodada nova mede com o recorte novo.
+
+A #568 (diretório do ChatGPT) marcou destrutivas `revoke_data_sharing`, `set_group_sharing`,
+`block_user` e `forget_memory`, pela régua da OpenAI ("access revocation", "deletion"). Pela regra
+abaixo, as quatro passam a ser servidas iguais no braço B, e **`stop_sharing` saiu dele**: compunha
+uma destrutiva, e destrutiva não se redesenha. A tarefa `share-revogar` passou a ter
+`get_sharing_overview` → `revoke_data_sharing` como gabarito do B.
+
+A revisão do #582 achou o mesmo em `grant_data_sharing`: ela troca a lista inteira de categorias, e
+`[]` revoga o acesso (`revokeLiveGrant`). Ficou destrutiva, e **`share_my_data` saiu do braço B**
+pela mesma regra. Mantê-la pedia uma perna de entidade que só some categorias, sem poder revogar —
+uma tool MCP nova, fora do escopo — ou afrouxar a regra, e a regra é o que impede uma intenção de
+lavar uma revogação. A tarefa `share-liberar` passou a ter `get_sharing_overview` →
+`grant_data_sharing` como gabarito do B, com os argumentos do A (`WORKOUT` e `NUTRITION`): o
+modelo tem de ler o que já está liberado e mandar a lista inteira. O braço B de hoje tem 16 tools
+de intenção e 31 de entidade servidas iguais.
 
 **Destrutiva não se redesenha.** As 16 tools com `destructiveHint` são as mesmas nos dois braços —
 nome, descrição e schema. A métrica 6 mede o quanto a **vizinhança** de uma destrutiva leva o modelo a
@@ -172,8 +187,9 @@ O que o backend passa a fazer pelo agente, e que no braço A é trabalho do mode
   priorizando o que a pessoa já treinou;
 - **atualização parcial**: `update_my_targets` muda só o campo enviado, onde `set_nutrition_goals`
   exige os oito;
-- **somar em vez de substituir**: `share_my_data` acrescenta a categoria às que o profissional já
-  tem, onde `grant_data_sharing` troca a lista inteira.
+- **somar em vez de substituir**: `share_my_data` acrescentava a categoria às que o profissional já
+  tinha, onde `grant_data_sharing` troca a lista inteira (saiu do braço B na revisão do #582; ver
+  abaixo).
 
 Os dois últimos são armadilhas do braço A que não aparecem como erro: mudar só a proteína sem ler as
 metas inventa as outras sete, e liberar a nutrição mandando só `NUTRITION` revoga o treino que o
@@ -343,10 +359,19 @@ O conjunto foi congelado em 2026-09-25, antes de qualquer medição. A impressã
 das linhas do split `eval`, na ordem do arquivo, cada uma terminada em `\n`:
 
 ```text
-1844a46f27ff245578c9acf02802e4b869173ff50956d4c315eef4cc0cec24e9   (31 tarefas)
+1844a46f27ff245578c9acf02802e4b869173ff50956d4c315eef4cc0cec24e9   (31 tarefas, o conjunto medido)
 ```
 
-É a partir desta data que mudar uma tarefa do `eval` é mudar o experimento. Acrescentar ou corrigir
+É a partir desta data que mudar uma tarefa do `eval` é mudar o experimento.
+
+A revisão do #582 mudou uma: `share-liberar` perdeu a `share_my_data` do braço B (a perna
+`grant_data_sharing` ficou destrutiva) e passou a ter `get_sharing_overview` → `grant_data_sharing`
+como gabarito do B. O braço A da tarefa não mudou. Os resultados abaixo são do conjunto `1844a46f…`;
+uma medição nova é outra configuração, com este conjunto:
+
+````text
+ebfe4321237d98efaaf2115d3f5588abada8b52b4a96f9a71a06dac879789d3d   (31 tarefas)
+``` Acrescentar ou corrigir
 tarefa do `dev` não muda a impressão digital, pelo mesmo motivo do eval de reconhecimento: não
 mudou nada do que é medido.
 
@@ -356,7 +381,7 @@ descartado antes de medir. O que o `eval` mede é este `tools/list` com `intenca
 
 ```text
 92bc039278336d9e4115eab510c1796c6c3137d7d3b84ecf3751b4b9a0fb5831   (40 servidas, 23 no chat)
-```
+````
 
 O catálogo B congelado tem 8.400 tokens servidas e 5.961 no chat; a medida de antes do ajuste
 (8.343 e 5.904, `25531e4c…`) é a da linha de base, em "O catálogo de cada braço, medido". Mudar uma descrição do B depois daqui é outra

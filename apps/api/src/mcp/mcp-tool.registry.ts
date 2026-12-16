@@ -12,6 +12,7 @@ import {
 } from '../common/decorators/tool.decorator';
 import { servidaNa, SuperficieDeIntencao } from './intent/superficie';
 import { formatToolError } from './mcp-error';
+import { wireAnnotations } from './tool-hints';
 import { genericList, genericTable } from './generic-card';
 import { McpMetricsService } from '../observability/mcp-metrics.service';
 import { serializeForModel } from './tool-result-sanitizer';
@@ -196,7 +197,8 @@ export class McpToolRegistry implements OnModuleInit {
         {
           title: tool.title,
           description: tool.description,
-          annotations: { title: tool.title, ...tool.annotations },
+          // O `openWorldHint` vem da decisão central (`tool-hints.ts`, #568).
+          annotations: wireAnnotations(tool),
           inputSchema: tool.inputSchema,
         },
         // eslint-disable-next-line @typescript-eslint/no-explicit-any

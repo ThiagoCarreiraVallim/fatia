@@ -17,9 +17,10 @@ language.
 - **Log and edit your own records:** meals and food items, workouts and sets, weight, water,
   steps, habits, goals, reminders, custom foods and exercises.
 
-Every tool is annotated: reading tools are marked read-only, and every tool that deletes is marked
-destructive, so Claude asks before running it. The actions below go further than editing your own
-records, so they are listed one by one.
+Every tool is annotated: reading tools are marked read-only; every tool that deletes, or takes away
+someone's access, is marked destructive, so Claude asks before running it; and every tool that
+publishes, sends or shows your data to other people is marked open-world. The actions below go
+further than editing your own records, so they are listed one by one.
 
 ## Actions that delete
 
@@ -37,10 +38,13 @@ These remove data from your account for good:
 - `delete_goal`, `delete_habit`, `delete_reminder`: a goal, a habit or a reminder.
 - `forget_memory`: a note the Fatia assistant saved about you.
 - `leave_group`: takes you out of a gym or community (see also "change access").
+- `revoke_data_sharing`, `grant_data_sharing`, `set_group_sharing` and `block_user` are also marked
+  destructive, because they replace or take away other people's access (see "change access").
 
 ## Actions that send or publish to other people
 
-These are seen by other members or by the staff of a community you belong to:
+These are seen by other members or by the staff of a community you belong to. All of them are
+marked open-world, except `clear_agenda_interest`, which only removes your mark and notifies no one:
 
 - `create_group_post`: publishes a post on a community wall.
 - `comment_on_group_post`: publishes a comment on a community post.
@@ -56,17 +60,22 @@ These are seen by other members or by the staff of a community you belong to:
   plan they offered.
 
 `export_my_data` creates a private download link to all your data, valid for 24 hours. The link is
-returned only to you.
+returned only to you, but it opens without signing in, so it is marked open-world.
 
 ## Actions that change who can access your data
 
-- `grant_data_sharing` / `revoke_data_sharing`: lets one professional in a community read chosen
-  parts of your data, or takes that access back.
-- `set_group_sharing`: sets what the staff of a community can see about you.
+- `grant_data_sharing`: sets which parts of your data one professional in a community can read. It
+  replaces that professional's previous list, and an empty list takes their access away
+  (open-world and destructive).
+- `revoke_data_sharing`: takes one professional's access back (destructive).
+- `set_group_sharing`: sets what the staff of a community can see about you. It replaces the
+  previous permissions, and an empty list takes everyone's access away (open-world and
+  destructive).
 - `join_group`, `accept_group_invite`: joins a gym or community (some need the owner's approval).
-  Its staff then sees what you share with it.
-- `leave_group`: leaves a community; its staff stops seeing your data.
-- `block_user` / `unblock_user`: blocks or unblocks another person in the communities.
+  Its staff then sees what you share with it (open-world).
+- `leave_group`: leaves a community; its staff stops seeing your data (destructive).
+- `block_user` / `unblock_user`: blocks another person in the communities (destructive), or lets
+  them see your posts again (open-world).
 
 ## Payments
 

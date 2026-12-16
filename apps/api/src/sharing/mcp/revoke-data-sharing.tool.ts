@@ -14,16 +14,16 @@ export class RevokeDataSharingTool implements McpToolDef {
   readonly name = 'revoke_data_sharing';
   readonly title = 'Revogar o acesso de um profissional';
   /**
-   * `destructiveHint: false` mesmo sendo escrita, e é decisão, não descuido:
-   * revogar é o lado **seguro** desta gangorra. Pedir confirmação para cortar o
-   * acesso — e não para concedê-lo — poria fricção justamente no controle que o
-   * titular exerce sobre o próprio dado. Nada é perdido: a linha sobrevive com
-   * `revokedAt`, e conceder de novo é uma chamada.
+   * `destructiveHint: true` desde a #568. Antes era `false` de propósito: revogar é o lado
+   * seguro, e pedir confirmação para cortar o acesso põe fricção no controle do titular. Mas o
+   * diretório do ChatGPT lista "access revocation" entre os destrutivos e diz que poder desfazer
+   * não basta para `false`; anotação que não bate com a régua deles reprova na revisão. A
+   * fricção é um clique de confirmação no cliente externo.
    *
    * No chat hospedado é restrita (#481): consentimento é decisão da pessoa, na tela, e não
    * pedido que a IA executa — nem o lado seguro dele.
    */
-  readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: false };
+  readonly annotations = { readOnlyHint: false, destructiveHint: true, confirmableHint: false };
   readonly hostedInference = false;
   readonly appOnly = { screen: 'Comunidades', path: '/community' };
   readonly description =

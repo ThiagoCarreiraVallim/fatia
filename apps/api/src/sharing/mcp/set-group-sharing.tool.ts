@@ -15,7 +15,9 @@ export class SetGroupSharingTool implements McpToolDef {
   constructor(private readonly consent: ConsentService) {}
   readonly name = 'set_group_sharing';
   readonly title = 'Definir o que compartilho com a comunidade';
-  readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: false };
+  // Destrutiva pela régua do diretório do ChatGPT (#568): substitui as autorizações por
+  // profissional ("overwriting") e, com `scopes: []`, revoga todas ("access revocation").
+  readonly annotations = { readOnlyHint: false, destructiveHint: true, confirmableHint: false };
   readonly hostedInference = false;
   readonly appOnly = { screen: 'Sobre a comunidade', path: '/community/:groupId/settings' };
   readonly description =

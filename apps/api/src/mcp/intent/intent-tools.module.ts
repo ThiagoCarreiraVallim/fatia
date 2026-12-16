@@ -18,9 +18,7 @@ import { MarkGoalDoneTool } from './tools/mark-goal-done.tool';
 import { RecordMealTool } from './tools/record-meal.tool';
 import { RecordMeasurementTool } from './tools/record-measurement.tool';
 import { RecordSetsTool } from './tools/record-sets.tool';
-import { ShareMyDataTool } from './tools/share-my-data.tool';
 import { StartWorkoutTool } from './tools/start-workout.tool';
-import { StopSharingTool } from './tools/stop-sharing.tool';
 import { UpdateMyTargetsTool } from './tools/update-my-targets.tool';
 
 /**
@@ -46,9 +44,7 @@ import { UpdateMyTargetsTool } from './tools/update-my-targets.tool';
     RecordMealTool,
     RecordMeasurementTool,
     RecordSetsTool,
-    ShareMyDataTool,
     StartWorkoutTool,
-    StopSharingTool,
     UpdateMyTargetsTool,
   ],
 })

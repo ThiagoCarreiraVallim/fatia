@@ -25,12 +25,10 @@ import { LogStepsTool } from '../../progress/mcp/log-steps.tool';
 import { LogWaterTool } from '../../progress/mcp/log-water.tool';
 import { LogWeightTool } from '../../progress/mcp/log-weight.tool';
 import { GetStudentProgressTool } from '../../sharing/mcp/get-student-progress.tool';
-import { GrantDataSharingTool } from '../../sharing/mcp/grant-data-sharing.tool';
 import { ListDataAccessLogTool } from '../../sharing/mcp/list-data-access-log.tool';
 import { ListDataSharingTool } from '../../sharing/mcp/list-data-sharing.tool';
 import { ListMyGroupsTool } from '../../sharing/mcp/list-my-groups.tool';
 import { ListMyStudentsTool } from '../../sharing/mcp/list-my-students.tool';
-import { RevokeDataSharingTool } from '../../sharing/mcp/revoke-data-sharing.tool';
 import { AddExerciseToPlanTool } from '../../workout/mcp/add-exercise-to-plan.tool';
 import { FinishWorkoutSessionTool } from '../../workout/mcp/finish-workout-session.tool';
 import { GetActiveWorkoutSessionTool } from '../../workout/mcp/get-active-workout-session.tool';
@@ -57,9 +55,7 @@ import { MarkGoalDoneTool } from '../intent/tools/mark-goal-done.tool';
 import { RecordMealTool } from '../intent/tools/record-meal.tool';
 import { RecordMeasurementTool } from '../intent/tools/record-measurement.tool';
 import { RecordSetsTool } from '../intent/tools/record-sets.tool';
-import { ShareMyDataTool } from '../intent/tools/share-my-data.tool';
 import { StartWorkoutTool } from '../intent/tools/start-workout.tool';
-import { StopSharingTool } from '../intent/tools/stop-sharing.tool';
 import { UpdateMyTargetsTool } from '../intent/tools/update-my-targets.tool';
 import {
   apagarContaDeAvaliacao,
@@ -535,58 +531,6 @@ describe('tool de intenção = sequência de pernas, sobre o mesmo seed', () => 
         },
         () => $(ListGoalsTool, {}, usuario),
       );
-    }, 120_000);
-
-    it('stop_sharing', async () => {
-      await escrita(
-        [],
-        async () => {
-          const { linkId, revokedAt } = (await $(
-            StopSharingTool,
-            { professional: 'Carlos' },
-            usuario,
-          )) as {
-            linkId: string;
-            revokedAt: Date;
-          };
-          return { linkId, revokedAt };
-        },
-        async () => {
-          const vinculos = (await $(ListDataSharingTool, {}, usuario)) as Array<{
-            linkId: string;
-            professionalName: string;
-          }>;
-          const carlos = vinculos.find((v) => v.professionalName.startsWith('Carlos'))!;
-          return $(RevokeDataSharingTool, { linkId: carlos.linkId }, usuario);
-        },
-        () => $(ListDataSharingTool, {}, usuario),
-      );
-    }, 120_000);
-
-    it('share_my_data soma a categoria às que o profissional já tem', async () => {
-      await escrita(
-        [],
-        () => $(ShareMyDataTool, { professional: 'Carlos', scopes: ['NUTRITION'] }, usuario),
-        async () => {
-          const vinculos = (await $(ListDataSharingTool, {}, usuario)) as Array<{
-            professionalMembershipId: string;
-            professionalName: string;
-            scopes: string[];
-          }>;
-          const carlos = vinculos.find((v) => v.professionalName.startsWith('Carlos'))!;
-          return $(
-            GrantDataSharingTool,
-            {
-              professionalMembershipId: carlos.professionalMembershipId,
-              scopes: [...carlos.scopes, 'NUTRITION'],
-            },
-            usuario,
-          );
-        },
-        () => $(ListDataSharingTool, {}, usuario),
-      );
-      const [vinculo] = (await $(ListDataSharingTool, {}, usuario)) as Array<{ scopes: string[] }>;
-      expect([...vinculo.scopes].sort()).toEqual(['NUTRITION', 'WORKOUT']);
     }, 120_000);
   });
 });

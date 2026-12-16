@@ -74,11 +74,6 @@ const CONFIRMABLE: McpToolAnnotations = {
   destructiveHint: false,
   confirmableHint: true,
 };
-const RESTRICTED: McpToolAnnotations = {
-  readOnlyHint: false,
-  destructiveHint: false,
-  confirmableHint: false,
-};
 
 /**
  * Datas relativas resolvidas **no servidor**, no fuso da conta. No braço A o
@@ -479,40 +474,6 @@ export const INTENT_TOOLS = [
         .max(365)
         .optional()
         .describe('Janela da trilha de acesso. Sem valor, 30.'),
-    },
-  },
-  {
-    name: 'share_my_data',
-    title: 'Liberar dados a um profissional',
-    annotations: RESTRICTED,
-    description:
-      'Libera categorias de dado a um profissional apontado pelo nome, **somando** às que ele já ' +
-      'tem. Cada categoria é independente — liberar treino não abre o diário alimentar. ' +
-      'Exemplo: {"professional":"Carlos","scopes":["NUTRITION"]}',
-    compoe: ['list_data_sharing', 'list_my_groups', 'grant_data_sharing'],
-    inputSchema: {
-      professional: z.string().min(2).describe('Nome do profissional, busca parcial'),
-      scopes: z
-        .array(z.nativeEnum(ShareScope))
-        .min(1)
-        .describe('Categorias a liberar, somadas às que o profissional já tem'),
-    },
-  },
-  {
-    name: 'stop_sharing',
-    title: 'Revogar acesso de um profissional',
-    // Fica onde a perna fica: `revoke_data_sharing` é restrita no chat (#481).
-    annotations: RESTRICTED,
-    description:
-      'Revoga todo o acesso de um profissional aos dados da pessoa. Para tirar só uma categoria, ' +
-      'é o caminho de liberar de novo com a lista menor. Exemplo: {"professional":"Carlos"}',
-    compoe: ['list_data_sharing', 'revoke_data_sharing'],
-    inputSchema: {
-      professional: z
-        .string()
-        .min(2)
-        .optional()
-        .describe('Nome do profissional. Obrigatório quando há mais de um com acesso.'),
     },
   },
   {
