@@ -24,6 +24,18 @@ interface ExchangeCodeParams {
 const AUTH_TTL_MS = 10 * 60 * 1000;
 
 /**
+ * Por quanto tempo a resposta de um refresh vale para o mesmo refresh token
+ * apresentado de novo (#565). O Logto gira o refresh token depois de 70% da
+ * validade e, se o token velho voltar mais de 3 s depois, revoga a concessão
+ * inteira — o token novo morre junto e o Claude pede para conectar de novo. Um
+ * cliente que perdeu a resposta (timeout, conexão caída) e tenta de novo recebe
+ * aqui a mesma resposta, sem ir ao Logto.
+ */
+const REFRESH_REPLAY_MS = 60 * 1000;
+/** Teto de respostas guardadas; cada uma é um refresh dos últimos 60 s. */
+const REFRESH_REPLAY_MAX = 5_000;
+
+/**
  * Códigos da RFC 6749 §5.2 do Logto que falam do pedido do cliente MCP e por
  * isso repassamos como vieram. `invalid_grant` só sai quando o Logto disse isso:
  * com ele o Claude descarta o refresh token e refaz o login.
@@ -56,6 +68,11 @@ export function mapLogtoTokenError(status: number, json: Record<string, unknown>
 @Injectable()
 export class OAuthFacadeService {
   private readonly logger = new Logger(OAuthFacadeService.name);
+  /** sha256 do refresh token → a resposta (ou o pedido em andamento) ao Logto. */
+  private readonly refreshReplay = new Map<
+    string,
+    { expiresAt: number; response: Promise<Record<string, unknown>> }
+  >();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -157,6 +174,14 @@ export class OAuthFacadeService {
     url.searchParams.set('code_challenge_method', 'S256');
     const scopes = new Set(['openid', 'offline_access', ...(params.scope?.split(/\s+/) ?? [])]);
     url.searchParams.set('scope', Array.from(scopes).filter(Boolean).join(' '));
+    // Sem `consent`, o oidc-provider do Logto descarta o `offline_access` e o
+    // `/oidc/token` não devolve refresh token: o Claude perdia a conexão quando
+    // o access token vencia, em uma hora (#565). O app MCP é próprio
+    // (first-party), então o Logto consente sozinho, sem tela a mais.
+    // `login` faz o Logto pedir a conta sempre: sem ele, a sessão que o navegador
+    // tiver no Logto (de um login social da web, por exemplo) é reaproveitada, e
+    // num computador compartilhado a IA de uma pessoa conectava à conta de outra.
+    url.searchParams.set('prompt', 'login consent');
     url.searchParams.set('resource', this.resolveResource(params.resource));
     return { logtoAuthorizeUrl: url.toString() };
   }
@@ -224,6 +249,20 @@ export class OAuthFacadeService {
     }
   }
 
+  /**
+   * Para onde o navegador vai no `/oauth/authorize` (#565, ADR 056): a tela de
+   * login do Fatia (`MCP_LOGIN_PAGE_URL`, a `/connect` da web), que roda a
+   * Experience API contra esta mesma autorização do Logto e volta ao nosso
+   * callback. Sem a variável, direto à tela do Logto, como antes.
+   */
+  browserAuthorizeUrl(logtoAuthorizeUrl: string): string {
+    const page = this.config.get<string>('MCP_LOGIN_PAGE_URL')?.trim();
+    if (!page) return logtoAuthorizeUrl;
+    const url = new URL(page);
+    url.searchParams.set('authorize', logtoAuthorizeUrl);
+    return url.toString();
+  }
+
   async handleCallback(state: string, logtoCode: string) {
     const row = await this.prisma.mcpOAuthAuthorization.findUnique({ where: { state } });
     if (!row) throw new OAuthError('invalid_grant', 'Unknown state');
@@ -287,22 +326,64 @@ export class OAuthFacadeService {
    * 6749 §3.2.1). Não decide qual conexão renovou: quem decide é o refresh token
    * apresentado. Um `client_id` que não bate só vai para o log.
    */
+  /**
+   * O `scope` do cliente não vai ao Logto (#565): os escopos que o discovery
+   * anuncia (`read`, `write`) não existem no Logto, e pedi-los no refresh dá
+   * `invalid_scope` para sempre. Sem `scope`, o refresh vale o escopo original
+   * (RFC 6749 §6), que é o que o cliente teria.
+   */
   async refreshToken(params: {
     refreshToken: string;
     resource?: string;
     scope?: string;
     clientId?: string;
   }) {
-    const tokenResp = await this.callLogtoToken({
+    const key = createHash('sha256').update(params.refreshToken).digest('base64url');
+    const now = Date.now();
+    const replay = this.refreshReplay.get(key);
+    if (replay && replay.expiresAt > now) return replay.response;
+
+    const response = this.callLogtoToken({
       grant_type: 'refresh_token',
       refresh_token: params.refreshToken,
       resource: this.resolveResource(params.resource),
-      ...(params.scope ? { scope: params.scope } : {}),
     });
+    this.rememberRefresh(key, response, now);
+    const tokenResp = await response;
     // Sem await: o Logto já girou o refresh token; atrasar a resposta pode
     // fazer o cliente perder o único válido (#388).
     this.connections.recordRefresh(params.refreshToken, tokenResp, params.clientId);
     return tokenResp;
+  }
+
+  /**
+   * Guarda o pedido ao Logto (em andamento ou concluído) por `REFRESH_REPLAY_MS`:
+   * dois refresh juntos com o mesmo token vão uma vez só, e a repetição recebe a
+   * mesma resposta. Só em memória, nunca no banco. Erro não fica: a próxima
+   * tentativa vai ao Logto.
+   */
+  private rememberRefresh(key: string, response: Promise<Record<string, unknown>>, now: number) {
+    if (this.refreshReplay.size >= REFRESH_REPLAY_MAX) {
+      for (const [k, entry] of this.refreshReplay) {
+        if (entry.expiresAt <= now) this.refreshReplay.delete(k);
+      }
+      // Ainda cheio: sai o mais antigo (o Map guarda a ordem de inserção).
+      while (this.refreshReplay.size >= REFRESH_REPLAY_MAX) {
+        const oldest = this.refreshReplay.keys().next().value;
+        if (oldest === undefined) break;
+        this.refreshReplay.delete(oldest);
+      }
+    }
+    // `delete` antes do `set`: o Map mantém a posição de uma chave regravada, e o
+    // "sai o mais antigo" acima tiraria uma entrada nova.
+    this.refreshReplay.delete(key);
+    this.refreshReplay.set(key, { expiresAt: now + REFRESH_REPLAY_MS, response });
+    const forget = () => {
+      if (this.refreshReplay.get(key)?.response === response) this.refreshReplay.delete(key);
+    };
+    response.catch(forget);
+    // Passada a janela, a resposta (com os tokens) sai da memória, sem esperar o mapa encher.
+    setTimeout(forget, REFRESH_REPLAY_MS).unref();
   }
 
   private async callLogtoToken(body: Record<string, string>): Promise<Record<string, unknown>> {

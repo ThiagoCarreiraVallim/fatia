@@ -226,6 +226,7 @@ export const RESERVED_SLUGS: ReadonlySet<string> = new Set([
   'app',
   'login',
   'forgot-password',
+  'connect',
   'entrar',
   'cadastro',
   'sair',

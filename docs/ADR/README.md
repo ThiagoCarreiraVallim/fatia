@@ -60,6 +60,7 @@ Decisões arquiteturais relevantes do projeto. Cada ADR é imutável depois de a
 | [053](./053-cards-do-instagram-feitos-no-aparelho.md)                  | Cards do Instagram feitos no aparelho, com corpo escondido por padrão | Accepted (muda a regra da #326)        |
 | [054](./054-login-da-web-pela-experience-api-no-servidor.md)           | Login e cadastro na tela da web (Experience API no Next)              | Accepted (revê parte da 050)           |
 | [055](./055-langfuse-completo.md)                                      | Langfuse completo: tools com entrada e saída, prompts, scores, evals  | Accepted (amplia a 034)                |
+| [056](./056-login-do-conector-mcp-na-tela-do-fatia.md)                 | Login do conector MCP na tela do Fatia e sessão do conector que dura  | Accepted (complementa 008 e 054)       |
 
 ## Template
 

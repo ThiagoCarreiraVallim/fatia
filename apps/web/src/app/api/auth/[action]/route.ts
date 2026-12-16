@@ -26,6 +26,13 @@ import {
   type PendingFlow,
 } from '@/lib/auth-flow-cookie';
 import { allowRequest, requestIp, sameOriginJson } from '@/lib/auth-guard';
+import {
+  connectorCallbackUrl,
+  connectorConfig,
+  formPostAuthorizeUrl,
+  parseConnectorAuthorizeUrl,
+  type ConnectorAuthorize,
+} from '@/lib/connector-authorize';
 import { logtoConfig } from '@/lib/logto';
 import { safeNextPath } from '@/lib/next-path';
 import { SIGNUP_NAME_COOKIE, SIGNUP_NAME_MAX_AGE_S } from '@/lib/onboarding-cookies';
@@ -44,6 +51,11 @@ import { loadPasswordPolicy } from '@/lib/social-targets';
  *
  * A senha chega no corpo do POST e vai direto ao Logto: nunca é registrada,
  * guardada nem devolvida.
+ *
+ * Com `connect` no corpo (#565, ADR 056), as mesmas ações entram no conector
+ * MCP em vez da web: o fim do fluxo roda a Experience API contra a autorização
+ * do app MCP que o facade da API mandou à `/connect`, e devolve o callback do
+ * facade em `redirectTo`. A sessão da web não é tocada.
  */
 
 type Action = 'sign-in' | 'sign-up-code' | 'sign-up' | 'reset-code' | 'reset';
@@ -141,6 +153,36 @@ async function signInToWeb(email: string, password: string): Promise<void> {
   await finishWebSignIn(result);
 }
 
+/**
+ * A autorização do conector que veio no corpo, ou `null` sem `connect`. Um
+ * `connect` que não é a autorização do app MCP com o callback do facade é
+ * entrada inválida: nada vai ao Logto.
+ */
+function connectOf(body: Body): ConnectorAuthorize | null {
+  if (body.connect === undefined) return null;
+  const parsed = parseConnectorAuthorizeUrl(body.connect, connectorConfig());
+  if (!parsed) throw new BadInput();
+  return parsed;
+}
+
+/**
+ * Entra no conector com a senha: a Experience API na autorização do facade, e
+ * o navegador volta ao callback dele. Uma ida só ao Logto e nenhuma à sessão
+ * da web, que fica como estava (logada ou não).
+ */
+async function signInToConnector(
+  connect: ConnectorAuthorize,
+  email: string,
+  password: string,
+): Promise<NextResponse> {
+  const result = await signInWithPassword(newClient(), {
+    authorizeUrl: formPostAuthorizeUrl(connect),
+    email,
+    password,
+  });
+  return NextResponse.json({ redirectTo: connectorCallbackUrl(connect, result) });
+}
+
 /** Fecha a sessão da web com o `code`, pelo mesmo caminho do callback do Logto. */
 async function finishWebSignIn(result: { code: string; state: string }): Promise<void> {
   const url = new URL(callbackUri());
@@ -223,11 +265,13 @@ async function finishCodeFlow(
 
 async function handle(action: Action, req: NextRequest, body: Body): Promise<NextResponse> {
   const next = safeNextPath(typeof body.next === 'string' ? body.next : null) ?? '/';
+  const connect = connectOf(body);
 
   switch (action) {
     case 'sign-in': {
       const email = emailOf(body);
       const password = passwordOf(body);
+      if (connect) return signInToConnector(connect, email, password);
       // A senha é conferida numa autorização descartável antes de abrir a do
       // `@logto/next`: o `handleSignIn` dele apaga os tokens da sessão atual
       // logo de cara, e quem está logado e erra a senha ficava deslogado
@@ -271,9 +315,15 @@ async function handle(action: Action, req: NextRequest, body: Body): Promise<Nex
           password,
           name,
         });
-        await signInToWeb(flow.email, password);
-        const res = NextResponse.json({ redirectTo: next });
-        // O onboarding grava o nome no perfil da Fatia e apaga o cookie (#371).
+        let res: NextResponse;
+        if (connect) {
+          res = await signInToConnector(connect, flow.email, password);
+        } else {
+          await signInToWeb(flow.email, password);
+          res = NextResponse.json({ redirectTo: next });
+        }
+        // O onboarding grava o nome no perfil da Fatia e apaga o cookie (#371);
+        // quem criou a conta pelo conector o encontra na primeira vez na web.
         res.cookies.set(SIGNUP_NAME_COOKIE, name, {
           httpOnly: false,
           sameSite: 'lax',
@@ -295,6 +345,7 @@ async function handle(action: Action, req: NextRequest, body: Body): Promise<Nex
           password,
         });
         // Como no app: depois da troca, já entra com a senha nova.
+        if (connect) return signInToConnector(connect, flow.email, password);
         await signInToWeb(flow.email, password);
         return NextResponse.json({ redirectTo: next });
       });

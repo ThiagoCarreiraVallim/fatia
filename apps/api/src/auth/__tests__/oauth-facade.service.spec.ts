@@ -30,17 +30,18 @@ const makePrisma = (): MockPrisma => ({
   mcpOAuthAuthorization: { create: jest.fn(), findUnique: jest.fn(), update: jest.fn() },
 });
 
-const CONFIG = {
+const CONFIG: Record<string, string | undefined> = {
   LOGTO_ENDPOINT: 'https://logto.example.com',
   LOGTO_AUDIENCE: 'https://api.example.com',
   LOGTO_MCP_APP_ID: 'app-id',
   LOGTO_MCP_APP_SECRET: 'app-secret',
 };
 
-const makeConfig = (overrides: Partial<typeof CONFIG> = {}): ConfigService => {
+const makeConfig = (overrides: Record<string, string | undefined> = {}): ConfigService => {
   const values = { ...CONFIG, ...overrides };
   return {
-    getOrThrow: jest.fn((key: keyof typeof CONFIG) => values[key]),
+    get: jest.fn((key: string) => values[key]),
+    getOrThrow: jest.fn((key: string) => values[key]),
   } as unknown as ConfigService;
 };
 
@@ -181,11 +182,39 @@ describe('OAuthFacadeService', () => {
       const scopes = (url.searchParams.get('scope') ?? '').split(' ').sort();
       expect(scopes).toEqual(['email', 'offline_access', 'openid', 'profile']);
 
+      // Sem `consent` o oidc-provider descarta o `offline_access` e o Logto não
+      // emite refresh token: o Claude caía depois de uma hora (#565).
+      expect(url.searchParams.get('prompt')?.split(' ')).toContain('consent');
+      // E `login`: sem ele o Logto reaproveita a sessão que o navegador tiver e entrega o
+      // código da conta de outra pessoa num computador compartilhado (revisão do #567).
+      expect(url.searchParams.get('prompt')?.split(' ')).toContain('login');
+
       expect(url.searchParams.get('state')).not.toBe('client-state');
       const persisted = prisma.mcpOAuthAuthorization.create.mock.calls[0][0].data;
       expect(persisted.state).toBe(url.searchParams.get('state'));
       expect(persisted.clientCodeChallenge).toBe('client-challenge-from-mcp');
       expect(persisted.expiresAt.getTime()).toBeGreaterThan(Date.now());
+    });
+  });
+
+  describe('browserAuthorizeUrl (#565)', () => {
+    const logto = 'https://logto.example.com/oidc/auth?client_id=app-id&state=abc';
+
+    it('sem MCP_LOGIN_PAGE_URL, o navegador vai direto ao Logto', () => {
+      expect(service.browserAuthorizeUrl(logto)).toBe(logto);
+    });
+
+    it('com MCP_LOGIN_PAGE_URL, o navegador vai à tela do Fatia levando a URL do Logto', () => {
+      const withPage = new OAuthFacadeService(
+        prisma as unknown as PrismaService,
+        makeConfig({ MCP_LOGIN_PAGE_URL: 'https://app.example.com/connect' }),
+        connections as unknown as McpConnectionRecorder,
+      );
+
+      const url = new URL(withPage.browserAuthorizeUrl(logto));
+
+      expect(url.origin + url.pathname).toBe('https://app.example.com/connect');
+      expect(url.searchParams.get('authorize')).toBe(logto);
     });
   });
 
@@ -593,6 +622,105 @@ describe('OAuthFacadeService', () => {
 
       const body = new URLSearchParams(fetchMock.mock.calls[0][1].body as string);
       expect(body.has('scope')).toBe(false);
+    });
+
+    it('não repassa o scope do cliente: read/write do discovery não existem no Logto (#565)', async () => {
+      fetchMock.mockResolvedValue({
+        ok: true,
+        status: 200,
+        json: async () => ({ access_token: 'x' }),
+      });
+
+      await service.refreshToken({ refreshToken: 'r', scope: 'read write' });
+
+      const body = new URLSearchParams(fetchMock.mock.calls[0][1].body as string);
+      expect(body.has('scope')).toBe(false);
+    });
+
+    describe('o mesmo refresh token de novo logo depois (#565)', () => {
+      const rotated = { access_token: 'novo-access', refresh_token: 'novo-refresh' };
+
+      it('um cliente que perdeu a resposta da rotação recebe a mesma resposta, sem ir ao Logto', async () => {
+        fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => rotated });
+
+        const first = await service.refreshToken({ refreshToken: 'velho' });
+        const retry = await service.refreshToken({ refreshToken: 'velho' });
+
+        // O Logto revoga a concessão inteira quando o token girado volta depois
+        // de 3 s: a segunda ida ao Logto derrubaria a conexão.
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(retry).toEqual(first);
+        expect(connections.recordRefresh).toHaveBeenCalledTimes(1);
+      });
+
+      it('dois refresh ao mesmo tempo com o mesmo token vão uma vez só ao Logto', async () => {
+        let resolve!: (v: unknown) => void;
+        fetchMock.mockReturnValue(new Promise((r) => (resolve = r)));
+
+        const both = Promise.all([
+          service.refreshToken({ refreshToken: 'velho' }),
+          service.refreshToken({ refreshToken: 'velho' }),
+        ]);
+        resolve({ ok: true, status: 200, json: async () => rotated });
+
+        await expect(both).resolves.toEqual([rotated, rotated]);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+      });
+
+      it('erro não fica guardado: a nova tentativa vai ao Logto', async () => {
+        fetchMock
+          .mockResolvedValueOnce({ ok: false, status: 502, json: async () => ({}) })
+          .mockResolvedValueOnce({ ok: true, status: 200, json: async () => rotated });
+
+        await expect(service.refreshToken({ refreshToken: 'velho' })).rejects.toMatchObject({
+          code: 'temporarily_unavailable',
+        });
+        await expect(service.refreshToken({ refreshToken: 'velho' })).resolves.toEqual(rotated);
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      });
+
+      it('passada a janela, o token volta a ir ao Logto', async () => {
+        const now = jest.spyOn(Date, 'now');
+        try {
+          now.mockReturnValue(1_000_000);
+          fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => rotated });
+          await service.refreshToken({ refreshToken: 'velho' });
+
+          now.mockReturnValue(1_000_000 + 61_000);
+          await service.refreshToken({ refreshToken: 'velho' });
+
+          expect(fetchMock).toHaveBeenCalledTimes(2);
+        } finally {
+          now.mockRestore();
+        }
+      });
+
+      it('a resposta guardada sai da memória quando a janela passa, sem esperar o mapa encher', async () => {
+        jest.useFakeTimers();
+        try {
+          fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => rotated });
+          await service.refreshToken({ refreshToken: 'velho' });
+          const replay = (service as unknown as { refreshReplay: Map<string, unknown> })
+            .refreshReplay;
+          expect(replay.size).toBe(1);
+
+          jest.advanceTimersByTime(61_000);
+
+          // Tokens de quem renovou não ficam na memória até a API reiniciar.
+          expect(replay.size).toBe(0);
+        } finally {
+          jest.useRealTimers();
+        }
+      });
+
+      it('outro refresh token não aproveita a resposta guardada', async () => {
+        fetchMock.mockResolvedValue({ ok: true, status: 200, json: async () => rotated });
+
+        await service.refreshToken({ refreshToken: 'velho' });
+        await service.refreshToken({ refreshToken: 'outro' });
+
+        expect(fetchMock).toHaveBeenCalledTimes(2);
+      });
     });
   });
 });
