@@ -53,6 +53,12 @@ e as ações de privacidade e consentimento.
    refeição salva, favorito e troca do plano; `GOALS` para aceitar o plano alimentar (troca as
    metas). Tool desses domínios sem categoria reprova no teste, exceto `refresh_achievements`.
 
+7. **Atualização da #568.** `forget_memory` passou a `destructiveHint: true` (a linha sai do
+   banco; régua do diretório do ChatGPT). Já era confirmável, e continua: o cartão de excluir nomeia
+   a memória pelo `memoryId`, e o domínio `chat/memory` entra junto de nutrição, treino e progresso
+   no que pode apagar com cartão. `revoke_data_sharing`, `set_group_sharing` e `block_user` também
+   ficaram destrutivas, e seguem RESTRICTED.
+
 ## Consequências
 
 ### Positivas

@@ -54,7 +54,7 @@ describe('limite do /oauth/* (HTTP)', () => {
     });
 
   /** `n` chamadas em sequência; devolve os status. */
-  async function chamar(n: number, fn: () => Promise<Response>): Promise<number[]> {
+  async function callTimes(n: number, fn: () => Promise<Response>): Promise<number[]> {
     const status: number[] = [];
     for (let i = 0; i < n; i++) status.push((await fn()).status);
     return status;
@@ -62,27 +62,27 @@ describe('limite do /oauth/* (HTTP)', () => {
 
   it('o DCR aceita 600 por minuto do mesmo IP e recusa o 601º com 429', async () => {
     const ip = '160.79.104.10';
-    const status = await chamar(600, () => register(ip));
+    const status = await callTimes(600, () => register(ip));
     expect(status.filter((s) => s !== 201)).toEqual([]);
     expect((await register(ip)).status).toBe(429);
   });
 
   it('outro IP da mesma faixa da Anthropic tem o próprio balde', async () => {
-    await chamar(601, () => register('160.79.104.10'));
+    await callTimes(601, () => register('160.79.104.10'));
     expect((await register('160.79.104.11')).status).toBe(201);
   });
 
   it('o token endpoint tem o mesmo limite, num balde separado do DCR', async () => {
     const ip = '203.0.113.9';
-    await chamar(601, () => register(ip));
-    const status = await chamar(600, () => refresh(ip));
+    await callTimes(601, () => register(ip));
+    const status = await callTimes(600, () => refresh(ip));
     expect(status.filter((s) => s !== 200)).toEqual([]);
     expect((await refresh(ip)).status).toBe(429);
   });
 
   it('o discovery continua isento', async () => {
     const ip = '160.79.104.12';
-    const status = await chamar(700, () =>
+    const status = await callTimes(700, () =>
       fetch(`${base}/.well-known/oauth-authorization-server`, {
         headers: { 'x-forwarded-for': ip },
       }),

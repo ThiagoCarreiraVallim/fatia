@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { AUTO_UNDO } from '../../chat/auto-write/undo-specs';
 import { autoEligible } from '../../chat/auto-write/auto-write.service';
 import { join, resolve } from 'node:path';
@@ -10,7 +10,12 @@ import {
   type McpToolDef,
 } from '../../common/decorators/tool.decorator';
 import { INTENT_TOOLS } from '../intent/intent-surface';
-import { CLOSED_WORLD_SOCIAL_WRITES, OPEN_WORLD_TOOLS, wireAnnotations } from '../tool-hints';
+import {
+  CLOSED_WORLD_SOCIAL_WRITES,
+  hintJustifications,
+  OPEN_WORLD_TOOLS,
+  wireAnnotations,
+} from '../tool-hints';
 import { servidaNa } from '../intent/superficie';
 import { catalogoServido, type ToolServida } from './support/catalogo-servido';
 
@@ -1332,15 +1337,18 @@ describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
     for (const superficie of SUPERFICIES) servidas[superficie] = await catalogoServido(superficie);
   });
 
-  it.each(SUPERFICIES)('serve readOnlyHint, destructiveHint e openWorldHint em toda tool (%s)', (s) => {
-    const sem = servidas[s]!.flatMap((tool) =>
-      (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as const)
-        .filter((hint) => typeof tool.annotations?.[hint] !== 'boolean')
-        .map((hint) => `${tool.name}.${hint}`),
-    );
-    expect(servidas[s]!.length).toBeGreaterThan(0);
-    expect(sem.sort()).toEqual([]);
-  });
+  it.each(SUPERFICIES)(
+    'serve readOnlyHint, destructiveHint e openWorldHint em toda tool (%s)',
+    (s) => {
+      const sem = servidas[s]!.flatMap((tool) =>
+        (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as const)
+          .filter((hint) => typeof tool.annotations?.[hint] !== 'boolean')
+          .map((hint) => `${tool.name}.${hint}`),
+      );
+      expect(servidas[s]!.length).toBeGreaterThan(0);
+      expect(sem.sort()).toEqual([]);
+    },
+  );
 
   /**
    * `openWorldHint: true` é o que leva o dado ou o conteúdo do usuário a outras pessoas:
@@ -1352,11 +1360,11 @@ describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
    * A lista é **travada**: tool que passa a publicar, ou que deixa de publicar, reprova aqui.
    */
   it('marca openWorldHint exatamente no que publica, envia ou expõe dado a outras pessoas', () => {
-    const abertas = (s: (typeof SUPERFICIES)[number]) =>
+    const openWorldNames = (s: (typeof SUPERFICIES)[number]) =>
       servidas[s]!.filter((t) => t.annotations.openWorldHint === true)
         .map((t) => t.name)
         .sort();
-    expect(abertas('entidade')).toEqual([
+    expect(openWorldNames('entidade')).toEqual([
       'accept_group_invite',
       'accept_plan_offer',
       'answer_questionnaire',
@@ -1373,6 +1381,81 @@ describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
       'unblock_user',
       'vote_group_poll',
     ]);
-    expect(abertas('intencao')).toEqual(['export_my_data', 'set_group_sharing', 'share_my_data']);
+    expect(openWorldNames('intencao')).toEqual([
+      'export_my_data',
+      'set_group_sharing',
+      'share_my_data',
+    ]);
+  });
+
+  it('decide de propósito o openWorldHint de toda escrita de comunidade, avaliação e conta', () => {
+    // É onde a fronteira passa perto: uma escrita nova desses domínios não herda `false` por
+    // esquecimento. Ou ela publica (`OPEN_WORLD_TOOLS`), ou diz por que não (`CLOSED_WORLD_…`).
+    const PERTO_DA_FRONTEIRA = /[\\/](sharing|assessments|users)[\\/]/;
+    const semDecisao = todas
+      .filter(({ file, tool }) => PERTO_DA_FRONTEIRA.test(file) && !tool.annotations.readOnlyHint)
+      .map(({ tool }) => tool.name)
+      .filter((nome) => !(nome in OPEN_WORLD_TOOLS) && !(nome in CLOSED_WORLD_SOCIAL_WRITES))
+      .sort();
+    expect(semDecisao).toEqual([]);
+
+    // A decisão não sobrevive à tool: nome que saiu do catálogo deixaria uma permissão pendurada.
+    const nomes = new Set(todas.map(({ tool }) => tool.name));
+    const orfas = [...Object.keys(OPEN_WORLD_TOOLS), ...Object.keys(CLOSED_WORLD_SOCIAL_WRITES)]
+      .filter((nome) => !nomes.has(nome))
+      .sort();
+    expect(orfas).toEqual([]);
+    expect(Object.keys(OPEN_WORLD_TOOLS).filter((n) => n in CLOSED_WORLD_SOCIAL_WRITES)).toEqual(
+      [],
+    );
+  });
+
+  /**
+   * A justificativa de cada hint, em inglês, para o formulário da OpenAI (`justification_required`
+   * na lista de erros de envio, embora as diretrizes digam que não é mais exigida). Gerada do
+   * código, para nunca justificar um valor que o fio não serve. `GRAVAR_HINTS=1` regrava.
+   */
+  it('mantém docs/CHATGPT_TOOL_HINTS.md igual às anotações servidas', () => {
+    const arquivo = resolve(REPO_ROOT, 'docs/CHATGPT_TOOL_HINTS.md');
+    const atual = renderHintsDocument(tools.map(({ tool }) => tool));
+    if (process.env.GRAVAR_HINTS === '1') writeFileSync(arquivo, atual);
+    expect(readFileSync(arquivo, 'utf8')).toBe(atual);
   });
 });
+
+/** O `docs/CHATGPT_TOOL_HINTS.md`: as três anotações de cada tool de entidade e o porquê. */
+function renderHintsDocument(catalogo: McpToolDef[]): string {
+  const ordenado = [...catalogo].sort((a, b) => a.name.localeCompare(b.name));
+  const withHint = (hint: 'readOnlyHint' | 'destructiveHint' | 'openWorldHint') =>
+    ordenado
+      .filter((tool) => wireAnnotations(tool)[hint] === true)
+      .map((tool) => `\`${tool.name}\``);
+  const linhas = [
+    '# Anotações das tools para o diretório do ChatGPT',
+    '',
+    '> **Gerado** por `apps/api/src/mcp/__tests__/tool-catalog.spec.ts` (#568). Não edite à mão:',
+    '> mude a tool ou `apps/api/src/mcp/tool-hints.ts` e rode o spec com `GRAVAR_HINTS=1`.',
+    '',
+    `As ${ordenado.length} tools que o \`tools/list\` serve, com os três hints que a OpenAI exige e a`,
+    'justificativa de cada valor, em inglês, para o formulário de envio. O critério está em',
+    '`tool-hints.ts` e no [checklist do ChatGPT](./CHATGPT_SUBMISSION_CHECKLIST.md).',
+    '',
+    `- \`readOnlyHint: true\` (${withHint('readOnlyHint').length}): as de leitura.`,
+    `- \`destructiveHint: true\` (${withHint('destructiveHint').length}): ${withHint('destructiveHint').join(', ')}.`,
+    `- \`openWorldHint: true\` (${withHint('openWorldHint').length}): ${withHint('openWorldHint').join(', ')}.`,
+    '',
+  ];
+  for (const tool of ordenado) {
+    const a = wireAnnotations(tool);
+    const j = hintJustifications(tool);
+    linhas.push(
+      `## \`${tool.name}\``,
+      '',
+      `- \`readOnlyHint: ${a.readOnlyHint}\`: ${j.readOnlyHint}`,
+      `- \`destructiveHint: ${a.destructiveHint}\`: ${j.destructiveHint}`,
+      `- \`openWorldHint: ${a.openWorldHint}\`: ${j.openWorldHint}`,
+      '',
+    );
+  }
+  return linhas.join('\n');
+}

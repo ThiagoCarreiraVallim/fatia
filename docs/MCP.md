@@ -65,13 +65,28 @@ Toda tool resolve `userId` implicitamente pelo token. **Nunca** aceitar `userId`
 
 Toda tool declara `title` (nome de exibição legível) e o hint aplicável. É requisito do
 diretório de conectores da Anthropic, e é o que define quando o Claude pede confirmação
-ao usuário antes de executar.
+ao usuário antes de executar. O diretório do ChatGPT exige também `openWorldHint`, em toda tool
+(#568).
 
-| Grupo         | Prefixos                                | `readOnlyHint` | `destructiveHint` | Efeito no Claude   |
-| ------------- | --------------------------------------- | -------------- | ----------------- | ------------------ |
-| Leitura       | `get_` `list_` `search_` `explain_`     | `true`         | `false`           | roda sem confirmar |
-| Destrutiva    | `delete_` + `remove_exercise_from_plan` | `false`        | `true`            | sempre confirma    |
-| Escrita comum | os demais                               | `false`        | `false`           | roda sem confirmar |
+| Grupo         | Quais                                                                                                                            | `readOnlyHint` | `destructiveHint` | Efeito no Claude   |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------- | ------------------ |
+| Leitura       | `get_` `list_` `search_` `explain_` `suggest_` `find_` `compare_`                                                                | `true`         | `false`           | roda sem confirmar |
+| Destrutiva    | `delete_`, `remove_exercise_from_plan`, `leave_group`, `forget_memory`, `revoke_data_sharing`, `set_group_sharing`, `block_user` | `false`        | `true`            | sempre confirma    |
+| Escrita comum | os demais                                                                                                                        | `false`        | `false`           | roda sem confirmar |
+
+A régua do destrutivo é a do diretório do ChatGPT, a mais larga das duas: "deletion, overwriting,
+cancellation, access revocation", e poder desfazer não basta para `false`. Por isso revogar acesso
+e bloquear são destrutivas (#568). Editar um valor do próprio registro (`update_*`, as metas)
+continua `false`: o registro fica, ninguém perde acesso, e a pessoa define o valor de novo. A
+justificativa de cada tool está em [CHATGPT_TOOL_HINTS.md](./CHATGPT_TOOL_HINTS.md).
+
+`openWorldHint` não é declarado na classe: sai de uma decisão central,
+`apps/api/src/mcp/tool-hints.ts`, que o registry serve no fio. É `true` só no que leva o dado ou o
+conteúdo do usuário a outras pessoas: publicar no mural, comentar, votar, entrar num ranking,
+marcar presença, enviar questionário ou avaliação, responder à oferta de plano, compartilhar dado,
+entrar numa comunidade, desbloquear e o link do `export_my_data`. Ler as comunidades fechadas de
+que a pessoa faz parte é `false`: é o "bounded private workspace" da OpenAI. Nenhuma tool alcança
+a internet pública.
 
 `export_my_data` não é leitura desde a #481: o link que ela cria abre sem login com todos os
 dados da conta, e por isso ela é escrita (e restrita no chat hospedado).
@@ -175,7 +190,7 @@ Regras:
   soletrado na própria description: o exemplo não acrescentaria informação, acrescentaria
   uma chamada completa e disparável — sem ID para buscar antes — encerrando a description
   num template pronto para colar, logo depois da frase que manda nunca chamar por iniciativa
-  própria. As outras 13 destrutivas pedem um ID que o modelo não tem, e essa fricção é o
+  própria. As outras destrutivas pedem um ID que o modelo não tem, e essa fricção é o
   ponto. Isenção declarada em `EXAMPLE_EXEMPT`, no guarda; nome que sair do catálogo derruba
   o teste, para a isenção não virar permissão órfã.
 
@@ -3251,6 +3266,7 @@ Define o que a equipe de uma comunidade pode ver. A lista enviada é a lista int
 o consentimento anterior e as autorizações por profissional daquele grupo (`grant_data_sharing`
 continua servindo para ajuste fino depois). `scopes: []` revoga o acesso de toda a equipe, com
 `revokedAt` datado.
+Destrutiva (#568): substitui as autorizações e pode revogar todas.
 
 **Input:**
 
@@ -4042,7 +4058,8 @@ Array<{
 
 ### `block_user`
 
-Bloqueia quem escreveu um post (ou, com `commentId`, um comentário). Confirmável.
+Bloqueia quem escreveu um post (ou, com `commentId`, um comentário). Só no app no chat hospedado
+(#481), e destrutiva desde a #568: tira da outra pessoa o acesso ao que o usuário publica.
 
 **Input:**
 
@@ -4158,9 +4175,9 @@ não é cancelada. A janela é de **uma** requisição.
 A linha **não** é apagada: `revokedAt` é preenchido, e é ele que responde depois "quem teve
 acesso a quê, quando".
 
-Anotada com `destructiveHint: false` mesmo sendo escrita, e é decisão: revogar é o lado seguro
-desta gangorra, e pedir confirmação para cortar acesso poria fricção justamente no controle que o
-titular exerce sobre o próprio dado.
+Anotada com `destructiveHint: true` desde a #568. Antes era `false`, de propósito: revogar é o
+lado seguro, e confirmar põe fricção no controle do titular. O diretório do ChatGPT lista "access
+revocation" entre os destrutivos, e anotação que não bate com a régua deles reprova na revisão.
 
 **Input:**
 
@@ -4509,7 +4526,8 @@ Guarda uma memória: uma frase curta, na terceira pessoa, com a categoria (#385)
 
 ### `forget_memory`
 
-Esquece uma memória pelo id.
+Esquece uma memória pelo id. A linha sai do banco, e por isso é destrutiva (#568); no chat
+hospedado o cartão de excluir nomeia a memória.
 
 **Input:**
 

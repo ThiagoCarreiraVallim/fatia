@@ -70,6 +70,11 @@ Mapa das lacunas para issues:
 
 ### A1. `openWorldHint` em toda tool — bloqueador 🔴 (#568)
 
+> **Feito na #568.** As três anotações vão em toda tool; o `openWorldHint` sai de
+> `apps/api/src/mcp/tool-hints.ts`. Destrutivas novas: `forget_memory`, `revoke_data_sharing`,
+> `set_group_sharing` e `block_user`. As justificativas para o formulário estão em
+> [CHATGPT_TOOL_HINTS.md](./CHATGPT_TOOL_HINTS.md), geradas pelo spec.
+
 A OpenAI exige três anotações em toda tool, com boolean explícito: `readOnlyHint`,
 `destructiveHint` e `openWorldHint`. `idempotentHint` é opcional. Sem as três, o envio para com
 `annotations_required`.
@@ -97,6 +102,8 @@ required", mas a lista de erros ainda tem `justification_required`. A issue pede
 pronta, por segurança.
 
 ### A2. Verificação de domínio — bloqueador 🔴 (#569)
+
+> **Feito na #569.** A rota existe; falta o dono colar o token na env `OPENAI_APPS_CHALLENGE`.
 
 O portal gera um token, e o token tem de ser servido em
 `https://api.fat.ia.br/.well-known/openai-apps-challenge`, em texto puro ("only the exact
@@ -203,6 +210,8 @@ A tela reconhece o ChatGPT pelo `client_name` do DCR. A doc da OpenAI não diz q
 o roteiro do bloco D confere.
 
 ### Nota: rate limit do `/oauth/*` desligado 🟡 (#576)
+
+> **Feito na #576.** O limite de 600/min por IP e por rota vale de fato (`oauth-throttle.http.spec.ts`).
 
 Não é exigência da OpenAI, mas apareceu na auditoria. O `@Throttle({ oauth: … 600 })` do
 `OAuthFacadeController` é inerte: o `ThrottlerModule` não é `APP_GUARD`, e o controller não tem

@@ -41,8 +41,7 @@ export const OPEN_WORLD_TOOLS: Readonly<Record<string, string>> = {
   decline_plan_offer: 'Tells the coach that the user declined the workout plan they sent.',
   grant_data_sharing:
     "Lets one professional of a community read chosen parts of the user's health data.",
-  set_group_sharing:
-    "Sets which parts of the user's health data the staff of a community can see.",
+  set_group_sharing: "Sets which parts of the user's health data the staff of a community can see.",
   join_group:
     'Asks to join a gym or community; its owner may review the request, and its staff then sees what the user chose to share.',
   accept_group_invite:
@@ -74,7 +73,7 @@ export const CLOSED_WORLD_SOCIAL_WRITES: Readonly<Record<string, string>> = {
   block_user:
     'Hides the user and another person from each other in the communities, without notifying anyone.',
   log_assessment:
-    "Records a body assessment the user made on their own, in their own account; it is not sent to anyone.",
+    'Records a body assessment the user made on their own, in their own account; it is not sent to anyone.',
   delete_my_account: "Deletes the user's own account; nothing is published or sent.",
 };
 
@@ -96,15 +95,15 @@ const DESTRUCTIVE_REASONS: Readonly<Record<string, string>> = {
 };
 
 const READ_ONLY_TRUE =
-  "Only looks up and returns data (the user's own records, the private communities they belong to, or Fatia's food and exercise catalogs); it creates, changes and sends nothing.";
-const READ_ONLY_FALSE = 'Creates, changes or removes data in Fatia when called, so it is not read-only.';
+  "Only looks up and returns data inside Fatia (the user's own records, the private communities they belong to and what members shared with them as staff, or Fatia's food and exercise catalogs); it creates, changes and sends nothing.";
+const READ_ONLY_FALSE =
+  'Creates, changes or removes data in Fatia when called, so it is not read-only.';
 const DESTRUCTIVE_FALSE_READ = 'Read-only: it changes nothing.';
 const DESTRUCTIVE_FALSE_EDIT =
   'Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.';
-const DESTRUCTIVE_FALSE_WRITE =
-  "Adds to or updates the user's own data; it deletes no record and revokes no access.";
+const DESTRUCTIVE_FALSE_WRITE = 'Adds or records data; it deletes no record and revokes no access.';
 const OPEN_WORLD_FALSE_READ =
-  "Reads only inside Fatia: the user's account, the private communities they belong to and Fatia's own catalogs. It does not reach the public internet.";
+  "Reads only inside Fatia: the user's account, the private communities they belong to and Fatia's own catalogs. It does not reach the public internet or anyone outside Fatia.";
 const OPEN_WORLD_FALSE_WRITE =
   "Changes only the user's own Fatia account; nothing is published or sent to other people.";
 
@@ -114,8 +113,8 @@ const OPEN_WORLD_FALSE_WRITE =
  * valor anterior era da própria pessoa, que o define de novo; as exclusões e revogações, essas
  * sim sem volta, são as destrutivas.
  */
-const EDITA = /^(update|swap|undo|reorder|reschedule)_/;
-const TAMBEM_EDITA = new Set([
+const EDITS = /^(update|swap|undo|reorder|reschedule)_/;
+const ALSO_EDITS = new Set([
   'set_nutrition_goals',
   'set_nutrient_target',
   'accept_nutrition_plan',
@@ -156,7 +155,7 @@ export function hintJustifications(
     destructive = DESTRUCTIVE_FALSE_READ;
   } else {
     destructive =
-      EDITA.test(tool.name) || TAMBEM_EDITA.has(tool.name)
+      EDITS.test(tool.name) || ALSO_EDITS.has(tool.name)
         ? DESTRUCTIVE_FALSE_EDIT
         : DESTRUCTIVE_FALSE_WRITE;
   }
