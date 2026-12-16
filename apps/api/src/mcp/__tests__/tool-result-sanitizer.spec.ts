@@ -45,7 +45,10 @@ describe('serializeForModel', () => {
     const eu = { id: 'u1', name: 'Ana', onboardingStep: null, pro: { id: 'x' } };
     expect(ler('get_me', eu)).toEqual({ name: 'Ana', pro: { id: 'x' } });
     expect(ler('get_me', eu, true)).toEqual({ id: 'u1', name: 'Ana', pro: { id: 'x' } });
-    expect(ler('get_goal', { id: 'g1', onboardingStep: 2 })).toEqual({ id: 'g1', onboardingStep: 2 });
+    expect(ler('get_goal', { id: 'g1', onboardingStep: 2 })).toEqual({
+      id: 'g1',
+      onboardingStep: 2,
+    });
   });
 
   it('resultado escalar ou vazio não muda', () => {
