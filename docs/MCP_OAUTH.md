@@ -25,15 +25,16 @@ Claude  ──►  API do Fatia (AS público, faz DCR)  ──►  Logto (IdP re
 
 ## Mapeamento endpoint → Logto
 
-| O que o cliente MCP chama                     | Arquivo                                   | Para onde vai                                                                             |
-| --------------------------------------------- | ----------------------------------------- | ----------------------------------------------------------------------------------------- |
-| `GET /.well-known/oauth-protected-resource`   | `oauth-discovery.controller.ts`           | Nada. Responde metadata apontando a própria API como AS                                   |
-| `GET /.well-known/oauth-authorization-server` | `oauth-discovery.controller.ts`           | Nada. Anuncia os endpoints abaixo, `S256` e `token_endpoint_auth_method: none`            |
-| `POST /oauth/register` (DCR, RFC 7591)        | `oauth-facade.{controller,service}.ts`    | Nada. Cria uma linha `McpOAuthClient` local com `client_id` = `mcp_<hex32>`               |
-| `GET /oauth/authorize`                        | idem                                      | Redireciona para a `/connect` da web (ADR 056), que entra no `{LOGTO_ENDPOINT}/oidc/auth` |
-| `GET /oauth/callback`                         | idem                                      | Recebe o Logto e redireciona ao `redirect_uri` do cliente                                 |
-| `POST /oauth/token`                           | idem                                      | `POST {LOGTO_ENDPOINT}/oidc/token`                                                        |
-| `POST /mcp` (autenticado)                     | `mcp.controller.ts` + `jwt-auth.guard.ts` | Valida o JWT via JWKS do Logto                                                            |
+| O que o cliente MCP chama                     | Arquivo                                   | Para onde vai                                                                                                |
+| --------------------------------------------- | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `GET /.well-known/oauth-protected-resource`   | `oauth-discovery.controller.ts`           | Nada. Responde metadata apontando a própria API como AS                                                      |
+| `GET /.well-known/oauth-authorization-server` | `oauth-discovery.controller.ts`           | Nada. Anuncia os endpoints abaixo, `S256` e `token_endpoint_auth_method: none`                               |
+| `GET /.well-known/openai-apps-challenge`      | `oauth-discovery.controller.ts`           | Nada. Devolve em texto puro o token da env `OPENAI_APPS_CHALLENGE` (diretório do ChatGPT, #569); vazia = 404 |
+| `POST /oauth/register` (DCR, RFC 7591)        | `oauth-facade.{controller,service}.ts`    | Nada. Cria uma linha `McpOAuthClient` local com `client_id` = `mcp_<hex32>`                                  |
+| `GET /oauth/authorize`                        | idem                                      | Redireciona para a `/connect` da web (ADR 056), que entra no `{LOGTO_ENDPOINT}/oidc/auth`                    |
+| `GET /oauth/callback`                         | idem                                      | Recebe o Logto e redireciona ao `redirect_uri` do cliente                                                    |
+| `POST /oauth/token`                           | idem                                      | `POST {LOGTO_ENDPOINT}/oidc/token`                                                                           |
+| `POST /mcp` (autenticado)                     | `mcp.controller.ts` + `jwt-auth.guard.ts` | Valida o JWT via JWKS do Logto                                                                               |
 
 Os endpoints de discovery e o `/oauth/*` são marcados com `@Public()` — precisam responder sem
 token, senão o fluxo nunca começa.
@@ -212,12 +213,12 @@ Applications → o app do facade MCP (o do `LOGTO_MCP_APP_ID`) → Advanced sett
 Além da spec MCP genérica, a doc de [authentication](https://claude.com/docs/connectors/building/authentication)
 tem pedidos específicos do Claude. Endereçados na #170:
 
-| Exigência                                                             | Como fica                                                                                                                                                                                     |
-| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `resource` do metadata igual à URL que o usuário digita, **com path** | `/.well-known/oauth-protected-resource` e `.../mcp` devolvem `https://api.<dominio>/mcp`. Não é o `LOGTO_AUDIENCE` — aquele é o `aud` do JWT, outro conceito.                                 |
-| Erros do `/token` no formato RFC 6749                                 | `OAuthError` serializa `{ error, error_description }`. O Claude decide pelo campo `error`: com `invalid_grant` refaz o consentimento; com formato desconhecido, repete em laço.               |
-| Rate limit compatível com o egress compartilhado                      | Discovery isento; `/oauth/*` com limite próprio de 600/min. Todo o tráfego da Anthropic sai de `160.79.104.0/21`, então o balde de 100/min por IP seria estourado pelo uso legítimo agregado. |
-| DCR × CIMD                                                            | Mantido DCR, com poda de clientes abandonados. Decisão e alternativas em [ADR 011](./ADR/011-dcr-vs-cimd.md).                                                                                 |
+| Exigência                                                             | Como fica                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| --------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `resource` do metadata igual à URL que o usuário digita, **com path** | `/.well-known/oauth-protected-resource` e `.../mcp` devolvem `https://api.<dominio>/mcp`. Não é o `LOGTO_AUDIENCE` — aquele é o `aud` do JWT, outro conceito.                                                                                                                                                                                                                                                                                                                            |
+| Erros do `/token` no formato RFC 6749                                 | `OAuthError` serializa `{ error, error_description }`. O Claude decide pelo campo `error`: com `invalid_grant` refaz o consentimento; com formato desconhecido, repete em laço.                                                                                                                                                                                                                                                                                                          |
+| Rate limit compatível com o egress compartilhado                      | Discovery isento. `/oauth/*` só no balde `oauth`: 600/min por IP e por rota, com o `ClientIpThrottlerGuard` (o IP é o último salto do `X-Forwarded-For`), e sem o `default` de 100/min. O tráfego da Anthropic sai de `160.79.104.0/21` e o do ChatGPT dos prefixos de [`chatgpt-connectors.json`](https://openai.com/chatgpt-connectors.json), que mudam; por isso não há allowlist. Até a #576 o `@Throttle` era inerte, sem guard na rota; `oauth-throttle.http.spec.ts` prova o 429. |
+| DCR × CIMD                                                            | Mantido DCR, com poda de clientes abandonados. Decisão e alternativas em [ADR 011](./ADR/011-dcr-vs-cimd.md).                                                                                                                                                                                                                                                                                                                                                                            |
 
 ## Variáveis de ambiente
 
@@ -228,6 +229,7 @@ tem pedidos específicos do Claude. Endereçados na #170:
 | `LOGTO_MCP_APP_ID`             | sim         | App "Traditional Web" no Logto para o facade                                                                                        |
 | `LOGTO_MCP_APP_SECRET`         | sim         | Secret do app acima                                                                                                                 |
 | `MCP_LOGIN_PAGE_URL`           | não         | Tela de login do conector na web (`https://app.<dominio>/connect`). Vazia = a tela do Logto (ADR 056)                               |
+| `OPENAI_APPS_CHALLENGE`        | não         | Token de verificação de domínio do diretório de plugins do ChatGPT (#569). Vazio = `/.well-known/openai-apps-challenge` dá 404      |
 | `LOGTO_M2M_APP_ID` / `_SECRET` | não         | Só para `delete_my_account` apagar a identidade — ver [DATA_RETENTION](./DATA_RETENTION.md)                                         |
 
 **Redirect URI a cadastrar no app MCP do Logto:** `{URL pública da API}/oauth/callback`.

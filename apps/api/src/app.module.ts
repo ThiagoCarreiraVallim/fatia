@@ -2,6 +2,7 @@ import { HabitsModule } from './habits/habits.module';
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ThrottlerModule } from '@nestjs/throttler';
+import { THROTTLERS } from './common/throttlers';
 import { LoggerModule } from 'nestjs-pino';
 import { AppEnvSchema } from './common/env.validation';
 import { opcoesDoPinoHttp } from './common/logging';
@@ -48,10 +49,7 @@ import { AssessmentsModule } from './assessments/assessments.module';
     // cairiam no mesmo balde de 100/min e devolveriam 429 em massa no dia em que
     // o conector ganhasse tração. As rotas de OAuth usam o named limiter abaixo,
     // e o discovery é isento (JSON estático, sem banco). Ver #170.
-    ThrottlerModule.forRoot([
-      { name: 'default', ttl: 60_000, limit: 100 },
-      { name: 'oauth', ttl: 60_000, limit: 600 },
-    ]),
+    ThrottlerModule.forRoot(THROTTLERS),
     CommonModule,
     HealthModule,
     AuthModule,

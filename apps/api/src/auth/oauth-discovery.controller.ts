@@ -1,4 +1,4 @@
-import { Controller, Get, Req } from '@nestjs/common';
+import { Controller, Get, Header, NotFoundException, Req } from '@nestjs/common';
 import type { Request } from 'express';
 import { SkipThrottle } from '@nestjs/throttler';
 import { Public } from '../common/decorators/public.decorator';
@@ -58,6 +58,21 @@ export class OAuthDiscoveryController {
       token_endpoint_auth_methods_supported: ['none'],
       scopes_supported: ['read', 'write', 'offline_access'],
     };
+  }
+
+  /**
+   * Verificação de domínio do diretório de plugins do ChatGPT (#569). O portal gera o token e o
+   * busca aqui; a resposta é "only the exact token—not JSON". A env é lida a cada chamada, e
+   * vazia responde 404: sem verificação pendente, a rota não existe.
+   */
+  @Public()
+  @Get('openai-apps-challenge')
+  @Header('Content-Type', 'text/plain; charset=utf-8')
+  @Header('Cache-Control', 'no-store')
+  openaiAppsChallenge(): string {
+    const token = process.env.OPENAI_APPS_CHALLENGE?.trim();
+    if (!token) throw new NotFoundException();
+    return token;
   }
 
   private baseUrl(req: Request): string {

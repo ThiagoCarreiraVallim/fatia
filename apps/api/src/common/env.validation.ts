@@ -38,6 +38,8 @@ export const AppEnvSchema = z
     INVITE_LINK_SECRET: z.string().optional().or(z.literal('')),
     // A web assina o IP do visitante nas chamadas do SSR (#416). Vazio: o teto conta pelo IP da web.
     CLIENT_IP_SECRET: z.string().optional().or(z.literal('')),
+    // Token de verificação de domínio do diretório do ChatGPT (#569). Vazio = a rota dá 404.
+    OPENAI_APPS_CHALLENGE: z.string().optional().or(z.literal('')),
     // Comunicados com aviso (notificação ou e-mail) por comunidade em 7 dias (#398). Passou
     // disso, o comunicado sai só no mural.
     ANNOUNCEMENT_PUSH_WEEKLY_LIMIT: z.coerce.number().int().min(0).default(3),

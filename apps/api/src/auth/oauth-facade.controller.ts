@@ -1,13 +1,21 @@
-import { Body, Controller, Get, HttpCode, Post, Query, Req, Res } from '@nestjs/common';
-import { Throttle } from '@nestjs/throttler';
+import { Body, Controller, Get, HttpCode, Post, Query, Req, Res, UseGuards } from '@nestjs/common';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
+import { ClientIpThrottlerGuard } from '../common/client-ip-throttler.guard';
 import { OAuthError } from './oauth-error';
 import type { Request, Response } from 'express';
 import { Public } from '../common/decorators/public.decorator';
 import { OAuthFacadeService } from './oauth-facade.service';
 
-// Limite próprio e generoso: o egress da Anthropic é uma faixa de IP
-// compartilhada por todos os usuários do conector, então o balde padrão de
-// 100/min por IP seria estourado pelo tráfego legítimo agregado.
+// Limite próprio e generoso: o egress da Anthropic (`160.79.104.0/21`) e o do ChatGPT
+// (`chatgpt-connectors.json`) são faixas compartilhadas por todos os usuários do conector, então o
+// balde padrão de 100/min por IP seria estourado pelo tráfego legítimo agregado. Por isso o
+// `default` fica de fora e só o `oauth` vale: 600/min por IP (o último salto do X-Forwarded-For)
+// e por rota.
+//
+// O guard é da rota porque o `ThrottlerModule` não é `APP_GUARD`: sem ele o `@Throttle` era
+// inerte, e `/oauth/register` não tinha limite nenhum (#576).
+@UseGuards(ClientIpThrottlerGuard)
+@SkipThrottle({ default: true })
 @Throttle({ oauth: { ttl: 60_000, limit: 600 } })
 @Controller('oauth')
 export class OAuthFacadeController {
