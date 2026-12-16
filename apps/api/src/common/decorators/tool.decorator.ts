@@ -19,6 +19,11 @@ export interface McpToolContext {
   userId: string;
   timezone: string;
   autoWrite?: McpAutoWriteRequest;
+  /**
+   * Quem chama precisa do id da própria conta (o `id` do `get_me`): só o agente hospedado, que
+   * o usa como dono da conversa. Para qualquer outro cliente ele não sai (#572).
+   */
+  revealOwnerId?: boolean;
 }
 
 /**
