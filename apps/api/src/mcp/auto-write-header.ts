@@ -47,14 +47,29 @@ export function autoWriteFromRequest(
   const raw = headers[HEADER_AGENT_KEY];
   const recebida = (Array.isArray(raw) ? raw[0] : raw) ?? '';
   const esperada = agentKey.trim();
-  if (!esperada || !mesmaChave(recebida, esperada)) {
+  if (!esperada || !sameKey(recebida, esperada)) {
     throw new ForbiddenException(`${HEADER_AUTO_WRITE} só é aceito do agente hospedado.`);
   }
   return autoWriteFromHeader(headers[HEADER_AUTO_WRITE]);
 }
 
+/**
+ * O `get_me` devolve o id da própria conta só ao agente hospedado (#572): ele o usa como dono da
+ * conversa, e nenhum outro cliente precisa dele. Instância sem `AGENT_API_KEY` (inferência local)
+ * não tem como o agente provar quem é; ali o id continua indo, senão o chat dela não acha o dono.
+ */
+export function revealsOwnerId(
+  headers: Record<string, string | string[] | undefined>,
+  agentKey: string,
+): boolean {
+  const esperada = agentKey.trim();
+  if (!esperada) return true;
+  const raw = headers[HEADER_AGENT_KEY];
+  return sameKey((Array.isArray(raw) ? raw[0] : raw) ?? '', esperada);
+}
+
 /** Compara em tempo constante; o `sha256` iguala os tamanhos, que o `timingSafeEqual` exige. */
-function mesmaChave(a: string, b: string): boolean {
+function sameKey(a: string, b: string): boolean {
   const digest = (v: string) => createHash('sha256').update(v).digest();
   return timingSafeEqual(digest(a), digest(b));
 }

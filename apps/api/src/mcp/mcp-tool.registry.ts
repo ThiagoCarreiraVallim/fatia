@@ -14,6 +14,7 @@ import { servidaNa, SuperficieDeIntencao } from './intent/superficie';
 import { formatToolError } from './mcp-error';
 import { genericList, genericTable } from './generic-card';
 import { McpMetricsService } from '../observability/mcp-metrics.service';
+import { serializeForModel } from './tool-result-sanitizer';
 
 type ToolResult = {
   content: Array<{ type: 'text'; text: string }>;
@@ -21,8 +22,9 @@ type ToolResult = {
   isError?: boolean;
 };
 
-const ok = (data: unknown, artefato?: Record<string, unknown> | null): ToolResult => ({
-  content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+/** `text` já passou por `serializeForModel`: é o que o modelo lê (#572). */
+const ok = (text: string, artefato?: Record<string, unknown> | null): ToolResult => ({
+  content: [{ type: 'text', text }],
   ...(artefato ? { structuredContent: artefato } : {}),
 });
 
@@ -218,7 +220,7 @@ export class McpToolRegistry implements OnModuleInit {
                 durationMs: Date.now() - start,
                 success: true,
               });
-              return ok(auto.data, auto.artifact);
+              return ok(serializeForModel(tool.name, auto.data, ctx), auto.artifact);
             }
             const data = await tool.execute(input, ctx);
             const durationMs = Date.now() - start;
@@ -226,7 +228,7 @@ export class McpToolRegistry implements OnModuleInit {
             // A métrica repete o log de propósito, sem o `userId`: ela é o que sobrevive semanas
             // agregada, e rótulo por usuário explodiria a cardinalidade do Prometheus.
             this.metrics.record({ tool: tool.name, durationMs, success: true });
-            return ok(data, artifactFor(tool, data, input));
+            return ok(serializeForModel(tool.name, data, ctx), artifactFor(tool, data, input));
           } catch (err) {
             const { category, text } = formatToolError(err);
             const durationMs = Date.now() - start;
