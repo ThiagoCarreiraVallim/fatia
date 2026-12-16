@@ -126,98 +126,99 @@ export default function ConnectAiScreen() {
         </View>
 
         {install ? (
-          <View className="gap-3">
-            <Button
-              size="xl"
-              accessibilityRole="link"
-              onPress={() => void Linking.openURL(install.url)}
-            >
-              <Text className="font-sans-bold text-[15px] text-primary-foreground">
-                {install.label}
-              </Text>
-              <Icon name="arrowUR" size={16} color={colors.primaryForeground} />
-            </Button>
-            <Text className="text-[12px] text-faint">{install.manualLabel}</Text>
-          </View>
-        ) : null}
-
-        <View className="gap-2">
-          {steps.map((step, i) => {
-            const open = i === openStep;
-            return (
-              <Pressable
-                key={step.title}
-                accessibilityRole="button"
-                accessibilityState={{ expanded: open }}
-                onPress={() => setOpenStep(i)}
-                className={cn(
-                  // A borda existe sempre (transparente quando fechado): abrir
-                  // o passo não empurra o conteúdo 1,5 px para dentro.
-                  'flex-row items-start gap-3 rounded-card border-[1.5px] border-transparent bg-card px-[18px] py-4 active:opacity-80',
-                  open && 'border-primary/45',
-                )}
-              >
-                <View
-                  className={cn(
-                    'h-7 w-7 items-center justify-center rounded-full',
-                    i <= openStep ? 'bg-primary/15' : 'bg-muted',
-                  )}
-                >
-                  <Text
+          <Button
+            size="xl"
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(install.url)}
+          >
+            <Text className="font-sans-bold text-[15px] text-primary-foreground">
+              {install.label}
+            </Text>
+            <Icon name="arrowUR" size={16} color={colors.primaryForeground} />
+          </Button>
+        ) : (
+          <>
+            <View className="gap-2">
+              {steps.map((step, i) => {
+                const open = i === openStep;
+                return (
+                  <Pressable
+                    key={step.title}
+                    accessibilityRole="button"
+                    accessibilityState={{ expanded: open }}
+                    onPress={() => setOpenStep(i)}
                     className={cn(
-                      'font-sans-extrabold text-[13px]',
-                      i <= openStep ? 'text-primary-text' : 'text-muted-foreground',
+                      // A borda existe sempre (transparente quando fechado): abrir
+                      // o passo não empurra o conteúdo 1,5 px para dentro.
+                      'flex-row items-start gap-3 rounded-card border-[1.5px] border-transparent bg-card px-[18px] py-4 active:opacity-80',
+                      open && 'border-primary/45',
                     )}
                   >
-                    {i + 1}
-                  </Text>
-                </View>
-                <View className="flex-1 gap-1.5 pt-1">
-                  <Text className="font-sans-bold text-[15px] text-foreground">{step.title}</Text>
-                  {open ? (
-                    <Text className="text-[13px] text-muted-foreground">{step.detail}</Text>
-                  ) : null}
-                </View>
-              </Pressable>
-            );
-          })}
-        </View>
+                    <View
+                      className={cn(
+                        'h-7 w-7 items-center justify-center rounded-full',
+                        i <= openStep ? 'bg-primary/15' : 'bg-muted',
+                      )}
+                    >
+                      <Text
+                        className={cn(
+                          'font-sans-extrabold text-[13px]',
+                          i <= openStep ? 'text-primary-text' : 'text-muted-foreground',
+                        )}
+                      >
+                        {i + 1}
+                      </Text>
+                    </View>
+                    <View className="flex-1 gap-1.5 pt-1">
+                      <Text className="font-sans-bold text-[15px] text-foreground">
+                        {step.title}
+                      </Text>
+                      {open ? (
+                        <Text className="text-[13px] text-muted-foreground">{step.detail}</Text>
+                      ) : null}
+                    </View>
+                  </Pressable>
+                );
+              })}
+            </View>
 
-        <View className="flex-row items-center gap-2 rounded-[14px] border border-border bg-card py-1.5 pl-4 pr-1.5">
-          <Text
-            selectable
-            numberOfLines={copy === 'failed' ? undefined : 1}
-            className="flex-1 text-[13px] text-primary-text"
-            style={{ fontFamily: MONO }}
-          >
-            {serverUrl ?? '…'}
-          </Text>
-          <Button
-            size="xs"
-            disabled={!serverUrl}
-            onPress={() => void copyAddress()}
-            accessibilityLabel={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
-          >
-            <Icon
-              name={copy === 'copied' ? 'check' : 'layers'}
-              size={16}
-              color={colors.primaryForeground}
-            />
-            <Text className="font-sans-bold text-[13px] text-primary-foreground">
-              {copy === 'copied' ? 'Copiado' : 'Copiar'}
-            </Text>
-          </Button>
-        </View>
-        {copy === 'failed' ? (
-          <Text accessibilityLiveRegion="polite" className="text-[13px] text-muted-foreground">
-            Não deu para copiar. Toque e segure o endereço acima para copiar à mão.
-          </Text>
-        ) : null}
-        {mcp.isError ? (
-          <Text className="text-[13px] text-muted-foreground">
-            Não deu para carregar o endereço. Tente de novo em instantes.
-          </Text>
-        ) : null}
+            <View className="flex-row items-center gap-2 rounded-[14px] border border-border bg-card py-1.5 pl-4 pr-1.5">
+              <Text
+                selectable
+                numberOfLines={copy === 'failed' ? undefined : 1}
+                className="flex-1 text-[13px] text-primary-text"
+                style={{ fontFamily: MONO }}
+              >
+                {serverUrl ?? '…'}
+              </Text>
+              <Button
+                size="xs"
+                disabled={!serverUrl}
+                onPress={() => void copyAddress()}
+                accessibilityLabel={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
+              >
+                <Icon
+                  name={copy === 'copied' ? 'check' : 'layers'}
+                  size={16}
+                  color={colors.primaryForeground}
+                />
+                <Text className="font-sans-bold text-[13px] text-primary-foreground">
+                  {copy === 'copied' ? 'Copiado' : 'Copiar'}
+                </Text>
+              </Button>
+            </View>
+            {copy === 'failed' ? (
+              <Text accessibilityLiveRegion="polite" className="text-[13px] text-muted-foreground">
+                Não deu para copiar. Toque e segure o endereço acima para copiar à mão.
+              </Text>
+            ) : null}
+            {mcp.isError ? (
+              <Text className="text-[13px] text-muted-foreground">
+                Não deu para carregar o endereço. Tente de novo em instantes.
+              </Text>
+            ) : null}
+          </>
+        )}
 
         {status ? (
           <View

@@ -22,26 +22,21 @@ export const AI_PROVIDER_OPTIONS: { value: AiProvider; label: string }[] = [
 
 /**
  * A listagem oficial do Fatia no diretório de conectores do Claude (#577). Por ela a pessoa
- * adiciona o conector em um clique, sem colar o endereço do servidor. É a mesma para toda
- * instância: um servidor próprio (self-host) continua pelo caminho à mão.
+ * adiciona o conector em um clique, sem colar o endereço do servidor. No Claude é o único caminho
+ * que a tela mostra (sem passos à mão nem endereço); quem roda o próprio servidor segue o
+ * `docs/MCP.md`.
  */
 export const CLAUDE_PLUGIN_URL = 'https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98';
 
 export interface DirectInstall {
   label: string;
   url: string;
-  /** O que fica acima dos passos à mão, que viram a alternativa. */
-  manualLabel: string;
 }
 
 /** O atalho de um clique da IA, quando ela tem um. Só o Claude tem (o ChatGPT e os outros, não). */
 export function directInstall(provider: AiProvider): DirectInstall | null {
   if (provider !== 'claude') return null;
-  return {
-    label: 'Adicionar ao Claude',
-    url: CLAUDE_PLUGIN_URL,
-    manualLabel: 'Ou adicione à mão:',
-  };
+  return { label: 'Adicionar ao Claude', url: CLAUDE_PLUGIN_URL };
 }
 
 export interface ConnectStep {
@@ -50,16 +45,12 @@ export interface ConnectStep {
 }
 
 /**
- * Os passos de cada IA, com as palavras que aparecem na tela dela (o Claude em
- * inglês, o ChatGPT em português). O do ChatGPT segue a prancha e ainda precisa
- * do teste com conta de verdade antes do lançamento (REDESIGN_PROGRESS, #388).
+ * Os passos de cada IA, com as palavras que aparecem na tela dela. O do ChatGPT
+ * segue a prancha e ainda precisa do teste com conta de verdade antes do
+ * lançamento (REDESIGN_PROGRESS, #388). O Claude não tem passos: só o botão da
+ * listagem oficial (`directInstall`, #577).
  */
-const STEPS: Record<AiProvider, [string, string][]> = {
-  claude: [
-    ['Abra Settings → Connectors', 'No Claude, na web ou no app do computador.'],
-    ['Add custom connector', 'Nome: Fatia. Endereço: o link abaixo.'],
-    ['Cole o endereço', 'Use o botão copiar para não faltar nenhum pedaço.'],
-  ],
+const STEPS: Record<Exclude<AiProvider, 'claude'>, [string, string][]> = {
   chatgpt: [
     ['Abra Configurações → Apps e conectores', 'No ChatGPT, na web.'],
     ['Ative o modo desenvolvedor', 'Em Avançado. Só precisa fazer uma vez.'],
@@ -76,6 +67,7 @@ const STEPS: Record<AiProvider, [string, string][]> = {
 };
 
 export function connectSteps(provider: AiProvider, email: string | null): ConnectStep[] {
+  if (provider === 'claude') return [];
   return [
     ...STEPS[provider].map(([title, detail]) => ({ title, detail })),
     {

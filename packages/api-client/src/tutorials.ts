@@ -106,7 +106,7 @@ export const TUTORIAL_AREAS: readonly TutorialArea[] = [
         id: 'conectar-sua-ia',
         title: 'Conectar ao Claude ou ChatGPT',
         body: [
-          'Em Você › Conectar sua IA, toque em Adicionar ao Claude; no ChatGPT, copie o endereço do Fatia e adicione como conector. Depois é só pedir: "registra meu almoço".',
+          'Em Você › Conectar sua IA, no Claude, toque em Adicionar ao Claude; no ChatGPT, copie o endereço do Fatia e adicione como conector. Depois é só pedir: "registra meu almoço".',
           'Funciona no plano Free: a IA é sua, e o Fatia só guarda o que ela registrar.',
           'Se não funcionar: cole o endereço inteiro, com o botão copiar; entre com o mesmo e-mail da sua conta do Fatia; e, no ChatGPT, ative o conector na conversa antes de perguntar.',
           'Para desconectar, remova o conector no app da sua IA.',
