@@ -226,14 +226,17 @@ const CHAT_TIP: Record<AiProvider, string> = {
   other: 'No seu app, deixe o servidor do Fatia ligado na conversa antes de perguntar',
 };
 
-/** As três verificações do "Não funcionou?" (Al-V6d). */
+/**
+ * As verificações do "Não funcionou?" (Al-V6d). O Claude não tem endereço à mão (#577), então
+ * fica sem a do link: só o e-mail e a dica da conversa.
+ */
 export function failureChecks(
   provider: AiProvider,
   serverUrl: string,
   email: string | null,
 ): string[] {
   return [
-    `Confira se o link está inteiro: ${serverUrl}`,
+    ...(directInstall(provider) ? [] : [`Confira se o link está inteiro: ${serverUrl}`]),
     email
       ? `Entre com o mesmo e-mail desta conta: ${email}`
       : 'Entre com o mesmo e-mail desta conta',
