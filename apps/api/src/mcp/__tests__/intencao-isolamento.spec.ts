@@ -16,7 +16,6 @@ import { MarkGoalDoneTool } from '../intent/tools/mark-goal-done.tool';
 import { RecordMealTool } from '../intent/tools/record-meal.tool';
 import { RecordMeasurementTool } from '../intent/tools/record-measurement.tool';
 import { RecordSetsTool } from '../intent/tools/record-sets.tool';
-import { ShareMyDataTool } from '../intent/tools/share-my-data.tool';
 import { StartWorkoutTool } from '../intent/tools/start-workout.tool';
 import { UpdateMyTargetsTool } from '../intent/tools/update-my-targets.tool';
 import {
@@ -91,11 +90,6 @@ const CASOS: Caso[] = [
     persona: 'usuario',
   },
   { tool: MarkGoalDoneTool, input: { goal: 'correr 5 km' }, persona: 'usuario' },
-  {
-    tool: ShareMyDataTool,
-    input: { professional: 'Carlos', scopes: ['NUTRITION'] },
-    persona: 'usuario',
-  },
 ];
 
 describe('isolamento por usuário nas tools de intenção', () => {

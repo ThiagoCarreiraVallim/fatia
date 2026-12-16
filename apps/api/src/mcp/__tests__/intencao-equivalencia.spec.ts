@@ -56,7 +56,6 @@ import { MarkGoalDoneTool } from '../intent/tools/mark-goal-done.tool';
 import { RecordMealTool } from '../intent/tools/record-meal.tool';
 import { RecordMeasurementTool } from '../intent/tools/record-measurement.tool';
 import { RecordSetsTool } from '../intent/tools/record-sets.tool';
-import { ShareMyDataTool } from '../intent/tools/share-my-data.tool';
 import { StartWorkoutTool } from '../intent/tools/start-workout.tool';
 import { UpdateMyTargetsTool } from '../intent/tools/update-my-targets.tool';
 import {
@@ -535,30 +534,5 @@ describe('tool de intenção = sequência de pernas, sobre o mesmo seed', () => 
       );
     }, 120_000);
 
-    it('share_my_data soma a categoria às que o profissional já tem', async () => {
-      await escrita(
-        [],
-        () => $(ShareMyDataTool, { professional: 'Carlos', scopes: ['NUTRITION'] }, usuario),
-        async () => {
-          const vinculos = (await $(ListDataSharingTool, {}, usuario)) as Array<{
-            professionalMembershipId: string;
-            professionalName: string;
-            scopes: string[];
-          }>;
-          const carlos = vinculos.find((v) => v.professionalName.startsWith('Carlos'))!;
-          return $(
-            GrantDataSharingTool,
-            {
-              professionalMembershipId: carlos.professionalMembershipId,
-              scopes: [...carlos.scopes, 'NUTRITION'],
-            },
-            usuario,
-          );
-        },
-        () => $(ListDataSharingTool, {}, usuario),
-      );
-      const [vinculo] = (await $(ListDataSharingTool, {}, usuario)) as Array<{ scopes: string[] }>;
-      expect([...vinculo.scopes].sort()).toEqual(['NUTRITION', 'WORKOUT']);
-    }, 120_000);
   });
 });

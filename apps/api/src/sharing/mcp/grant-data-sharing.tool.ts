@@ -14,7 +14,10 @@ export class GrantDataSharingTool implements McpToolDef {
   constructor(private readonly consent: ConsentService) {}
   readonly name = 'grant_data_sharing';
   readonly title = 'Autorizar um profissional a ver meus dados';
-  readonly annotations = { readOnlyHint: false, destructiveHint: false, confirmableHint: false };
+  // Destrutiva (revisão do #582): substitui a lista inteira de categorias, e `[]` revoga o acesso
+  // (`revokeLiveGrant`). É o mesmo "substitui; [] revoga" de `set_group_sharing`, e a régua do
+  // diretório do ChatGPT conta "overwriting" e "access revocation".
+  readonly annotations = { readOnlyHint: false, destructiveHint: true, confirmableHint: false };
   readonly hostedInference = false;
   readonly appOnly = { screen: 'Comunidades', path: '/community' };
   readonly description =

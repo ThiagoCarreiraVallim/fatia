@@ -71,7 +71,7 @@ ao usuário antes de executar. O diretório do ChatGPT exige também `openWorldH
 | Grupo         | Quais                                                                                                                            | `readOnlyHint` | `destructiveHint` | Efeito no Claude   |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------- | -------------- | ----------------- | ------------------ |
 | Leitura       | `get_` `list_` `search_` `explain_` `suggest_` `find_` `compare_`                                                                | `true`         | `false`           | roda sem confirmar |
-| Destrutiva    | `delete_`, `remove_exercise_from_plan`, `leave_group`, `forget_memory`, `revoke_data_sharing`, `set_group_sharing`, `block_user` | `false`        | `true`            | sempre confirma    |
+| Destrutiva    | `delete_`, `remove_exercise_from_plan`, `leave_group`, `forget_memory`, `revoke_data_sharing`, `grant_data_sharing`, `set_group_sharing`, `block_user` | `false`        | `true`            | sempre confirma    |
 | Escrita comum | os demais                                                                                                                        | `false`        | `false`           | roda sem confirmar |
 
 A régua do destrutivo é a do diretório do ChatGPT, a mais larga das duas: "deletion, overwriting,
@@ -4147,6 +4147,7 @@ Array<{
 Autoriza **um** profissional a ler categorias específicas. A lista enviada **substitui** a
 anterior daquele profissional: enviar `["WORKOUT"]` para quem já tinha `["WORKOUT","NUTRITION"]`
 tira a nutrição. Enviar `[]` equivale a revogar.
+Destrutiva (revisão do #582): substitui a lista do profissional e pode revogá-la.
 
 Substituir cria uma **linha nova** e marca a anterior com `revokedAt` e
 `revokedReason: "superseded"` — a janela de vigência do que valia antes continua legível.

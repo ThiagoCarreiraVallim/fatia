@@ -38,8 +38,8 @@ These remove data from your account for good:
 - `delete_goal`, `delete_habit`, `delete_reminder`: a goal, a habit or a reminder.
 - `forget_memory`: a note the Fatia assistant saved about you.
 - `leave_group`: takes you out of a gym or community (see also "change access").
-- `revoke_data_sharing`, `set_group_sharing` and `block_user` are also marked destructive, because
-  they take access away from other people (see "change access").
+- `revoke_data_sharing`, `grant_data_sharing`, `set_group_sharing` and `block_user` are also marked
+  destructive, because they replace or take away other people's access (see "change access").
 
 ## Actions that send or publish to other people
 
@@ -64,8 +64,10 @@ returned only to you, but it opens without signing in, so it is marked open-worl
 
 ## Actions that change who can access your data
 
-- `grant_data_sharing` / `revoke_data_sharing`: lets one professional in a community read chosen
-  parts of your data (open-world), or takes that access back (destructive).
+- `grant_data_sharing`: sets which parts of your data one professional in a community can read. It
+  replaces that professional's previous list, and an empty list takes their access away
+  (open-world and destructive).
+- `revoke_data_sharing`: takes one professional's access back (destructive).
 - `set_group_sharing`: sets what the staff of a community can see about you. It replaces the
   previous permissions, and an empty list takes everyone's access away (open-world and
   destructive).

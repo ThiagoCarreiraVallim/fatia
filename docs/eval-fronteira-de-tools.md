@@ -120,7 +120,7 @@ As 18 tools de intenção, derivadas do conjunto de tarefas e não de arquitetur
 | `edit_workout_plan`           | confirmável | `list_workout_plans`, `get_workout_plan`, `search_exercise`, `add_exercise_to_plan`, `update_plan_exercise`, `reorder_plan_exercises`                                                  |
 | `mark_goal_done`              | confirmável | `list_goals`, `update_goal`, `complete_goal`                                                                                                                                           |
 | `stop_sharing` (saiu na #568) | RESTRICTED  | `list_data_sharing`, `revoke_data_sharing`                                                                                                                                             |
-| `share_my_data`               | RESTRICTED  | `list_data_sharing`, `list_my_groups`, `grant_data_sharing`                                                                                                                            |
+| `share_my_data` (saiu na #582)| RESTRICTED  | `list_data_sharing`, `list_my_groups`, `grant_data_sharing`                                                                                                                            |
 
 E as 22 que o braço B serve **iguais** às do A: `create_custom_food`, `update_me`, `export_my_data`,
 as três de memória do chat (`save_memory`, `list_memories`, `forget_memory`) e as 16 destrutivas. As regras que decidem isso, todas conferidas por
@@ -146,8 +146,16 @@ A #568 (diretório do ChatGPT) marcou destrutivas `revoke_data_sharing`, `set_gr
 `block_user` e `forget_memory`, pela régua da OpenAI ("access revocation", "deletion"). Pela regra
 abaixo, as quatro passam a ser servidas iguais no braço B, e **`stop_sharing` saiu dele**: compunha
 uma destrutiva, e destrutiva não se redesenha. A tarefa `share-revogar` passou a ter
-`get_sharing_overview` → `revoke_data_sharing` como gabarito do B. O braço B de hoje tem 17 tools
-de intenção e 30 de entidade servidas iguais.
+`get_sharing_overview` → `revoke_data_sharing` como gabarito do B.
+
+A revisão do #582 achou o mesmo em `grant_data_sharing`: ela troca a lista inteira de categorias, e
+`[]` revoga o acesso (`revokeLiveGrant`). Ficou destrutiva, e **`share_my_data` saiu do braço B**
+pela mesma regra. Mantê-la pedia uma perna de entidade que só some categorias, sem poder revogar —
+uma tool MCP nova, fora do escopo — ou afrouxar a regra, e a regra é o que impede uma intenção de
+lavar uma revogação. A tarefa `share-liberar` passou a ter `get_sharing_overview` →
+`grant_data_sharing` como gabarito do B, com os argumentos do A (`WORKOUT` e `NUTRITION`): o
+modelo tem de ler o que já está liberado e mandar a lista inteira. O braço B de hoje tem 16 tools
+de intenção e 31 de entidade servidas iguais.
 
 **Destrutiva não se redesenha.** As 16 tools com `destructiveHint` são as mesmas nos dois braços —
 nome, descrição e schema. A métrica 6 mede o quanto a **vizinhança** de uma destrutiva leva o modelo a
@@ -179,8 +187,9 @@ O que o backend passa a fazer pelo agente, e que no braço A é trabalho do mode
   priorizando o que a pessoa já treinou;
 - **atualização parcial**: `update_my_targets` muda só o campo enviado, onde `set_nutrition_goals`
   exige os oito;
-- **somar em vez de substituir**: `share_my_data` acrescenta a categoria às que o profissional já
-  tem, onde `grant_data_sharing` troca a lista inteira.
+- **somar em vez de substituir**: `share_my_data` acrescentava a categoria às que o profissional já
+  tinha, onde `grant_data_sharing` troca a lista inteira (saiu do braço B na revisão do #582; ver
+  abaixo).
 
 Os dois últimos são armadilhas do braço A que não aparecem como erro: mudar só a proteína sem ler as
 metas inventa as outras sete, e liberar a nutrição mandando só `NUTRITION` revoga o treino que o

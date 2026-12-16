@@ -49,9 +49,6 @@ export const OPEN_WORLD_TOOLS: Readonly<Record<string, string>> = {
   unblock_user: "Lets a person the user had blocked see the user's community posts again.",
   export_my_data:
     "Creates a link to a file with all of the user's data that opens without signing in, for 24 hours.",
-  // Só na superfície de intenção, que produção não serve (`SuperficieDeIntencao`).
-  share_my_data:
-    "Lets one professional of a community read chosen parts of the user's health data.",
 };
 
 /**
@@ -88,6 +85,8 @@ const DESTRUCTIVE_REASONS: Readonly<Record<string, string>> = {
     'Deletes a note the Fatia assistant saved about the user; it cannot be restored, only told again.',
   revoke_data_sharing:
     "Revokes a professional's access to the user's data, from their next request on.",
+  grant_data_sharing:
+    "Replaces the whole list of data categories a professional can read; sending an empty list revokes their access.",
   set_group_sharing:
     "Replaces the permissions of a community's staff with the list sent; an empty list revokes everyone's access.",
   block_user:

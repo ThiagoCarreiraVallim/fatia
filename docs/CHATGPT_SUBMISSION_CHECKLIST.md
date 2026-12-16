@@ -72,7 +72,7 @@ Mapa das lacunas para issues:
 
 > **Feito na #568.** As três anotações vão em toda tool; o `openWorldHint` sai de
 > `apps/api/src/mcp/tool-hints.ts`. Destrutivas novas: `forget_memory`, `revoke_data_sharing`,
-> `set_group_sharing` e `block_user`. As justificativas para o formulário estão em
+> `set_group_sharing` e `block_user`; e, na revisão do #582, `grant_data_sharing`. As justificativas para o formulário estão em
 > [CHATGPT_TOOL_HINTS.md](./CHATGPT_TOOL_HINTS.md), geradas pelo spec.
 
 A OpenAI exige três anotações em toda tool, com boolean explícito: `readOnlyHint`,

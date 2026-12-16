@@ -482,23 +482,6 @@ export const INTENT_TOOLS = [
     },
   },
   {
-    name: 'share_my_data',
-    title: 'Liberar dados a um profissional',
-    annotations: RESTRICTED,
-    description:
-      'Libera categorias de dado a um profissional apontado pelo nome, **somando** às que ele já ' +
-      'tem. Cada categoria é independente — liberar treino não abre o diário alimentar. ' +
-      'Exemplo: {"professional":"Carlos","scopes":["NUTRITION"]}',
-    compoe: ['list_data_sharing', 'list_my_groups', 'grant_data_sharing'],
-    inputSchema: {
-      professional: z.string().min(2).describe('Nome do profissional, busca parcial'),
-      scopes: z
-        .array(z.nativeEnum(ShareScope))
-        .min(1)
-        .describe('Categorias a liberar, somadas às que o profissional já tem'),
-    },
-  },
-  {
     name: 'get_student_overview',
     title: 'Ver um aluno',
     annotations: READ_ONLY,

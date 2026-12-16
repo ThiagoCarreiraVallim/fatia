@@ -135,8 +135,8 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
   'excluir a conta': ['delete_my_account'],
   // Mudam QUEM vê a saúde de quem, e revogar não desfaz: quem leu, leu. Revogar e sair de uma
   // comunidade também ficam: são decisões de consentimento, que a pessoa toma na tela.
-  // `share_my_data` é a de intenção, e fica onde a perna fica. `stop_sharing` saiu do braço B na
-  // #568: a perna dela, `revoke_data_sharing`, ficou destrutiva, e destrutiva não se redesenha.
+  // `stop_sharing` e `share_my_data` saíram do braço B (#568 e revisão do #582): as pernas delas,
+  // `revoke_data_sharing` e `grant_data_sharing`, ficaram destrutivas, e destrutiva não se redesenha.
   'compartilhar dados e consentir': [
     'accept_group_invite',
     'grant_data_sharing',
@@ -144,7 +144,6 @@ const NUNCA_PELA_IA: Record<string, readonly string[]> = {
     'leave_group',
     'revoke_data_sharing',
     'set_group_sharing',
-    'share_my_data',
   ],
   // Um link que abre sem login, com TODOS os dados da conta, inclusive as conversas.
   'exportar os dados': ['export_my_data'],
@@ -830,6 +829,8 @@ describe.each(SUPERFICIES)('catálogo servido na superfície %s', (superficie) =
       'revoke_data_sharing',
       'set_group_sharing',
       'block_user',
+      // Revisão do #582: substitui a lista de categorias, e `[]` revoga (`revokeLiveGrant`).
+      'grant_data_sharing',
     ]);
 
     const wrong: string[] = [];
@@ -1383,8 +1384,8 @@ describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
     ]);
     expect(openWorldNames('intencao')).toEqual([
       'export_my_data',
+      'grant_data_sharing',
       'set_group_sharing',
-      'share_my_data',
     ]);
   });
 

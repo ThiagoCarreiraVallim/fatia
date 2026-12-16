@@ -57,7 +57,9 @@ e as ações de privacidade e consentimento.
    banco; régua do diretório do ChatGPT). Já era confirmável, e continua: o cartão de excluir nomeia
    a memória pelo `memoryId`, e o domínio `chat/memory` entra junto de nutrição, treino e progresso
    no que pode apagar com cartão. `revoke_data_sharing`, `set_group_sharing` e `block_user` também
-   ficaram destrutivas, e seguem RESTRICTED.
+   ficaram destrutivas, e seguem RESTRICTED. Na revisão do #582, `grant_data_sharing` também:
+   ela troca a lista inteira de categorias, e `[]` revoga. As de intenção `stop_sharing` e
+   `share_my_data` saíram do braço B do eval, porque compunham essas pernas.
 
 ## Consequências
 
