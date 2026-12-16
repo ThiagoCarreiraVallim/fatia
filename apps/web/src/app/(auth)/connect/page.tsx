@@ -86,6 +86,23 @@ export default async function ConnectPage({ searchParams }: Props) {
           connect={{ authorize: params.authorize!, socialHrefs }}
         />
       </div>
+      {/*
+        A única tela com aviso de privacidade no fluxo, por decisão do dono (#571): a IA conectada
+        lê e grava dado de saúde, e a OpenAI (§4.2c) pede o aviso "at or before the point of
+        collection". Texto visível perto do Entrar e do Google, sem caixa nem passo a mais.
+      */}
+      <div
+        role="note"
+        aria-label="Dados de saúde"
+        className="anim-up rounded-[14px] bg-card px-4 py-3 text-[13px] leading-relaxed text-muted-foreground"
+      >
+        Ao conectar, a sua IA vai ler e registrar no Fatia os seus dados de saúde, como alimentação,
+        treino e peso. Veja como cuidamos deles na{' '}
+        <Link href="/privacy" className="font-semibold text-foreground underline">
+          Política de Privacidade
+        </Link>
+        .
+      </div>
       <div className="flex-1" />
       <p className="text-center text-xs text-faint">
         Ao continuar você aceita os{' '}

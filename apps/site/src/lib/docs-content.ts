@@ -179,8 +179,8 @@ export const COPY = {
     en: 'About privacy',
   },
   privacyBody: {
-    pt: 'O Fatia não tem chave de API de IA. O processamento roda na sua assinatura do Claude — não cobramos por isso e não repassamos seus dados a nenhum provedor de IA. Sem analytics, sem pixel de anúncio.',
-    en: 'Fatia holds no AI API key. Processing runs on your own Claude subscription — we do not charge for it and do not pass your data to any AI provider. No analytics, no ad pixels.',
+    pt: 'Pelo conector, quem lê e responde é a sua IA, na sua assinatura — o Fatia não cobra por isso. Seus dados não são vendidos nem usados para publicidade. Sem analytics, sem pixel de anúncio.',
+    en: 'Through the connector, your own AI reads and answers, on your own subscription — Fatia does not charge for it. Your data is never sold or used for ads. No analytics, no ad pixels.',
   },
   otherLang: {
     pt: 'English',
