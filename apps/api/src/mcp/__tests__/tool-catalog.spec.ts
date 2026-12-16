@@ -45,6 +45,7 @@ const TOOL_COUNT_DOCS = [
   'docs/ARCHITECTURE.md',
   'docs/MCP_TOOL_SURFACE.md',
   'docs/SUBMISSION_CHECKLIST.md',
+  'docs/CHATGPT_SUBMISSION_CHECKLIST.md',
   // A landing pública também afirma o total, e em "ações" — a palavra que o usuário entende. Ficou
   // de fora do guarda por causa do sinônimo e derivou: dizia 87 com 88 registradas. É o número que
   // mais gente lê, porque é o único que está fora do repositório.
