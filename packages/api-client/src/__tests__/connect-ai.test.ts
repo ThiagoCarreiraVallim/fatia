@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   AI_PROVIDER_OPTIONS,
+  CLAUDE_PLUGIN_URL,
+  directInstall,
   connectedFootnote,
   connectedTitle,
   CONNECTED_WINDOW_DAYS,
@@ -36,6 +38,19 @@ describe('Conectar sua IA (#388, pranchas Al-V6..V6e)', () => {
       'Entre e autorize',
     ]);
     expect(connectSteps('other', null)[1]!.title).toBe('Adicione um servidor remoto');
+  });
+
+  // #577: o conector entrou no diretório do Claude. No Claude, o caminho principal é a listagem
+  // oficial (um clique); os passos à mão viram a alternativa. As outras IAs não mudam.
+  it('só o Claude tem o atalho da listagem oficial', () => {
+    expect(CLAUDE_PLUGIN_URL).toBe('https://claude.ai/plugins/id/plugin_01NA6cH9HCresuZD4Vv7Yq98');
+    expect(directInstall('claude')).toEqual({
+      label: 'Adicionar ao Claude',
+      url: CLAUDE_PLUGIN_URL,
+      manualLabel: 'Ou adicione à mão:',
+    });
+    expect(directInstall('chatgpt')).toBeNull();
+    expect(directInstall('other')).toBeNull();
   });
 
   it('o passo de autorizar mostra o e-mail da conta atual', () => {

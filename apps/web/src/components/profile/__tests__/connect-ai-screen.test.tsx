@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import type { McpConnectionsOverview, MeUser } from '@fatia/api-client';
+import { CLAUDE_PLUGIN_URL, type McpConnectionsOverview, type MeUser } from '@fatia/api-client';
 
 const api = vi.hoisted(() => ({
   me: vi.fn(),
@@ -78,6 +78,24 @@ describe('Conectar sua IA (Al-V6)', () => {
         .map((r) => r.textContent),
     ).toEqual(['Claude', 'ChatGPT', 'Outro app']);
     expect(await screen.findByText('Abra Settings → Connectors')).toBeInTheDocument();
+  });
+
+  // #577: no Claude, o caminho principal é a listagem oficial no diretório; os passos à mão
+  // continuam embaixo. No ChatGPT e nos outros apps, não há atalho.
+  it('no Claude, "Adicionar ao Claude" abre a listagem oficial em outra aba; no ChatGPT, não aparece', async () => {
+    const user = setupUser();
+    renderScreen();
+
+    const link = await screen.findByRole('link', { name: /Adicionar ao Claude/ });
+    expect(link).toHaveAttribute('href', CLAUDE_PLUGIN_URL);
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', expect.stringContaining('noopener'));
+    expect(screen.getByText('Ou adicione à mão:')).toBeInTheDocument();
+    expect(screen.getByText('Abra Settings → Connectors')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('radio', { name: 'ChatGPT' }));
+    expect(screen.queryByRole('link', { name: /Adicionar ao Claude/ })).not.toBeInTheDocument();
+    expect(screen.queryByText('Ou adicione à mão:')).not.toBeInTheDocument();
   });
 
   it('cada passo abre e fecha; trocar de IA troca os passos', async () => {
