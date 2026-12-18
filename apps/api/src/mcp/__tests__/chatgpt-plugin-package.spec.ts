@@ -190,6 +190,17 @@ describe('plugin.json: listagem', () => {
     expect(text).not.toMatch(/\b(free|pro|price|pricing|subscription|trial|discount)\b/i);
   });
 
+  it('a descrição conta que dá para publicar e compartilhar, e não diz que só mexe na conta', () => {
+    const en = iface().longDescription as string;
+    expect(en).not.toMatch(/only read and change the account/i);
+    expect(en).toMatch(/post there and share/i);
+    expect(en).toMatch(/students/i);
+    expect(en).toMatch(/delete or replace data are marked as destructive/i);
+    const raw = JSON.stringify(plugin);
+    expect(raw).not.toMatch(/só leem e mudam a conta/);
+    expect(raw).toMatch(/publicar nela e compartilhar com a equipe/);
+  });
+
   it('categoria da lista fixa', () => {
     expect(CATEGORIES).toContain(iface().category);
   });

@@ -145,6 +145,9 @@ describe('/connect — login do conector na tela do Fatia (#565)', () => {
     expect(aviso).toHaveTextContent(/alimentação/i);
     expect(aviso).toHaveTextContent(/treino/i);
     expect(aviso).toHaveTextContent(/peso/i);
+    expect(aviso).toHaveTextContent(
+      'Se você pedir, ela também pode compartilhar esses dados com a sua academia ou professor.',
+    );
     expect(within(aviso).getByRole('link')).toHaveAttribute('href', '/privacy');
 
     // Visível com o formulário, sem passo nem caixa a marcar: perto do Entrar e do Google.
