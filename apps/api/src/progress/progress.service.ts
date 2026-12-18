@@ -5,6 +5,7 @@ import { WaterLogService } from './water-log.service';
 import { addDaysIso, dateInTz, dayBoundsInTz, todayInTz, weekStartInTz } from './helpers/date-tz';
 import { calculatePace } from '../workout/helpers/calculate-pace';
 import { estimate1RM } from '../workout/helpers/estimate-1rm';
+import { muscleGroupFilter } from '../workout/helpers/muscle-group';
 
 export type StrengthMetric = 'max_weight' | 'estimated_1rm' | 'total_volume';
 export type CardioMetric = 'duration' | 'distance' | 'pace' | 'kcal';
@@ -264,7 +265,7 @@ export class ProgressService {
         weightKg: { not: null },
         reps: { not: null },
         session: { userId: ctx.userId, startedAt: { gte: new Date(`${fromIso}T00:00:00Z`) } },
-        ...(muscleGroup && { exercise: { muscleGroup } }),
+        ...(muscleGroup && { exercise: { muscleGroup: muscleGroupFilter(muscleGroup) } }),
       },
       include: { session: { select: { id: true, startedAt: true } } },
     });

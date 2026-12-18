@@ -5,7 +5,7 @@ import {
   type McpToolDef,
 } from '../../common/decorators/tool.decorator';
 import { ExerciseService } from '../exercise.service';
-import { muscleGroupSchema } from '../helpers/muscle-group';
+import { MUSCLE_GROUP_FILTER_HINT, muscleGroupSchema } from '../helpers/muscle-group';
 
 @Injectable()
 @McpTool()
@@ -22,9 +22,7 @@ export class ListExercisesByMuscleTool implements McpToolDef {
   readonly card = 'report' as const;
   readonly description = 'Lists all exercises for a given muscle group.';
   readonly inputSchema = {
-    muscleGroup: muscleGroupSchema.describe(
-      'Muscle group. Common: chest, back, legs, shoulder, arm, core, cardio',
-    ),
+    muscleGroup: muscleGroupSchema.describe(`Muscle group: ${MUSCLE_GROUP_FILTER_HINT}`),
   } as const;
 
   execute({ muscleGroup }: { muscleGroup: string }, { userId }: McpToolContext) {

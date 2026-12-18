@@ -211,12 +211,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 181 tools): **181,3 k caracteres**
+`description`, `annotations` e o JSON Schema do input das 181 tools): **181,4 k caracteres**
 hoje, dos quais **10.323 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (150,0 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (150,2 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o
@@ -1355,6 +1355,11 @@ Resumo agregado por dia em um período.
 
 Os favoritos vêm primeiro (#378); depois, os exercícios da comunidade da pessoa (academia ou
 criador) (ADR 030).
+
+`muscleGroup` é guardado em português (`peito`, `costas`, `pernas`, `ombro`, `braço`, `core`,
+`cardio`). Nomes em inglês (`chest`, `legs`), no plural ou sem acento viram o grupo
+correspondente, aqui e em toda tool que recebe o campo. Os nomes dos exercícios também estão em
+português: busque "supino", não "bench press".
 
 ### `list_exercises_by_muscle`
 

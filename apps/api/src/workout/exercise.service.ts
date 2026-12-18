@@ -10,6 +10,7 @@ import type {
 } from './dto/exercise.dto';
 import { gymEquipmentFilter } from './helpers/equipment';
 import { readableExercises, searchableExercises } from './helpers/exercise-access';
+import { muscleGroupFilter } from './helpers/muscle-group';
 
 /** O tutorial que a comunidade da pessoa pôs no exercício (Fase 7b, ADR 030). */
 export interface CommunityGuideView {
@@ -95,7 +96,7 @@ export class ExerciseService {
         searchableExercises(userId),
         this.notClonedByUser(userId),
         ...(term ? [{ searchName: { contains: term } }] : []),
-        ...(params.muscleGroup ? [{ muscleGroup: params.muscleGroup }] : []),
+        ...(params.muscleGroup ? [{ muscleGroup: muscleGroupFilter(params.muscleGroup) }] : []),
         ...(params.onlyMyGym && ctx.groupIds.length ? [this.myGymFilter(ctx)] : []),
         ...(params.favoritesOnly ? [{ id: { in: [...favoriteIds] } }] : []),
       ],
@@ -193,7 +194,13 @@ export class ExerciseService {
 
   async listByMuscle(userId: string, muscleGroup: string) {
     return this.prisma.exercise.findMany({
-      where: { AND: [searchableExercises(userId), this.notClonedByUser(userId), { muscleGroup }] },
+      where: {
+        AND: [
+          searchableExercises(userId),
+          this.notClonedByUser(userId),
+          { muscleGroup: muscleGroupFilter(muscleGroup) },
+        ],
+      },
       orderBy: { name: 'asc' },
     });
   }

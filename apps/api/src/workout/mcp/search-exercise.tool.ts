@@ -6,7 +6,7 @@ import {
   type McpToolDef,
 } from '../../common/decorators/tool.decorator';
 import { ExerciseService } from '../exercise.service';
-import { muscleGroupSchema } from '../helpers/muscle-group';
+import { MUSCLE_GROUP_FILTER_HINT, muscleGroupSchema } from '../helpers/muscle-group';
 
 @Injectable()
 @McpTool()
@@ -22,14 +22,15 @@ export class SearchExerciseTool implements McpToolDef {
   readonly hostedInference = false;
   readonly card = 'report' as const;
   readonly description =
-    "Search for exercises by name or muscle group (chest, back, legs, shoulders, arms, core, cardio). Favorites come first (favorite: true), then exercises from the user's community (gym or creator), marked with communityName.";
+    "Search for exercises by name or muscle group. Exercise names are in Portuguese. Favorites come first (favorite: true), then exercises from the user's community (gym or creator), marked with communityName.";
   readonly inputSchema = {
-    q: z.string().optional().describe('Search term (exercise name)'),
+    q: z
+      .string()
+      .optional()
+      .describe('Exercise name, in Portuguese: "supino" for bench press, "agachamento" for squat'),
     muscleGroup: muscleGroupSchema
       .optional()
-      .describe(
-        'Filter by muscle group. Common: chest | back | legs | shoulder | arm | core | cardio',
-      ),
+      .describe(`Filter by muscle group: ${MUSCLE_GROUP_FILTER_HINT}`),
     limit: z
       .number()
       .int()
