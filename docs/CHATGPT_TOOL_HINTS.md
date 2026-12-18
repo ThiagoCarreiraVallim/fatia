@@ -8,49 +8,49 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 `tool-hints.ts` e no [checklist do ChatGPT](./CHATGPT_SUBMISSION_CHECKLIST.md).
 
 - `readOnlyHint: true` (82): as de leitura.
-- `destructiveHint: true` (26): `block_user`, `delete_custom_exercise`, `delete_custom_food`, `delete_food_portion`, `delete_goal`, `delete_habit`, `delete_meal`, `delete_meal_item`, `delete_meal_photo`, `delete_meal_template`, `delete_my_account`, `delete_nutrient_target`, `delete_reminder`, `delete_set`, `delete_step_log`, `delete_training_block`, `delete_water_log`, `delete_weight_log`, `delete_workout_plan`, `delete_workout_session`, `forget_memory`, `grant_data_sharing`, `leave_group`, `remove_exercise_from_plan`, `revoke_data_sharing`, `set_group_sharing`.
+- `destructiveHint: true` (64): `accept_nutrition_plan`, `accept_plan_offer`, `adopt_group_plan`, `answer_questionnaire`, `block_user`, `clear_agenda_interest`, `complete_goal`, `decline_plan_offer`, `delete_custom_exercise`, `delete_custom_food`, `delete_food_portion`, `delete_goal`, `delete_habit`, `delete_meal`, `delete_meal_item`, `delete_meal_photo`, `delete_meal_template`, `delete_my_account`, `delete_nutrient_target`, `delete_reminder`, `delete_set`, `delete_step_log`, `delete_training_block`, `delete_water_log`, `delete_weight_log`, `delete_workout_plan`, `delete_workout_session`, `finish_workout_session`, `forget_memory`, `grant_data_sharing`, `join_group_challenge`, `leave_group`, `log_habit`, `remove_exercise_from_plan`, `reorder_plan_exercises`, `reschedule_planned_session`, `revoke_data_sharing`, `set_exercise_favorite`, `set_food_favorite`, `set_group_sharing`, `set_nutrient_target`, `set_nutrition_goals`, `submit_assessment_request`, `swap_plan_item`, `unblock_user`, `undo_plan_swap`, `update_custom_exercise`, `update_custom_food`, `update_goal`, `update_habit`, `update_me`, `update_meal`, `update_meal_item`, `update_notification_settings`, `update_plan_exercise`, `update_reminder`, `update_set`, `update_step_log`, `update_timezone`, `update_water_log`, `update_weight_log`, `update_workout_plan`, `update_workout_session`, `vote_group_poll`.
 - `openWorldHint: true` (15): `accept_group_invite`, `accept_plan_offer`, `answer_questionnaire`, `comment_on_group_post`, `create_group_post`, `decline_plan_offer`, `export_my_data`, `grant_data_sharing`, `join_group`, `join_group_challenge`, `set_agenda_interest`, `set_group_sharing`, `submit_assessment_request`, `unblock_user`, `vote_group_poll`.
 
 ## `accept_group_invite`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Joins a community through an invite; its staff then sees what the user chose to share.
 
 ## `accept_nutrition_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the nutrition plan in use and, when the plan says so, the user's daily goals.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `accept_plan_offer`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Accepting an update replaces the exercises of the user's plan, and the coach is told.
 - `openWorldHint: true`: Tells the coach that the user accepted the workout plan they sent.
 
 ## `add_exercise_to_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `add_meal_item`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `adopt_group_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: With applyGoals, replaces the user's calorie and macro goals with the plan's.
 - `openWorldHint: false`: Copies a ready-made plan of a community into the user's own account; nothing is sent back to the community.
 
 ## `answer_questionnaire`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: A draft replaces the previous draft, and answers that were submitted can no longer be changed.
 - `openWorldHint: true`: With submit, sends the user's answers to the gym or coach that asked for them.
 
 ## `block_user`
@@ -62,19 +62,19 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `clear_agenda_interest`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Cancels the "I'm going" mark the user had on a community class.
 - `openWorldHint: false`: Removes the user's "I'm going" mark from a community class; nobody is notified and nothing is published.
 
 ## `clone_exercise`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `comment_on_group_post`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Publishes a comment on a community post; the other members of the community read it.
 
 ## `compare_assessments`
@@ -86,79 +86,79 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `complete_goal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Closes an open goal of the user by changing its status.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `copy_day`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `copy_meal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_custom_exercise`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_custom_food`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_food_portion`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_goal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_group_post`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Publishes a post on the wall of a community the user belongs to; its other members read it.
 
 ## `create_habit`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_reminder`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_training_block`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `create_workout_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `decline_plan_offer`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Refuses a workout plan the coach sent, replacing any earlier answer, and the coach is told.
 - `openWorldHint: true`: Tells the coach that the user declined the workout plan they sent.
 
 ## `delete_custom_exercise`
@@ -284,13 +284,13 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `export_my_data`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Creates a link to a file with all of the user's data that opens without signing in, for 24 hours.
 
 ## `finish_workout_session`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Closes an open workout; on one already closed, it replaces the end time, notes or feedback sent again.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `forget_memory`
@@ -548,13 +548,13 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `join_group`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Asks to join a gym or community; its owner may review the request, and its staff then sees what the user chose to share.
 
 ## `join_group_challenge`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Sending a nickname replaces the one the user had in the community.
 - `openWorldHint: true`: Enters the user in a community challenge; the other participants see the user's nickname and score on the leaderboard.
 
 ## `leave_group`
@@ -788,79 +788,79 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `log_assessment`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Records a body assessment the user made on their own, in their own account; it is not sent to anyone.
 
 ## `log_circuit_result`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_habit`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Replaces the value the habit had on that day; zero clears it.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_meal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_meal_template`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_plan_meal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_set`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_steps`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_water`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `log_weight`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `mark_inbox_read`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `refresh_achievements`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `register_agenda_session`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Records a community class the user attended as a workout in the user's own log; nothing is published.
 
 ## `remove_exercise_from_plan`
@@ -872,13 +872,13 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `reorder_plan_exercises`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the order of the exercises in a workout plan.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `reschedule_planned_session`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the date of a planned workout.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `revoke_data_sharing`
@@ -890,19 +890,19 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `save_meal_template`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `save_memory`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `save_session_as_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `search_exercise`
@@ -920,19 +920,19 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `set_agenda_interest`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: true`: Marks "I'm going" on a class or event of a community; the community staff sees it.
 
 ## `set_exercise_favorite`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Replaces the favorite mark of an exercise; false removes it.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `set_food_favorite`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Replaces the favorite mark of a food; false removes it.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `set_group_sharing`
@@ -944,25 +944,25 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `set_nutrient_target`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the target the user already had for that nutrient, if any.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `set_nutrition_goals`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the user's daily calorie, protein, carbs and fat ranges.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `start_workout_session`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: false`: Only adds data; it deletes, replaces and cancels nothing, and revokes no access.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `submit_assessment_request`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Sends the measurements to the gym or coach and closes their request; it cannot be sent again.
 - `openWorldHint: true`: Sends a body assessment to the gym or coach that requested it.
 
 ## `suggest_nutrition_goals`
@@ -974,125 +974,125 @@ justificativa de cada valor, em inglês, para o formulário de envio. O critéri
 ## `swap_plan_item`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces a food of the nutrition plan for that day.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `unblock_user`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Removes a block the user had set on another person.
 - `openWorldHint: true`: Lets a person the user had blocked see the user's community posts again.
 
 ## `undo_plan_swap`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Removes a food swap the user had made in the nutrition plan for that day.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_custom_exercise`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of an exercise the user created.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_custom_food`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a food the user created.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_goal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a goal the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_habit`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a habit the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_me`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of the user's profile.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_meal`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a meal the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_meal_item`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a meal item the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_notification_settings`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the user's notification preferences.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_plan_exercise`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a plan exercise the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_reminder`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a reminder the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_set`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the reps, load or other values of a logged set.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_step_log`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a step log the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_timezone`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces the time zone of the user's account.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_water_log`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a water log the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_weight_log`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a weight log the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_workout_plan`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a workout plan the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `update_workout_session`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.
+- `destructiveHint: true`: Replaces values of a workout session the user already had.
 - `openWorldHint: false`: Changes only the user's own Fatia account; nothing is published or sent to other people.
 
 ## `vote_group_poll`
 
 - `readOnlyHint: false`: Creates, changes or removes data in Fatia when called, so it is not read-only.
-- `destructiveHint: false`: Adds or records data; it deletes no record and revokes no access.
+- `destructiveHint: true`: Voting again replaces the user's earlier vote, and a vote cannot be withdrawn.
 - `openWorldHint: true`: Submits the user's vote to a poll of a community; the result is shown to its members.

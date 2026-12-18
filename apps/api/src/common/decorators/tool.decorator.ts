@@ -43,7 +43,10 @@ export interface McpToolContext {
 export interface McpToolAnnotations {
   /** Só lê; nunca altera estado. Dispensa confirmação por chamada. */
   readOnlyHint: boolean;
-  /** Apaga ou torna irrecuperável. O Claude sempre confirma antes. */
+  /**
+   * Apaga ou torna irrecuperável. O Claude sempre confirma antes. O que só sobrescreve fica
+   * `false` aqui e vai `true` no fio: ver `OVERWRITING_TOOLS` em `mcp/tool-hints.ts`.
+   */
   destructiveHint: boolean;
   /**
    * Escreve — o chat hospedado pode propô-la, e só executa depois de a pessoa aprovar na

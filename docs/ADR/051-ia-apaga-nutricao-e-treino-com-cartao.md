@@ -61,6 +61,12 @@ e as ações de privacidade e consentimento.
    ela troca a lista inteira de categorias, e `[]` revoga. As de intenção `stop_sharing` e
    `share_my_data` saíram do braço B do eval, porque compunham essas pernas.
 
+8. **Editar vai como destrutiva só no fio (18/12/2026).** A OpenAI põe "overwriting" entre as
+   destrutivas e reserva o `false` para a escrita que acrescenta. O `tools/list` passa a servir
+   `destructiveHint: true` em `update_*`, metas, trocas e envios sem volta, com `overwriteHint: true`.
+   No chat nada muda: a classe continua `false`, o cartão não diz "Excluir", e a pessoa ainda pode
+   deixar a edição automática.
+
 ## Consequências
 
 ### Positivas

@@ -95,9 +95,9 @@ mais largo que o da Anthropic:
   platforms, send messages to external recipients, publish content … submit forms"). `false` quando
   fica numa conta privada.
 - `destructiveHint: true` para "deleting, overwriting, sending messages … you can't undo, revoking
-  access". Hoje só 21 delas são destrutivas: os `delete_*`, `leave_group` e
-  `remove_exercise_from_plan`. O `forget_memory` apaga e está `false`. O `revoke_data_sharing` e o
-  `stop_sharing` cortam acesso.
+  access". A §6.3 das diretrizes reserva o `false` para a escrita que só acrescenta, e poder
+  desfazer não basta. Por isso editar, trocar e cancelar também vão como `true` no fio
+  (`OVERWRITING_TOOLS`, em `tool-hints.ts`).
 - Anotação que não bate com o comportamento é "motivo comum de rejeição".
 
 Há uma contradição na doc. As guidelines dizem "Annotation justifications are no longer

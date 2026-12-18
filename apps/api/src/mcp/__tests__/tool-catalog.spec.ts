@@ -14,6 +14,7 @@ import {
   CLOSED_WORLD_SOCIAL_WRITES,
   hintJustifications,
   OPEN_WORLD_TOOLS,
+  OVERWRITING_TOOLS,
   wireAnnotations,
 } from '../tool-hints';
 import { servidaNa } from '../intent/superficie';
@@ -400,8 +401,8 @@ const payload = tools.reduce(
  * número; o caso abaixo confere as duas pontas, então nem o texto some nem o número derrapa.
  */
 const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => string }> = [
-  { file: 'docs/MCP.md', text: '**181,4 k caracteres**', medido: () => emK(payload.cheio) },
-  { file: 'docs/MCP.md', text: '(150,2 k)', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP.md', text: '**182,3 k caracteres**', medido: () => emK(payload.cheio) },
+  { file: 'docs/MCP.md', text: '(150,3 k)', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP.md',
     text: '**10.323 são os exemplos**',
@@ -409,10 +410,10 @@ const PAYLOAD_CLAIMS: ReadonlyArray<{ file: string; text: string; medido: () => 
   },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
-    text: '**181,4 k caracteres**',
+    text: '**182,3 k caracteres**',
     medido: () => emK(payload.cheio),
   },
-  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 150,2 k', medido: () => emK(payload.estreito) },
+  { file: 'docs/MCP_TOOL_SURFACE.md', text: 'dá 150,3 k', medido: () => emK(payload.estreito) },
   {
     file: 'docs/MCP_TOOL_SURFACE.md',
     text: '**10.323 caracteres**',
@@ -1409,6 +1410,79 @@ describe('anotações exigidas pelo diretório do ChatGPT (#568)', () => {
     expect(Object.keys(OPEN_WORLD_TOOLS).filter((n) => n in CLOSED_WORLD_SOCIAL_WRITES)).toEqual(
       [],
     );
+  });
+
+  /**
+   * A régua da OpenAI (§6.3): `destructiveHint: false` "only for additive writes", e
+   * "overwriting" e "cancellation" são `true`, mesmo com desfazer. O que só acrescenta está
+   * nesta lista **travada**: escrita nova que não entrar aqui precisa ir como destrutiva no fio.
+   */
+  const ADDITIVE_WRITES = [
+    'accept_group_invite',
+    'add_exercise_to_plan',
+    'add_meal_item',
+    'clone_exercise',
+    'comment_on_group_post',
+    'copy_day',
+    'copy_meal',
+    'create_custom_exercise',
+    'create_custom_food',
+    'create_food_portion',
+    'create_goal',
+    'create_group_post',
+    'create_habit',
+    'create_reminder',
+    'create_training_block',
+    'create_workout_plan',
+    'export_my_data',
+    'join_group',
+    'log_assessment',
+    'log_circuit_result',
+    'log_meal',
+    'log_meal_template',
+    'log_plan_meal',
+    'log_set',
+    'log_steps',
+    'log_water',
+    'log_weight',
+    'mark_inbox_read',
+    'refresh_achievements',
+    'register_agenda_session',
+    'save_meal_template',
+    'save_memory',
+    'save_session_as_plan',
+    'set_agenda_interest',
+    'start_workout_session',
+  ];
+
+  it('serve destructiveHint: false só na leitura e na escrita que apenas acrescenta', () => {
+    const additive = servidas
+      .entidade!.filter((t) => !t.annotations.readOnlyHint && !t.annotations.destructiveHint)
+      .map((t) => t.name)
+      .sort();
+    expect(additive).toEqual(ADDITIVE_WRITES);
+  });
+
+  it('sobrescrever não vira apagar no chat: só o fio muda, e o agente sabe distinguir', () => {
+    const served = new Map(servidas.entidade!.map((t) => [t.name, t.annotations]));
+    // O chat desenha "Excluir" e tira da gravação automática pela anotação da classe.
+    const classOf = new Map(tools.map(({ tool }) => [tool.name, tool.annotations]));
+    for (const name of ['update_meal', 'set_nutrition_goals', 'log_habit']) {
+      expect(classOf.get(name)!.destructiveHint).toBe(false);
+      expect(served.get(name)).toMatchObject({ destructiveHint: true, overwriteHint: true });
+    }
+    // O que apaga não leva `overwriteHint`: é por ele que o agente libera a automática.
+    const wrong = tools
+      .filter(({ tool }) => tool.annotations.destructiveHint)
+      .filter(({ tool }) => 'overwriteHint' in served.get(tool.name)!)
+      .map(({ tool }) => tool.name);
+    expect(wrong).toEqual([]);
+  });
+
+  it('toda tool que sobrescreve existe e tem o motivo escrito', () => {
+    const names = new Set(todas.map(({ tool }) => tool.name));
+    expect(Object.keys(OVERWRITING_TOOLS).filter((n) => !names.has(n))).toEqual([]);
+    expect(Object.values(OVERWRITING_TOOLS).filter((reason) => reason.length < 20)).toEqual([]);
   });
 
   /**
