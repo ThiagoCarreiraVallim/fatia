@@ -97,7 +97,8 @@ export default async function ConnectPage({ searchParams }: Props) {
         className="anim-up rounded-[14px] bg-card px-4 py-3 text-[13px] leading-relaxed text-muted-foreground"
       >
         Ao conectar, a sua IA vai ler e registrar no Fatia os seus dados de saúde, como alimentação,
-        treino e peso. Veja como cuidamos deles na{' '}
+        treino e peso. Se você pedir, ela também pode compartilhar esses dados com a sua academia ou
+        professor. Veja como cuidamos deles na{' '}
         <Link href="/privacy" className="font-semibold text-foreground underline">
           Política de Privacidade
         </Link>
