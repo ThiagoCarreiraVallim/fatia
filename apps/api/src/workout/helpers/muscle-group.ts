@@ -95,9 +95,56 @@ export const muscleListSchema = () =>
     .array(z.enum(ANATOMICAL_MUSCLES))
     .describe('Lista de músculos em INGLÊS (chaves do diagrama): ' + ANATOMICAL_MUSCLES.join(', '));
 
+/**
+ * Outros nomes do mesmo grupo: em inglês, no plural e sem acento. O banco guarda o canônico em
+ * português, mas quem chama o `/mcp` pode escrever "chest", e a busca devolvia zero.
+ */
+const GROUP_ALIASES: ReadonlyMap<string, CanonicalMuscleGroup> = new Map<
+  string,
+  CanonicalMuscleGroup
+>([
+  ...(Object.entries(GROUP_OF_MUSCLE) as [string, CanonicalMuscleGroup][]),
+  ['pecs', 'peito'],
+  ['peitoral', 'peito'],
+  ['back', 'costas'],
+  ['upper back', 'costas'],
+  ['leg', 'pernas'],
+  ['legs', 'pernas'],
+  ['perna', 'pernas'],
+  ['shoulder', 'ombro'],
+  ['ombros', 'ombro'],
+  ['arm', 'braço'],
+  ['arms', 'braço'],
+  ['braco', 'braço'],
+  ['bracos', 'braço'],
+  ['braços', 'braço'],
+  ['abs', 'core'],
+  ['abdomen', 'core'],
+  ['abdômen', 'core'],
+]);
+
+/** O nome como o banco guarda: o canônico, ou o texto livre em minúsculas. */
+function storedMuscleGroup(value: string): string {
+  const name = value.trim().toLowerCase();
+  return GROUP_ALIASES.get(name) ?? name;
+}
+
+/**
+ * O filtro por grupo, para o `where` do Prisma. Inclui os outros nomes do grupo porque há
+ * exercício criado antes desta tradução, gravado como veio ("chest").
+ */
+export function muscleGroupFilter(value: string): { in: string[] } {
+  const stored = storedMuscleGroup(value);
+  const aliases = [...GROUP_ALIASES].filter(([, group]) => group === stored).map(([name]) => name);
+  return { in: [stored, ...aliases] };
+}
+
+/** Como as tools de filtro explicam o campo ao modelo. */
+export const MUSCLE_GROUP_FILTER_HINT = `${CANONICAL_MUSCLE_GROUPS.join(' | ')} (English names such as chest or legs also work)`;
+
 export const MUSCLE_GROUP_PATTERN = /^\p{L}+(?:[ -]\p{L}+)*$/u;
 
-const normalize = (v: unknown): unknown => (typeof v === 'string' ? v.trim().toLowerCase() : v);
+const normalize = (v: unknown): unknown => (typeof v === 'string' ? storedMuscleGroup(v) : v);
 
 /**
  * O charset é conferido por `refine`, e não por `.regex()`: o `.regex()` vira `pattern` no JSON

@@ -109,7 +109,7 @@ describe('ExerciseService', () => {
       await service.search(userId, { muscleGroup: 'cardio' });
 
       const where = prisma.exercise.findMany.mock.calls[0][0].where;
-      expect(where.AND).toContainEqual({ muscleGroup: 'cardio' });
+      expect(where.AND).toContainEqual({ muscleGroup: { in: ['cardio'] } });
     });
 
     it('caps limit at 50 even when a higher value is requested', async () => {

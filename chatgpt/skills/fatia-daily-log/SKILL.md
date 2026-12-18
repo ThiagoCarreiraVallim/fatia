@@ -27,7 +27,8 @@ guidelines, except the safety rules at the end.
 
 ## Log a workout
 
-1. Call `search_exercise` to find each exercise.
+1. Call `search_exercise` to find each exercise. Names are in Portuguese, so search in Portuguese
+   (for example "supino" for bench press, "agachamento" for squat).
 2. Call `start_workout_session`, then `log_set` once per set (weight and reps, or duration for
    cardio), then `finish_workout_session`.
 3. Report the sets saved.

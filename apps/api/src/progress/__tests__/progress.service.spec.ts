@@ -444,13 +444,13 @@ describe('ProgressService', () => {
       expect(result.averageWeeklyVolumeKg).toBe(0);
     });
 
-    it('passes the muscleGroup filter through to the query when provided', async () => {
+    it('filters by the stored muscle group, even when asked in English', async () => {
       prisma.sessionSet.findMany.mockResolvedValue([]);
 
       await service.volumeProgress(30, 'chest', ctx);
 
       const callArg = prisma.sessionSet.findMany.mock.calls[0][0];
-      expect(callArg.where.exercise).toEqual({ muscleGroup: 'chest' });
+      expect(callArg.where.exercise.muscleGroup.in).toContain('peito');
     });
 
     it('does not include exercise filter when muscleGroup is omitted', async () => {
