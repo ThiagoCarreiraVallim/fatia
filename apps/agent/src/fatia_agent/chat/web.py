@@ -45,6 +45,10 @@ UNAVAILABLE = (
     "o que já sabe."
 )
 OFF = "A busca na web está desligada. Responda sem ela."
+ALREADY_SEARCHED = (
+    "A busca na web deste pedido já foi feita, e outra traria o mesmo resultado: a pergunta sai "
+    "sempre da mesma mensagem da pessoa. Use o que já veio; se não bastar, diga isso a ela."
+)
 EMPTY_QUERY = (
     "Não deu para montar a busca a partir da mensagem da pessoa. Responda sem ela, com o que "
     "já sabe."
@@ -67,8 +71,10 @@ DEFINITION: dict[str, Any] = {
         "description": (
             "Busca na web informação pública e atual que NÃO está nos dados da pessoa: o valor "
             "nutricional de um produto ou prato, uma recomendação oficial, como fazer um "
-            "exercício. Sem argumento: a pergunta é montada a partir da última mensagem da "
-            "pessoa. Não use para os dados dela: para isso há as outras ferramentas."
+            "exercício. Para alimento, procure antes com search_food, que acha os que a pessoa "
+            "cadastrou e a base; só use a web se lá não houver. Uma vez por pedido: sem "
+            "argumento, a pergunta é montada a partir da última mensagem da pessoa. Não use "
+            "para os dados dela: para isso há as outras ferramentas."
         ),
         "parameters": {"type": "object", "properties": {}},
     },
@@ -118,6 +124,7 @@ def sources_artifact(query: str, result: WebSearchResult) -> dict[str, Any]:
 
 
 __all__ = [
+    "ALREADY_SEARCHED",
     "CONSENT_PROMPT",
     "DECLINED",
     "DEFINITION",

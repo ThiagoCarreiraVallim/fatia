@@ -118,6 +118,19 @@ async def test_recusada_nao_grava_e_o_modelo_sabe_por_que(settings_factory):
     assert RECUSADA in retomado.provider.corpos[0]["messages"][-1]["content"]
 
 
+def test_o_nao_do_cartao_e_ajustar_e_nao_recusa():
+    """O único "não" dos cartões (web e app) é **Ajustar**: "não grava, diga o que mudar" (#545).
+
+    Dizer ao modelo que a pessoa "recusou" fazia ele responder "então não registrei" e, quando ela
+    insistia ("Registre"), propor de novo o mesmo registro errado — e ler o segundo Ajustar como
+    "recusou de novo". O modelo tem de saber que nada foi gravado **e** que ela quer mudar algo.
+    """
+    assert "recusou" not in RECUSADA.lower()
+    assert "Ajustar" in RECUSADA
+    assert "Nada foi gravado" in RECUSADA
+    assert "pergunte o que mudar" in RECUSADA.lower()
+
+
 async def test_o_default_e_nao(settings_factory):
     """Gravar precisa de um sim explícito — não da ausência de um não."""
     for resposta in ("talvez", {"approvals": {}}, {"approvals": {"c1": "true"}}, None, 1):
