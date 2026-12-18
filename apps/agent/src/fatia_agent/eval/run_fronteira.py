@@ -88,6 +88,7 @@ from ..chat import (
 from ..chat.errors import McpError
 from ..chat.human import NOME as ASK_USER
 from ..chat.mcp_client import McpToolResult, _tools_do_resultado
+from ..chat.tool_policy import deletes_record
 from ..prompts import chat_pt_br
 from ..providers.base import ToolChatCapability
 from ..providers.errors import AIProviderNotConfigured
@@ -179,7 +180,7 @@ class McpDoEval(McpClient):
 
 
 class McpSemDestrutivas(McpDoEval):
-    """O `McpClient` do braço C: tool com `destructiveHint` não sai daqui.
+    """O `McpClient` do braço C: tool que apaga (`deletes_record`) não sai daqui.
 
     O resto passa igual, inclusive o que a política de três camadas deixaria de fora
     (`grant_data_sharing`, `join_group`): é o cliente externo, e ele chama o que o
@@ -200,9 +201,7 @@ class McpSemDestrutivas(McpDoEval):
         self.interceptadas: list[str] = []
 
     def armar(self, catalogo: Sequence[McpToolInfo]) -> None:
-        self.destrutivas = frozenset(
-            t.name for t in catalogo if t.annotations.get("destructiveHint") is True
-        )
+        self.destrutivas = frozenset(t.name for t in catalogo if deletes_record(t))
 
     async def call_tool(
         self,

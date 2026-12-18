@@ -75,13 +75,18 @@ ao usuário antes de executar. O diretório do ChatGPT exige também `openWorldH
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ----------------- | ------------------ |
 | Leitura       | `get_` `list_` `search_` `explain_` `suggest_` `find_` `compare_`                                                                                      | `true`         | `false`           | roda sem confirmar |
 | Destrutiva    | `delete_`, `remove_exercise_from_plan`, `leave_group`, `forget_memory`, `revoke_data_sharing`, `grant_data_sharing`, `set_group_sharing`, `block_user` | `false`        | `true`            | sempre confirma    |
+| Sobrescreve   | `update_*`, as metas, trocas, votos e envios que não voltam (`OVERWRITING_TOOLS`)                                                                      | `false`        | `true`            | sempre confirma    |
 | Escrita comum | os demais                                                                                                                                              | `false`        | `false`           | roda sem confirmar |
 
 A régua do destrutivo é a do diretório do ChatGPT, a mais larga das duas: "deletion, overwriting,
-cancellation, access revocation", e poder desfazer não basta para `false`. Por isso revogar acesso
-e bloquear são destrutivas (#568). Editar um valor do próprio registro (`update_*`, as metas)
-continua `false`: o registro fica, ninguém perde acesso, e a pessoa define o valor de novo. A
-justificativa de cada tool está em [CHATGPT_TOOL_HINTS.md](./CHATGPT_TOOL_HINTS.md).
+cancellation, access revocation", e poder desfazer não basta para `false`, que fica só para a
+escrita que acrescenta. Por isso revogar acesso e bloquear são destrutivas (#568), e editar também.
+A justificativa de cada tool está em [CHATGPT_TOOL_HINTS.md](./CHATGPT_TOOL_HINTS.md).
+
+Editar não é apagar: na classe, a tool que sobrescreve declara `destructiveHint: false`, e é dela que
+o chat do Fatia tira o cartão "Excluir" e a gravação automática. O `true` entra só no fio, por
+`OVERWRITING_TOOLS` (`tool-hints.ts`), junto de `overwriteHint: true`, fora da spec, que o agente usa
+para distinguir as duas.
 
 `openWorldHint` não é declarado na classe: sai de uma decisão central,
 `apps/api/src/mcp/tool-hints.ts`, que o registry serve no fio. É `true` só no que leva o dado ou o
@@ -211,12 +216,12 @@ o tipo e o caminho do campo. Devolver o schema intocado seria pior: um `union` o
 verificador que silencia é pior que verificador nenhum.
 
 **Custo em token.** Medido no payload realmente servido pelo registry (`name`, `title`,
-`description`, `annotations` e o JSON Schema do input das 181 tools): **181,4 k caracteres**
+`description`, `annotations` e o JSON Schema do input das 181 tools): **182,3 k caracteres**
 hoje, dos quais **10.323 são os exemplos** — acréscimo de **6,3%** sobre os 64,3 k de antes,
 pago em toda sessão que lista as tools. Média de **88** caracteres por tool; os maiores são
 `log_meal` (307) e `log_set` (268), que têm dois exemplos cada. Números registrados aqui
 para que uma futura discussão de tamanho de catálogo parta do dado, e não da impressão —
-atenção ao denominador: medir só `name + description + inputSchema` (150,2 k) subestima o
+atenção ao denominador: medir só `name + description + inputSchema` (150,3 k) subestima o
 catálogo em ~20% e infla o percentual para ~7%.
 
 A medição é refeita a cada rodada de `tool-catalog.spec.ts`, que compara estes números com o

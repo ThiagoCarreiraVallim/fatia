@@ -18,7 +18,8 @@ export class SetNutritionGoalsTool implements McpToolDef {
   readonly card = 'confirm' as const;
   readonly aiCategory = 'GOALS' as const;
   readonly description =
-    'Cria/atualiza as metas nutricionais do usuário. ' +
+    'Define as metas nutricionais do usuário, no lugar das atuais. As quatro faixas vão sempre ' +
+    'inteiras: para mudar uma, repita as outras de get_nutrition_goals. ' +
     'Exemplo: {"kcalMin":2100,"kcalMax":2400,"proteinMinG":140,"proteinMaxG":180,"carbsMinG":220,"carbsMaxG":280,"fatMinG":60,"fatMaxG":80}';
   readonly inputSchema = {
     kcalMin: z.number().int().min(0).describe('Piso da faixa diária de calorias'),

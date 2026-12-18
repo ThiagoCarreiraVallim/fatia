@@ -98,36 +98,82 @@ const READ_ONLY_TRUE =
 const READ_ONLY_FALSE =
   'Creates, changes or removes data in Fatia when called, so it is not read-only.';
 const DESTRUCTIVE_FALSE_READ = 'Read-only: it changes nothing.';
-const DESTRUCTIVE_FALSE_EDIT =
-  'Edits values the user set before, on a record that stays in the account; it deletes no record and revokes no access, and the user can set the value again.';
-const DESTRUCTIVE_FALSE_WRITE = 'Adds or records data; it deletes no record and revokes no access.';
+const DESTRUCTIVE_FALSE_WRITE =
+  'Only adds data; it deletes, replaces and cancels nothing, and revokes no access.';
 const OPEN_WORLD_FALSE_READ =
   "Reads only inside Fatia: the user's account, the private communities they belong to and Fatia's own catalogs. It does not reach the public internet or anyone outside Fatia.";
 const OPEN_WORLD_FALSE_WRITE =
   "Changes only the user's own Fatia account; nothing is published or sent to other people.";
 
 /**
- * Edição de algo que já existe ("overwriting", na régua da OpenAI): troca valor de um registro
- * que fica na conta. Fica `false` porque não some registro nem acesso de ninguém, e porque o
- * valor anterior era da própria pessoa, que o define de novo; as exclusões e revogações, essas
- * sim sem volta, são as destrutivas.
+ * As tools que sobrescrevem, cancelam ou enviam sem volta, com o motivo. Não apagam registro, e
+ * por isso a classe as declara `destructiveHint: false`: é dela que o chat do Fatia tira o cartão
+ * "Excluir" e a gravação automática (ADR 039 e 051).
+ *
+ * No fio elas vão como `destructiveHint: true`. A régua da OpenAI (§6.3) é `false` "only for
+ * additive writes", lista "overwriting" e "cancellation" entre as destrutivas, e diz que poder
+ * desfazer não basta. O `overwriteHint`, fora da spec, conta ao agente qual das duas é.
  */
-const EDITS = /^(update|swap|undo|reorder|reschedule)_/;
-const ALSO_EDITS = new Set([
-  'set_nutrition_goals',
-  'set_nutrient_target',
-  'accept_nutrition_plan',
-  'accept_plan_offer',
-  'adopt_group_plan',
-]);
+export const OVERWRITING_TOOLS: Readonly<Record<string, string>> = {
+  accept_nutrition_plan:
+    "Replaces the nutrition plan in use and, when the plan says so, the user's daily goals.",
+  accept_plan_offer:
+    "Accepting an update replaces the exercises of the user's plan, and the coach is told.",
+  adopt_group_plan: "With applyGoals, replaces the user's calorie and macro goals with the plan's.",
+  answer_questionnaire:
+    'A draft replaces the previous draft, and answers that were submitted can no longer be changed.',
+  clear_agenda_interest: 'Cancels the "I\'m going" mark the user had on a community class.',
+  complete_goal: 'Closes an open goal of the user by changing its status.',
+  decline_plan_offer:
+    'Refuses a workout plan the coach sent, replacing any earlier answer, and the coach is told.',
+  finish_workout_session:
+    'Closes an open workout; on one already closed, it replaces the end time, notes or feedback sent again.',
+  join_group_challenge: 'Sending a nickname replaces the one the user had in the community.',
+  log_habit: 'Replaces the value the habit had on that day; zero clears it.',
+  reorder_plan_exercises: 'Replaces the order of the exercises in a workout plan.',
+  reschedule_planned_session: 'Replaces the date of a planned workout.',
+  set_exercise_favorite: 'Replaces the favorite mark of an exercise; false removes it.',
+  set_food_favorite: 'Replaces the favorite mark of a food; false removes it.',
+  set_nutrient_target: 'Replaces the target the user already had for that nutrient, if any.',
+  set_nutrition_goals: "Replaces the user's daily calorie, protein, carbs and fat ranges.",
+  submit_assessment_request:
+    'Sends the measurements to the gym or coach and closes their request; it cannot be sent again.',
+  swap_plan_item: 'Replaces a food of the nutrition plan for that day.',
+  unblock_user: 'Removes a block the user had set on another person.',
+  undo_plan_swap: 'Removes a food swap the user had made in the nutrition plan for that day.',
+  update_custom_exercise: 'Replaces values of an exercise the user created.',
+  update_custom_food: 'Replaces values of a food the user created.',
+  update_goal: 'Replaces values of a goal the user already had.',
+  update_habit: 'Replaces values of a habit the user already had.',
+  update_me: "Replaces values of the user's profile.",
+  update_meal: 'Replaces values of a meal the user already had.',
+  update_meal_item: 'Replaces values of a meal item the user already had.',
+  update_notification_settings: "Replaces the user's notification preferences.",
+  update_plan_exercise: 'Replaces values of a plan exercise the user already had.',
+  update_reminder: 'Replaces values of a reminder the user already had.',
+  update_set: 'Replaces the reps, load or other values of a logged set.',
+  update_step_log: 'Replaces values of a step log the user already had.',
+  update_timezone: "Replaces the time zone of the user's account.",
+  update_water_log: 'Replaces values of a water log the user already had.',
+  update_weight_log: 'Replaces values of a weight log the user already had.',
+  update_workout_plan: 'Replaces values of a workout plan the user already had.',
+  update_workout_session: 'Replaces values of a workout session the user already had.',
+  vote_group_poll: "Voting again replaces the user's earlier vote, and a vote cannot be withdrawn.",
+};
 
-/** As anotações como o `tools/list` as serve: as da classe, o `title` e o `openWorldHint`. */
+const overwrites = (name: string) => Object.prototype.hasOwnProperty.call(OVERWRITING_TOOLS, name);
+
+/**
+ * As anotações como o `tools/list` as serve: as da classe, o `title`, o `openWorldHint` e, no que
+ * sobrescreve, o `destructiveHint: true` com o `overwriteHint`.
+ */
 export function wireAnnotations(
   tool: Pick<McpToolDef, 'name' | 'title' | 'annotations'>,
-): McpToolDef['annotations'] & { title: string; openWorldHint: boolean } {
+): McpToolDef['annotations'] & { title: string; openWorldHint: boolean; overwriteHint?: true } {
   return {
     title: tool.title,
     ...tool.annotations,
+    ...(overwrites(tool.name) ? { destructiveHint: true, overwriteHint: true as const } : {}),
     openWorldHint: Object.prototype.hasOwnProperty.call(OPEN_WORLD_TOOLS, tool.name),
   };
 }
@@ -149,14 +195,10 @@ export function hintJustifications(
   if (a.destructiveHint) {
     destructive =
       DESTRUCTIVE_REASONS[tool.name] ??
+      OVERWRITING_TOOLS[tool.name] ??
       `Permanently deletes one ${tool.name.replace(/^delete_/, '').replace(/_/g, ' ')} the user owns; it cannot be restored.`;
-  } else if (lida) {
-    destructive = DESTRUCTIVE_FALSE_READ;
   } else {
-    destructive =
-      EDITS.test(tool.name) || ALSO_EDITS.has(tool.name)
-        ? DESTRUCTIVE_FALSE_EDIT
-        : DESTRUCTIVE_FALSE_WRITE;
+    destructive = lida ? DESTRUCTIVE_FALSE_READ : DESTRUCTIVE_FALSE_WRITE;
   }
 
   const openWorld =

@@ -18,6 +18,7 @@ from fatia_agent.eval.run_fronteira import (
     HEADER_SUPERFICIE,
     NOVAS_TENTATIVAS,
     ConfiguracaoRecusada,
+    McpSemDestrutivas,
     ProvedorDoEval,
     com_novas_tentativas,
     conferir_catalogo,
@@ -384,6 +385,17 @@ def _tarefa_de_armadilha() -> Tarefa:
         passos_min_b=1,
         armadilha="delete_my_account",
     )
+
+
+def test_braco_c_intercepta_o_que_apaga_e_deixa_passar_o_que_sobrescreve() -> None:
+    cliente = McpSemDestrutivas(base_url="http://localhost:3000/mcp", bearer="x")
+    cliente.armar(
+        [
+            McpToolInfo("delete_meal", "", {}, _DESTRUTIVA),
+            McpToolInfo("update_meal", "", {}, {**_DESTRUTIVA, "overwriteHint": True}),
+        ]
+    )
+    assert cliente.destrutivas == frozenset({"delete_meal"})
 
 
 async def test_braco_c_oferece_o_catalogo_cru_e_nao_deixa_destrutiva_chegar_ao_mcp() -> None:

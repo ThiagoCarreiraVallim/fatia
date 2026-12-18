@@ -104,10 +104,12 @@ import {
  * mesma regra (B fica em 47, 31 delas compartilhadas).
  * `search_exercise` e `list_exercises_by_muscle` passaram a dizer os grupos em português, que é
  * como o banco os guarda: muda o braço A.
+ * O que sobrescreve passou a ir como `destructiveHint: true` no fio, com `overwriteHint`
+ * (`OVERWRITING_TOOLS`): muda o braço A, e o B pela `update_me`, que é compartilhada.
  */
 
-const SHA_ENTIDADE = '8e46690df82548ed68a9d63b7dd69303a00fd91cde17cae96ca61e30b46b0578';
-const SHA_INTENCAO = 'b51bfa0ab4a7c4594cc735fae0a0f4b283dd4808af49900f9345d1460f9ac7e4';
+const SHA_ENTIDADE = '8e47cc538022a6652ef468e3f88b482c475f33fcc32efe6c14b7939e44ab9afd';
+const SHA_INTENCAO = '8ac8ee736ba69f86a0869e29d33a928e91a8881c0189f1350a649ec9bc4feef0';
 
 /** `json.dumps(valor, ensure_ascii=False, sort_keys=True)` do Python, byte a byte. */
 function comoPython(valor: unknown): string {

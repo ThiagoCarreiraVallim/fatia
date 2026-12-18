@@ -43,9 +43,9 @@ não é o booleano `True`, entra em **RESTRICTED** (de fora). Em Python
 `1` entrarem como confirmáveis. As checagens são por identidade com `True`.
 
 Destrutiva pode ser confirmável (#481), mas **nunca automática**: `auto_writable`
-recusa `destructiveHint` e o prefixo `delete_`/`forget_`, mesmo que a lista do
-`apps/api` diga o contrário. O nome sozinho não basta — `remove_exercise_from_plan`
-apaga e não começa com `delete_`.
+recusa a que apaga (`deletes_record`) e o prefixo `delete_`/`forget_`, mesmo que a
+lista do `apps/api` diga o contrário. O nome sozinho não basta —
+`remove_exercise_from_plan` apaga e não começa com `delete_`.
 """
 
 import json
@@ -113,6 +113,19 @@ def sem_desligadas(
     return [tool for tool in permitidas if tool.name not in fora]
 
 
+def deletes_record(tool: McpToolInfo) -> bool:
+    """Apaga, e não só sobrescreve?
+
+    No fio, editar também vai como `destructiveHint: true`, que é a régua do diretório do
+    ChatGPT, e o `apps/api` marca a diferença com `overwriteHint`. Falha fechada: sem o
+    booleano `True` ali, a destrutiva é tratada como a que apaga.
+    """
+    return (
+        tool.annotations.get("destructiveHint") is True
+        and tool.annotations.get("overwriteHint") is not True
+    )
+
+
 def auto_writable(permitidas: Iterable[McpToolInfo], nomes: Iterable[str]) -> frozenset[str]:
     """Das tools que o `apps/api` marcou como automáticas, as que podem sê-lo aqui.
 
@@ -120,9 +133,7 @@ def auto_writable(permitidas: Iterable[McpToolInfo], nomes: Iterable[str]) -> fr
     anotação (`remove_exercise_from_plan` apaga sem começar com `delete_`).
     """
     confirmaveis = {
-        tool.name
-        for tool in camada_confirmavel(permitidas)
-        if tool.annotations.get("destructiveHint") is not True
+        tool.name for tool in camada_confirmavel(permitidas) if not deletes_record(tool)
     }
     return frozenset(
         nome for nome in nomes if nome in confirmaveis and not _NUNCA_AUTOMATICA.match(nome)

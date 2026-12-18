@@ -290,3 +290,21 @@ def test_destrutiva_nunca_e_automatica_mesmo_sem_prefixo_delete():
     assert auto_writable(
         catalogo, ["remove_exercise_from_plan", "delete_meal", "log_water"]
     ) == frozenset({"log_water"})
+
+
+def test_sobrescrever_continua_podendo_ser_automatico():
+    """No fio, editar vai como `destructiveHint: true` (régua da OpenAI), com `overwriteHint`.
+
+    Não apaga registro e tem Desfazer, então a pessoa ainda pode deixá-la automática. O
+    `overwriteHint` precisa ser o booleano `True`: qualquer outra coisa é tratada como apagar.
+    """
+    sobrescreve = {"readOnlyHint": False, "destructiveHint": True, "confirmableHint": True}
+    catalogo = [
+        tool("update_meal", {**sobrescreve, "overwriteHint": True}),
+        tool("update_set", {**sobrescreve, "overwriteHint": "true"}),
+        tool("update_goal", sobrescreve),
+        tool("delete_meal", {**sobrescreve, "overwriteHint": True}),
+    ]
+
+    nomes = [t.name for t in catalogo]
+    assert auto_writable(catalogo, nomes) == frozenset({"update_meal"})
