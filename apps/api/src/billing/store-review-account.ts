@@ -1,8 +1,8 @@
 import { PrismaClient, type MealType } from '@fatia/db';
 
 /**
- * `pnpm store:review-account` — a conta que a revisão da App Store e do Google
- * Play usa para entrar no app.
+ * `pnpm store:review-account` — a conta que a revisão da App Store, do Google
+ * Play e do diretório de plugins do ChatGPT usa para entrar.
  *
  * As lojas exigem uma conta de demonstração com tudo que o app faz liberado, e
  * o piloto não vende nada no app: o PRO desta conta é de **cortesia** (fonte
@@ -12,7 +12,8 @@ import { PrismaClient, type MealType } from '@fatia/db';
  * 2. cria ou atualiza o `User` do Fatia com o mesmo `sub`, perfil preenchido e o
  *    onboarding dado como feito (o revisor cai direto no app);
  * 3. garante **uma** cortesia PRO ativa, sem prazo;
- * 4. apaga e recria três dias de refeições, água, peso e passos, e as metas.
+ * 4. apaga e recria três dias de refeições, água e passos, quatro semanas de
+ *    peso e as metas, e apaga os treinos que a revisão registrou.
  *
  * ```
  * REVIEW_EMAIL=revisao@fat.ia.br REVIEW_PASSWORD='...' pnpm store:review-account
@@ -54,6 +55,7 @@ type ReviewDb = Pick<
   | 'waterLog'
   | 'weightLog'
   | 'stepLog'
+  | 'workoutSession'
   | '$transaction'
 >;
 
@@ -129,6 +131,7 @@ export async function ensureReviewAccount(
     prisma.waterLog.deleteMany({ where: { userId: user.id } }),
     prisma.weightLog.deleteMany({ where: { userId: user.id } }),
     prisma.stepLog.deleteMany({ where: { userId: user.id } }),
+    prisma.workoutSession.deleteMany({ where: { userId: user.id } }),
   ]);
   for (let daysAgo = 2; daysAgo >= 0; daysAgo--) {
     const date = localDate(now, daysAgo);
@@ -145,9 +148,6 @@ export async function ensureReviewAccount(
     await prisma.waterLog.create({
       data: { userId: user.id, date, ml: 1500 + daysAgo * 250, loggedAt: localInstant(date, 15) },
     });
-    await prisma.weightLog.create({
-      data: { userId: user.id, weightKg: 64.2 + daysAgo * 0.3, loggedAt: localInstant(date, 7) },
-    });
     await prisma.stepLog.create({
       data: {
         userId: user.id,
@@ -158,7 +158,17 @@ export async function ensureReviewAccount(
     });
   }
 
-  return `Conta de revisão pronta: ${args.email} (PRO de cortesia, 3 dias de registros)`;
+  // Uma pesagem a cada três dias, de 28 dias atrás até ontem, de 80,2 a 78,6 kg. Hoje fica livre:
+  // o caso de teste do ChatGPT registra 78,4 kg e pede a tendência de 30 dias.
+  await prisma.weightLog.createMany({
+    data: Array.from({ length: 10 }, (_, i) => ({
+      userId: user.id,
+      weightKg: Math.round((80.2 - i * 0.18) * 10) / 10,
+      loggedAt: localInstant(localDate(now, 28 - i * 3), 7),
+    })),
+  });
+
+  return `Conta de revisão pronta: ${args.email} (PRO de cortesia, 3 dias de registros e 4 semanas de peso)`;
 }
 
 /** Cria a pessoa no Logto, ou reaplica a senha. Devolve o `sub`. */

@@ -38,7 +38,7 @@ dica, capa de plano, avatar; vídeo de exercício na 7b), privado e lido só por
 | Papel de grupo          | Matriz fechada por ação; guarda de rota administrativa. **Não** lê dado      | `apps/api/src/sharing/permissions.ts`, `guards/group-role.guard.ts` |
 | Trilha de acesso        | Toda leitura entre contas registrada, negativas inclusive, antes da resposta | `apps/api/src/sharing/access-audit.service.ts`                      |
 | Integridade referencial | `onDelete: Cascade` de `User` para tudo que é dele; índices `[userId, X]`    | `packages/db/prisma/schema.prisma`                                  |
-| Rate limit              | 60 req/min por usuário no `/mcp`, chaveado por `user.id`                     | `apps/api/src/mcp/mcp-throttler.guard.ts`                           |
+| Rate limit              | 180 req/min por usuário no `/mcp`, chaveado por `user.id`                    | `apps/api/src/mcp/mcp-throttler.guard.ts`                           |
 | SQL injection           | Prisma parametriza; o único SQL cru com valor é a purga do checkpoint        | `apps/api/src/chat/checkpoint-purge.service.ts`                     |
 
 ## Vetores e mitigação

@@ -79,6 +79,36 @@ describe('store:review-account (banco real)', () => {
     expect(await prisma.userGoals.count({ where: { userId: user.id } })).toBe(1);
   });
 
+  it('covers the 30-day weight trend that the ChatGPT review case asks for', async () => {
+    const now = new Date('2026-12-18T15:00:00Z');
+    await ensureReviewAccount(prisma, fakeLogto().api, args, now);
+
+    const logs = await prisma.weightLog.findMany({
+      where: { user: { email: args.email } },
+      orderBy: { loggedAt: 'asc' },
+    });
+    const daysBack = (d: Date) => (now.getTime() - d.getTime()) / 86_400_000;
+    expect(daysBack(logs[0].loggedAt)).toBeGreaterThan(25);
+    expect(daysBack(logs[0].loggedAt)).toBeLessThan(30);
+    // O caso registra 78,4 kg hoje: a série tem de chegar perto disso, e não dar um salto.
+    expect(Math.abs(logs.at(-1)!.weightKg - 78.4)).toBeLessThan(1);
+  });
+
+  it('clears the workouts of the previous take, and only from this account', async () => {
+    const user = await prisma.user.findUniqueOrThrow({ where: { email: args.email } });
+    const other = await prisma.user.create({
+      data: { logtoSub: `${stamp}-treino`, email: `${stamp}-treino@test.local`, name: 'Outra' },
+    });
+    for (const userId of [user.id, other.id]) {
+      await prisma.workoutSession.create({ data: { userId, startedAt: new Date() } });
+    }
+
+    await ensureReviewAccount(prisma, fakeLogto().api, args);
+
+    expect(await prisma.workoutSession.count({ where: { userId: user.id } })).toBe(0);
+    expect(await prisma.workoutSession.count({ where: { userId: other.id } })).toBe(1);
+  });
+
   it('não toma para si a conta de outra pessoa com o mesmo e-mail', async () => {
     const email = `${stamp}-outra@test.local`;
     await prisma.user.create({ data: { logtoSub: `${stamp}-de-outra`, email, name: 'Outra' } });

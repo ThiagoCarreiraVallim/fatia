@@ -308,8 +308,17 @@ O que ele faz (`apps/api/src/billing/store-review-account.ts`):
 3. garante **uma** cortesia PRO ativa e sem prazo (fonte `MANUAL`, como o `billing:grant-pro`), que
    libera chat, foto e ditado sem compra — o piloto não vende nada no app
    (`EXPO_PUBLIC_IAP_ENABLED`);
-4. apaga e recria três dias de refeições, água, peso e passos, e as metas: o revisor vê um diário com
-   conteúdo, e o que ele registrar some na próxima execução.
+4. apaga e recria três dias de refeições, água e passos, quatro semanas de peso e as metas, e apaga
+   os treinos: o revisor vê um diário com conteúdo, e o que ele registrar some na próxima execução.
+
+Sem acesso ao repositório no host, rode no terminal do container da API, que já tem as variáveis:
+
+```bash
+REVIEW_EMAIL=... REVIEW_PASSWORD='...' node apps/api/dist/billing/store-review-account.js
+```
+
+O diretório do ChatGPT usa uma conta separada (`revisao-chatgpt@fat.ia.br`), para trocar a senha de
+uma sem quebrar a outra. O e-mail não precisa existir: o login é por senha, sem código.
 
 Pré-requisitos: o app M2M do Logto (`LOGTO_M2M_APP_ID`/`SECRET`) com a role _Logto Management API
 access_ — o mesmo do `logto:bootstrap`. A senha **não tem padrão** e não vai para o repositório:

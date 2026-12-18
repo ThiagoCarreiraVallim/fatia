@@ -254,7 +254,7 @@ Todas as tools retornam erros MCP padrão. Categorias:
 - `NOT_FOUND`: recurso não existe ou não pertence ao usuário
 - `CONFLICT`: violação de constraint (ex: nome duplicado, sessão já finalizada)
 - `UNAUTHORIZED`: token inválido/revogado
-- `RATE_LIMITED`: limite excedido (60 req/min por token)
+- `RATE_LIMITED`: limite excedido (180 req/min por usuário)
 
 ### Paginação
 
@@ -4478,11 +4478,8 @@ Tudo abaixo de 500ms p99 com índices definidos no schema.
 
 ## Rate limit
 
-Por token:
-
-- 60 req/min em tools de leitura
-- 30 req/min em tools de escrita
-- Burst de 10 req em 1s permitido
+180 requisições por minuto por usuário, somando leitura e escrita. O `/mcp` não guarda sessão,
+então um cliente pode gastar três requisições (`initialize`, `initialized` e a chamada) por tool.
 
 Excesso retorna `RATE_LIMITED` com `Retry-After`.
 
