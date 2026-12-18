@@ -72,9 +72,10 @@ identidade verificada, idade e países.
 
 ## O que o dono ainda precisa fazer
 
-- **Gravar o vídeo** com os 5 casos positivos, no ChatGPT, com a conta de teste. Publique num link
+- **Gravar o vídeo** seguindo o [roteiro](./ROTEIRO_VIDEO.md), com a conta de teste. Publique num link
   que o revisor consiga abrir sem login.
-- **Preparar a conta de teste** sem MFA, sem código por e-mail ou SMS e sem magic link, com dados de
+- **Preparar a conta de teste** com o
+  [`store:review-account`](../docs/TESTAR_O_APP.md#7-conta-de-revisão-das-lojas), sem MFA, sem código por e-mail ou SMS e sem magic link, com dados de
   exemplo que cubram os casos:
   - metas de nutrição definidas;
   - algumas refeições no dia;

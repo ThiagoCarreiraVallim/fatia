@@ -12,7 +12,9 @@ import { autoWriteFromRequest, revealsOwnerId } from './auto-write-header';
 import { createMcpServer } from './mcp-server';
 
 @UseGuards(McpThrottlerGuard)
-@Throttle({ default: { ttl: 60_000, limit: 60 } })
+// O transporte não tem sessão: um cliente pode gastar três requisições (`initialize`,
+// `initialized` e a chamada) por tool. Com 60, o teste do plugin no ChatGPT levou 429.
+@Throttle({ default: { ttl: 60_000, limit: 180 } })
 @Controller('mcp')
 export class McpController {
   constructor(

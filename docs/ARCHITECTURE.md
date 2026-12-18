@@ -317,7 +317,7 @@ Ver `packages/db/prisma/schema.prisma` para o schema completo.
 
 ### Rate limiting
 
-- `@nestjs/throttler` no `/mcp` (60/min por `sub`) e endpoints REST sensíveis
+- `@nestjs/throttler` no `/mcp` (180/min por usuário) e endpoints REST sensíveis
 
 ### Backup
 

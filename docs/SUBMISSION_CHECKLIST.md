@@ -139,8 +139,8 @@ Trabalho:
       ou chavear por `client_id` em vez de IP.
 - [ ] Garantir que Traefik/Dokploy não bloqueiam nem rate-limitam a faixa de egress.
 - [ ] Medir p95 de discovery, register, token e refresh em produção contra os limites acima.
-- [ ] Manter o `/mcp` em 60/min por usuário (`mcp-throttler.guard.ts` já chaveia por
-      `user.id`) — suficiente para o teste funcional do reviewer.
+- [x] `/mcp` em 180/min por usuário (`mcp-throttler.guard.ts` chaveia por `user.id`). Era
+      60/min, e o teste do plugin no ChatGPT levou 429.
 
 ### A6. Decisão DCR × CIMD 🟡 (#170)
 

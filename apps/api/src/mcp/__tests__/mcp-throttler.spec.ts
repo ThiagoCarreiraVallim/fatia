@@ -1,3 +1,5 @@
+import 'reflect-metadata';
+import { McpController } from '../mcp.controller';
 import { McpThrottlerGuard } from '../mcp-throttler.guard';
 
 /**
@@ -65,5 +67,12 @@ describe('McpThrottlerGuard', () => {
     // sai o `user.id`.
     const arity = McpThrottlerGuard.prototype['getTracker'].length;
     expect(arity).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('/mcp rate limit', () => {
+  it('allows 180 requests a minute: one tool call can cost three (initialize, initialized, call)', () => {
+    expect(Reflect.getMetadata('THROTTLER:LIMITdefault', McpController)).toBe(180);
+    expect(Reflect.getMetadata('THROTTLER:TTLdefault', McpController)).toBe(60_000);
   });
 });
