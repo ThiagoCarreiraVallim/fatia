@@ -107,6 +107,9 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
   if (!hasTopBar(pathname) && !ctx?.title) return null;
   const parent = info.parent;
   const title = ctx?.title ?? info.title;
+  // O chat reserva 3,5 rem exatos antes da área de mensagens e do teclado.
+  const chat = pathname.startsWith('/chat/');
+  const row = chat ? 'mx-auto flex h-14' : 'mx-auto flex min-h-14 flex-wrap';
   const hideTitle = info.untitled === true && !ctx?.title;
   // Criar algo em tela cheia (Al-T19) fecha no X; o destino é o mesmo pai.
   const label = info.dismiss ? 'Fechar' : `Voltar para ${info.parentTitle ?? ''}`;
@@ -114,7 +117,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
   return (
     <header className="sticky top-0 z-40 -mt-[env(safe-area-inset-top)] bg-background pt-[env(safe-area-inset-top)]">
       <div
-        className={`mx-auto flex min-h-[56px] w-full flex-wrap items-center gap-2 px-4 py-1.5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+        className={`${row} w-full items-center gap-2 px-4 py-1.5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       >
         {parent !== null && (
           <Link
@@ -140,7 +143,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
           className={
             hideTitle
               ? 'sr-only'
-              : `min-w-[6rem] flex-1 [overflow-wrap:anywhere] font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
+              : `${chat ? 'min-w-0 truncate' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
           }
         >
           {title}
