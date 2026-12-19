@@ -56,7 +56,7 @@ ENV PUBLIC_SEAT_MONTHLY_CENTS=${PUBLIC_SEAT_MONTHLY_CENTS} PUBLIC_PRO_TRIAL_DAYS
 RUN pnpm --filter @fatia/site build
 
 # ---------- Runner ----------
-FROM nginx:1.27-alpine AS runner
+FROM nginx:1.29-alpine AS runner
 
 COPY infra/site.nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/apps/site/dist /usr/share/nginx/html
