@@ -26,7 +26,7 @@ import { useStartCircuit } from './use-start-circuit';
 import { cn } from '@/lib/utils';
 
 const label = 'px-1 text-xs text-faint';
-const row = 'flex min-h-[60px] items-center justify-between gap-3';
+const row = 'flex min-h-[60px] flex-wrap items-center justify-between gap-3 py-2';
 
 /**
  * Novo circuito e editar circuito (prancha Al-T22, #380): nome, os quatro
@@ -213,7 +213,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
       <p className={label}>{circuitDraftSummary(draft)}</p>
 
       <section aria-labelledby="circuit-exercises" className="space-y-2">
-        <div className="flex items-baseline justify-between px-1">
+        <div className="flex flex-wrap items-baseline justify-between px-1">
           <h2 id="circuit-exercises" className="font-sans text-xs font-normal text-faint">
             Exercícios
           </h2>
@@ -237,7 +237,9 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1 space-y-0.5">
-                        <span className="block truncate text-[15px] font-semibold">{e.name}</span>
+                        <span className="block [overflow-wrap:anywhere] text-[15px] font-semibold">
+                          {e.name}
+                        </span>
                         <ExerciseGroupLine group={e.muscleGroup} />
                       </span>
                       <button
@@ -249,12 +251,12 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                             exercises: d.exercises.filter((_, k) => k !== i),
                           }))
                         }
-                        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-faint hover:text-danger"
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-faint hover:text-danger"
                       >
                         <X size={16} aria-hidden />
                       </button>
                     </div>
-                    <div className="flex items-center justify-between gap-2 pl-[38px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <div
                         role="radiogroup"
                         aria-label={`Medida de ${e.name}`}
@@ -271,7 +273,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                               updateItem(i, { unit, target: CIRCUIT_UNIT_DEFAULT[unit] })
                             }
                             className={cn(
-                              'h-8 rounded-[9px] px-3 text-[13px] font-bold',
+                              'min-h-11 rounded-[9px] px-3 text-[13px] font-bold',
                               e.unit === unit
                                 ? 'bg-foreground text-background'
                                 : 'text-muted-foreground',
@@ -326,7 +328,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
           type="button"
           disabled={busy}
           onClick={() => void submit('list')}
-          className="anim-press flex h-14 shrink-0 items-center justify-center rounded-pill bg-muted px-5 text-[15px] font-bold text-foreground disabled:opacity-60"
+          className="anim-press flex min-h-14 shrink-0 items-center justify-center rounded-pill bg-muted px-5 text-[15px] font-bold text-foreground disabled:opacity-60"
         >
           {save.isPending && !start.isPending ? 'Salvando...' : 'Salvar'}
         </button>
@@ -334,7 +336,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
           type="button"
           disabled={busy}
           onClick={() => void submit('start')}
-          className="anim-press flex h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-60"
+          className="anim-press flex min-h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-60"
         >
           <Play size={16} aria-hidden />
           {start.isPending ? 'Começando...' : 'Começar agora'}

@@ -32,7 +32,7 @@ export function CircuitStepper({
     setText(String(value));
   }
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
-  const round = 'h-9 w-9 items-center justify-center rounded-full bg-surface-3 active:opacity-80';
+  const round = 'h-11 w-11 items-center justify-center rounded-full bg-surface-3 active:opacity-80';
 
   return (
     <View className="flex-row items-center gap-1">
@@ -63,7 +63,7 @@ export function CircuitStepper({
             setText(String(n));
             if (n !== value) onChange(n);
           }}
-          className="min-w-[28px] p-0 text-center font-sans-bold text-[15px] text-foreground"
+          className="min-h-11 min-w-11 p-0 text-center font-sans-bold text-[15px] text-foreground"
         />
         {suffix ? (
           <Text className="ml-1 font-sans-bold text-[15px] text-foreground">{suffix}</Text>

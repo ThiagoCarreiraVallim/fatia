@@ -40,7 +40,7 @@ export function CircuitStepper({
 
   const clamp = (n: number) => Math.min(max, Math.max(min, Math.round(n)));
   const round =
-    'anim-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-3 text-foreground disabled:opacity-40';
+    'anim-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-surface-3 text-foreground disabled:opacity-40';
 
   return (
     <span className={cn('flex shrink-0 items-center gap-1', className)}>
@@ -70,8 +70,8 @@ export function CircuitStepper({
             if (n !== value) onChange(n);
           }}
           className={cn(
-            'w-10 bg-transparent text-center text-[15px] font-bold tabular-nums text-foreground outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-primary',
-            suffix && 'w-9 text-right',
+            'min-h-11 w-11 bg-transparent text-center text-[15px] font-bold tabular-nums text-foreground outline-none focus-visible:rounded-md focus-visible:ring-2 focus-visible:ring-primary',
+            suffix && 'text-right',
           )}
         />
         {suffix && <span className="ml-1 text-[15px] font-bold">{suffix}</span>}
