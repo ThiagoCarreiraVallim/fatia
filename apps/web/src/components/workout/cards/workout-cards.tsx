@@ -284,7 +284,7 @@ export function WorkoutCardsCarousel() {
   if (items.length === 0) return null;
 
   return (
-    <Carousel opts={{ align: 'start' }} bleed={20} aria-label="Cards de treino">
+    <Carousel navigation opts={{ align: 'start' }} bleed={20} aria-label="Cards de treino">
       <CarouselContent>
         {items.map((item, i) => (
           <CarouselItem key={i} className="basis-[86%] sm:basis-1/2">
