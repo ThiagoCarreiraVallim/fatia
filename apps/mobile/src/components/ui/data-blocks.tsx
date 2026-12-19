@@ -22,6 +22,7 @@ import {
   barHeightPercent,
   dayA11yLabel,
   HEATMAP_LEVEL_OPACITY,
+  ringAccessibility,
   ringGeometry,
   ringPercent,
   type Day,
@@ -56,8 +57,8 @@ export function Ring({
   stroke?: number;
   /** Cor do traço; padrão o verde da marca. Nunca a cor da comunidade. */
   color?: string;
-  /** Nome do anel para o leitor de tela ("kcal restantes"). */
-  label: string;
+  /** Nome do anel, ou null se o controle que o contém já anuncia o dado. */
+  label: string | null;
   unit?: string;
   children?: ReactNode;
 }) {
@@ -76,9 +77,7 @@ export function Ring({
 
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={`${label}: ${Math.round(value).toLocaleString('pt-BR')}${unit ? ` ${unit}` : ''}`}
+      {...ringAccessibility(label, value, unit)}
       style={{ width: size, height: size }}
       className="items-center justify-center"
     >

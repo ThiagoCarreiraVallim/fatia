@@ -224,25 +224,23 @@ export function KcalCard({ nutrition }: { nutrition: TodaySummary['nutrition'] }
         {...usePageLink(() => go('/nutrition'))}
         className={cn(todayCard, 'items-center gap-[18px]', !stacked && 'flex-row')}
       >
-        <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
-          <Ring
-            value={goals ? Math.round(consumed.kcal) : 0}
-            max={target || 1}
-            size={Math.min(220, Math.max(132, Math.round(118 * fontScale)))}
-            stroke={13}
-            label={goals ? 'restam' : 'kcal hoje'}
+        <Ring
+          value={goals ? Math.round(consumed.kcal) : 0}
+          max={target || 1}
+          size={Math.min(220, Math.max(132, Math.round(118 * fontScale)))}
+          stroke={13}
+          label={null}
+        >
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={TABULAR}
+            className="font-display text-d3 text-foreground"
           >
-            <Text
-              numberOfLines={1}
-              adjustsFontSizeToFit
-              style={TABULAR}
-              className="font-display text-d3 text-foreground"
-            >
-              {formatInteger(goals ? remaining : consumed.kcal)}
-            </Text>
-            <Text className="text-xs text-faint">{goals ? 'restam' : 'kcal hoje'}</Text>
-          </Ring>
-        </View>
+            {formatInteger(goals ? remaining : consumed.kcal)}
+          </Text>
+          <Text className="text-xs text-faint">{goals ? 'restam' : 'kcal hoje'}</Text>
+        </Ring>
         <View className={stacked ? 'w-full gap-2' : 'min-w-0 flex-1 gap-2'}>
           {goals ? (
             macros.map((m) => (
