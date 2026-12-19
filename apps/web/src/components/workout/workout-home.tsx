@@ -330,7 +330,12 @@ function QuickTemplates() {
       <h2 id="treino-rapidos" className={sectionTitle}>
         Treinos rápidos
       </h2>
-      <Carousel opts={{ align: 'start', dragFree: true }} bleed={20}>
+      <Carousel
+        navigation
+        aria-labelledby="treino-rapidos"
+        opts={{ align: 'start', dragFree: true }}
+        bleed={20}
+      >
         <CarouselContent>
           {QUICK_TEMPLATES.map((q) => (
             <CarouselItem key={q.id} className="basis-[72%] sm:basis-1/2">
