@@ -1,4 +1,4 @@
-import { PageDiscardGuard } from '@/components/ui/page-discard-guard';
+import { usePageDiscard } from '@/components/ui/use-page-discard';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -60,16 +60,15 @@ export default function NewPlanScreen() {
   });
   const canCreate = name.trim().length > 0 && picked.length > 0;
 
+  const { leave, back } = usePageDiscard(
+    !create.isPending && !create.isSuccess && (name.trim().length > 0 || picked.length > 0),
+    '/workout/plans',
+  );
   return (
     <>
-      <PageDiscardGuard
-        dirty={
-          !create.isPending && !create.isSuccess && (name.trim().length > 0 || picked.length > 0)
-        }
-      />
       <Screen
         title="Novo plano"
-        onBack={() => (router.canGoBack() ? router.back() : router.replace('/workout/plans'))}
+        onBack={back}
         footer={
           <Pressable
             accessibilityRole="button"
@@ -167,7 +166,7 @@ export default function NewPlanScreen() {
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="Começar de um modelo, planos prontos das suas comunidades"
-            onPress={() => router.push('/workout/templates' as Href)}
+            onPress={() => leave(() => router.push('/workout/templates' as Href))}
             style={{ borderWidth: 1.5, borderColor: colors.borderStrong }}
             className="flex-row items-center gap-3 rounded-card px-4 py-3.5 active:opacity-80"
           >
