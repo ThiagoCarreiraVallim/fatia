@@ -145,7 +145,7 @@ describe('folha de peso (Al-H4)', () => {
     wrap(<WeightSheet open onOpenChange={() => undefined} />);
     await screen.findByRole('button', { name: 'Salvar 70,2 kg' });
     const input = screen.getByRole('textbox', { name: 'Peso (kg)' });
-    for (const text of ['', '0', '-9', '68,', '67..1', '1e2', 'lixo']) {
+    for (const text of ['', '0', '-9', '68,,', '67..1', '1e2', 'lixo']) {
       fireEvent.change(input, { target: { value: text } });
       const save = screen.getByRole('button', { name: /^Salvar/ });
       expect(save).toBeDisabled();

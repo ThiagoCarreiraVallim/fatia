@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { BackHandler, StyleSheet, View } from 'react-native';
+import { BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from './text';
@@ -159,10 +159,11 @@ export function Drawer({
   onOpenChange: (open: boolean) => void;
   children: ReactNode;
   snapPoints?: (string | number)[];
-  /** Com `snapPoints={['100%']}`: onde a folha para no topo (a área segura), para a tela cheia (Al-T8). */
+  /** Onde a folha para no topo. Por padrão, a área segura: com o teclado aberto ela sobe até ali, não por cima do relógio. */
   topInset?: number;
 }) {
   const ref = useRef<BottomSheet>(null);
+  const safeTop = useSafeAreaInsets().top;
   const id = useId();
   const presence = useContext(DrawerPresence);
   const add = presence?.add;
@@ -195,7 +196,8 @@ export function Drawer({
       fallback.current = setTimeout(() => step('closed'), CLOSE_FALLBACK_MS);
     }
     for (const effect of next.effects) {
-      if (effect === 'expand') ref.current?.expand();
+      if (effect === 'dismissKeyboard') Keyboard.dismiss();
+      else if (effect === 'expand') ref.current?.expand();
       else if (effect === 'animateClose') ref.current?.close();
       else if (effect === 'snapBack') ref.current?.snapToIndex(0);
       else if (effect === 'confirmDiscard') guard.current?.();
@@ -282,7 +284,7 @@ export function Drawer({
           handleComponent={SheetHandle}
           index={0}
           snapPoints={snapPoints}
-          topInset={topInset}
+          topInset={topInset ?? safeTop}
           enableDynamicSizing={!snapPoints}
           enablePanDownToClose
           // 550 ms com a curva do DS; com reduzir movimento, pula para o fim.
