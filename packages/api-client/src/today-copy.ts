@@ -247,6 +247,23 @@ export function weightSheetBase(
   };
 }
 
+/** Só o rascunho intocado parte do último registro. Apagar o campo não o repõe. */
+export function weightDraft(raw: string | null, startKg: number) {
+  // Não arredondar um peso digitado ao mostrar o que será salvo.
+  const format = (kg: number) =>
+    Number.isInteger(kg) ? formatDecimal(kg) : String(kg).replace('.', ',');
+  const input = raw ?? format(startKg);
+  const normalized = input.trim().replace(',', '.');
+  const parsed = /^(?:\d+|\d*\.\d+)$/.test(normalized) ? Number(normalized) : NaN;
+  const value = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+  return {
+    input,
+    value,
+    dirty: raw !== null && value !== startKg,
+    shown: value === null ? '—' : format(value),
+  };
+}
+
 /** Os 30 dias terminando no valor escolhido: troca a pesagem de hoje, se houver. */
 export function weightSheetSeries(
   points: readonly number[],
