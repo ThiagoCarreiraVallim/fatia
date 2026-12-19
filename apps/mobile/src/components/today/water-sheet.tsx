@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -12,6 +12,7 @@ import {
   progressApi,
   shiftDay,
   waterLeftLabel,
+  waterRestoreInput,
   waterSheetAddedToast,
   WATER_DELETED_TOAST,
   WATER_QUICK_ML,
@@ -19,12 +20,14 @@ import {
 } from '@fatia/api-client';
 import { hojeIso } from '@/components/nutrition/helpers';
 import { horaDoDia } from '@/components/dashboard/helpers';
+import { duration } from '@fatia/design';
 import { Drawer, DrawerScrollView } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/selection';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
 import { colors } from '@/theme/colors';
+import { haptic } from '@/theme/haptics';
 import { dsSpring } from '@/theme/motion';
 import { TABULAR } from './parts';
 
@@ -33,8 +36,8 @@ type Day = 'y' | 't';
 /**
  * Água (prancha Al-H3-Agua), espelho de
  * `apps/web/src/components/today/water-sheet.tsx`: Ontem/Hoje, o copo que enche
- * com mola (.6 s), o total sobre a meta, os atalhos e os registros do dia.
- * Desfazer é apagar na lista; cada ação confirma com um toast.
+ * com mola, o total sobre a meta, os atalhos e os registros do dia.
+ * A lixeira retira um copo. Desfazer usa o dia do registro original.
  */
 export function WaterSheet({
   open,
@@ -50,6 +53,8 @@ export function WaterSheet({
   const date = day === 't' ? today : shiftDay(today, -1);
   const qc = useQueryClient();
   const toast = useToast();
+  const { width, fontScale } = useWindowDimensions();
+  const wrap = width < 356 || fontScale >= 1.3;
 
   const logs = useQuery({
     queryKey: ['water-logs', 'day', date],
@@ -68,16 +73,26 @@ export function WaterSheet({
       progressApi.createWater({ ml, ...(date !== today ? { date } : {}) }),
     onSuccess: (_d, ml) => {
       invalidate();
+      haptic('confirmation');
       toast.show({ message: waterSheetAddedToast(ml) });
     },
     onError: () => toast.show({ message: 'Não deu para registrar a água. Tente de novo.' }),
   });
 
+  const restore = useMutation({
+    mutationFn: (log: WaterLog) => progressApi.createWater(waterRestoreInput(log)),
+    onSuccess: invalidate,
+    onError: () => toast.show({ message: 'Não deu para desfazer. Registre de novo.' }),
+  });
+
   const remove = useMutation({
     mutationFn: (log: WaterLog) => progressApi.deleteWater(log.id),
-    onSuccess: () => {
+    onSuccess: (_d, log) => {
       invalidate();
-      toast.show({ message: WATER_DELETED_TOAST });
+      toast.show({
+        message: WATER_DELETED_TOAST,
+        action: { label: 'Desfazer', onPress: () => restore.mutate(log) },
+      });
     },
     onError: () => toast.show({ message: 'Não deu para apagar. Tente de novo.' }),
   });
@@ -89,26 +104,29 @@ export function WaterSheet({
   const height = useSharedValue(0);
   useEffect(() => {
     height.value = withTiming(fill, {
-      duration: 600,
+      duration: duration.sheet,
       easing: dsSpring,
       reduceMotion: ReduceMotion.System,
     });
   }, [fill, height]);
   const fillStyle = useAnimatedStyle(() => ({ height: `${height.value}%` }));
 
+  function changeOpen(next: boolean) {
+    if (!next) setDay('t');
+    onOpenChange(next);
+  }
+
   return (
-    <Drawer
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) setDay('t');
-        onOpenChange(o);
-      }}
-    >
+    <Drawer open={open} onOpenChange={changeOpen}>
       <DrawerScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32, gap: 16 }}
+        contentContainerStyle={{
+          paddingHorizontal: width < 356 ? 16 : 24,
+          paddingBottom: 32,
+          gap: 16,
+        }}
       >
-        <View className="flex-row items-center justify-between gap-3 pt-1">
+        <View className="flex-row flex-wrap items-center justify-between gap-3 pt-1">
           <Text accessibilityRole="header" className="font-display text-h2 text-foreground">
             Água
           </Text>
@@ -120,7 +138,7 @@ export function WaterSheet({
               { value: 'y', label: 'Ontem' },
               { value: 't', label: 'Hoje' },
             ]}
-            className="w-[170px]"
+            className={wrap ? 'w-full' : 'w-[170px]'}
           />
         </View>
 
@@ -140,7 +158,12 @@ export function WaterSheet({
             <Animated.View style={[{ backgroundColor: colors.water }, fillStyle]} />
           </View>
           <View className="flex-1 gap-1" accessibilityLiveRegion="polite">
-            <Text style={TABULAR} className="font-display text-d1 text-foreground">
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              style={TABULAR}
+              className="font-display text-d1 text-foreground"
+            >
               {formatInteger(total)}
             </Text>
             <Text className="text-b2 text-muted-foreground">
@@ -149,7 +172,7 @@ export function WaterSheet({
           </View>
         </View>
 
-        <View className="flex-row gap-2">
+        <View className="flex-row flex-wrap gap-2">
           {WATER_QUICK_ML.map((ml) => (
             <Pressable
               key={ml}
@@ -157,10 +180,14 @@ export function WaterSheet({
               accessibilityLabel={`Adicionar ${ml} mililitros`}
               disabled={add.isPending}
               onPress={() => add.mutate(ml)}
-              className="h-14 flex-1 items-center justify-center rounded-field"
-              style={{ backgroundColor: `${colors.water}24`, opacity: add.isPending ? 0.5 : 1 }}
+              className="min-h-14 grow items-center justify-center rounded-field"
+              style={{
+                flexBasis: wrap ? '45%' : '20%',
+                backgroundColor: `${colors.water}24`,
+                opacity: add.isPending ? 0.5 : 1,
+              }}
             >
-              <Text className="text-[15px] font-bold" style={{ color: colors.water }}>
+              <Text className="text-[15px] font-bold text-foreground">
                 {ml >= 1000 ? `+${ml / 1000} L` : `+${ml}`}
               </Text>
             </Pressable>
@@ -214,8 +241,8 @@ export function WaterSheet({
 
         <Pressable
           accessibilityRole="button"
-          onPress={() => onOpenChange(false)}
-          className="h-[52px] items-center justify-center rounded-field bg-primary"
+          onPress={() => changeOpen(false)}
+          className="min-h-[52px] items-center justify-center rounded-field bg-primary"
         >
           <Text className="text-[15px] font-bold text-primary-foreground">Pronto</Text>
         </Pressable>
