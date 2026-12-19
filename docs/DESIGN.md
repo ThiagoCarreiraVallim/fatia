@@ -303,3 +303,11 @@ pnpm ui:snap 00-antes-ds       # antes de mexer
 pnpm ui:snap 01-design-system  # depois
 pnpm ui:compare 00-antes-ds 01-design-system
 ```
+
+### Superfícies e calendário
+
+Os tokens de `packages/design/src/surfaces.ts` combinam as cores do tema. Em cartões e listas, usar `surface.card` com fundo sólido, borda discreta e o filete superior em `border-strong`. Para ações do topo, `surface.headerButton` reserva um círculo de 44 px. Usar ícones neutros em opções equivalentes e reservar cor para estado, marca ou dado. A barra mantém a superfície opaca em movimento.
+
+Nutrição e Treino usam `DayMark`. A letra fica acima do círculo de 38 px. O fundo elevado indica seleção e o ponto continua indicando registro no dia selecionado. A faixa reduz as margens antes de diminuir a área de toque. Em Nutrição a web aceita setas, Home e End. Treino respeita o histórico e a sessão ativa.
+
+No retorno à página pai, preservar o item que deu origem à navegação, a posição e a consulta. Uma página aberta por link direto continua usando o mapa de rotas da ADR 040. Redução de movimento e leitor de tela mantêm a barra visível ao rolar. O segundo toque em um atalho não deve acionar a nova tela.

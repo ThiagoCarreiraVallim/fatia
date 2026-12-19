@@ -176,3 +176,60 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 145 | `/you/news` | vista | vista | Al-V11-Novidades |  |
 | 146 | `/you/reminders` | vista | vista | Al-V2-Lembretes |  |
 | 147 | `/you/units` | vista | vista | Al-V10-Unidades |  |
+
+## Navegação entre páginas
+
+Vídeos locais em `~/.cache/fatia-vis/astra/{antes,onda1}/{app,web}/video`. O antes de cada área é o estado em que ela foi testada. A rodada de navegação começou após os ajustes de cor e vibração. Os rastros `.trace.json` ao lado da pasta de vídeo da web anotam elemento focado, rolagem, número de entradas e diálogos. O estado do dia e os registros de demonstração mudam entre as capturas.
+
+### Base comum
+
+| Passo                                | Problema observado                                                                                  | Correção e verificação                                                                                                                                                                                                                                                  |
+| ------------------------------------ | --------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Você → Aparência → seta ou navegador | A seta web subia de 1.323 px para o topo. O navegador recuperava só 1.147 px. Ambos perdiam o foco. | A seta reaproveita a entrada conhecida do pai. Com o novo contorno, a posição mudou para 1.337 px. Nos dois retornos a posição e o link de origem foram os mesmos. Pela URL direta, a seta vai para Você. No app, seta e Android mantiveram a lista. Vídeo `navegacao`. |
+| Dia 18 → Plano alimentar → voltar    | No segundo toque o título web perdia o foco. No app o fundo da folha entrava na leitura.            | Um só destino, título em foco mesmo com clique duplo, retorno ao link Plano alimentar e ao dia escolhido. Gesto de borda no Android voltou às 934 kcal. Vídeos `plano` e `abas`.                                                                                        |
+| Abrir e fechar uma folha             | Rótulos em inglês no app. Na web o foco acabava no corpo da página.                                 | Nome Fechar e camada ativa no app. A captura automatizada ainda enumera controles de fundo. Confirmar com TalkBack. Água e Peso na web recebem foco no título e devolvem ao botão. Vídeo `folhas`.                                                                      |
+
+Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da paleta sobre uma superfície sólida. A semana dá 44 × 60 px por dia na web de 320 px e 50 × 60 px em 390 px. Não há rolagem lateral da página nas cinco rotas de controle (001, 034, 042, 101 e 121) em 320, 390, 1440 ou a 200% em 390. Isso não garante que o texto dentro de cada cartão caiba. Conferir na onda da área.
+
+### Hoje → água, peso, refeição → Hoje
+
+| Passo                                     | Problema observado                                                 | Correção e verificação                                                                                                                |
+| ----------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Abrir água, adicionar 250 mL e voltar     | A adição atualiza o resumo. A exclusão não dá tempo para desfazer. | Foco corrigido na web. Rever exclusão na onda 2.                                                                                      |
+| Abrir Peso, subir 0,1 kg, salvar e voltar | O número atualiza. O foco sumia no retorno.                        | Retorno web conferido. No Android o novo peso de 70,4 kg apareceu em Hoje.                                                            |
+| Abrir Nutrição, registrar e voltar        | A fala do anel inverte o significado do valor.                     | Após 110 g no café, o cartão de Hoje mostrou 1.676 kcal restantes. Rever o anúncio na onda 2. Vídeos `hoje-dia`, `hoje` e `nutricao`. |
+
+### Nutrição → busca → quantidade → dia
+
+| Passo                                             | Problema observado                                                              | Correção e verificação                                                                                                                           |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Buscar banana, tocar no resultado e ajustar +10 g | A quantidade e o resumo coincidiam. O teclado reabria no app e cobria Concluir. | Fechar o teclado no retorno da quantidade na onda 2. A conferência em `hoje-dia` e `nutricao` mostrou 110 g e 108 kcal no diário sem recarregar. |
+
+### Treino → plano → sessão → fim → histórico
+
+| Passo                            | Problema observado                  | Correção e verificação                                                                                                                                      |
+| -------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Iniciar, marcar série e encerrar | O controle secundário corta a 200%. | A semana preserva o acesso ao histórico. Há gravações de sessão e de circuito em `treino` e `circuito`. Conferir também a saída para o histórico na onda 3. |
+
+### Menu da IA → conversa → cartão → registro
+
+| Passo                             | Problema observado                                                              | Correção e verificação                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Abrir o menu e entrar na conversa | Oferta, consentimento e ausência de provedor local limitam o teste de resposta. | Vídeo `menu`. Rever teclado, cartão existente e retorno na onda 4. Não atribuir uma geração ao agente sem provedor. |
+
+### Você → itens de perfil e conta
+
+| Passo                         | Problema observado                                               | Correção e verificação                                                                                                                 |
+| ----------------------------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Abrir cada link e usar Voltar | Nos 23 destinos percorridos na web, o foco de retorno se perdia. | Vídeo `voce`. Foco e rolagem corrigidos no percurso de Aparência. Repetir a lista na onda 5, sem confirmar exclusão nem enviar e-mail. |
+
+### Textos para aprovação
+
+| Onde               | Situação                                                           | Proposta                                            |
+| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------- |
+| Aparência no app   | Preferência nova de retorno tátil                                  | “Vibração ao interagir”                             |
+| Folhas no app      | Acessibilidade do fundo tocável                                    | “Fechar” e “Fecha a folha e volta à tela anterior.” |
+| Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno” | “Solicitação de {nome}”                             |
+| Sugestão de hábito | A contração resultou em “Da Bruno”                                 | “De {nome}”                                         |
+
+Os dois primeiros itens são rótulos de controles novos ou da biblioteca. As duas propostas de revisão de texto do produto não foram aplicadas.
