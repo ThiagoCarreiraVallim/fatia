@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+
 import Link from 'next/link';
 import type { IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
@@ -13,7 +15,7 @@ export function YouSection({ title, children }: { title: string; children: React
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-faint">{title}</h2>
-      <ul className="divide-y divide-subtle overflow-hidden rounded-card bg-card">{children}</ul>
+      <ul className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>{children}</ul>
     </section>
   );
 }

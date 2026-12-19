@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+
 import { useState, type ReactNode } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
@@ -167,7 +169,7 @@ function PlanCard({ plan }: { plan: WorkoutPlan }) {
   return (
     <Link
       href={`/workout/plans/${plan.id}`}
-      className="anim-press flex h-full min-w-0 flex-col gap-2.5 rounded-card bg-card p-4"
+      className={`anim-press flex h-full min-w-0 flex-col gap-2.5 ${surface.card} p-4`}
     >
       <span className="flex items-center justify-between gap-2">
         <span className="truncate text-[17px] font-bold text-foreground">{plan.name}</span>
@@ -251,28 +253,29 @@ function PlansSection() {
   );
 }
 
-/** Um jeito de começar (prancha Al-T1): ícone num quadrado de cor, nome e dica. */
+/** Um jeito de começar (prancha Al-T1): ícone num fundo neutro, nome e dica. */
 function WayTile({
   title,
   hint,
   icon,
-  tone,
   href,
 }: {
   title: string;
   hint: string;
   icon: ReactNode;
-  tone: string;
   href: string;
 }) {
   return (
     <Link
       href={href}
-      className="anim-press flex min-w-0 items-center gap-2.5 rounded-[18px] bg-card p-3 text-left"
+      className={`anim-press flex min-w-0 items-center gap-2.5 ${surface.card} p-3 text-left`}
     >
       <span
         aria-hidden
-        className={cn('flex h-9 w-9 shrink-0 items-center justify-center rounded-xl', tone)}
+        className={cn(
+          surface.icon,
+          'flex h-9 w-9 shrink-0 items-center justify-center text-foreground',
+        )}
       >
         {icon}
       </span>
@@ -299,25 +302,17 @@ function OtherWays() {
       </h2>
       {/* Modelos entra com a #379. */}
       <div className="grid grid-cols-2 gap-2">
-        <WayTile
-          title="Livre"
-          hint="monte na hora"
-          icon={<Zap size={16} />}
-          tone="bg-primary-soft text-primary-text"
-          href="/workout/free"
-        />
+        <WayTile title="Livre" hint="monte na hora" icon={<Zap size={16} />} href="/workout/free" />
         <WayTile
           title="Só cardio"
           hint="esteira, bike…"
           icon={<Heart size={16} />}
-          tone="bg-danger/15 text-danger"
           href="/workout/free?add=cardio"
         />
         <WayTile
           title="Circuito"
           hint="AMRAP, EMOM"
           icon={<Timer size={16} />}
-          tone="bg-warning/15 text-warning"
           href={hasCircuits ? '/workout/plans?tab=circuitos' : '/workout/circuits/new'}
         />
       </div>
@@ -387,7 +382,7 @@ function BlockRow() {
         type="button"
         aria-expanded={open}
         onClick={() => setOpen((v) => !v)}
-        className="anim-press flex w-full items-center gap-3 rounded-card bg-card px-4 py-3.5 text-left"
+        className={`anim-press flex w-full items-center gap-3 ${surface.card} px-4 py-3.5 text-left`}
       >
         <span className="min-w-0 flex-1">
           <span className="block text-sm font-bold text-foreground">
@@ -434,7 +429,7 @@ export function WorkoutHome() {
 
   return (
     <div className="space-y-6 px-5 pt-2 pb-4">
-      <TabHeader title="Treino">
+      <TabHeader title="Treino" icon="dumbbell">
         <Link href="/workout/agenda" aria-label="Agenda" className={headerButtonClass()}>
           <CalendarDays size={20} aria-hidden />
         </Link>

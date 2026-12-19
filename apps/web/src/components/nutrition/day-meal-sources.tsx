@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+
 import Link from 'next/link';
 import {
   buildMealTimeline,
@@ -63,7 +65,7 @@ export function DayMealSources({
       </div>
 
       {logged.length > 0 && (
-        <div className="flex flex-col rounded-card bg-card px-4">
+        <div className={`flex flex-col ${surface.card} px-4`}>
           {logged.map((meal, i) => {
             const value = mealNutrientValue(meal, nutrient.key);
             const ai = mealHasAiItems(meal);

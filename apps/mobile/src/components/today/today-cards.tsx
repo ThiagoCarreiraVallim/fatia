@@ -103,7 +103,7 @@ export function TodoCard({ todo }: { todo: { count: number; items: TodoItem[] } 
           onPress={() => go(item.href)}
           className="min-h-12 flex-row items-center gap-3 border-t border-border py-2"
         >
-          <ChipIcon icon={TODO_ICON[item.kind]} tone="brand" size={34} />
+          <ChipIcon icon={TODO_ICON[item.kind]} tone="neutral" size={34} />
           <View className="min-w-0 flex-1">
             <Text numberOfLines={1} className="text-sm font-semibold text-foreground">
               {item.title}

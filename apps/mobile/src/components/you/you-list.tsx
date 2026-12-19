@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { usePageLink } from '@/components/layout/page-focus';
 import { SwitchTrack } from '@/components/ui/selection';
 import { Children, Fragment, type ReactNode } from 'react';
@@ -23,7 +24,7 @@ export function YouSection({ title, children }: { title: string; children: React
       >
         {title}
       </Text>
-      <View className="overflow-hidden rounded-card bg-card">
+      <View className={`overflow-hidden ${surface.card}`}>
         {rows.map((row, i) => (
           <Fragment key={i}>
             {i > 0 ? <View className="h-px bg-border" /> : null}

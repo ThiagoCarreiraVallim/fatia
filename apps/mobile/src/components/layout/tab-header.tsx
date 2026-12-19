@@ -1,3 +1,6 @@
+import { colors } from '@/theme/colors';
+import { surface, type IconName } from '@fatia/design';
+import { Icon } from '@/components/ui/icon';
 import type { ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { PageHeading, usePageLink } from './page-focus';
@@ -9,8 +12,9 @@ import { cn } from '@/components/ui/utils';
  */
 export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'default'): string {
   return cn(
-    'h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-70',
-    variant === 'default' && 'border border-border border-t-border-strong bg-card',
+    surface.headerButton,
+    'active:opacity-70',
+    variant === 'default' && cn(surface.edge, 'bg-card'),
     variant === 'lime' && 'bg-primary',
   );
 }
@@ -65,11 +69,13 @@ export function HeaderButton({
  * ```
  */
 export function TabHeader({
+  icon,
   title,
   children,
   className,
 }: {
   title: string;
+  icon?: IconName;
   children?: ReactNode;
   className?: string;
 }) {
@@ -83,11 +89,12 @@ export function TabHeader({
         className,
       )}
     >
-      <PageHeading
-        className={cn('min-w-0 font-display text-h1 text-foreground', !stacked && 'flex-1')}
-      >
-        {title}
-      </PageHeading>
+      <View className={cn('min-w-0 flex-row items-center gap-2', !stacked && 'flex-1')}>
+        {icon ? <Icon name={icon} color={colors.primaryText} size={22} /> : null}
+        <PageHeading className="min-w-0 shrink font-display text-h1 text-foreground">
+          {title}
+        </PageHeading>
+      </View>
       {children ? <View className="flex-row items-center gap-2">{children}</View> : null}
     </View>
   );
