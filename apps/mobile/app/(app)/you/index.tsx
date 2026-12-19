@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/layout/page-focus';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -221,13 +222,9 @@ export default function YouScreen() {
               </View>
             </Pressable>
             <View className="flex-1 gap-1">
-              <Text
-                accessibilityRole="header"
-                numberOfLines={1}
-                className="font-display text-h2 text-foreground"
-              >
+              <PageHeading numberOfLines={1} className="font-display text-h2 text-foreground">
                 {user?.name ?? ''}
-              </Text>
+              </PageHeading>
               {!user && me.isLoading ? (
                 <SkeletonGroup label="Carregando seu perfil" className="gap-2">
                   <Skeleton height={22} width="70%" />

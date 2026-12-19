@@ -1,3 +1,4 @@
+import { PageHeading } from '@/components/layout/page-focus';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -149,12 +150,9 @@ export default function TodayScreen() {
                   </Pressable>
                 ) : null}
               </View>
-              <Text
-                accessibilityRole="header"
-                className="font-display text-[26px] leading-[30px] tracking-[-0.5px] text-foreground"
-              >
+              <PageHeading className="font-display text-[26px] leading-[30px] tracking-[-0.5px] text-foreground">
                 {greetingLine(me.data?.name)}
-              </Text>
+              </PageHeading>
             </View>
             <Pressable
               accessibilityRole="button"

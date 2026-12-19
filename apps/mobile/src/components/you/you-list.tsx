@@ -1,3 +1,4 @@
+import { usePageLink } from '@/components/layout/page-focus';
 import { SwitchTrack } from '@/components/ui/selection';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
@@ -57,6 +58,7 @@ export function YouRow({
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const link = usePageLink(onPress);
   return (
     <Pressable
       accessibilityRole={kind === 'toggle' ? 'switch' : kind === 'link' ? 'link' : 'button'}
@@ -64,7 +66,7 @@ export function YouRow({
       accessibilityHint={subtitle}
       accessibilityState={kind === 'toggle' ? { checked: !!on, disabled } : { disabled }}
       disabled={disabled}
-      onPress={onPress}
+      {...(kind === 'toggle' ? { onPress } : link)}
       className={cn(
         'min-h-[52px] flex-row items-center gap-3.5 px-[18px] py-3.5 active:bg-surface-3',
         disabled && 'opacity-60',

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { RefreshControl, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { TOP_BAR_HEIGHT, TopBar, useTopBarVisible } from './top-bar';
+import { PageFocus } from './page-focus';
+import { useTopBarHeight, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
 import { screenBottomPadding } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
@@ -52,7 +53,8 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const hasBar = useTopBarVisible();
   const drawerOpen = useAnyDrawerOpen();
-  const paddingTop = insets.top + (hasBar ? TOP_BAR_HEIGHT : 16);
+  const barHeight = useTopBarHeight();
+  const paddingTop = insets.top + (hasBar ? barHeight : 16);
   // Sem barra de topo (as abas), o rolado não pode passar sob o relógio (#501).
   const scrim = statusBarScrimHeight({ safeTop: insets.top, hasTopBar: hasBar });
   // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
@@ -98,22 +100,24 @@ export function Screen({
   );
 
   return (
-    <View
-      className="flex-1 bg-background"
-      accessibilityElementsHidden={drawerOpen}
-      importantForAccessibility={drawerOpen ? 'no-hide-descendants' : 'auto'}
-    >
-      {body}
-      {footer ? (
-        <View
-          style={{ bottom: insets.bottom + dockedActionBottom(dock) }}
-          className="absolute inset-x-4 flex-row items-center gap-2"
-        >
-          {footer}
-        </View>
-      ) : null}
-      <StatusBarScrim height={scrim} scrollY={scrollY} />
-      <TopBar title={title} onBack={onBack} actions={actions} />
-    </View>
+    <PageFocus covered={drawerOpen}>
+      <View
+        className="flex-1 bg-background"
+        accessibilityElementsHidden={drawerOpen}
+        importantForAccessibility={drawerOpen ? 'no-hide-descendants' : 'auto'}
+      >
+        {body}
+        {footer ? (
+          <View
+            style={{ bottom: insets.bottom + dockedActionBottom(dock) }}
+            className="absolute inset-x-4 flex-row items-center gap-2"
+          >
+            {footer}
+          </View>
+        ) : null}
+        <StatusBarScrim height={scrim} scrollY={scrollY} />
+        <TopBar title={title} onBack={onBack} actions={actions} />
+      </View>
+    </PageFocus>
   );
 }

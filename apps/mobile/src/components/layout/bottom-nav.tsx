@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, View, useWindowDimensions } from 'react-native';
 import Animated, {
   useAnimatedScrollHandler,
   useAnimatedStyle,
@@ -35,6 +35,7 @@ import {
 import { Icon, useAnyDrawerOpen } from '@/components/ui';
 import { colors } from '@/theme/colors';
 import { UserAvatar } from '@/components/you/user-avatar';
+import { usePageLink } from './page-focus';
 import { ActiveWorkoutBar } from './active-workout-bar';
 import {
   ACTIVE_WORKOUT_BAR_GAP,
@@ -229,16 +230,17 @@ function YouAvatar() {
 
 function Tab({ tab, on }: { tab: NavTab; on: boolean }) {
   const router = useRouter();
+  const link = usePageLink(() => {
+    if (!on) haptic('selection');
+    router.navigate(tab.href as never);
+  });
   return (
     <Pressable
       accessibilityRole="tab"
       accessibilityLabel={tab.label}
       accessibilityState={{ selected: on }}
-      onPress={() => {
-        if (!on) haptic('selection');
-        router.navigate(tab.href as never);
-      }}
-      className="h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl"
+      {...link}
+      className="h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl active:opacity-70"
     >
       {tab.icon === 'avatar' ? (
         <YouAvatar />
@@ -256,7 +258,7 @@ function Tab({ tab, on }: { tab: NavTab; on: boolean }) {
  * sem filhos: a largura muda o desenho (escala deformaria o raio dos cantos) e
  * não refaz o layout de mais nada.
  */
-function TabPill({ index, slot }: { index: number; slot: number }) {
+function TabPill({ index, slot, inset }: { index: number; slot: number; inset: number }) {
   const left = useSharedValue(Math.max(index, 0));
   const right = useSharedValue(Math.max(index, 0));
   const shown = useSharedValue(index >= 0 ? 1 : 0);
@@ -292,7 +294,12 @@ function TabPill({ index, slot }: { index: number; slot: number }) {
     return { width: r.width, opacity: shown.value, transform: [{ translateX: r.x }] };
   });
   if (slot <= 0) return null;
-  return <Animated.View pointerEvents="none" style={[styles.pill, style]} />;
+  return (
+    <Animated.View
+      pointerEvents="none"
+      style={[styles.pill, { left: inset, backgroundColor: colors.foreground }, style]}
+    />
+  );
 }
 
 /**
@@ -312,6 +319,8 @@ export function BottomNav() {
   const active = activeNavKey(pathname);
   const activeIndex = PRIMARY_TABS.findIndex((t) => t.key === active);
   const [rowWidth, setRowWidth] = useState(0);
+  const compact = useWindowDimensions().width < 360;
+  const inset = compact ? 4 : 6;
   // Com um drawer aberto a barra sai: ela mora fora da tela e cobriria o
   // rodapé do sheet (botões de salvar, confirmar).
   const drawerOpen = useAnyDrawerOpen();
@@ -337,19 +346,26 @@ export function BottomNav() {
       <View
         accessibilityRole="tablist"
         accessibilityLabel="Principal"
-        style={{ bottom, elevation: 10 }}
-        className="absolute left-4 right-[96px] z-50 h-[68px] flex-row items-center rounded-[22px] border border-border bg-card px-1.5"
+        style={{
+          bottom,
+          elevation: 10,
+          left: compact ? 4 : 16,
+          right: compact ? 80 : 96,
+          paddingHorizontal: inset,
+        }}
+        className="absolute z-50 h-[68px] flex-row items-center rounded-[22px] border border-border border-t-border-strong bg-card"
         onLayout={(e) => setRowWidth(e.nativeEvent.layout.width)}
       >
         <TabPill
           index={activeIndex}
-          slot={rowWidth > 0 ? (rowWidth - 2 - 12) / PRIMARY_TABS.length : 0}
+          inset={inset}
+          slot={rowWidth > 0 ? (rowWidth - 2 - 2 * inset) / PRIMARY_TABS.length : 0}
         />
         {PRIMARY_TABS.map((tab) => (
           <Tab key={tab.key} tab={tab} on={active === tab.key} />
         ))}
       </View>
-      <View style={{ bottom }} className="absolute right-4 z-50">
+      <View style={{ bottom, right: compact ? 4 : 16 }} className="absolute z-50">
         <AiFab />
       </View>
     </Animated.View>
@@ -359,10 +375,8 @@ export function BottomNav() {
 const styles = StyleSheet.create({
   pill: {
     position: 'absolute',
-    left: 6,
     top: 7,
     height: 52,
     borderRadius: 16,
-    backgroundColor: colors.foreground,
   },
 });

@@ -112,9 +112,9 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
   const label = info.dismiss ? 'Fechar' : `Voltar para ${info.parentTitle ?? ''}`;
 
   return (
-    <header className="sticky top-0 z-40 -mt-[env(safe-area-inset-top)] bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 -mt-[env(safe-area-inset-top)] bg-background pt-[env(safe-area-inset-top)]">
       <div
-        className={`mx-auto flex h-14 w-full items-center gap-3 px-4 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+        className={`mx-auto flex min-h-[56px] w-full flex-wrap items-center gap-2 px-4 py-1.5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       >
         {parent !== null && (
           <Link
@@ -140,7 +140,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
           className={
             hideTitle
               ? 'sr-only'
-              : `min-w-0 flex-1 truncate font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
+              : `min-w-[6rem] flex-1 [overflow-wrap:anywhere] font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
           }
         >
           {title}
@@ -149,7 +149,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
         {/* Sem ações, um vazio do tamanho do "voltar" mantém o título no centro. */}
         <div
           ref={ctx?.setSlot}
-          className={`flex shrink-0 items-center gap-2 ${parent !== null ? 'empty:w-11' : ''}`}
+          className={`flex shrink-0 items-center gap-2 ${parent !== null ? 'empty:w-[44px]' : ''}`}
         />
       </div>
     </header>

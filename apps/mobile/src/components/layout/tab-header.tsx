@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/text';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { PageHeading, usePageLink } from './page-focus';
 import { cn } from '@/components/ui/utils';
 
 /**
@@ -33,6 +33,7 @@ export function HeaderButton({
   disabled?: boolean;
   children: ReactNode;
 }) {
+  const link = usePageLink(onPress);
   return (
     <Pressable
       accessibilityRole="button"
@@ -40,7 +41,7 @@ export function HeaderButton({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       hitSlop={4}
-      onPress={onPress}
+      {...link}
       className={cn(headerButtonClass(variant), disabled && 'opacity-40')}
     >
       {children}
@@ -72,15 +73,21 @@ export function TabHeader({
   children?: ReactNode;
   className?: string;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = fontScale >= 1.25 || width < 360;
   return (
-    <View className={cn('min-h-11 flex-row items-center justify-between gap-3', className)}>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        className="min-w-0 flex-1 font-display text-h1 text-foreground"
+    <View
+      className={cn(
+        'min-h-[44px] gap-3',
+        !stacked && 'flex-row items-center justify-between',
+        className,
+      )}
+    >
+      <PageHeading
+        className={cn('min-w-0 font-display text-h1 text-foreground', !stacked && 'flex-1')}
       >
         {title}
-      </Text>
+      </PageHeading>
       {children ? <View className="flex-row items-center gap-2">{children}</View> : null}
     </View>
   );

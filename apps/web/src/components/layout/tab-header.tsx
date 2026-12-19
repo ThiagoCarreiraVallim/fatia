@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  */
 export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'default') {
   return cn(
-    'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-200 active:scale-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transition-none',
+    'inline-flex h-[44px] w-[44px] shrink-0 items-center justify-center rounded-full transition-[transform,background-color] duration-fast active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transition-none',
     variant === 'lime' && 'bg-primary text-primary-foreground hover:bg-primary/90',
     variant === 'default' &&
       'border border-border border-t-border-strong bg-card text-foreground hover:bg-muted',
@@ -41,8 +41,10 @@ export function TabHeader({
   className?: string;
 }) {
   return (
-    <header className={cn('flex min-h-11 items-center justify-between gap-3', className)}>
-      <h1 className="min-w-0 truncate font-display text-h1 text-foreground">{title}</h1>
+    <header className={cn('flex min-h-11 flex-wrap items-center justify-between gap-3', className)}>
+      <h1 className="min-w-0 [overflow-wrap:anywhere] font-display text-h1 text-foreground">
+        {title}
+      </h1>
       {children ? <div className="flex shrink-0 items-center gap-2">{children}</div> : null}
     </header>
   );
