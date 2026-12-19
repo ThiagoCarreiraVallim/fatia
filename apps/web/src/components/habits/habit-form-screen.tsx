@@ -218,7 +218,7 @@ function HabitForm({
       }}
     >
       {mode === 'accept' && habit?.from && (
-        <p className="flex items-center gap-3 rounded-card bg-[#33200f] px-3 py-3 text-sm">
+        <p className="flex items-center gap-3 rounded-card bg-muted px-3 py-3 text-sm">
           <span
             aria-hidden
             className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-info/30 text-[11px] font-bold"
@@ -244,7 +244,7 @@ function HabitForm({
                   aria-pressed={on}
                   onClick={() => pick(l)}
                   className={cn(
-                    'h-10 rounded-chip px-3.5 text-sm font-semibold',
+                    'min-h-11 rounded-chip px-3.5 text-sm font-semibold',
                     on ? 'bg-foreground text-background' : 'bg-card text-muted-foreground',
                   )}
                 >
@@ -296,7 +296,7 @@ function HabitForm({
               type="button"
               aria-label="Diminuir a meta"
               onClick={() => bump(-1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full text-lg font-bold"
+              className="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold"
             >
               −
             </button>
@@ -312,7 +312,7 @@ function HabitForm({
               type="button"
               aria-label="Aumentar a meta"
               onClick={() => bump(1)}
-              className="flex h-10 w-10 items-center justify-center rounded-full"
+              className="flex h-11 w-11 items-center justify-center rounded-full"
             >
               <Icon name="plus" size={16} />
             </button>
@@ -346,7 +346,11 @@ function HabitForm({
           onChange={(f) => set({ frequency: f })}
         />
         {input.frequency === 'WEEKDAYS' && (
-          <div className="flex justify-between gap-1.5" role="group" aria-label="Dias da semana">
+          <div
+            className="flex flex-wrap justify-between gap-1.5"
+            role="group"
+            aria-label="Dias da semana"
+          >
             {WEEKDAY_SHORT.map((d) => {
               const on = (input.weekdays ?? []).includes(d.value);
               return (
@@ -357,7 +361,7 @@ function HabitForm({
                   aria-label={WEEKDAY_NAME[d.value - 1]}
                   onClick={() => set({ weekdays: toggleWeekday(input.weekdays ?? [], d.value) })}
                   className={cn(
-                    'h-10 w-10 rounded-full text-sm font-bold',
+                    'min-h-11 min-w-11 rounded-full text-sm font-bold',
                     on ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground',
                   )}
                 >

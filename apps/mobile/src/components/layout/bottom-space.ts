@@ -1,3 +1,5 @@
+import { DOCKED_ACTION_HEIGHT } from '@fatia/api-client';
+
 /**
  * As medidas do que fica embaixo das telas (#369), as mesmas do PWA: a barra
  * flutua 22 px acima da área segura e tem 68; a barra "treino em andamento"
@@ -25,4 +27,9 @@ export function screenBottomPadding(opts: {
   if (!opts.navVisible) return opts.safeBottom + BREATHING_ROOM;
   const workout = opts.workoutBar ? ACTIVE_WORKOUT_BAR_HEIGHT + ACTIVE_WORKOUT_BAR_GAP : 0;
   return opts.safeBottom + NAV_BOTTOM + NAV_HEIGHT + NAV_CLEARANCE + workout;
+}
+
+/** A reserva inicial já cobre um botão. Texto ampliado ou outra ação pedem mais espaço. */
+export function footerExtraSpace(measuredHeight: number) {
+  return Math.max(0, measuredHeight - DOCKED_ACTION_HEIGHT);
 }

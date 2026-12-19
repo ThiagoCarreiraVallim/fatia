@@ -1,11 +1,11 @@
-import type { ReactNode, Ref } from 'react';
+import { useState, type ReactNode, type Ref } from 'react';
 import { RefreshControl, type ScrollView, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageFocus } from './page-focus';
 import { useTopBarHeight, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
-import { screenBottomPadding } from './bottom-space';
+import { screenBottomPadding, footerExtraSpace } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
 import { StatusBarScrim } from './status-bar-scrim-view';
 import { useAnyDrawerOpen } from '@/components/ui/drawer';
@@ -63,8 +63,9 @@ export function Screen({
   // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
   const chrome = useBottomChrome();
   const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
+  const [footerHeight, setFooterHeight] = useState(0);
   const paddingBottom = footer
-    ? insets.bottom + dockedActionReserve(dock)
+    ? insets.bottom + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
     : screenBottomPadding({
         safeBottom: insets.bottom,
         navVisible: chrome.visible,
@@ -115,6 +116,7 @@ export function Screen({
         {body}
         {footer ? (
           <View
+            onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
             style={{ bottom: insets.bottom + dockedActionBottom(dock) }}
             className="absolute inset-x-4 flex-row items-center gap-2"
           >
