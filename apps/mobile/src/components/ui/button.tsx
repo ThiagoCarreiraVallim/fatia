@@ -11,6 +11,7 @@ import { Icon } from './icon';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { cn } from './utils';
 import { colors } from '@/theme/colors';
+import { useReducedMotion } from '@/theme/motion';
 import { pressScale } from '@/theme/motion-values';
 
 /**
@@ -55,12 +56,12 @@ const buttonVariants = cva('flex-row items-center justify-center gap-2 rounded-m
     size: {
       default: 'min-h-[44px] px-4 py-2',
       /** 52 px, o botão principal da tela (`.btn` da prancha). */
-      xl: 'h-[52px] rounded-field px-6',
+      xl: 'min-h-[52px] rounded-field px-6 py-2',
       sm: 'min-h-[44px] px-3 py-1',
       lg: 'min-h-[52px] px-8 py-3',
       /** 34 px, o "Mini" da prancha. */
-      xs: 'h-[34px] rounded-chip px-3.5',
-      icon: 'h-11 w-11 px-0',
+      xs: 'min-h-[34px] rounded-chip px-3.5 py-1',
+      icon: 'h-[44px] w-[44px] px-0',
     },
     disabled: {
       true: 'opacity-40',
@@ -84,7 +85,7 @@ const labelVariants = cva('text-sm font-semibold', {
       brand: 'text-brand-foreground',
       destructive: 'text-destructive-foreground',
       ghost: 'text-foreground',
-      link: 'text-primary underline',
+      link: 'text-primary-text underline',
     },
     size: {
       default: 'text-sm',
@@ -128,6 +129,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
   },
   ref,
 ) {
+  const reducedMotion = useReducedMotion();
   const isDisabled = Boolean(disabled || loading);
   // Pressionado = escala .97 (prancha Componentes). Sem animar: o Pressable
   // animado do Reanimated perdia o `className` (fundo do botão sumia) no
@@ -141,12 +143,13 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
       // `disabled` no `accessibilityState` é o que faz o leitor de tela anunciar
       // "desativado" — sem ele o botão parece tocável para quem não vê a opacidade.
       accessibilityState={{ ...accessibilityState, disabled: isDisabled, busy: loading }}
+      accessibilityLabel={typeof children === 'string' ? children : undefined}
       disabled={isDisabled}
       hitSlop={size === 'xs' ? 5 : undefined}
       className={cn(buttonVariants({ variant, size, disabled: isDisabled }), className)}
       style={[
         typeof style === 'function' ? undefined : style,
-        { transform: [{ scale: pressScale(pressed) }] },
+        { transform: [{ scale: pressScale(pressed, reducedMotion) }] },
       ]}
       onPressIn={(e: GestureResponderEvent) => {
         press(true);
@@ -162,7 +165,7 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
         <ActivityIndicator
           size="small"
           color={
-            variant === 'default' || variant === 'add' || variant === 'ai'
+            !variant || variant === 'default' || variant === 'add' || variant === 'ai'
               ? colors.primaryForeground
               : colors.primaryText
           }
@@ -176,7 +179,11 @@ export const Button = forwardRef<View, ButtonProps>(function Button(
               color={colors.primaryForeground}
             />
           ) : null}
-          <Text className={cn(labelVariants({ variant, size }), textClassName)}>{children}</Text>
+          <Text
+            className={cn('shrink text-center', labelVariants({ variant, size }), textClassName)}
+          >
+            {children}
+          </Text>
         </>
       ) : (
         children

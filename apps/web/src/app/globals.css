@@ -156,6 +156,18 @@
       'calt' 1;
   }
 
+  /* O navegador rola o alvo de teclado para fora das duas barras fixas. */
+  html {
+    scroll-padding-top: calc(72px + env(safe-area-inset-top));
+    scroll-padding-bottom: calc(110px + env(safe-area-inset-bottom));
+  }
+
+  @media (min-width: 768px) {
+    html {
+      scroll-padding-bottom: 24px;
+    }
+  }
+
   /* Títulos em Sora (DESIGN.md: h1 28/700, h2 22/700, h3 17/600). A classe
      da tela continua mandando no tamanho e no peso; `font-sans` explícito
      ainda vence, por ser utilidade. */
@@ -169,6 +181,10 @@
      do Tailwind (`ring`) só existe onde alguém o pôs na classe. */
   a:focus-visible,
   button:focus-visible,
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible,
+  [tabindex='0']:focus-visible,
   [role='button']:focus-visible,
   summary:focus-visible {
     outline: 2px solid hsl(var(--ring));

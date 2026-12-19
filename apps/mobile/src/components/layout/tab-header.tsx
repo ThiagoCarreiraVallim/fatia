@@ -4,14 +4,13 @@ import { Text } from '@/components/ui/text';
 import { cn } from '@/components/ui/utils';
 
 /**
- * O botão-ícone do topo, como o `.ib` do canvas: 44 × 44, quadrado de cantos
- * 14 px em `--s1` (`bg-card`). `lime` é o de criar (verde, tinta escura);
+ * O botão-ícone do topo, como o `.ib` do canvas: 44 × 44, redondo em `--s1` (`bg-card`). `lime` é o de criar (verde, tinta escura);
  * `ghost`, sem fundo. Igual a `headerButtonClass` do PWA (`tab-header.tsx`).
  */
 export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'default'): string {
   return cn(
-    'h-11 w-11 items-center justify-center rounded-[14px] active:opacity-70',
-    variant === 'default' && 'bg-card',
+    'h-[44px] w-[44px] items-center justify-center rounded-full active:opacity-70',
+    variant === 'default' && 'border border-border border-t-border-strong bg-card',
     variant === 'lime' && 'bg-primary',
   );
 }

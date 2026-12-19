@@ -17,7 +17,12 @@ interface Props extends ViewProps {
 }
 
 export function Card({ className, ...props }: Props) {
-  return <View className={cn('rounded-xl border border-border bg-card', className)} {...props} />;
+  return (
+    <View
+      className={cn('rounded-card border border-border border-t-border-strong bg-card', className)}
+      {...props}
+    />
+  );
 }
 
 export function CardHeader({ className, ...props }: Props) {

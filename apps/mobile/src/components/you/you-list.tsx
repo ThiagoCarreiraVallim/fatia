@@ -1,3 +1,4 @@
+import { SwitchTrack } from '@/components/ui/selection';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { IconName } from '@fatia/design';
@@ -83,19 +84,5 @@ export function YouRow({
 
 /** O trilho do interruptor, só desenho: a linha inteira é o toque. */
 export function ToggleTrack({ on }: { on: boolean }) {
-  return (
-    <View
-      className={cn(
-        'h-7 w-12 justify-center rounded-pill px-[3px]',
-        on ? 'bg-primary' : 'bg-surface-3',
-      )}
-    >
-      <View
-        className={cn(
-          'h-[22px] w-[22px] rounded-pill',
-          on ? 'self-end bg-primary-foreground' : 'self-start bg-white',
-        )}
-      />
-    </View>
-  );
+  return <SwitchTrack checked={on} />;
 }

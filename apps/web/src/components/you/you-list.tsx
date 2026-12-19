@@ -147,13 +147,13 @@ export function ToggleTrack({ on }: { on: boolean }) {
       aria-hidden
       className={cn(
         'relative h-7 w-12 shrink-0 rounded-pill transition-colors duration-fast',
-        on ? 'bg-primary' : 'bg-surface-3',
+        on ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-input',
       )}
     >
       <span
         className={cn(
           'absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-pill transition-transform duration-base ease-spring motion-reduce:transition-none',
-          on ? 'translate-x-5 bg-primary-foreground' : 'bg-white',
+          on ? 'translate-x-5 bg-primary-foreground' : 'bg-foreground',
         )}
       />
     </span>

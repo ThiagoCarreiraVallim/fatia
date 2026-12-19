@@ -145,7 +145,7 @@ const DrawerContent = React.forwardRef<
         <DrawerPrimitive.Content
           ref={ref}
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-sheet bg-card shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)]',
+            'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-sheet border-t border-border-strong bg-card shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)]',
             // Desktop: painel lateral de 480 px.
             'data-[vaul-drawer-direction=right]:inset-x-auto data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:mt-0 data-[vaul-drawer-direction=right]:h-full data-[vaul-drawer-direction=right]:max-h-none data-[vaul-drawer-direction=right]:w-[480px] data-[vaul-drawer-direction=right]:max-w-full data-[vaul-drawer-direction=right]:rounded-none data-[vaul-drawer-direction=right]:rounded-l-sheet',
             className,
@@ -186,7 +186,7 @@ const DrawerContent = React.forwardRef<
         >
           <div
             aria-hidden
-            className="mx-auto mt-3 h-[5px] w-10 rounded-full bg-border-strong [[data-vaul-drawer-direction=right]_&]:hidden"
+            className="mx-auto mt-3 h-[5px] w-10 rounded-full bg-faint [[data-vaul-drawer-direction=right]_&]:hidden"
           />
           {children}
         </DrawerPrimitive.Content>
