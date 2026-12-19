@@ -69,17 +69,17 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 <!-- prettier-ignore -->
 | Nº | Rota | App | Web | Prancha de referência | Observação |
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
-| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. |
+| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. No menu de IA os sete rótulos ficam espremidos. Adotar as duas linhas de Al-H6c6 e o recuo de até 160 de Al-H6c5, sem os controles da demonstração. |
 | 002 | `/[slug]` | — | vista | — |  |
 | 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta |  |
 | 004 | `/assinar` | — | destino | Al-M2-Meu-plano | redireciona ao plano |
 | 005 | `/auth/callback` | destino | — | — | retorno para Hoje |
 | 006 | `/c/[token]` | vista | vista | Onb-01a-Conta-Convite |  |
 | 007 | `/cartaz/[token]` | — | vista | — |  |
-| 008 | `/chat` | vista | destino | Al-M6-Conversas | lista no app, nova conversa na web |
-| 009 | `/chat/[id]` | vista | vista | Al-M20-Chat-pilha | conversa e acesso limitado |
-| 010 | `/chat/memories` | vista | — | Al-M9-Memorias |  |
-| 011 | `/chat/settings` | vista | — | Al-M24-Config-IA |  |
+| 008 | `/chat` | vista | destino | Al-M6-Conversas | A oferta gratuita vem antes da busca, e o título corta no meio. De Al-M6 trazer a busca para junto do cabeçalho e agrupar as conversas por data, sem exigir assinatura para localizar o histórico. Na web a rota abre o chat e a lista fica na folha. |
+| 009 | `/chat/[id]` | vista | vista | Al-M20-Chat-pilha | Na web a oferta ocupa o lugar do histórico. No app a barra de consentimento disputa espaço com a conversa e o título some. De Al-M20 manter a pilha de mensagens e o cartão que leva ao registro, sem criar uma resposta, aceitar termos ou confirmar em nome da pessoa. |
+| 010 | `/chat/memories` | vista | — | Al-M9-Memorias | Na lista vazia é difícil distinguir a cota da memória ativa. De Al-M9 manter a barra, o contador e a ação por item, sem preencher o vazio com lembranças inventadas. A web usa uma folha. |
+| 011 | `/chat/settings` | vista | — | Al-M24-Config-IA | As permissões e seus valores competem pela largura. De Al-M24 manter os grupos e o que exige confirmação, deixando o valor quebrar abaixo em telas estreitas. Sem acrescentar um agente quando a conta só tem um. A web usa uma folha. |
 | 012 | `/checkin` | vista | vista | Al-S5-Checkin | câmera virtual no app |
 | 013 | `/checkin/[id]` | vista | vista | Al-S5-Checkin | QR ausente ou expirado |
 | 014 | `/community` | vista | vista | Cm-01-Comunidades |  |
@@ -99,7 +99,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 028 | `/community/[groupId]/settings` | vista | vista | Cm-04-Sobre |  |
 | 029 | `/community/new` | vista | vista | Onb-C1-Criar |  |
 | 030 | `/community/new/[groupId]` | vista | vista | Onb-C2-Marca |  |
-| 031 | `/connect` | — | vista | — | link inválido |
+| 031 | `/connect` | — | vista | — | O link expirado informa como obter outro e conserva o aviso de saúde quando aplicável. Sem prancha própria. Ok, sem mudança. Não reutilizar instruções de instalação em uma autorização expirada. |
 | 032 | `/demo/[token]` | vista | vista | Al-H1-Hoje | demonstração |
 | 033 | `/descadastro` | — | vista | — | link inválido |
 | 034 | `/design-system` | vista | vista | — | Amostras de botões e chaves com alturas inconsistentes. Uniformizar toque, borda e foco nos dois temas, sem imitar a baixa opacidade do vidro. |
@@ -170,9 +170,9 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 099 | `/privacy` | — | vista | — |  |
 | 100 | `/profile` | destino | destino | Al-V1-Voce | abre Você |
 | 101 | `/profile/appearance` | vista | vista | — | Só o tema é ajustável. Incluir preferência de vibração no app com a chave existente. Sem prancha direta nem controle inoperante na web. |
-| 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA |  |
+| 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA | O título e o primeiro botão estão visíveis, mas as opções se apertam quando cresce a fonte. De Al-V6 preservar a escolha do cliente antes da instrução e a ajuda recolhida. Não copiar uma URL estática nem sair do app automaticamente. |
 | 103 | `/profile/notifications` | vista | vista | Al-V4-Notificacoes |  |
-| 104 | `/profile/tokens` | — | destino | Al-V6-Conectar-IA | abre conexão |
+| 104 | `/profile/tokens` | — | destino | Al-V6-Conectar-IA | A rota antiga abre a mesma integração de 102. De Al-V6 aproveitar a mesma seleção por cliente no destino. Ok, sem mudança no redirecionamento e sem segunda página de tokens. |
 | 105 | `/progress` | vista | vista | Al-G1-Progresso |  |
 | 106 | `/progress/achievements` | vista | vista | Al-G11-Conquistas |  |
 | 107 | `/progress/assessments` | vista | vista | Al-G2-Avaliacoes |  |
