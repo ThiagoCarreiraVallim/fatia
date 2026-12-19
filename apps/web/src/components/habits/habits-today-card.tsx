@@ -28,7 +28,7 @@ export function HabitsTodayCard() {
 
   return (
     <section aria-label="Hábitos" className="flex flex-col gap-2 rounded-card bg-card p-4">
-      <Link href="/habits" className="flex items-center justify-between">
+      <Link href="/habits" className="-my-1 flex min-h-11 items-center justify-between">
         <span className="flex items-center gap-2">
           <Icon name="habit" size={18} className="text-brand" />
           <b className="text-[15px]">Hábitos</b>
@@ -46,7 +46,7 @@ export function HabitsTodayCard() {
         </span>
       )}
       {empty ? (
-        <Link href="/habits" className="text-sm text-muted-foreground">
+        <Link href="/habits" className="flex min-h-11 items-center text-sm text-muted-foreground">
           Nenhum hábito ainda. Escolher na biblioteca
         </Link>
       ) : shown.length === 0 ? (

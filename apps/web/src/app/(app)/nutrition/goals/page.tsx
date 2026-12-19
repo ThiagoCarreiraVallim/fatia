@@ -319,7 +319,7 @@ function Stepper({
       >
         <Minus size={18} aria-hidden />
       </button>
-      <span className="flex w-[68px] items-baseline justify-center gap-1">
+      <span className="flex w-[76px] items-center justify-center gap-1">
         <input
           id={id}
           aria-label={ariaLabel}
@@ -330,8 +330,8 @@ function Stepper({
           aria-describedby={describedBy}
           onChange={(e) => onChange(e.target.value)}
           className={cn(
-            'w-full min-w-0 rounded-chip bg-transparent text-center text-[17px] font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:text-danger',
-            unit && 'w-auto max-w-[56px] text-right',
+            'min-h-11 w-full min-w-0 rounded-chip bg-transparent text-center text-[17px] font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring aria-[invalid=true]:text-danger',
+            unit && 'w-auto min-w-11 max-w-[56px] text-right',
           )}
           size={unit ? Math.max(value.length, 1) : undefined}
         />
