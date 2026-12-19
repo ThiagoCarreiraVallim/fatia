@@ -1,6 +1,7 @@
 'use client';
 
-import { useState } from 'react';
+import { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { Heart, History } from 'lucide-react';
@@ -41,22 +42,22 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
       <Link
         href={`/workout/history/${item.id}`}
         aria-label={`${title}, ${day.weekday} ${day.day}. ${line}`}
-        className="flex min-h-[68px] items-center gap-3"
+        className="flex min-h-[68px] items-center gap-3 py-2"
       >
         <span aria-hidden className="flex w-10 shrink-0 flex-col items-center gap-0.5">
           <span className="text-[11px] uppercase text-faint">{day.weekday}</span>
           <b className="text-lg tabular-nums">{day.day}</b>
         </span>
         <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="flex items-center gap-1.5">
-            <span className="truncate text-[15px] font-semibold">{title}</span>
+          <span className="flex flex-wrap items-center gap-1.5">
+            <span className="break-words text-[15px] font-semibold">{title}</span>
             <span className="shrink-0 rounded-[6px] bg-muted px-1.5 py-px text-[11px] text-faint">
               {sessionKindLabel(item.kind)}
             </span>
           </span>
-          <span className="flex items-center gap-1 truncate text-xs text-faint">
+          <span className="flex items-center gap-1 text-xs text-faint">
             {item.cardio && <Heart size={14} aria-hidden className="shrink-0 text-danger" />}
-            <span className="truncate">{line}</span>
+            <span className="break-words">{line}</span>
           </span>
         </span>
         <span className="flex shrink-0 flex-col items-end gap-0.5">
@@ -81,7 +82,28 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
  * A aba "Circuitos" é da #380 (`HISTORY_FILTERS`).
  */
 export default function WorkoutHistoryPage() {
-  const [filter, setFilter] = useState<Filter>('all');
+  return (
+    <Suspense fallback={<Skeleton className="mx-4 h-36 rounded-card" />}>
+      <HistoryList />
+    </Suspense>
+  );
+}
+
+function HistoryList() {
+  const params = useSearchParams();
+  const router = useRouter();
+  const [filter, setFilter] = useState<Filter>(
+    () => OPTIONS.find((option) => option.value === params.get('kind'))?.value ?? 'all',
+  );
+  function chooseFilter(next: Filter) {
+    setFilter(next);
+    const query = new URLSearchParams(params);
+    if (next === 'all') query.delete('kind');
+    else query.set('kind', next);
+    router.replace(query.size ? `/workout/history?${query.toString()}` : '/workout/history', {
+      scroll: false,
+    });
+  }
   const units = useUnitPrefs();
   const kind = filter === 'all' ? undefined : filter;
   const history = useInfiniteQuery({
@@ -95,8 +117,9 @@ export default function WorkoutHistoryPage() {
 
   return (
     <div className="space-y-4 px-4 pt-2 pb-4">
+      {!first && history.isLoading && <Skeleton className="h-20 rounded-card" />}
       {first && (
-        <dl className="grid grid-cols-3 gap-2">
+        <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.375rem),1fr))] gap-2">
           {historyTotals(first.totals, units.loadUnit).map((t) => (
             <div key={t.label} className="flex flex-col gap-0.5 rounded-[18px] bg-card p-3.5">
               <dt className="order-last text-xs text-faint">{t.label}</dt>
@@ -106,7 +129,7 @@ export default function WorkoutHistoryPage() {
         </dl>
       )}
 
-      <Segmented options={OPTIONS} value={filter} onChange={setFilter} label="Tipo de treino" />
+      <Segmented options={OPTIONS} value={filter} onChange={chooseFilter} label="Tipo de treino" />
 
       {history.isLoading && (
         <div className="space-y-2">
