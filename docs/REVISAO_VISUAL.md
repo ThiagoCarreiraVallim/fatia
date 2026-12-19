@@ -189,24 +189,24 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
 | 119 | `/terms` | — | vista | — |  |
 | 120 | `/week` | vista | vista | Al-S1-Semana |  |
-| 121 | `/workout` | vista | vista | Al-T1-Treino | A semana repete blocos densos, o carrossel corta a ação secundária em 200%. Entram o título com ícone, círculos e contornos de Al-T1. Preservar os três atalhos e o diagrama anatômico real. |
-| 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda |  |
-| 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao |  |
-| 124 | `/workout/circuit/[id]` | vista | vista | Al-T4-Circuito | circuito ativo |
-| 125 | `/workout/circuits/[id]` | vista | vista | Al-T22-Criar-circuito |  |
-| 126 | `/workout/circuits/new` | vista | vista | Al-T22-Criar-circuito |  |
-| 127 | `/workout/exercise/[id]` | vista | — | Al-T9-Como-fazer |  |
-| 128 | `/workout/free` | vista | vista | Al-T17b-Treino-livre |  |
-| 129 | `/workout/history` | vista | vista | Al-T10-Historico |  |
-| 130 | `/workout/history/[id]` | vista | vista | Al-T11-Sessao-detalhe |  |
-| 131 | `/workout/offers/[id]` | vista | vista | Al-T2-Plano-recebido |  |
-| 132 | `/workout/plans` | vista | vista | Al-T6-Planos |  |
-| 133 | `/workout/plans/[id]` | vista | vista | Al-T7-Plano |  |
-| 134 | `/workout/plans/new` | vista | vista | Al-T19-Criar-plano |  |
-| 135 | `/workout/quick/[templateId]` | vista | vista | — |  |
-| 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | ativa e concluída |
-| 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao |  |
-| 138 | `/workout/templates` | vista | vista | Al-T23-Modelos |  |
+| 121 | `/workout` | vista | vista | Al-T1-Treino | Em 200% o carrossel comprime Outro plano e o nome do próximo treino. De Al-T1 vêm a semana e os atalhos leves. Colocar as duas opções em linhas próprias quando não couberem, sem trocar o mapa muscular real. |
+| 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda | As datas e a informação da semana disputam largura. Manter os pontos de Al-T24, a alternância mês e semana e o acesso ao histórico. Não simular uma aula marcada. |
+| 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao | O gráfico ocupa a largura toda e os controles precisam caber antes dele. Preservar a comparação semanal de Al-T12 com a lista de valores e os dois tipos de bloco, sem depender só das cores. |
+| 124 | `/workout/circuit/[id]` | vista | vista | Al-T4-Circuito | A pessoa confere tempo e exercício à distância. Manter o relógio, o exercício central e a pausa de Al-T4, sem copiar o anel regressivo em uma contagem crescente. |
+| 125 | `/workout/circuits/[id]` | vista | vista | Al-T22-Criar-circuito | Os botões de incremento e de remoção ficam colados no editor. De Al-T22 usar linhas distintas de parâmetro e exercício, sem perder a escolha de duração ou repetições. |
+| 126 | `/workout/circuits/new` | vista | vista | Al-T22-Criar-circuito | Vazio no primeiro exercício com espaço livre, ações Salvar e Começar no rodapé. Manter a estrutura de Al-T22 sem inventar exercícios preenchidos. |
+| 127 | `/workout/exercise/[id]` | vista | — | Al-T9-Como-fazer | Instruções e diagrama competem com o título longo. Preservar as etapas numeradas e as abas de Al-T9, sem prometer o vídeo ausente. Na web o detalhe abre em folha. |
+| 128 | `/workout/free` | vista | vista | Al-T17b-Treino-livre | O bloco vazio repete o convite para incluir o primeiro exercício. Conservar busca e sugestões de Al-T17b com um alvo claro para buscar. Manter o botão de início inativo até haver exercício. |
+| 129 | `/workout/history` | vista | vista | Al-T10-Historico | Ao voltar de For Time 3 na web, Circuitos volta a Tudo e o total muda de 2 para 23. De Al-T10 adotar filtros alcançáveis e linhas de datas, sem perder a escolha ao abrir um treino e voltar. |
+| 130 | `/workout/history/[id]` | vista | vista | Al-T11-Sessao-detalhe | A faixa do resultado resume o circuito e o botão Repetir precisa de reserva sobre o menu. De Al-T11 manter o resumo e detalhes por exercício. Evitar a cor verde de treino convencional em todos os circuitos. |
+| 131 | `/workout/offers/[id]` | vista | vista | Al-T2-Plano-recebido | A oferta do exemplo já tem a opção de começar. Manter autoria, contagem e exercícios de Al-T2. Mostrar aceitar e recusar só no estado pendente real. |
+| 132 | `/workout/plans` | vista | vista | Al-T6-Planos | Ordenar e os botões secundários são pequenos. Preservar cartões resumidos, alternância plano e circuito e criação de Al-T6, sem impor gesto para reordenar. |
+| 133 | `/workout/plans/[id]` | vista | vista | Al-T7-Plano | Títulos longos perdem detalhes na mesma linha das séries. De Al-T7 manter o resumo muscular e Iniciar ao alcance. Não trocar exercícios reais pela ilustração da prancha. |
+| 134 | `/workout/plans/new` | vista | vista | Al-T19-Criar-plano | A tela começa vazia com nome, adicionar exercício e modelo. Preservar a ordem de Al-T19 e proteger mudanças antes de sair, sem preencher o nome por conta própria. |
+| 135 | `/workout/quick/[templateId]` | vista | vista | — | Sem prancha própria. A capa ocupa espaço antes da lista de séries. Manter nome, duração e volume antes dos parâmetros, sem aplicar a capa genérica de outro plano. |
+| 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | A 200% o nome e a ação disputam altura. No descanso o app exibe a próxima série enquanto a web pode pedir o esforço. De Al-T3 manter carga, repetições e ação da série em destaque, sem reservar espaço para vídeo ausente. Manter os tempos e as voltas de Al-T5 para o fim de circuito. |
+| 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao | Exercícios e séries se estendem por baixo da barra de ações durante a edição. De Al-T17 reter a ação de voltar ao treino e o contexto do exercício, sem encerrar ao sair do editor. A web edita na própria sessão. |
+| 138 | `/workout/templates` | vista | vista | Al-T23-Modelos | O app estava vazio e a web já tinha dois modelos da equipe. De Al-T23 trazer agrupamento por comunidade e estado vazio útil. Não preencher com modelos das pranchas. |
 | 139 | `/you` | vista | vista | Al-V1-Voce | A volta web à posição de Aparência falha e as iniciais estouram a 200%. Usar as listas delimitadas e ícones neutros de Al-V1, sem trocar o cadastro e os atalhos pelos exemplos de marketing. |
 | 140 | `/you/blocked` | vista | vista | — |  |
 | 141 | `/you/delete` | vista | vista | Al-V8-Apagar-conta |  |
