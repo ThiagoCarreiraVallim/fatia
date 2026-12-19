@@ -66,7 +66,7 @@ function WeekStrip({ current }: { current: TrainingWeek }) {
   }
   const shown = useTrainingWeek(mondayOf(anchor), current, today);
   const arrow =
-    'anim-press relative flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground after:absolute after:-inset-1.5 hover:bg-muted';
+    'anim-press relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted';
 
   return (
     <section aria-labelledby="treino-semana" className="space-y-2.5">
@@ -206,11 +206,14 @@ function PlansSection() {
 
   return (
     <section aria-labelledby="treino-planos" className="space-y-2">
-      <div className="flex flex-wrap items-baseline justify-between">
+      <div className="flex flex-wrap items-center justify-between">
         <h2 id="treino-planos" className={sectionTitle}>
           Seus planos
         </h2>
-        <Link href="/workout/plans" className="text-[13px] font-bold text-primary">
+        <Link
+          href="/workout/plans"
+          className="inline-flex min-h-11 items-center text-[13px] font-bold text-primary-text"
+        >
           Ver todos
         </Link>
       </div>
