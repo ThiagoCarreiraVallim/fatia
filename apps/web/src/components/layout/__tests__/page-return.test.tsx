@@ -24,6 +24,7 @@ function Page() {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
 });
 
@@ -43,6 +44,28 @@ describe('continuidade entre o dia e o plano', () => {
     window.dispatchEvent(new PopStateEvent('popstate'));
     view.rerender(<Page />);
     await waitFor(() => expect(screen.getByRole('link', { name: 'Abrir plano' })).toHaveFocus());
+  });
+
+  it.each([
+    ['o pai está logo atrás, mesmo com o histórico do mesmo tamanho', '/nutrition', 1],
+    ['a entrada de trás é outra tela', '/nutrition/plan?tab=2', 0],
+  ])('decide pela entrada anterior real quando %s', async (_caso, previous, calls) => {
+    history.replaceState(null, '', '/nutrition');
+    const back = vi.spyOn(history, 'back').mockImplementation(() => {});
+    const view = render(<Page />);
+    fireEvent.click(screen.getByRole('link', { name: 'Abrir plano' }));
+    // Depois de uma volta, a nova visita ocupa o lugar da entrada à frente e o
+    // tamanho do histórico não muda.
+    if (calls) history.replaceState(null, '', '/nutrition/plan');
+    else history.pushState(null, '', '/nutrition/plan');
+    view.rerender(<Page />);
+    vi.stubGlobal('navigation', {
+      currentEntry: { index: 1 },
+      entries: () => [{ url: location.origin + previous }, { url: location.href }],
+    });
+
+    fireEvent.click(screen.getByRole('link', { name: /Voltar para Nutrição/ }));
+    expect(back).toHaveBeenCalledTimes(calls);
   });
 
   it('não usa histórico externo numa entrada por link direto', () => {

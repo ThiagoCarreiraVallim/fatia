@@ -17,6 +17,24 @@ function linksTo(href: string) {
   return Array.from(document.links).filter((link) => link.href === href);
 }
 
+interface HistoryEntries {
+  currentEntry: { index: number } | null;
+  entries(): { url: string | null }[];
+}
+
+/**
+ * O pai está logo atrás no histórico? `history.length` não cresce quando a visita
+ * ocupa o lugar da entrada à frente (depois de uma volta) nem no limite de 50 do
+ * navegador, então só serve onde a Navigation API não existe.
+ */
+function isPreviousEntry(parent: string, lengthBefore: number) {
+  const { navigation } = window as { navigation?: HistoryEntries };
+  if (!navigation) return lengthBefore + 1 === history.length;
+  const index = navigation.currentEntry?.index ?? 0;
+  const url = navigation.entries()[index - 1]?.url;
+  return !!url && new URL(url).pathname === parent;
+}
+
 /** O título pode chegar depois do esqueleto. Não roubar o foco de um campo ou diálogo. */
 function focusPage(origin?: Origin) {
   let observer: MutationObserver | undefined;
@@ -176,7 +194,7 @@ export function usePageReturn() {
       !source ||
       source.to !== location.pathname ||
       source.from !== parent ||
-      source.length + 1 !== history.length
+      !isPreviousEntry(parent, source.length)
     )
       return false;
     history.back();
