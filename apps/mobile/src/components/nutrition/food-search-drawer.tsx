@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { haptic } from '@/theme/haptics';
+import { Keyboard, Pressable, ScrollView, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
@@ -154,6 +155,8 @@ export function FoodSearchDrawer({
   const [nutrientesManuais, setNutrientesManuais] = useState<Record<string, string>>({});
   // Vários itens por abertura: o primeiro cria a refeição, os seguintes entram nela.
   const [refeicaoCriada, setRefeicaoCriada] = useState<string | null>(null);
+  // A quantidade desmonta a lista. Guardar a aba até fechar a folha.
+  const [tab, setTab] = useState<BrowseTab>('recent');
   const [adicionados, setAdicionados] = useState<string[]>([]);
   const qc = useQueryClient();
   const router = useRouter();
@@ -161,7 +164,7 @@ export function FoodSearchDrawer({
 
   // O scanner é uma tela (precisa da câmera inteira). Leva o dia, o tipo e a
   // refeição já criada nesta abertura, para o produto cair no mesmo lugar.
-  const lerCodigo = () => {
+  const scanCode = () => {
     onOpenChange(false);
     router.push({
       pathname: '/nutrition/scan',
@@ -212,6 +215,7 @@ export function FoodSearchDrawer({
       setNutrientesManuais({});
       setRefeicaoCriada(null);
       setAdicionados([]);
+      setTab('recent');
       setChosenType(null);
     }
   }
@@ -280,7 +284,7 @@ export function FoodSearchDrawer({
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['nutrition', 'meal-templates'] }),
   });
 
-  const confirmarApagarModelo = (modelo: MealTemplate) => {
+  const confirmRemoveTemplate = (modelo: MealTemplate) => {
     confirm({
       title: 'Apagar refeição salva',
       description: `"${modelo.name}" sai da lista. O que já foi registrado fica.`,
@@ -302,10 +306,10 @@ export function FoodSearchDrawer({
     },
     onSettled: () => void qc.invalidateQueries({ queryKey: ['nutrition', 'my-foods'] }),
   });
-  const alternarFavorito = (food: Food) =>
+  const toggleFavorite = (food: Food) =>
     favoritar.mutate({ food, favorite: !favoritos.has(food.id) });
 
-  const adicionar = useMutation<unknown, Error, ItemDaRefeicao & { rotulo: string }>({
+  const addItem = useMutation<unknown, Error, ItemDaRefeicao & { rotulo: string }>({
     mutationFn: ({ rotulo: _rotulo, ...payload }) => {
       if (refeicaoAlvo) return nutritionApi.addItem(refeicaoAlvo, payload);
       return nutritionApi.createMeal({
@@ -325,6 +329,8 @@ export function FoodSearchDrawer({
       void qc.invalidateQueries({ queryKey: ['nutrition', 'my-foods'] });
       // O card de macros do dashboard: a refeição pode vir do "+", fora da Nutrição.
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
+      Keyboard.dismiss();
+      haptic('confirmation');
       setAdicionados((anteriores) => [...anteriores, rotulo]);
       // De volta aos atalhos, pronto para o próximo item.
       setModo('busca');
@@ -340,8 +346,8 @@ export function FoodSearchDrawer({
     },
   });
 
-  const escolher = (food: Food | FoodShortcut) => {
-    adicionar.reset();
+  const pickFood = (food: Food | FoodShortcut) => {
+    addItem.reset();
     setSavedOnly(null);
     setPickedByBarcode(false);
     setSelecionado(food);
@@ -356,20 +362,20 @@ export function FoodSearchDrawer({
       void qc.invalidateQueries({ queryKey: ['nutrition', 'search'] });
       void qc.invalidateQueries({ queryKey: ['nutrition', 'custom-foods'] });
       setModo('busca');
-      if (register) escolher(food);
+      if (register) pickFood(food);
       else setSavedOnly(food.name);
     },
   });
 
-  const comecarCadastro = (nome: string) => {
-    adicionar.reset();
+  const startCreate = (nome: string) => {
+    addItem.reset();
     criarAlimento.reset();
     setSavedOnly(null);
     setCreateInitial(emptyCustomFoodForm(nome));
     setModo('criar');
   };
 
-  const criarMedida = async (rotulo: string, g: number) => {
+  const createPortion = async (rotulo: string, g: number) => {
     if (!selecionado) throw new Error('Sem alimento');
     const criada = await nutritionApi.createPortion(selecionado.id, { label: rotulo, grams: g });
     setMedidas((anteriores) => [...anteriores, criada]);
@@ -381,8 +387,8 @@ export function FoodSearchDrawer({
 
   const gramas = selecionado ? amountGrams(quantidade, medidas) : null;
 
-  const erro = adicionar.error
-    ? errorMessage(adicionar.error, {
+  const erro = addItem.error
+    ? errorMessage(addItem.error, {
         conflict: refeicaoAlvo
           ? 'Esse item já foi registrado nessa refeição.'
           : 'Essa refeição já foi registrada.',
@@ -390,9 +396,9 @@ export function FoodSearchDrawer({
       })
     : undefined;
 
-  const enviarDaBusca = () => {
+  const submitFromSearch = () => {
     if (!selecionado || gramas === null) return;
-    adicionar.mutate({
+    addItem.mutate({
       foodId: selecionado.id,
       ...amountPayload(quantidade),
       ...(pickedByBarcode ? { source: 'BARCODE' as const } : {}),
@@ -400,7 +406,7 @@ export function FoodSearchDrawer({
     });
   };
 
-  const enviarManual = () => {
+  const submitManual = () => {
     const nome = manual.name.trim();
     const g = parsePositivo(manual.grams);
     if (!nome || g === null) return;
@@ -409,7 +415,7 @@ export function FoodSearchDrawer({
       const n = parseNaoNegativo(valor);
       if (n !== undefined) nutrientes[chave] = n;
     }
-    adicionar.mutate({
+    addItem.mutate({
       rotulo: nome,
       foodName: nome,
       grams: g,
@@ -570,12 +576,12 @@ export function FoodSearchDrawer({
             onNutrienteChange={(chave, valor) =>
               setNutrientesManuais((anterior) => ({ ...anterior, [chave]: valor }))
             }
-            onSubmit={enviarManual}
+            onSubmit={submitManual}
             onBack={() => {
               setModo('busca');
-              adicionar.reset();
+              addItem.reset();
             }}
-            enviando={adicionar.isPending}
+            enviando={addItem.isPending}
             erro={erro}
           />
         ) : selecionado ? (
@@ -584,26 +590,29 @@ export function FoodSearchDrawer({
             submitLabel={addTargetLabel(mealType)}
             forLabel={mealForLabel(mealType)}
             favorito={favoritos.has(selecionado.id)}
-            onAlternarFavorito={() => alternarFavorito(selecionado)}
+            onAlternarFavorito={() => toggleFavorite(selecionado)}
             gramas={gramas}
             seletor={
               <AmountPicker
                 medidas={medidas}
                 quantidade={quantidade}
                 onChange={setQuantidade}
-                onCriarMedida={criarMedida}
+                onCriarMedida={createPortion}
               />
             }
             onBack={() => {
               setSelecionado(null);
-              adicionar.reset();
+              addItem.reset();
             }}
-            onSubmit={enviarDaBusca}
-            enviando={adicionar.isPending}
+            onSubmit={submitFromSearch}
+            enviando={addItem.isPending}
             erro={erro}
           />
         ) : (
           <SearchPanel
+            tab={tab}
+            setTab={setTab}
+            focusSearch={adicionados.length === 0}
             busca={busca}
             onBuscaChange={setBusca}
             buscaComAtraso={buscaComAtraso}
@@ -615,15 +624,15 @@ export function FoodSearchDrawer({
             meusAlimentos={meusAlimentos.data ?? []}
             modelos={mealId ? [] : (modelos.data ?? [])}
             onRegistrarModelo={(modelo) => registrarModelo.mutate(modelo)}
-            onApagarModelo={confirmarApagarModelo}
+            onApagarModelo={confirmRemoveTemplate}
             erroDoModelo={erroDoModelo ? errorMessage(erroDoModelo) : undefined}
-            onEscolher={escolher}
+            onEscolher={pickFood}
             onManual={() => {
-              adicionar.reset();
+              addItem.reset();
               setModo('manual');
             }}
-            onCriar={comecarCadastro}
-            onLerCodigo={lerCodigo}
+            onCriar={startCreate}
+            onLerCodigo={scanCode}
             photo={
               photoLock === 'hidden'
                 ? undefined
@@ -648,8 +657,8 @@ export function FoodSearchDrawer({
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Criar"
-              onPress={() => comecarCadastro(busca.trim())}
-              className="h-14 flex-row items-center gap-2 rounded-pill bg-card px-[18px]"
+              onPress={() => startCreate(busca.trim())}
+              className="min-h-14 flex-row items-center gap-2 rounded-pill bg-card px-3"
             >
               <Plus size={16} color={colors.foreground} />
               <Text className="font-sans-bold text-[15px]">Criar</Text>
@@ -660,13 +669,13 @@ export function FoodSearchDrawer({
               disabled={adicionados.length === 0}
               onPress={() => onOpenChange(false)}
               className={cn(
-                'h-14 flex-1 items-center justify-center rounded-pill',
+                'min-h-14 flex-1 items-center justify-center rounded-pill px-2 py-2',
                 adicionados.length > 0 ? 'bg-primary' : 'bg-card',
               )}
             >
               <Text
                 className={cn(
-                  'font-sans-bold text-[15px]',
+                  'text-center font-sans-bold text-[15px]',
                   adicionados.length > 0 ? 'text-primary-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -683,6 +692,9 @@ export function FoodSearchDrawer({
 }
 
 function SearchPanel({
+  tab,
+  setTab,
+  focusSearch,
   busca,
   onBuscaChange,
   buscaComAtraso,
@@ -703,6 +715,9 @@ function SearchPanel({
   photo,
   onTalkToAi,
 }: {
+  tab: BrowseTab;
+  setTab: (value: BrowseTab) => void;
+  focusSearch: boolean;
   busca: string;
   onBuscaChange: (valor: string) => void;
   buscaComAtraso: string;
@@ -725,9 +740,8 @@ function SearchPanel({
   /** Fecha a busca e abre o menu da IA (ditar a refeição). */
   onTalkToAi: () => void;
 }) {
-  const [focused, setFocused] = useState(true);
+  const [focused, setFocused] = useState(false);
   const digitando = isSearching(buscaComAtraso);
-  const [tab, setTab] = useState<BrowseTab>('recent');
   // Ao registrar numa refeição aberta, "Salvas" (a refeição inteira) não cabe.
   const tabs = [
     { value: 'recent' as const, label: 'Recentes' },
@@ -759,11 +773,11 @@ function SearchPanel({
       <View className="flex-row items-center gap-2 px-4 pt-3">
         <View
           style={{ borderWidth: 1.5, borderColor: focused ? colors.primary : 'transparent' }}
-          className="h-[52px] flex-1 flex-row items-center gap-2 rounded-pill bg-card px-4"
+          className="min-h-[52px] flex-1 flex-row items-center gap-2 rounded-pill bg-card px-4"
         >
           <Search size={16} color={colors.faintForeground} />
           <DrawerTextInput
-            autoFocus
+            autoFocus={focusSearch}
             accessibilityLabel="Buscar alimento"
             value={busca}
             onChangeText={onBuscaChange}
@@ -772,7 +786,7 @@ function SearchPanel({
             placeholder="Arroz, frango, banana…"
             placeholderTextColor={colors.placeholder}
             selectionColor={colors.primaryText}
-            style={{ flex: 1, height: 48, fontSize: 16, color: colors.foreground }}
+            style={{ flex: 1, minHeight: 48, fontSize: 16, color: colors.foreground }}
           />
         </View>
         <Pressable
@@ -810,7 +824,7 @@ function SearchPanel({
           <View
             accessibilityRole="tablist"
             accessibilityLabel="Atalhos"
-            className="mx-4 mt-3.5 flex-row gap-5 border-b border-border"
+            className="mx-4 mt-3.5 flex-row flex-wrap gap-x-4 border-b border-border"
           >
             {tabs.map((t) => (
               <Pressable
@@ -821,7 +835,7 @@ function SearchPanel({
                 style={
                   tab === t.value ? { borderBottomWidth: 2, borderColor: colors.primary } : null
                 }
-                className="h-10 justify-center"
+                className="min-h-11 justify-center"
               >
                 <Text
                   className={cn(
@@ -903,7 +917,7 @@ function SearchPanel({
           }
           renderItem={({ item: linha }: { item: Row }) =>
             linha.kind === 'template' ? (
-              <LinhaDeModelo
+              <TemplateRow
                 modelo={linha.template}
                 onRegistrar={() => onRegistrarModelo(linha.template)}
                 onApagar={() => onApagarModelo(linha.template)}
@@ -941,7 +955,7 @@ function SearchPanel({
 
 /** Escolher e favoritar são alvos separados, cada um com 44 pt de toque. */
 /** Refeição salva: o toque registra tudo; apagar confirma antes. */
-function LinhaDeModelo({
+function TemplateRow({
   modelo,
   onRegistrar,
   onApagar,
@@ -1136,7 +1150,7 @@ function SelectedFoodPanel({
           disabled={!podeEnviar || enviando}
           onPress={onSubmit}
           className={cn(
-            'h-14 flex-1 items-center justify-center rounded-pill bg-primary',
+            'min-h-14 flex-1 items-center justify-center rounded-pill px-2 py-2 bg-primary',
             (!podeEnviar || enviando) && 'opacity-40',
           )}
         >
