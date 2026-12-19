@@ -133,7 +133,7 @@ export default function BlockPage() {
         ]}
       />
 
-      <div className="flex min-h-16 items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
+      <div className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
         <span>
           <b className="block text-[15px]">Semanas</b>
           <span className="block text-xs text-muted-foreground">a última é de deload</span>
@@ -147,7 +147,7 @@ export default function BlockPage() {
               aria-label={`${n} semanas`}
               onClick={() => setWeeks(n)}
               className={cn(
-                'anim-press h-9 w-10 rounded-chip text-sm font-bold',
+                'anim-press min-h-11 min-w-11 rounded-chip text-sm font-bold',
                 weeks === n
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground',
@@ -160,7 +160,7 @@ export default function BlockPage() {
       </div>
 
       {plans.data && plans.data.length > 0 && (
-        <label className="flex min-h-16 items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
+        <label className="flex min-h-16 flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
           <span className="shrink-0">
             <b className="block text-[15px]">Plano</b>
             <span className="block text-xs text-muted-foreground">o que o bloco periodiza</span>
@@ -168,7 +168,7 @@ export default function BlockPage() {
           <select
             value={planId}
             onChange={(e) => setPlanId(e.target.value)}
-            className="h-10 min-w-0 max-w-[60%] rounded-[12px] bg-muted px-3 text-sm"
+            className="min-h-11 min-w-0 max-w-full rounded-[12px] bg-muted px-3 text-sm"
           >
             <option value="">Treino livre</option>
             {plans.data.map((p) => (
@@ -305,7 +305,7 @@ function PastBlockCard({
         type="button"
         disabled={restarting}
         onClick={onRestart}
-        className="anim-press inline-flex h-[34px] shrink-0 items-center rounded-chip bg-muted px-3.5 text-[13px] font-bold disabled:opacity-50"
+        className="anim-press inline-flex min-h-11 shrink-0 items-center rounded-chip bg-muted px-3.5 text-[13px] font-bold disabled:opacity-50"
       >
         Recomeçar
       </button>
