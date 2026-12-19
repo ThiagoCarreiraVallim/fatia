@@ -156,6 +156,8 @@ describe('folha de peso (Al-H4)', () => {
     expect(api.updateWeight).not.toHaveBeenCalled();
     fireEvent.change(input, { target: { value: '67.25' } });
     expect(screen.getByRole('button', { name: 'Salvar 67,25 kg' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais 0,1 kg' }));
+    expect(input).toHaveValue('67,35');
   });
 
   it('parte do último peso, anda de 0,1 em 0,1 e compara com a pesagem anterior', async () => {

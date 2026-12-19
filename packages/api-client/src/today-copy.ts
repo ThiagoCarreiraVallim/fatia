@@ -261,6 +261,8 @@ export function weightDraft(raw: string | null, startKg: number) {
     value,
     dirty: raw !== null && value !== startKg,
     shown: value === null ? '—' : format(value),
+    // Os botões mudam 0,1 kg sem perder os centésimos que a pessoa digitou.
+    decimals: Math.max(1, Math.min(100, normalized.split('.')[1]?.length ?? 0)),
   };
 }
 

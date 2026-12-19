@@ -55,7 +55,8 @@ export function ValueStepper({
       onChangeText={onChange}
       placeholder={placeholder}
       placeholderTextColor={colors.placeholder}
-      selectionColor={colors.primary}
+      selectionColor={large ? `${colors.primary}38` : colors.primary}
+      cursorColor={colors.primary}
       keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
       style={{
         minWidth: fontSize,
