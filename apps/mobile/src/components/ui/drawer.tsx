@@ -301,7 +301,9 @@ export function Drawer({
           // para a posição final — é o que torna digitar dentro do sheet suportável.
           keyboardBehavior="interactive"
           keyboardBlurBehavior="restore"
-          android_keyboardInputMode="adjustResize"
+          // Android de ponta a ponta mantém a janela inteira. Em adjustResize a
+          // biblioteca ignora a altura do teclado e ele cobre o rodapé (Al-H4).
+          android_keyboardInputMode="adjustPan"
         >
           {open ? children : lastOpenChildren}
         </BottomSheet>

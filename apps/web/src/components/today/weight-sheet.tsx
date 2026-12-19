@@ -51,7 +51,7 @@ export function WeightSheet({
     if (!o) setKg(null);
     onOpenChange(o);
   };
-  const { input, value, dirty, shown } = weightDraft(kg, base.startKg);
+  const { input, value, dirty, shown, decimals } = weightDraft(kg, base.startKg);
 
   const save = useMutation({
     mutationFn: (weightKg: number) =>
@@ -101,7 +101,7 @@ export function WeightSheet({
             value={input}
             onChange={setKg}
             step={WEIGHT_STEP_KG}
-            decimals={1}
+            decimals={decimals}
             base={base.startKg}
             invalid={value === null}
           />

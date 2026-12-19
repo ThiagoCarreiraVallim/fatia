@@ -49,6 +49,7 @@ export const ValueStepper = forwardRef<
       ref={ref}
       type={large ? 'text' : 'number'}
       aria-invalid={invalid}
+      autoComplete={large ? 'off' : undefined}
       aria-describedby={invalid ? `${id}-error` : undefined}
       onFocus={large ? (event) => event.currentTarget.select() : undefined}
       inputMode={decimals ? 'decimal' : 'numeric'}
@@ -56,8 +57,8 @@ export const ValueStepper = forwardRef<
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      style={{ width: `${chars + 0.3}ch`, minWidth: 0 }}
-      className={`bg-transparent font-display font-bold leading-none tabular-nums outline-none [appearance:textfield] placeholder:text-faint focus-visible:rounded-field focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${large ? 'min-h-11 text-right text-[clamp(2.5rem,13vw,3.5rem)] tracking-[-0.04em]' : size === 'sm' ? 'text-center text-[18px]' : 'text-right text-[44px]'}`}
+      style={{ width: `${chars + 0.3}ch`, minWidth: large ? 52 : undefined }}
+      className={`bg-transparent font-display font-bold leading-none tabular-nums outline-none [appearance:textfield] placeholder:text-faint focus-visible:rounded-field focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${large ? 'min-h-11 supports-[field-sizing:content]:!w-auto [field-sizing:content] text-right text-[clamp(2.5rem,13vw,3.5rem)] tracking-[-0.04em]' : size === 'sm' ? 'text-center text-[18px]' : 'text-right text-[44px]'}`}
     />
   );
   if (size === 'sm') {
