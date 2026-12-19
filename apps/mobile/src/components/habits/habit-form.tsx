@@ -189,10 +189,7 @@ export function HabitForm({
     >
       <View className="gap-5 px-6 pb-6 pt-2">
         {mode === 'accept' && from ? (
-          <View
-            className="flex-row items-center gap-3 rounded-card px-3 py-3"
-            style={{ backgroundColor: '#33200f' }}
-          >
+          <View className="flex-row items-center gap-3 rounded-card bg-muted px-3 py-3">
             <View className="h-7 w-7 items-center justify-center rounded-full bg-info/30">
               <Text className="font-sans-bold text-[11px] text-foreground">
                 {initialsOf(from.name)}
@@ -219,7 +216,7 @@ export function HabitForm({
                     accessibilityState={{ selected: on }}
                     onPress={() => pick(l)}
                     className={cn(
-                      'h-10 justify-center rounded-chip px-3.5',
+                      'min-h-11 justify-center rounded-chip px-3.5',
                       on ? 'bg-foreground' : 'bg-card',
                     )}
                   >
@@ -317,7 +314,7 @@ export function HabitForm({
             options={HABIT_FREQUENCY_OPTIONS}
           />
           {input.frequency === 'WEEKDAYS' ? (
-            <View className="flex-row justify-between pt-1">
+            <View className="flex-row flex-wrap justify-between gap-y-2 pt-1">
               {WEEKDAY_SHORT.map((d, i) => {
                 const on = (input.weekdays ?? []).includes(d.value);
                 return (
@@ -328,7 +325,7 @@ export function HabitForm({
                     accessibilityState={{ selected: on }}
                     onPress={() => set({ weekdays: toggleWeekday(input.weekdays ?? [], d.value) })}
                     className={cn(
-                      'h-10 w-10 items-center justify-center rounded-full',
+                      'min-h-11 min-w-11 items-center justify-center rounded-full',
                       on ? 'bg-primary' : 'bg-surface-3',
                     )}
                   >
@@ -487,7 +484,7 @@ function ClockColumn({
         accessibilityRole="button"
         accessibilityLabel={up}
         onPress={onUp}
-        className="h-8 w-10 items-center justify-center rounded-full active:bg-surface-3"
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-surface-3"
       >
         <View style={{ transform: [{ rotate: '180deg' }] }}>
           <Icon name="chevD" size={16} color={colors.foreground} />
@@ -500,7 +497,7 @@ function ClockColumn({
         accessibilityRole="button"
         accessibilityLabel={down}
         onPress={onDown}
-        className="h-8 w-10 items-center justify-center rounded-full active:bg-surface-3"
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-surface-3"
       >
         <Icon name="chevD" size={16} color={colors.foreground} />
       </Pressable>
