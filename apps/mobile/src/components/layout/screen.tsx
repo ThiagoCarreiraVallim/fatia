@@ -7,6 +7,7 @@ import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
 import { screenBottomPadding } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
 import { StatusBarScrim } from './status-bar-scrim-view';
+import { useAnyDrawerOpen } from '@/components/ui/drawer';
 import { colors } from '@/theme/colors';
 import { dockedActionBottom, dockedActionReserve } from '@fatia/api-client';
 
@@ -49,10 +50,11 @@ export function Screen({
   footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const comBarra = useTopBarVisible();
-  const paddingTop = insets.top + (comBarra ? TOP_BAR_HEIGHT : 16);
+  const hasBar = useTopBarVisible();
+  const drawerOpen = useAnyDrawerOpen();
+  const paddingTop = insets.top + (hasBar ? TOP_BAR_HEIGHT : 16);
   // Sem barra de topo (as abas), o rolado não pode passar sob o relógio (#501).
-  const scrim = statusBarScrimHeight({ safeTop: insets.top, hasTopBar: comBarra });
+  const scrim = statusBarScrimHeight({ safeTop: insets.top, hasTopBar: hasBar });
   // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
   const chrome = useBottomChrome();
   const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
@@ -96,7 +98,11 @@ export function Screen({
   );
 
   return (
-    <View className="flex-1 bg-background">
+    <View
+      className="flex-1 bg-background"
+      accessibilityElementsHidden={drawerOpen}
+      importantForAccessibility={drawerOpen ? 'no-hide-descendants' : 'auto'}
+    >
       {body}
       {footer ? (
         <View

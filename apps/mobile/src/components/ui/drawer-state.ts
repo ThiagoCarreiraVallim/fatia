@@ -69,3 +69,9 @@ export function drawerSheetCallbacks(send: (type: DrawerEvent['type']) => void) 
     onClose: () => send('closed'),
   };
 }
+
+/** Só a folha superior responde ao Voltar e ao leitor, inclusive durante um descarte. */
+export function updateDrawerStack(stack: string[], id: string, present: boolean): string[] {
+  if (present === stack.includes(id)) return stack;
+  return present ? [...stack, id] : stack.filter((key) => key !== id);
+}
