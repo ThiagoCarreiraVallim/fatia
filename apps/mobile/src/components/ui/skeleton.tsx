@@ -1,3 +1,4 @@
+import { duration } from '@fatia/design';
 import { createContext, useContext, useEffect, type ReactNode } from 'react';
 import { View, type DimensionValue } from 'react-native';
 import Animated, {
@@ -34,7 +35,7 @@ export function SkeletonGroup({
     pulse.set(
       withRepeat(
         withTiming(1, {
-          duration: 900,
+          duration: duration.skeletonPulse,
           easing: Easing.inOut(Easing.ease),
           reduceMotion: ReduceMotion.System,
         }),

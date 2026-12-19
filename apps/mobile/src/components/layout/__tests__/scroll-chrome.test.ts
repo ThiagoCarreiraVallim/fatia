@@ -25,6 +25,15 @@ function scroll(ys: number[], start: ScrollChromeState = initialScrollChrome()) 
 }
 
 describe('nextScrollChrome', () => {
+  it('mantém as abas acessíveis com leitor ou redução de movimento, mesmo após ocultar', () => {
+    const hidden = scroll([100, 160]);
+    expect(hidden.hidden).toBe(true);
+    for (const mode of [{ screenReader: true }, { reducedMotion: true }]) {
+      const shown = nextScrollChrome(hidden, { ...frame(230), ...mode });
+      expect(shown).toEqual({ hidden: false, y: 230, anchor: 230 });
+    }
+  });
+
   it('começa visível', () => {
     expect(initialScrollChrome().hidden).toBe(false);
   });

@@ -1,3 +1,5 @@
+import { duration } from '@fatia/design';
+
 /**
  * Quando a barra de abas (e o botão da IA) some ao rolar (item 4).
  *
@@ -11,9 +13,9 @@ export const SCROLL_CHROME = {
   /** Distância do topo e do fim em que a barra fica sempre visível, px. */
   edge: 24,
   /** Parado por este tempo, a barra volta. */
-  idleMs: 250,
+  idleMs: duration.chromeIdle,
   /** Animação de descer e subir. */
-  slideMs: 220,
+  slideMs: duration.chrome,
 } as const;
 
 export interface ScrollChromeState {
@@ -28,6 +30,8 @@ export interface ScrollFrame {
   y: number;
   contentHeight: number;
   viewportHeight: number;
+  screenReader?: boolean;
+  reducedMotion?: boolean;
 }
 
 export function initialScrollChrome(): ScrollChromeState {
@@ -41,7 +45,13 @@ export function nextScrollChrome(prev: ScrollChromeState, frame: ScrollFrame): S
   const maxY = frame.contentHeight - frame.viewportHeight;
   // Perto do topo (ou puxando além dele), perto do fim, ou tela que quase não
   // rola: a barra fica, e a contagem recomeça dali.
-  if (y <= SCROLL_CHROME.edge || maxY <= SCROLL_CHROME.edge * 2 || maxY - y < SCROLL_CHROME.edge) {
+  if (
+    frame.screenReader ||
+    frame.reducedMotion ||
+    y <= SCROLL_CHROME.edge ||
+    maxY <= SCROLL_CHROME.edge * 2 ||
+    maxY - y < SCROLL_CHROME.edge
+  ) {
     return { y, anchor: y, hidden: false };
   }
   const delta = y - prev.y;
