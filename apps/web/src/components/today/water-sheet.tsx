@@ -8,15 +8,18 @@ import {
   progressApi,
   shiftDay,
   waterLeftLabel,
+  waterRestoreInput,
   waterSheetAddedToast,
   WATER_DELETED_TOAST,
   WATER_QUICK_ML,
   type WaterLog,
 } from '@fatia/api-client';
+import { duration } from '@fatia/design';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/selection';
 import { hojeIso } from '@/lib/dias';
+import { useUndoSlot } from '@/components/progress/use-undo-slot';
 import { hourMinute } from '@/components/progress/log-format';
 
 type Day = 'y' | 't';
@@ -24,7 +27,7 @@ type Day = 'y' | 't';
 /**
  * Água (prancha Al-H3-Agua): Ontem/Hoje, o copo que enche com mola, o total
  * sobre a meta e quanto falta, os atalhos de quantidade e os registros do dia.
- * Desfazer é apagar na lista; cada ação confirma com um toast.
+ * A lixeira retira um copo. Desfazer usa o dia do registro original.
  */
 export function WaterSheet({
   open,
@@ -39,6 +42,7 @@ export function WaterSheet({
   const today = hojeIso();
   const date = day === 't' ? today : shiftDay(today, -1);
   const qc = useQueryClient();
+  const [deleted, setDeleted] = useUndoSlot<WaterLog>();
 
   const logs = useQuery({
     queryKey: ['water-logs', 'day', date],
@@ -62,10 +66,17 @@ export function WaterSheet({
     onError: () => toast('Não deu para registrar a água. Tente de novo.'),
   });
 
+  const restore = useMutation({
+    mutationFn: (log: WaterLog) => progressApi.createWater(waterRestoreInput(log)),
+    onSuccess: invalidate,
+    onError: () => toast('Não deu para desfazer. Registre de novo.'),
+  });
+
   const remove = useMutation({
     mutationFn: (log: WaterLog) => progressApi.deleteWater(log.id),
-    onSuccess: () => {
+    onSuccess: (_d, log) => {
       invalidate();
+      setDeleted(log);
       toast(WATER_DELETED_TOAST);
     },
     onError: () => toast('Não deu para apagar. Tente de novo.'),
@@ -75,16 +86,15 @@ export function WaterSheet({
   const total = list.reduce((a, l) => a + l.ml, 0);
   const fill = Math.min(100, (total / targetMl) * 100);
 
+  function changeOpen(next: boolean) {
+    if (!next) setDay('t');
+    onOpenChange(next);
+  }
+
   return (
-    <Drawer
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) setDay('t');
-        onOpenChange(o);
-      }}
-    >
-      <DrawerContent className="gap-4 px-6 pb-8 pt-3">
-        <div className="flex items-center justify-between gap-3">
+    <Drawer open={open} onOpenChange={changeOpen}>
+      <DrawerContent className="gap-4 overflow-y-auto px-4 pb-8 pt-3 min-[380px]:px-6 [&>*]:shrink-0">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <DrawerTitle className="font-display text-h2">Água</DrawerTitle>
           <Segmented
             label="Dia"
@@ -94,7 +104,7 @@ export function WaterSheet({
               { value: 'y', label: 'Ontem' },
               { value: 't', label: 'Hoje' },
             ]}
-            className="w-[170px]"
+            className="min-w-[min(100%,10.625rem)]"
           />
         </div>
         <DrawerDescription className="sr-only">
@@ -107,8 +117,8 @@ export function WaterSheet({
             className="relative h-[132px] w-24 shrink-0 overflow-hidden rounded-[18px_18px_28px_28px] bg-muted shadow-[inset_0_0_0_2px_hsl(var(--border-strong))]"
           >
             <div
-              className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-[hsl(var(--water)/0.65)] to-[hsl(var(--water))] transition-[height] duration-[600ms] ease-spring motion-reduce:transition-none"
-              style={{ height: `${fill}%` }}
+              className="absolute inset-x-0 bottom-0 bg-gradient-to-b from-[hsl(var(--water)/0.65)] to-[hsl(var(--water))] transition-[height] ease-spring motion-reduce:transition-none"
+              style={{ height: `${fill}%`, transitionDuration: `${duration.sheet}ms` }}
             />
           </div>
           <div className="flex flex-col gap-1" aria-live="polite">
@@ -119,19 +129,42 @@ export function WaterSheet({
           </div>
         </div>
 
-        <div className="grid grid-cols-4 gap-2">
+        <div className="grid grid-cols-2 gap-2 min-[356px]:grid-cols-4">
           {WATER_QUICK_ML.map((ml) => (
             <button
               key={ml}
               type="button"
               disabled={add.isPending}
               onClick={() => add.mutate(ml)}
-              className="anim-press h-14 rounded-field bg-[hsl(var(--water)/0.14)] text-[15px] font-bold text-water disabled:opacity-50"
+              className="anim-press min-h-14 rounded-field bg-[hsl(var(--water)/0.14)] text-[15px] font-bold text-foreground disabled:opacity-50"
             >
               {ml >= 1000 ? `+${ml / 1000} L` : `+${ml}`}
             </button>
           ))}
         </div>
+
+        {deleted ? (
+          <div
+            role="status"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-field bg-foreground px-4 text-sm text-background"
+          >
+            <span>
+              {formatInteger(deleted.ml)} mL ·{' '}
+              {deleted.date.slice(0, 10) === today ? 'Hoje' : 'Ontem'}
+            </span>
+            <button
+              type="button"
+              className="anim-press min-h-11 px-2 font-bold underline"
+              disabled={restore.isPending}
+              onClick={() => {
+                restore.mutate(deleted);
+                setDeleted(null);
+              }}
+            >
+              Desfazer
+            </button>
+          </div>
+        ) : null}
 
         <div className="max-h-[220px] overflow-y-auto rounded-card bg-muted">
           {logs.isLoading ? (
@@ -162,7 +195,7 @@ export function WaterSheet({
                     aria-label={`Apagar registro de ${log.ml} mL das ${hourMinute(log.loggedAt)}`}
                     disabled={remove.isPending}
                     onClick={() => remove.mutate(log)}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-field text-faint hover:text-foreground disabled:opacity-50"
+                    className="inline-flex size-11 shrink-0 items-center justify-center rounded-field text-faint hover:text-foreground disabled:opacity-50"
                   >
                     <Icon name="trash" size={16} />
                   </button>
@@ -174,8 +207,8 @@ export function WaterSheet({
 
         <button
           type="button"
-          onClick={() => onOpenChange(false)}
-          className="anim-press inline-flex h-[52px] w-full items-center justify-center rounded-field bg-primary text-[15px] font-bold text-primary-foreground"
+          onClick={() => changeOpen(false)}
+          className="anim-press inline-flex min-h-[52px] w-full items-center justify-center rounded-field bg-primary text-[15px] font-bold text-primary-foreground"
         >
           Pronto
         </button>

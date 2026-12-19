@@ -97,6 +97,24 @@ describe('folha de água (Al-H3)', () => {
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith('Registro apagado'));
   });
 
+  it('desfaz na própria folha com o dia, a quantidade e a nota anteriores ao trocar de dia', async () => {
+    api.listWater.mockResolvedValue({ logs: [{ ...log('a', 350), notes: 'copo azul' }] });
+    api.deleteWater.mockResolvedValue(undefined);
+    api.createWater.mockResolvedValue(log('b', 350));
+    wrap(<WaterSheet open onOpenChange={() => undefined} targetMl={2500} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Apagar registro de 350/ }));
+    await user.click(screen.getByRole('radio', { name: 'Ontem' }));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    expect(api.createWater).toHaveBeenCalledOnce();
+    expect(api.createWater).toHaveBeenCalledWith({
+      ml: 350,
+      date: '2026-11-14',
+      notes: 'copo azul',
+    });
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
+  });
+
   it('com a meta batida, diz "meta batida"', async () => {
     api.listWater.mockResolvedValue({ logs: [log('a', 2500)] });
     wrap(<WaterSheet open onOpenChange={() => undefined} targetMl={2500} />);
