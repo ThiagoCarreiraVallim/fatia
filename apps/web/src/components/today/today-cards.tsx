@@ -294,7 +294,13 @@ export function WaterTile({
           <Icon name="plus" size={16} />
         </button>
       </div>
-      <button type="button" onClick={onOpen} className="text-left" tabIndex={-1} aria-hidden>
+      <button
+        type="button"
+        onClick={onOpen}
+        className="min-h-11 text-left"
+        tabIndex={-1}
+        aria-hidden
+      >
         <span className="font-display text-[26px] font-bold tabular-nums">
           {formatInteger(water.todayMl)}
         </span>
@@ -404,7 +410,7 @@ export function PersonalGoalsCard({
   const active = goals ?? [];
   return (
     <section aria-label="Metas pessoais" style={stagger(7)} className={todayCard}>
-      <Link href="/goals" className="flex items-center justify-between">
+      <Link href="/goals" className="flex min-h-11 items-center justify-between">
         <h2 className="text-[15px] font-bold">Metas pessoais</h2>
         <span className="flex items-center gap-1 text-xs text-faint">
           {loading ? '…' : active.length === 1 ? '1 ativa' : `${active.length} ativas`}
@@ -424,8 +430,12 @@ export function PersonalGoalsCard({
         active.slice(0, 3).map((g, i) => {
           const p = personalGoalProgress(g);
           return (
-            <Link key={g.id} href="/goals" className="flex flex-col gap-1.5">
-              <span className="flex items-center justify-between gap-3">
+            <Link
+              key={g.id}
+              href="/goals"
+              className="flex min-h-11 flex-col justify-center gap-1.5"
+            >
+              <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-sm font-semibold">{g.title}</span>
                 <span className="shrink-0 text-xs tabular-nums text-faint">{p.text}</span>
               </span>

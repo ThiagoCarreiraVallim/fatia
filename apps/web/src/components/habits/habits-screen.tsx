@@ -284,7 +284,10 @@ export function HabitsScreen() {
             </>
           )}
 
-          <Link href="/habits/new" className="text-[15px] font-bold text-primary-text">
+          <Link
+            href="/habits/new"
+            className="inline-flex min-h-11 items-center text-[15px] font-bold text-primary-text"
+          >
             Biblioteca de hábitos
           </Link>
         </>

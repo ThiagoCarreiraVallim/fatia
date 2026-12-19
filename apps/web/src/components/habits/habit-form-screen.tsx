@@ -287,7 +287,7 @@ function HabitForm({
       </div>
 
       {input.kind !== 'BOOLEAN' && (
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <label htmlFor={`${ids}-meta`} className={label}>
             Meta do dia
           </label>
@@ -296,7 +296,7 @@ function HabitForm({
               type="button"
               aria-label="Diminuir a meta"
               onClick={() => bump(-1)}
-              className="flex h-11 w-11 items-center justify-center rounded-full text-lg font-bold"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-lg font-bold"
             >
               −
             </button>
@@ -306,13 +306,13 @@ function HabitForm({
               aria-describedby={`${ids}-meta-unidade`}
               value={targetText}
               onChange={(e) => setTargetText(e.target.value.replace(/\D/g, '').slice(0, 5))}
-              className="w-full min-w-0 bg-transparent text-center text-[15px] font-bold tabular-nums outline-none"
+              className="min-h-11 min-w-0 flex-1 rounded-field bg-transparent text-center text-[15px] font-bold tabular-nums outline-none focus-visible:ring-2 focus-visible:ring-ring"
             />
             <button
               type="button"
               aria-label="Aumentar a meta"
               onClick={() => bump(1)}
-              className="flex h-11 w-11 items-center justify-center rounded-full"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
             >
               <Icon name="plus" size={16} />
             </button>
