@@ -130,9 +130,11 @@ export default function GoalsPage() {
                 className="rounded-card bg-card px-4 pb-1 pt-4"
               >
                 <legend className="sr-only">{r.label}</legend>
-                <div aria-hidden className="flex items-center gap-2.5">
+                <div aria-hidden className="flex flex-wrap items-center gap-2.5">
                   <span className="h-3 w-3 rounded-[3px]" style={{ background: color }} />
-                  <span className="flex-1 font-display text-[17px] font-semibold">{r.label}</span>
+                  <span className="min-w-[45%] flex-1 font-display text-[17px] font-semibold">
+                    {r.label}
+                  </span>
                   <span className="text-sm font-bold tabular-nums">
                     {draft[r.min] || '—'}–{draft[r.max] || '—'}{' '}
                     <span className="font-normal text-muted-foreground">{r.unit}</span>
@@ -375,11 +377,11 @@ function StepRow({
   return (
     <div
       className={cn(
-        'flex min-h-[78px] items-center gap-3 py-3',
+        'flex min-h-[78px] flex-wrap items-center justify-between gap-3 py-3',
         divider ? 'border-t border-border' : 'mt-1',
       )}
     >
-      <span className="min-w-0 flex-1">
+      <span className="min-w-[7rem] flex-1">
         <label htmlFor={id} className="block text-[15px]">
           {label}
         </label>
@@ -426,9 +428,9 @@ function SingleField({
 }) {
   return (
     <div className="py-3">
-      <div className="flex min-h-[64px] items-center gap-3">
+      <div className="flex min-h-[64px] flex-wrap items-center justify-between gap-3">
         <span className="shrink-0">{icon}</span>
-        <span className="min-w-0 flex-1">
+        <span className="min-w-[7rem] flex-1">
           <label htmlFor={id} className="block text-[15px] font-semibold">
             {label}
           </label>
