@@ -62,13 +62,14 @@ chip, ícone em quadrado) é o `s2`: `muted`.
 | `card`               | `#1f1f1f` | `#ffffff` | cartões e linhas de lista                                      |
 | `surface-3`          | `#343434` | `#e1e4dd` | segmento ativo, trilho de anel e barra, esqueleto              |
 | `border`             | `#383838` | `#e1e4dd` | linha entre itens, borda de campo                              |
-| `border-strong`      | `#3d3d3d` | `#cdd1c8` | contorno de botão, check vazio, alça da folha                  |
+| `border-strong`      | `#484b46` | `#cdd1c8` | reflexo superior do cartão e alça da folha                     |
+| `input`              | `#818780` | `#767c70` | limite de campo ou controle, contraste mínimo de 3:1           |
 | `foreground`         | `#e5e2e1` | `#141613` | texto principal                                                |
-| `muted-foreground`   | `#baccaf` | `#4f544b` | texto secundário                                               |
-| `faint-foreground`   | `#9aa593` | `#646a60` | rótulo pequeno, sobretítulo, ícone inativo                     |
+| `muted-foreground`   | `#c4cac2` | `#4f544b` | texto secundário                                               |
+| `faint-foreground`   | `#a6aba4` | `#5c6259` | rótulo pequeno, sobretítulo, ícone inativo                     |
 | `primary`            | `#2ce500` | `#2ce500` | verde da marca: **só superfície** (botão principal, anel, aba) |
 | `primary-foreground` | `#0b1a05` | `#0b1a05` | texto sobre o verde                                            |
-| `primary-text`       | `#2ce500` | `#187700` | verde como texto ou ícone (`text-primary` usa este)            |
+| `primary-text`       | `#2ce500` | `#176c03` | verde como texto ou ícone (`text-primary` usa este)            |
 | `kcal`               | `#e5e2e1` | `#141613` | kcal, neutra para não se confundir com macro                   |
 | `protein`            | `#6ea3ff` | `#2563eb` | proteína em todo gráfico e barra                               |
 | `carbs`              | `#2ce500` | `#1a7f00` | carboidrato                                                    |
@@ -153,13 +154,16 @@ Constantes em `packages/design/src/motion.ts`; web em `globals.css` (`.anim-*`) 
 (`duration-fast|base|tab|sheet|data`, `ease-ds`, `ease-spring`); app em `src/theme/motion.ts`
 (Reanimated com `ReduceMotion.System`).
 
-| Nome  | Duração      | Onde                                                       |
-| ----- | ------------ | ---------------------------------------------------------- |
-| fast  | 150 ms       | toque, toggle, chip ativo; pressionar = escala .97         |
-| base  | 300 ms       | troca de estado, fade, fundo da folha escurecendo          |
-| tab   | 500 ms       | indicador de aba crescendo da esquerda                     |
-| sheet | 550 ms       | folha subindo; lista em cascata (70 ms entre itens, 14 px) |
-| data  | 1000–1300 ms | anel enchendo com contagem, barras (60 ms entre barras)    |
+| Nome          | Duração      | Onde                                                                            |
+| ------------- | ------------ | ------------------------------------------------------------------------------- |
+| fast          | 150 ms       | toque, toggle, chip ativo; pressionar = escala .97                              |
+| tabSwitch     | 180 ms       | troca de rota entre abas                                                        |
+| chrome        | 220 ms       | recolher e recuperar a barra, com espera de 250 ms ao parar                     |
+| skeletonPulse | 900 ms       | meio ciclo de pulsação do carregamento                                          |
+| base          | 300 ms       | troca de estado, fade, fundo da folha escurecendo                               |
+| tab           | 500 ms       | indicador de aba crescendo da esquerda                                          |
+| sheet         | 550 ms       | folha subindo; lista em cascata (70 ms entre itens até 300 ms de atraso, 14 px) |
+| data          | 1000–1300 ms | anel enchendo com contagem, barras (60 ms entre barras)                         |
 
 Curvas: `ease` `cubic-bezier(.2,.8,.2,1)`; `spring` `cubic-bezier(.34,1.56,.64,1)` em check,
 medalha e toast. Respiração e pulso só em estado ativo (treino rodando, ranking ao vivo).

@@ -47,8 +47,7 @@ function build(theme: Theme) {
     steps: p.steps,
     brand: p.brand,
     brandForeground: p['brand-foreground'],
-    /** Texto de exemplo dos campos. Não é token do tema: só existe no nativo. */
-    placeholder: theme === 'dark' ? '#8a8a8a' : p['faint-foreground'],
+    placeholder: p['faint-foreground'],
   };
 }
 
