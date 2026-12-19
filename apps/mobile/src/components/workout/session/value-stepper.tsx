@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Minus, Plus } from 'lucide-react-native';
 import { Input } from '@/components/ui';
 import { Text } from '@/components/ui/text';
@@ -47,6 +47,7 @@ export function ValueStepper({
   onChange: (value: number) => void;
   onEditStart?: () => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
 
@@ -111,11 +112,16 @@ export function ValueStepper({
       selectTextOnFocus
       keyboardType={integer ? 'number-pad' : 'decimal-pad'}
       accessibilityLabel={accessibilityLabel}
-      style={{ includeFontPadding: false, textAlignVertical: 'center', paddingVertical: 0 }}
+      style={{
+        minHeight: Math.ceil((stacked ? 52 : 48) * fontScale),
+        includeFontPadding: false,
+        textAlignVertical: 'center',
+        paddingVertical: 0,
+      }}
       className={
         stacked
-          ? 'h-[52px] w-full border-0 bg-transparent px-0 py-0 text-center font-display text-[40px] text-foreground'
-          : 'h-12 min-w-[64px] flex-1 border-0 bg-transparent px-0 py-0 text-center font-display-semibold text-2xl text-foreground'
+          ? 'w-full border-0 bg-transparent px-0 py-0 text-center font-display text-[40px] text-foreground'
+          : 'min-w-[64px] flex-1 border-0 bg-transparent px-0 py-0 text-center font-display-semibold text-2xl text-foreground'
       }
     />
   ) : (
@@ -129,7 +135,7 @@ export function ValueStepper({
       }}
       className={
         stacked
-          ? 'h-[52px] w-full justify-center'
+          ? 'min-h-[52px] w-full justify-center'
           : 'min-h-[48px] min-w-[64px] flex-1 justify-center'
       }
     >
@@ -148,7 +154,10 @@ export function ValueStepper({
 
   if (stacked) {
     return (
-      <View className="flex-1 items-center gap-2 rounded-card bg-card px-2.5 py-3.5">
+      <View
+        style={{ flexBasis: 138 * fontScale }}
+        className="grow items-center gap-2 rounded-card bg-card px-2.5 py-3.5"
+      >
         <Text className="text-[13px] text-muted-foreground">{stacked.shortLabel}</Text>
         {field}
         {caption}
@@ -161,7 +170,10 @@ export function ValueStepper({
   }
 
   return (
-    <View className="flex-1 gap-1.5 rounded-3xl bg-card px-2 py-3">
+    <View
+      style={{ minWidth: 104 + 64 * fontScale }}
+      className="flex-1 gap-1.5 rounded-3xl bg-card px-2 py-3"
+    >
       <Text className="text-center text-[12px] font-sans-bold text-muted-foreground">
         {unit ? `${label} (${unit})` : label}
       </Text>

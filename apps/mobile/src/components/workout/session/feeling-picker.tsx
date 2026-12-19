@@ -58,7 +58,7 @@ export function FeelingPicker({
               }}
               className={cn(
                 'flex-1 items-center justify-center',
-                compact ? 'h-11 rounded-xl' : 'h-14 rounded-2xl',
+                compact ? 'min-h-11 rounded-xl' : 'min-h-14 rounded-2xl',
                 on ? '' : 'bg-muted',
               )}
               style={

@@ -210,7 +210,7 @@ export function ActiveCardioCard({ sessionId, group, onFinishExercise, nav }: Pr
       </div>
 
       {/* Métricas */}
-      <div className="grid grid-cols-3 gap-2 px-4 pt-4">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5rem),1fr))] gap-2 px-4 pt-4">
         <Field
           label="DISTÂNCIA (KM)"
           accessibleLabel={`Distância em quilômetros de ${group.exerciseName}`}
@@ -245,7 +245,7 @@ export function ActiveCardioCard({ sessionId, group, onFinishExercise, nav }: Pr
 
       <div className="space-y-2 p-4">
         <Button
-          className="h-12 w-full rounded-full text-sm font-extrabold shadow-[0_0_20px_hsl(var(--primary)/0.45)]"
+          className="min-h-12 w-full rounded-full text-sm font-extrabold shadow-[0_0_20px_hsl(var(--primary)/0.45)]"
           onClick={() => persist.mutate()}
           disabled={persist.isPending || (!seconds && !distanceMeters && !bpm && !kcal)}
         >
@@ -254,7 +254,7 @@ export function ActiveCardioCard({ sessionId, group, onFinishExercise, nav }: Pr
         </Button>
         <Button
           variant="outline"
-          className="h-12 w-full rounded-full text-sm font-extrabold"
+          className="min-h-12 w-full rounded-full text-sm font-extrabold"
           onClick={onFinishExercise}
         >
           Encerrar exercício
@@ -292,7 +292,7 @@ function Field({
         placeholder={placeholder}
         inputMode="decimal"
         step={step}
-        className="mt-1 h-10 border-0 bg-transparent p-0 text-center text-xl font-extrabold tabular-nums focus-visible:ring-0"
+        className="mt-1 min-h-11 border-0 bg-transparent p-0 text-center text-xl font-extrabold tabular-nums focus-visible:ring-0"
       />
     </div>
   );
