@@ -8,8 +8,11 @@ import WorkoutHistoryPage from '../page';
 
 /** Histórico (Al-T10, #381): totais, filtro por tipo e as sessões. */
 
+const replace = vi.fn();
+let search = '';
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(search),
+  useRouter: () => ({ push: vi.fn(), replace }),
   usePathname: () => '/workout/history',
 }));
 vi.mock('next/link', () => ({
@@ -65,7 +68,32 @@ function renderPage() {
 }
 
 describe('Histórico de treinos', () => {
-  beforeEach(() => vi.clearAllMocks());
+  beforeEach(() => {
+    vi.clearAllMocks();
+    search = '';
+  });
+
+  it('restaura Circuitos na volta e preserva outros parâmetros ao trocar para Tudo', async () => {
+    search = 'day=18&kind=circuit';
+    getHistory.mockResolvedValue(page([]));
+    const user = userEvent.setup();
+    renderPage();
+    expect(screen.getByRole('radio', { name: 'Circuitos', checked: true })).toBeInTheDocument();
+    await waitFor(() =>
+      expect(getHistory).toHaveBeenCalledWith({ kind: 'circuit', cursor: undefined }),
+    );
+    await user.click(screen.getByRole('radio', { name: 'Tudo' }));
+    expect(replace).toHaveBeenCalledWith('/workout/history?day=18', { scroll: false });
+  });
+
+  it('link direto com tipo desconhecido usa Tudo sem repassar a chave para a API', async () => {
+    search = 'kind=outro';
+    getHistory.mockResolvedValue(page([]));
+    renderPage();
+    await waitFor(() =>
+      expect(getHistory).toHaveBeenCalledWith({ kind: undefined, cursor: undefined }),
+    );
+  });
 
   it('mostra os totais e cada sessão com tipo, resumo e link para o detalhe', async () => {
     getHistory.mockResolvedValue(
@@ -115,6 +143,7 @@ describe('Histórico de treinos', () => {
 
     getHistory.mockResolvedValue(page([]));
     await user.click(screen.getByRole('radio', { name: 'Circuitos' }));
+    expect(replace).toHaveBeenCalledWith('/workout/history?kind=circuit', { scroll: false });
     await waitFor(() =>
       expect(getHistory).toHaveBeenLastCalledWith({ kind: 'circuit', cursor: undefined }),
     );

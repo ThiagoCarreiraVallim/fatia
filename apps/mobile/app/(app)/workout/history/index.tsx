@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { usePageLink } from '@/components/layout/page-focus';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { useRouter, type Href } from 'expo-router';
 import { Heart } from 'lucide-react-native';
@@ -43,11 +44,11 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
   const line = historyLine(item, units);
   return (
     <Pressable
-      accessibilityRole="button"
+      accessibilityRole="link"
       accessibilityLabel={`${title}, ${day.weekday} ${day.day}. ${line}`}
-      onPress={() => router.push(`/workout/history/${item.id}` as Href)}
+      {...usePageLink(() => router.push(`/workout/history/${item.id}` as Href))}
       className={cn(
-        'min-h-[68px] flex-row items-center gap-3 active:opacity-80',
+        'min-h-[68px] flex-row items-center gap-3 py-2 active:opacity-80',
         !first && 'border-t border-border',
       )}
     >
@@ -56,22 +57,18 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
         <Text className="font-sans-bold text-lg text-foreground">{day.day}</Text>
       </View>
       <View className="min-w-0 flex-1 gap-0.5">
-        <View className="flex-row items-center gap-1.5">
-          <Text numberOfLines={1} className="shrink font-sans-semibold text-[15px] text-foreground">
-            {title}
-          </Text>
+        <View className="flex-row flex-wrap items-center gap-1.5">
+          <Text className="shrink font-sans-semibold text-[15px] text-foreground">{title}</Text>
           <View className="rounded-[6px] bg-muted px-1.5 py-px">
             <Text className="text-[11px] text-faint">{sessionKindLabel(item.kind)}</Text>
           </View>
         </View>
         <View className="flex-row items-center gap-1">
           {item.cardio ? <Heart size={14} color={colors.danger} /> : null}
-          <Text numberOfLines={1} className="shrink text-xs text-faint">
-            {line}
-          </Text>
+          <Text className="shrink text-xs text-faint">{line}</Text>
         </View>
         {item.recordedByName ? (
-          <Text numberOfLines={1} className="text-xs text-primary-text">
+          <Text className="text-xs text-primary-text">
             {`Presencial · registrada por ${item.recordedByName.trim().split(/\s+/)[0]}`}
           </Text>
         ) : null}
@@ -91,6 +88,7 @@ function Row({ item, first }: { item: WorkoutHistoryItem; first: boolean }) {
 }
 
 export default function WorkoutHistoryScreen() {
+  const { fontScale } = useWindowDimensions();
   const [filter, setFilter] = useState<Filter>('all');
   const units = useUnitPrefs();
   const kind = filter === 'all' ? undefined : filter;
@@ -108,13 +106,14 @@ export default function WorkoutHistoryScreen() {
     <Screen refreshing={history.isRefetching} onRefresh={() => void history.refetch()}>
       <View className="gap-4 px-4 pb-4 pt-2">
         {first ? (
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {historyTotals(first.totals, units.loadUnit).map((t) => (
               <View
                 key={t.label}
                 accessible
                 accessibilityLabel={`${t.value} ${t.label}`}
-                className="flex-1 gap-0.5 rounded-[18px] bg-card p-3.5"
+                className="grow gap-0.5 rounded-[18px] bg-card p-3.5"
+                style={{ flexBasis: Math.ceil(88 * fontScale) }}
               >
                 <Text className="font-sans-bold text-[22px] text-foreground">{t.value}</Text>
                 <Text className="text-xs text-faint">{t.label}</Text>
