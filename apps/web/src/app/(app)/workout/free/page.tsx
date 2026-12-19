@@ -135,7 +135,7 @@ function FreeWorkout() {
                 type="button"
                 aria-label={`Adicionar ${e.name}${e.favorite ? ' (favorito)' : ''}`}
                 onClick={() => add([e])}
-                className="anim-press inline-flex h-[38px] items-center gap-1.5 rounded-chip bg-card px-3.5 text-sm font-semibold"
+                className="anim-press inline-flex min-h-11 max-w-full items-center gap-1.5 rounded-chip bg-card px-3.5 text-sm font-semibold"
               >
                 {e.favorite ? (
                   <Star size={14} aria-hidden className="fill-current text-steps" />

@@ -182,7 +182,7 @@ export default function FreeWorkoutScreen() {
                     accessibilityRole="button"
                     accessibilityLabel={`Adicionar ${e.name}${e.favorite ? ' (favorito)' : ''}`}
                     onPress={() => add([e])}
-                    className="h-[38px] flex-row items-center gap-1.5 rounded-chip bg-card px-3.5 active:opacity-80"
+                    className="min-h-11 max-w-full flex-row items-center gap-1.5 rounded-chip bg-card px-3.5 active:opacity-80"
                   >
                     {e.favorite ? (
                       <Star size={14} color={colors.steps} fill={colors.steps} />
