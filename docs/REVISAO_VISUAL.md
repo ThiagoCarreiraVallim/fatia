@@ -104,20 +104,20 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 033 | `/descadastro` | — | vista | — | link inválido |
 | 034 | `/design-system` | vista | vista | — | Amostras de botões e chaves com alturas inconsistentes. Uniformizar toque, borda e foco nos dois temas, sem imitar a baixa opacidade do vidro. |
 | 035 | `/forgot-password` | vista | vista | — |  |
-| 036 | `/goals` | vista | vista | Al-G9-Metas-pessoais |  |
-| 037 | `/habits` | vista | vista | Al-S2-Habitos |  |
-| 038 | `/habits/[id]` | vista | vista | Al-S2d-Habito-da-Helena |  |
-| 039 | `/habits/new` | vista | vista | Al-S2b-Criar-habito |  |
+| 036 | `/goals` | vista | vista | Al-G9-Metas-pessoais | As abas e o estado competem com a barra de meta. De Al-G9 manter número, progresso e ações em linhas distintas, sem esconder Arquivar atrás de gesto. |
+| 037 | `/habits` | vista | vista | Al-S2-Habitos | A 200% Recusar fica sem espaço, e a sugestão afasta o progresso. De Al-S2 adotar contador e linhas altas, sem omitir a proposta da equipe. |
+| 038 | `/habits/[id]` | vista | vista | Al-S2d-Habito-da-Helena | Aceitar e recusar ficam perto da barra flutuante. De Al-S2d manter ações juntas e livres no fim, sem retirar o ajuste da meta. |
+| 039 | `/habits/new` | vista | vista | Al-S2b-Criar-habito | Criar hábito disputa o rodapé com o menu. De Al-S2b manter a biblioteca antes dos campos e a ação ao alcance. Não impor valor só pelo incremento. |
 | 040 | `/in-person/[id]` | vista | — | — |  |
 | 041 | `/login` | vista | vista | Onb-01b-Conta-Direta |  |
 | 042 | `/nutrition` | vista | vista | Al-N1-Dia | O calendário ocupa sete blocos densos. “Carboidrato” corta a 200%. Usar o título com ícone e dias em círculo de Al-N1, mantendo as letras e o dia selecionado bem legíveis. Dispensar o texto miúdo em caixa alta. |
-| 043 | `/nutrition/foods` | vista | vista | Al-N12-Meus-alimentos |  |
-| 044 | `/nutrition/goals` | vista | vista | Al-N6-Metas-do-dia |  |
-| 045 | `/nutrition/meals/[id]` | vista | vista | Al-N8-Acoes-refeicao |  |
-| 046 | `/nutrition/nutrient-targets` | vista | vista | Al-N7-Nutrientes |  |
-| 047 | `/nutrition/photo` | vista | vista | Al-M12-Camera | câmera virtual no app |
-| 048 | `/nutrition/plan` | vista | vista | Al-N5-Plano-alimentar |  |
-| 049 | `/nutrition/scan` | vista | — | Al-N4-Leitor | câmera virtual |
+| 043 | `/nutrition/foods` | vista | vista | Al-N12-Meus-alimentos | Cadastro vazio e busca têm o mesmo peso. Usar o agrupamento de Al-N12 e manter a criação visível. Não preencher a lista com alimentos fictícios. |
+| 044 | `/nutrition/goals` | vista | vista | Al-N6-Metas-do-dia | A faixa, mínimo e máximo se comprimem com a fonte maior. De Al-N6 manter a leitura conjunta, sem retirar a digitação nem esconder o recálculo. |
+| 045 | `/nutrition/meals/[id]` | vista | vista | Al-N8-Acoes-refeicao | Horário e nome da refeição perdem espaço antes do total. De Al-N8 adotar separação entre alimentos e ações. Não reduzir Copiar e Salvar a ícones sem nome. |
+| 046 | `/nutrition/nutrient-targets` | vista | vista | Al-N7-Nutrientes | Alvos e opções de unidade disputam a área acima da ação fixa. Usar o agrupamento por nutriente de Al-N7 e liberar rolagem. Não fixar todos os controles. |
+| 047 | `/nutrition/photo` | vista | vista | Al-M12-Camera | Prévia da câmera virtual diferente da escolha de arquivo no navegador. Al-M12 orienta enquadramento e captura central. Manter ambas as entradas reais e não simular foto. |
+| 048 | `/nutrition/plan` | vista | vista | Al-N5-Plano-alimentar | O aviso de plano recebido compete com o plano ativo. Preservar versão e autoria de Al-N5 e distinguir a ação de aceitar. Não trocar o plano exibido antes da confirmação. |
+| 049 | `/nutrition/scan` | vista | — | Al-N4-Leitor | Leitor em câmera virtual. Manter moldura, guia central e retorno de Al-N4. Não adotar a simulação de leitura da prancha. Sem rota web independente. |
 | 050 | `/onboarding` | vista | vista | Onb-04-Objetivo | refazer |
 | 051 | `/org/[groupId]` | vista | vista | Pn-01-Visao |  |
 | 052 | `/org/[groupId]/activation` | — | vista | Pn-22-Ativacao |  |
