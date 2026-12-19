@@ -69,7 +69,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 <!-- prettier-ignore -->
 | Nº | Rota | App | Web | Prancha de referência | Observação |
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
-| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. Priorizar o resumo na onda 2. |
+| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. |
 | 002 | `/[slug]` | — | vista | — |  |
 | 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta |  |
 | 004 | `/assinar` | — | destino | Al-M2-Meu-plano | redireciona ao plano |
@@ -219,7 +219,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 
 ## Navegação entre páginas
 
-Vídeos locais em `~/.cache/fatia-vis/astra/{antes,onda1}/{app,web}/video`. O antes de cada área é o estado em que ela foi testada. A rodada de navegação começou após os ajustes de cor e vibração. Os rastros `.trace.json` ao lado da pasta de vídeo da web anotam elemento focado, rolagem, número de entradas e diálogos. O estado do dia e os registros de demonstração mudam entre as capturas.
+Vídeos locais em `~/.cache/fatia-vis/astra/{antes,onda1,onda2}/{app,web}/video`. O antes de cada área é o estado em que ela foi testada. A rodada de navegação começou após os ajustes de cor e vibração. Os rastros `.trace.json` ao lado da pasta de vídeo da web anotam elemento focado, rolagem, número de entradas e diálogos. O estado do dia e os registros de demonstração mudam entre as capturas.
 
 ### Base comum
 
@@ -233,17 +233,21 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Hoje → água, peso, refeição → Hoje
 
-| Passo                                     | Problema observado                                                 | Correção e verificação                                                                                                                |
-| ----------------------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------- |
-| Abrir água, adicionar 250 mL e voltar     | A adição atualiza o resumo. A exclusão não dá tempo para desfazer. | Foco corrigido na web. Rever exclusão na onda 2.                                                                                      |
-| Abrir Peso, subir 0,1 kg, salvar e voltar | O número atualiza. O foco sumia no retorno.                        | Retorno web conferido. No Android o novo peso de 70,4 kg apareceu em Hoje.                                                            |
-| Abrir Nutrição, registrar e voltar        | A fala do anel inverte o significado do valor.                     | Após 110 g no café, o cartão de Hoje mostrou 1.676 kcal restantes. Rever o anúncio na onda 2. Vídeos `hoje-dia`, `hoje` e `nutricao`. |
+| Passo                                    | Problema observado                                                                         | Correção e verificação                                                                                                                                                                                                                          |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Abrir Hoje → Para fazer                  | A fila ocupava o espaço de registrar água e peso.                                          | Contagem no topo e atalho que leva à lista completa. No Android o vídeo mostra a chegada aos dois pedidos. Na web o teste verifica o foco na região.                                                                                            |
+| Água → +250 → apagar → Desfazer → Pronto | A lista removia o copo sem chance de recuperar. A página fora da folha fica inerte na web. | A ação fica dentro da folha web e no aviso acima da folha no app. Os vídeos mostram o copo de volta. A web devolve o foco a Abrir água. A API recria com a data, quantidade e nota anteriores, mas atribui outra hora e outro identificador.    |
+| Peso → +0,1 → Salvar                     | O foco sumia na volta. Ao arrastar para fechar, o ajuste se perdia.                        | A web volta ao botão atualizado. O Android exibiu 70,6 kg em Hoje. Esc pede confirmação se houve mudança. O teste da web conferiu Continuar editando com o valor ajustado.                                                                      |
+| Nutrição → registrar → Hoje              | O anel expunha o consumido com o nome de saldo, além do link correto.                      | Mantido o traço de consumo, com um só anúncio do saldo. Após as duas gravações de 110 g em sequência na mesma conta local, a árvore do Android mostrou 1.460 kcal restantes para 540 consumidas. Os vídeos são `hoje-dia`, `hoje` e `nutricao`. |
 
 ### Nutrição → busca → quantidade → dia
 
-| Passo                                             | Problema observado                                                              | Correção e verificação                                                                                                                           |
-| ------------------------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Buscar banana, tocar no resultado e ajustar +10 g | A quantidade e o resumo coincidiam. O teclado reabria no app e cobria Concluir. | Fechar o teclado no retorno da quantidade na onda 2. A conferência em `hoje-dia` e `nutricao` mostrou 110 g e 108 kcal no diário sem recarregar. |
+| Passo                                          | Problema observado                                                                             | Correção e verificação                                                                                                                                                                             |
+| ---------------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Buscar banana → quantidade → +10 g → adicionar | A quantidade e o resumo coincidem, mas o teclado reabria no app e cobria Concluir.             | A busca reabre sem teclado e a web põe foco em Concluir. O diário recebe 110 g e 108 kcal sem recarregar. Vídeos `hoje-dia` e `nutricao`.                                                          |
+| Favoritos → quantidade → Voltar                | Remontar a lista descartava a aba.                                                             | A folha mantém a aba até o fechamento. O teste web reencontra o mesmo alimento em Favoritos.                                                                                                       |
+| Selecionar Proteína → Plano alimentar → voltar | A data ficava na URL da web, mas o filtro era local à página.                                  | A URL mantém ambos. No vídeo `filtro` do Android o botão Voltar manteve sábado 19 e Proteína. Na web o navegador também retornou ao link Plano alimentar.                                          |
+| Conferir as metas → abrir Hábitos              | A 200% o nome Carboidrato cortava e Aceitar e Recusar cobriam a frequência no meio da rolagem. | O resumo distribui os nutrientes de acordo com o espaço. Ações de Hábitos passam ao fim do conteúdo em fonte ampliada e em telas baixas. Conferido em `onda2/app/042.200.png` e `038-end.200.png`. |
 
 ### Treino → plano → sessão → fim → histórico
 
@@ -269,7 +273,8 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 | ------------------ | ------------------------------------------------------------------ | --------------------------------------------------- |
 | Aparência no app   | Preferência nova de retorno tátil                                  | “Vibração ao interagir”                             |
 | Folhas no app      | Acessibilidade do fundo tocável                                    | “Fechar” e “Fecha a folha e volta à tela anterior.” |
+| Hoje e água        | Atalhos novos reaproveitam os nomes existentes                     | “Para fazer” com quantidade e “Desfazer”            |
 | Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno” | “Solicitação de {nome}”                             |
 | Sugestão de hábito | A contração resultou em “Da Bruno”                                 | “De {nome}”                                         |
 
-Os dois primeiros itens são rótulos de controles novos ou da biblioteca. As duas propostas de revisão de texto do produto não foram aplicadas.
+Os três primeiros itens são rótulos de controles novos ou da biblioteca. As duas propostas de revisão de texto do produto não foram aplicadas.
