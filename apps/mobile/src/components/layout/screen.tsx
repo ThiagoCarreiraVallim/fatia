@@ -103,6 +103,8 @@ export function Screen({
     <PageFocus covered={drawerOpen}>
       <View
         className="flex-1 bg-background"
+        collapsable={false}
+        pointerEvents={drawerOpen ? 'none' : 'auto'}
         accessibilityElementsHidden={drawerOpen}
         importantForAccessibility={drawerOpen ? 'no-hide-descendants' : 'auto'}
       >
