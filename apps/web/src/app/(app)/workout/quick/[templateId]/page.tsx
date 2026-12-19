@@ -196,7 +196,7 @@ export default function QuickTemplatePage() {
             onKeyDown={(e) => {
               if (e.key === 'Enter' || e.key === 'Escape') setEditingName(false);
             }}
-            className="h-10 text-base font-bold"
+            className="min-h-11 text-base font-bold"
           />
         </div>
       )}
