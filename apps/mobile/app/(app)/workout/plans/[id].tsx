@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { AccessibilityInfo, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -261,19 +262,21 @@ export default function PlanDetailScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={toggleEditing}
-              className="h-14 flex-1 items-center justify-center rounded-pill bg-foreground active:opacity-80"
+              className="min-h-14 flex-1 items-center justify-center rounded-pill bg-foreground active:opacity-80"
             >
-              <Text className="font-sans-bold text-[15px] text-background">Salvar alterações</Text>
+              <Text className="shrink text-center font-sans-bold text-[15px] text-background">
+                Salvar alterações
+              </Text>
             </Pressable>
           ) : (
             <Button
-              className="h-14 flex-1 rounded-pill"
+              className="min-h-14 flex-1 rounded-pill"
               disabled={exercises.length === 0}
               loading={start.isPending}
               onPress={() => start.mutate()}
             >
               <Play size={16} color={colors.primaryForeground} />
-              <Text className="font-sans-bold text-[15px] text-primary-foreground">
+              <Text className="shrink text-center font-sans-bold text-[15px] text-primary-foreground">
                 Iniciar {planData.name}
               </Text>
             </Button>
@@ -304,7 +307,7 @@ export default function PlanDetailScreen() {
             <View className="flex-row flex-wrap items-center gap-1.5">
               <View
                 className={cn(
-                  'h-[22px] justify-center rounded-pill px-[9px]',
+                  'min-h-[22px] justify-center rounded-pill px-[9px]',
                   planData.fromTemplateId && 'bg-brand',
                 )}
                 style={
@@ -314,7 +317,7 @@ export default function PlanDetailScreen() {
                 <Text
                   className={cn(
                     'font-sans-extrabold text-[11px] uppercase tracking-wide',
-                    planData.fromTemplateId ? 'text-brand-foreground' : 'text-primary',
+                    planData.fromTemplateId ? 'text-brand-foreground' : 'text-primary-text',
                   )}
                 >
                   {planData.fromTemplateId ? 'modelo' : 'seu plano'}
@@ -332,7 +335,7 @@ export default function PlanDetailScreen() {
           </View>
 
           <View className="gap-2 px-1">
-            <View className="flex-row items-baseline justify-between gap-2">
+            <View className="flex-row flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
               <Text className="text-[13px] text-foreground">{planCountsLine(exercises)}</Text>
               <Text className="text-xs text-faint">~{estimatePlanMinutes(exercises)} min</Text>
             </View>
@@ -349,13 +352,14 @@ export default function PlanDetailScreen() {
               <Plus size={20} color={colors.primaryText} />
               <Text className="text-center text-sm text-muted-foreground">
                 Plano criado! Agora{' '}
-                <Text className="font-bold text-primary">adicione seu primeiro exercício</Text>.
+                <Text className="font-bold text-primary-text">adicione seu primeiro exercício</Text>
+                .
               </Text>
             </Pressable>
           ) : null}
 
           {exercises.length > 0 || editing ? (
-            <View className="rounded-card bg-card px-4">
+            <View className={`${surface.card} px-4`}>
               {exercises.map((ex, index) => (
                 <PlanExerciseRow
                   key={ex.id}
@@ -380,7 +384,9 @@ export default function PlanDetailScreen() {
                   )}
                 >
                   <Plus size={16} color={colors.primaryText} />
-                  <Text className="font-sans-bold text-sm text-primary">Adicionar exercício</Text>
+                  <Text className="font-sans-bold text-sm text-primary-text">
+                    Adicionar exercício
+                  </Text>
                 </Pressable>
               ) : null}
             </View>

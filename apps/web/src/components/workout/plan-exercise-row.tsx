@@ -44,7 +44,7 @@ export function ExerciseGroupLine({
 }) {
   return (
     <span className={cn('flex flex-wrap items-center gap-x-2 gap-y-0.5', className)}>
-      <span className="inline-flex items-center gap-[5px] whitespace-nowrap text-xs font-semibold text-muted-foreground">
+      <span className="inline-flex items-center gap-[5px] text-xs font-semibold text-muted-foreground">
         <span
           aria-hidden
           className="h-[7px] w-[7px] rounded-[2px]"
@@ -93,91 +93,93 @@ export function PlanExerciseRow({
   const name = item.exercise.name;
   const cardio = isCardioExercise(item.exercise);
   const arrow =
-    'flex h-7 w-7 items-center justify-center rounded-lg bg-muted text-muted-foreground disabled:opacity-30';
+    'flex h-11 w-11 items-center justify-center rounded-lg bg-muted text-muted-foreground disabled:opacity-30';
 
   return (
     <li
       className={cn(
-        'flex min-h-[76px] items-center gap-3 py-2.5',
+        'flex min-h-[76px] flex-col justify-center gap-2 py-2.5',
         !isFirst && 'border-t border-border',
       )}
     >
-      {editing && (
-        <span className="flex shrink-0 flex-col gap-1">
-          <button
-            ref={upRef}
-            type="button"
-            aria-label={`Mover ${name} para cima`}
-            disabled={isFirst || isMoving}
-            onClick={() => {
-              markUp();
-              onMoveUp();
-            }}
-            className={arrow}
-          >
-            <ChevronUp size={16} aria-hidden />
-          </button>
-          <button
-            ref={downRef}
-            type="button"
-            aria-label={`Mover ${name} para baixo`}
-            disabled={isLast || isMoving}
-            onClick={() => {
-              markDown();
-              onMoveDown();
-            }}
-            className={arrow}
-          >
-            <ChevronDown size={16} aria-hidden />
-          </button>
-        </span>
-      )}
-      <button
-        type="button"
-        aria-label={`Ver detalhes de ${name}`}
-        onClick={() => setDetailOpen(true)}
-        className="shrink-0"
-      >
-        <ExerciseThumb group={item.exercise.muscleGroup} />
-      </button>
-      <button
-        type="button"
-        aria-label={editing ? `Configurar ${name}` : `Como fazer ${name}`}
-        onClick={editing ? onConfigure : () => setDetailOpen(true)}
-        className="flex min-h-14 min-w-0 flex-1 items-center gap-3 text-left"
-      >
-        <span className="min-w-0 flex-1 space-y-0.5">
-          <span className="block text-[15px] font-semibold leading-tight text-foreground">
-            {name}
-          </span>
-          <ExerciseGroupLine group={item.exercise.muscleGroup} detail={item.exercise.equipment} />
-          {item.biSetWithNext && (
-            <span className="inline-flex items-center gap-1 text-[11px] font-bold text-steps">
-              <Link2 size={14} aria-hidden />
-              bi-set com o próximo
-            </span>
-          )}
-        </span>
-        <span className="shrink-0 text-right">
-          <span className="block text-[15px] font-bold tabular-nums text-foreground">
-            {planExerciseSummary(item)}
-          </span>
-          {!cardio && item.restSeconds != null && (
-            <span className="block text-xs text-faint tabular-nums">
-              {formatRest(item.restSeconds)}
-            </span>
-          )}
-        </span>
-      </button>
-      {editing && (
+      <div className="flex items-center gap-3">
         <button
           type="button"
-          aria-label={`Remover ${name} do plano`}
-          onClick={onRemove}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-faint hover:text-danger"
+          aria-label={`Ver detalhes de ${name}`}
+          onClick={() => setDetailOpen(true)}
+          className="shrink-0"
         >
-          <Trash2 size={16} aria-hidden />
+          <ExerciseThumb group={item.exercise.muscleGroup} />
         </button>
+        <button
+          type="button"
+          aria-label={editing ? `Configurar ${name}` : `Como fazer ${name}`}
+          onClick={editing ? onConfigure : () => setDetailOpen(true)}
+          className="flex min-h-14 min-w-0 flex-1 flex-wrap items-center justify-between gap-x-3 gap-y-1 text-left"
+        >
+          <span className="min-w-0 grow basis-[10.25rem] space-y-0.5 [overflow-wrap:anywhere]">
+            <span className="block text-[15px] font-semibold leading-tight text-foreground">
+              {name}
+            </span>
+            <ExerciseGroupLine group={item.exercise.muscleGroup} detail={item.exercise.equipment} />
+            {item.biSetWithNext && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-steps">
+                <Link2 size={14} aria-hidden />
+                bi-set com o próximo
+              </span>
+            )}
+          </span>
+          <span className="max-w-full text-left">
+            <span className="block text-[15px] font-bold tabular-nums text-foreground">
+              {planExerciseSummary(item)}
+            </span>
+            {!cardio && item.restSeconds != null && (
+              <span className="block text-xs text-faint tabular-nums">
+                {formatRest(item.restSeconds)}
+              </span>
+            )}
+          </span>
+        </button>
+      </div>
+      {editing && (
+        <div className="flex items-center justify-between">
+          <span className="flex shrink-0 gap-2">
+            <button
+              ref={upRef}
+              type="button"
+              aria-label={`Mover ${name} para cima`}
+              disabled={isFirst || isMoving}
+              onClick={() => {
+                markUp();
+                onMoveUp();
+              }}
+              className={arrow}
+            >
+              <ChevronUp size={16} aria-hidden />
+            </button>
+            <button
+              ref={downRef}
+              type="button"
+              aria-label={`Mover ${name} para baixo`}
+              disabled={isLast || isMoving}
+              onClick={() => {
+                markDown();
+                onMoveDown();
+              }}
+              className={arrow}
+            >
+              <ChevronDown size={16} aria-hidden />
+            </button>
+          </span>
+          <button
+            type="button"
+            aria-label={`Remover ${name} do plano`}
+            onClick={onRemove}
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-faint hover:text-danger"
+          >
+            <Trash2 size={16} aria-hidden />
+          </button>
+        </div>
       )}
 
       <ExerciseDetailDrawer
