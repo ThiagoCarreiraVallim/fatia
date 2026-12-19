@@ -109,6 +109,7 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   const [frozen, setFrozen] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const pushed = useRef(false);
+  const sheetTrigger = useRef<HTMLElement | null>(null);
   const originRef = useRef<{ scrollY: number; focus: HTMLElement | null }>({
     scrollY: 0,
     focus: null,
@@ -153,6 +154,8 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
    */
   const go = useCallback(
     (href: string) => {
+      // O destino assume a rolagem e o foco, mesmo durante a animação de saída.
+      originRef.current = { scrollY: 0, focus: null };
       setIsOpen(false);
       if (pushed.current) {
         pushed.current = false;
@@ -167,6 +170,9 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   /** Fecha e abre uma das folhas de registro, por cima da tela onde a pessoa estava. */
   const pick = useCallback(
     (next: Target) => {
+      // O atalho tocado some com o menu. A folha deve voltar ao botão que o abriu.
+      sheetTrigger.current = originRef.current.focus;
+      originRef.current.focus = null;
       close();
       setTarget(next);
     },
@@ -179,6 +185,21 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   );
   const meal = typeof target === 'object' && target !== null ? target.meal : null;
   const closeTarget = () => setTarget(null);
+  useEffect(() => {
+    if (target || frozen || !sheetTrigger.current) return;
+    const frame = requestAnimationFrame(() => {
+      const trigger = sheetTrigger.current;
+      sheetTrigger.current = null;
+      const active = document.activeElement;
+      if (
+        trigger?.isConnected &&
+        (active === document.body || active?.closest('[data-state="closed"]'))
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, frozen]);
 
   return (
     <AiMenuContext.Provider value={value}>
@@ -469,7 +490,7 @@ function AiMenuPanel({
   onKeyboard: (on: boolean) => void;
   transition: string;
 }) {
-  const { close, go, pick } = useContext(AiMenuContext);
+  const { isOpen, close, go, pick } = useContext(AiMenuContext);
   const qc = useQueryClient();
   const availability = useChatAvailability().data;
   const usable = aiUsable(availability);
@@ -590,7 +611,9 @@ function AiMenuPanel({
   return (
     <div
       role="dialog"
-      aria-modal="true"
+      aria-modal={isOpen || undefined}
+      aria-hidden={!isOpen || undefined}
+      inert={!isOpen || undefined}
       aria-labelledby="ai-menu-title"
       data-testid="ai-menu"
       style={{
