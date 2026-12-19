@@ -174,6 +174,46 @@ describe('Hoje (#373)', () => {
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith('+250 mL · 1.050 mL hoje'));
   });
 
+  it('anuncia uma vez o saldo no link, sem chamar de restante o valor consumido', async () => {
+    api.today.mockResolvedValue(todaySummary());
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'Nutrição: restam 1.066 kcal' });
+    expect(within(link).queryByRole('img', { name: /restam/ })).toBeNull();
+    expect(within(link).getByText('1.066')).toBeInTheDocument();
+  });
+
+  it('antecipa os registros diários e mantém o atalho para os pedidos da equipe', async () => {
+    api.today.mockResolvedValue(
+      todaySummary({
+        todo: {
+          count: 1,
+          items: [
+            {
+              kind: 'assessment',
+              id: 't1',
+              title: 'Avaliação',
+              subtitle: 'Hoje',
+              href: '/progress/assessments',
+            },
+          ],
+        },
+      }),
+    );
+    renderPage();
+    const shortcut = await screen.findByRole('button', { name: /Para fazer.*1/ });
+    const list = screen.getByRole('region', { name: 'Para fazer' });
+    expect(
+      screen.getByRole('button', { name: /Peso: / }).compareDocumentPosition(list) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await userEvent.setup().click(shortcut);
+    expect(list).toHaveFocus();
+    expect(within(list).getByRole('link', { name: /Avaliação/ })).toHaveAttribute(
+      'href',
+      '/progress/assessments',
+    );
+  });
+
   it('cartões na ordem da prancha, sem os que ainda não têm dado', async () => {
     api.today.mockResolvedValue(todaySummary());
     renderPage();
