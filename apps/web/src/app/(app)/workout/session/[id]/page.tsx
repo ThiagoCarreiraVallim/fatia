@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -42,7 +43,7 @@ import { CircuitResultBlocks } from '@/components/workout/circuit/circuit-result
 import { TeamQuestionnaireCard } from '@/components/questionnaires/team-questionnaire-card';
 import { cn } from '@/lib/utils';
 
-const card = 'rounded-card bg-card p-4';
+const card = `${surface.card} p-4`;
 const title = 'text-[15px] font-semibold text-foreground';
 
 /**
@@ -147,11 +148,11 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
       {summary.circuit && <CircuitResultBlocks circuit={summary.circuit} />}
 
       {!summary.circuit && (
-        <dl className="grid grid-cols-4 gap-2">
+        <dl className="grid grid-cols-2 gap-2 min-[370px]:grid-cols-[repeat(auto-fit,minmax(min(100%,4.7rem),1fr))]">
           {facts.map((f) => (
-            <div key={f.label} className="flex flex-col-reverse rounded-field bg-card px-3 py-3">
+            <div key={f.label} className="flex flex-col-reverse rounded-field bg-card px-2.5 py-3">
               <dt className="text-[11px] text-muted-foreground">{f.label}</dt>
-              <dd className="whitespace-nowrap font-display text-lg font-semibold text-foreground tabular-nums">
+              <dd className="[overflow-wrap:anywhere] font-display text-lg font-semibold text-foreground tabular-nums">
                 {f.value}
               </dd>
             </div>
@@ -161,7 +162,7 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
 
       {summary.comparison && !summary.circuit && (
         <section aria-labelledby="feito-comparacao" className={card}>
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <h2 id="feito-comparacao" className={title}>
               Comparado ao último {summary.planName ?? 'treino'}
             </h2>
@@ -169,7 +170,7 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
               {lastWorkoutWhen(summary.comparison.startedAt)}
             </span>
           </div>
-          <ul className="mt-3 grid grid-cols-3 gap-2">
+          <ul className="mt-3 grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-2">
             {comparisonFacts(summary.comparison).map((c) => (
               <li key={c.label} className="flex flex-col-reverse">
                 <p
@@ -200,8 +201,13 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
           </h2>
           <ul className="mt-2 space-y-1">
             {summary.records.map((r) => (
-              <li key={r.exerciseId} className="flex justify-between gap-2 text-sm">
-                <span className="truncate text-foreground">{r.exerciseName}</span>
+              <li
+                key={r.exerciseId}
+                className="flex flex-wrap justify-between gap-x-2 gap-y-1 text-sm"
+              >
+                <span className="min-w-0 [overflow-wrap:anywhere] text-foreground">
+                  {r.exerciseName}
+                </span>
                 <span className="shrink-0 font-bold tabular-nums text-foreground">
                   {formatBestSet({ ...r, avgHeartRate: null }, unit)}
                 </span>
@@ -228,7 +234,7 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
             <ul className="min-w-0 flex-1 space-y-2">
               {summary.muscles.groups.map((g) => (
                 <li key={g.group} className="space-y-1">
-                  <div className="flex justify-between text-[13px]">
+                  <div className="flex flex-wrap justify-between gap-x-2 text-[13px]">
                     <span className="text-foreground">{muscleGroupLabel(g.group)}</span>
                     <span className="tabular-nums text-muted-foreground">{g.sets}</span>
                   </div>
@@ -265,7 +271,7 @@ function WorkoutDone({ summary }: { summary: WorkoutSessionSummary }) {
                   />
                   <div className="min-w-0 flex-1">
                     <p className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
-                      <span className="truncate">{e.exerciseName}</span>
+                      <span className="min-w-0 [overflow-wrap:anywhere]">{e.exerciseName}</span>
                       {e.isRecord && (
                         <Trophy
                           size={14}
@@ -395,7 +401,7 @@ function HowItWent({ summary }: { summary: WorkoutSessionSummary }) {
           type="button"
           disabled={save.isPending}
           onClick={() => save.mutate()}
-          className="anim-press h-14 rounded-full bg-primary text-base font-extrabold text-primary-foreground disabled:opacity-60"
+          className="anim-press min-h-14 rounded-full bg-primary text-base font-extrabold text-primary-foreground disabled:opacity-60"
         >
           {save.isPending ? 'Salvando…' : 'Salvar'}
         </button>
@@ -460,7 +466,7 @@ function TeamQuestions({
                   aria-label={String(n)}
                   onClick={() => setFatigue(fatigue === n ? null : n)}
                   className={cn(
-                    'anim-press h-11 rounded-2xl border text-sm font-extrabold tabular-nums',
+                    'anim-press min-h-11 rounded-2xl border text-sm font-extrabold tabular-nums',
                     fatigue === n
                       ? 'border-primary bg-primary-soft text-foreground'
                       : 'border-subtle bg-muted text-muted-foreground',
@@ -492,7 +498,7 @@ function TeamQuestions({
                   aria-checked={pain === o.value}
                   onClick={() => setPain(pain === o.value ? null : o.value)}
                   className={cn(
-                    'anim-press h-11 rounded-2xl border text-sm font-bold',
+                    'anim-press min-h-11 rounded-2xl border text-sm font-bold',
                     pain === o.value
                       ? 'border-primary bg-primary-soft text-foreground'
                       : 'border-subtle bg-muted text-muted-foreground',
@@ -528,7 +534,7 @@ function TeamQuestions({
           type="button"
           disabled={send.isPending}
           onClick={() => send.mutate({ skipped: true })}
-          className="anim-press h-12 rounded-full bg-muted text-sm font-bold text-foreground disabled:opacity-60"
+          className="anim-press min-h-12 rounded-full bg-muted text-sm font-bold text-foreground disabled:opacity-60"
         >
           Pular
         </button>
@@ -536,7 +542,7 @@ function TeamQuestions({
           type="button"
           disabled={send.isPending}
           onClick={submit}
-          className="anim-press h-12 rounded-full bg-primary text-sm font-extrabold text-primary-foreground disabled:opacity-60"
+          className="anim-press min-h-12 rounded-full bg-primary text-sm font-extrabold text-primary-foreground disabled:opacity-60"
         >
           Enviar
         </button>
