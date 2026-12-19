@@ -7,13 +7,12 @@ import { SOFT_TOKENS, THEMES, palettes, type TokenName } from '../tokens';
  *
  * As cores de dado (macros, água, passos) e de estado só são texto sobre o
  * fundo e o cartão; texto principal e secundário passam também no `muted`.
- * O `faint-foreground` (tx3) passa no escuro até no `surface-3`; no claro, só
- * fundo, cartão e `muted` — por isso a tabela abaixo é por token.
+ * Rótulos pequenos e ações também aparecem sobre a superfície selecionada.
  */
 const TEXT_ON: Record<string, TokenName[]> = {
   foreground: ['background', 'card', 'muted', 'surface-3', 'sunken'],
   'muted-foreground': ['background', 'card', 'muted', 'surface-3', 'sunken'],
-  'faint-foreground': ['background', 'card', 'muted', 'sunken'],
+  'faint-foreground': ['background', 'card', 'muted', 'surface-3', 'sunken'],
   kcal: ['background', 'card'],
   protein: ['background', 'card'],
   carbs: ['background', 'card'],
@@ -25,7 +24,7 @@ const TEXT_ON: Record<string, TokenName[]> = {
   success: ['background', 'card'],
   info: ['background', 'card'],
   ok: ['background', 'card'],
-  'primary-text': ['background', 'card'],
+  'primary-text': ['background', 'card', 'muted', 'surface-3'],
 };
 
 describe.each(THEMES)('tema %s', (theme) => {
@@ -45,6 +44,11 @@ describe.each(THEMES)('tema %s', (theme) => {
   ] as const)('--%s com --%s (botão) passa 4,5:1', (bg, fg) => {
     expect(contrastRatio(p[bg], p[fg])).toBeGreaterThanOrEqual(4.5);
   });
+
+  it.each(['background', 'card', 'muted', 'surface-3'] as const)(
+    'o limite de um campo sobre %s passa 3:1',
+    (surface) => expect(contrastRatio(p.input, p[surface])).toBeGreaterThanOrEqual(3),
+  );
 
   it('o anel de foco (--ring) tem 3:1 sobre o fundo (WCAG 1.4.11)', () => {
     expect(contrastRatio(p.ring, p.background)).toBeGreaterThanOrEqual(3);

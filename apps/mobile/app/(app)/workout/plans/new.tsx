@@ -1,3 +1,4 @@
+import { usePageDiscard } from '@/components/ui/use-page-discard';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -59,10 +60,15 @@ export default function NewPlanScreen() {
   });
   const canCreate = name.trim().length > 0 && picked.length > 0;
 
+  const { leave, back } = usePageDiscard(
+    !create.isPending && !create.isSuccess && (name.trim().length > 0 || picked.length > 0),
+    '/workout/plans',
+  );
   return (
     <>
       <Screen
         title="Novo plano"
+        onBack={back}
         footer={
           <Pressable
             accessibilityRole="button"
@@ -70,7 +76,7 @@ export default function NewPlanScreen() {
             disabled={!canCreate || create.isPending}
             onPress={() => canCreate && !create.isPending && create.mutate()}
             className={cn(
-              'h-14 flex-1 items-center justify-center rounded-pill active:opacity-80',
+              'min-h-14 flex-1 items-center justify-center rounded-pill active:opacity-80',
               canCreate ? 'bg-primary' : 'bg-card',
             )}
           >
@@ -102,7 +108,7 @@ export default function NewPlanScreen() {
           </View>
 
           <View className="gap-2">
-            <View className="flex-row items-baseline justify-between px-1">
+            <View className="flex-row flex-wrap items-baseline justify-between px-1">
               <Text className="text-xs text-faint">Exercícios</Text>
               <Text className="text-xs text-faint">{planDraftSummary(lines)}</Text>
             </View>
@@ -160,7 +166,7 @@ export default function NewPlanScreen() {
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="Começar de um modelo, planos prontos das suas comunidades"
-            onPress={() => router.push('/workout/templates' as Href)}
+            onPress={() => leave(() => router.push('/workout/templates' as Href))}
             style={{ borderWidth: 1.5, borderColor: colors.borderStrong }}
             className="flex-row items-center gap-3 rounded-card px-4 py-3.5 active:opacity-80"
           >

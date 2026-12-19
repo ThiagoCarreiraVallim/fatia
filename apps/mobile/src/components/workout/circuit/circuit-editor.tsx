@@ -25,7 +25,7 @@ import { colors } from '@/theme/colors';
 import { CircuitStepper } from './circuit-stepper';
 import { useStartCircuit } from './use-start-circuit';
 
-const ROW = 'min-h-[60px] flex-row items-center justify-between gap-3';
+const ROW = 'min-h-[60px] flex-row flex-wrap items-center justify-between gap-3 py-2';
 
 /**
  * Novo circuito e editar circuito (Al-T22, #380). Réplica de
@@ -95,7 +95,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
               accessibilityState={{ disabled: busy }}
               disabled={busy}
               onPress={() => void submit('list')}
-              className="h-14 items-center justify-center rounded-pill bg-muted px-5 active:opacity-80"
+              className="min-h-14 items-center justify-center rounded-pill bg-muted px-5 active:opacity-80"
             >
               <Text className="font-sans-bold text-[15px] text-foreground">
                 {save.isPending && !start.isPending ? 'Salvando...' : 'Salvar'}
@@ -107,7 +107,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
               accessibilityState={{ disabled: busy }}
               disabled={busy}
               onPress={() => void submit('start')}
-              className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-pill bg-primary active:opacity-80"
+              className="min-h-14 flex-1 flex-row items-center justify-center gap-2 rounded-pill bg-primary active:opacity-80"
             >
               <Play size={16} color={colors.primaryForeground} />
               <Text className="font-sans-bold text-[15px] text-primary-foreground">
@@ -243,7 +243,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
           <Text className="px-1 text-xs text-faint">{circuitDraftSummary(draft)}</Text>
 
           <View className="gap-2">
-            <View className="flex-row items-baseline justify-between px-1">
+            <View className="flex-row flex-wrap items-baseline justify-between px-1">
               <Text className="text-xs text-faint">Exercícios</Text>
               <Text className="text-xs text-faint">na ordem do circuito</Text>
             </View>
@@ -260,10 +260,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                         <Text className="font-sans-extrabold text-xs text-foreground">{i + 1}</Text>
                       </View>
                       <View className="min-w-0 flex-1 gap-0.5">
-                        <Text
-                          numberOfLines={1}
-                          className="font-sans-semibold text-[15px] text-foreground"
-                        >
+                        <Text className="font-sans-semibold text-[15px] text-foreground">
                           {e.name}
                         </Text>
                         <ExerciseGroupLine group={e.muscleGroup} />
@@ -277,12 +274,12 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                             exercises: d.exercises.filter((_, k) => k !== i),
                           }))
                         }
-                        className="h-8 w-8 items-center justify-center rounded-full"
+                        className="h-11 w-11 items-center justify-center rounded-full"
                       >
                         <X size={16} color={colors.faintForeground} />
                       </Pressable>
                     </View>
-                    <View className="flex-row items-center justify-between gap-2 pl-[38px]">
+                    <View className="flex-row flex-wrap items-center justify-between gap-2">
                       <View
                         accessibilityRole="radiogroup"
                         accessibilityLabel={`Medida de ${e.name}`}
@@ -299,7 +296,7 @@ export function CircuitEditor({ initial, planId }: { initial: CircuitDraft; plan
                                 !on && updateItem(i, { unit, target: CIRCUIT_UNIT_DEFAULT[unit] })
                               }
                               className={cn(
-                                'h-8 justify-center rounded-[9px] px-3',
+                                'min-h-11 justify-center rounded-[9px] px-3',
                                 on && 'bg-foreground',
                               )}
                             >

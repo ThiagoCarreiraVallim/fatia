@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+
 import Link from 'next/link';
 import type { IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
@@ -13,7 +15,7 @@ export function YouSection({ title, children }: { title: string; children: React
   return (
     <section aria-label={title} className="flex flex-col gap-2">
       <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-faint">{title}</h2>
-      <ul className="divide-y divide-subtle overflow-hidden rounded-card bg-card">{children}</ul>
+      <ul className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>{children}</ul>
     </section>
   );
 }
@@ -147,13 +149,13 @@ export function ToggleTrack({ on }: { on: boolean }) {
       aria-hidden
       className={cn(
         'relative h-7 w-12 shrink-0 rounded-pill transition-colors duration-fast',
-        on ? 'bg-primary' : 'bg-surface-3',
+        on ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-input',
       )}
     >
       <span
         className={cn(
           'absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-pill transition-transform duration-base ease-spring motion-reduce:transition-none',
-          on ? 'translate-x-5 bg-primary-foreground' : 'bg-white',
+          on ? 'translate-x-5 bg-primary-foreground' : 'bg-foreground',
         )}
       />
     </span>

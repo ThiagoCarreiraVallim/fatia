@@ -18,7 +18,7 @@
 export type DrawerPhase = 'closed' | 'open' | 'closing';
 export type DrawerEvent = { type: 'open' | 'close' | 'dismiss' | 'closed' };
 export type DrawerEffect =
-  'expand' | 'animateClose' | 'notifyClosed' | 'snapBack' | 'confirmDiscard';
+  'dismissKeyboard' | 'expand' | 'animateClose' | 'notifyClosed' | 'snapBack' | 'confirmDiscard';
 
 export function drawerStep(
   phase: DrawerPhase,
@@ -27,7 +27,11 @@ export function drawerStep(
 ): { phase: DrawerPhase; effects: DrawerEffect[] } {
   switch (event.type) {
     case 'open':
-      return phase === 'open' ? { phase, effects: [] } : { phase: 'open', effects: ['expand'] };
+      // Com um campo da tela em foco, o teclado já está aberto e o @gorhom não recebe
+      // o aviso de que ele subiu: o rodapé da folha ficaria atrás dele.
+      return phase === 'open'
+        ? { phase, effects: [] }
+        : { phase: 'open', effects: ['dismissKeyboard', 'expand'] };
     case 'close':
       return phase === 'open'
         ? { phase: 'closing', effects: ['animateClose'] }
@@ -68,4 +72,10 @@ export function drawerSheetCallbacks(send: (type: DrawerEvent['type']) => void) 
     },
     onClose: () => send('closed'),
   };
+}
+
+/** Só a folha superior responde ao Voltar e ao leitor, inclusive durante um descarte. */
+export function updateDrawerStack(stack: string[], id: string, present: boolean): string[] {
+  if (present === stack.includes(id)) return stack;
+  return present ? [...stack, id] : stack.filter((key) => key !== id);
 }

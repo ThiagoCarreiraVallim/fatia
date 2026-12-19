@@ -35,6 +35,21 @@ export function brandColors(color: string | null | undefined): {
   return { background: check.color, foreground: check.text };
 }
 
+/** Quando o cartão anuncia o saldo, o traço representa o consumo e fica decorativo. */
+export function ringAccessibility(label: string | null, value: number, unit?: string) {
+  if (label === null)
+    return {
+      accessible: false,
+      importantForAccessibility: 'no-hide-descendants',
+      accessibilityElementsHidden: true,
+    } as const;
+  return {
+    accessible: true,
+    accessibilityRole: 'image',
+    accessibilityLabel: `${label}: ${Math.round(value).toLocaleString('pt-BR')}${unit ? ` ${unit}` : ''}`,
+  } as const;
+}
+
 /** Fração do anel, de 0 a 100 (meta 0 vira anel vazio). Mesma conta da web. */
 export function ringPercent(value: number, max: number): number {
   if (max <= 0) return 0;

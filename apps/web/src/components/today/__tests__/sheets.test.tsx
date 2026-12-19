@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { WaterSheet } from '../water-sheet';
@@ -97,6 +97,24 @@ describe('folha de água (Al-H3)', () => {
     await waitFor(() => expect(api.toast).toHaveBeenCalledWith('Registro apagado'));
   });
 
+  it('desfaz na própria folha com o dia, a quantidade e a nota anteriores ao trocar de dia', async () => {
+    api.listWater.mockResolvedValue({ logs: [{ ...log('a', 350), notes: 'copo azul' }] });
+    api.deleteWater.mockResolvedValue(undefined);
+    api.createWater.mockResolvedValue(log('b', 350));
+    wrap(<WaterSheet open onOpenChange={() => undefined} targetMl={2500} />);
+    const user = userEvent.setup();
+    await user.click(await screen.findByRole('button', { name: /Apagar registro de 350/ }));
+    await user.click(screen.getByRole('radio', { name: 'Ontem' }));
+    await user.click(await screen.findByRole('button', { name: 'Desfazer' }));
+    expect(api.createWater).toHaveBeenCalledOnce();
+    expect(api.createWater).toHaveBeenCalledWith({
+      ml: 350,
+      date: '2026-11-14',
+      notes: 'copo azul',
+    });
+    expect(screen.queryByRole('button', { name: 'Desfazer' })).not.toBeInTheDocument();
+  });
+
   it('com a meta batida, diz "meta batida"', async () => {
     api.listWater.mockResolvedValue({ logs: [log('a', 2500)] });
     wrap(<WaterSheet open onOpenChange={() => undefined} targetMl={2500} />);
@@ -105,6 +123,43 @@ describe('folha de água (Al-H3)', () => {
 });
 
 describe('folha de peso (Al-H4)', () => {
+  it('edita o peso com vírgula e mantém os botões de ajuste e o valor salvo em sincronia', async () => {
+    api.weight.mockResolvedValue(weightProgress());
+    api.createWeight.mockResolvedValue({});
+    wrap(<WeightSheet open onOpenChange={() => undefined} />);
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Salvar 70,2 kg' });
+    const input = screen.getByRole('textbox', { name: 'Peso (kg)' });
+    expect(input).toHaveAttribute('inputmode', 'decimal');
+    await user.clear(input);
+    await user.type(input, '68,5');
+    expect(screen.getByText('72,7 → 68,5')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Mais 0,1 kg' }));
+    expect(input).toHaveValue('68,6');
+    await user.click(screen.getByRole('button', { name: 'Salvar 68,6 kg' }));
+    await waitFor(() => expect(api.createWeight).toHaveBeenCalledWith({ weightKg: 68.6 }));
+  });
+
+  it('não substitui um rascunho vazio ou inválido pela última pesagem', async () => {
+    api.weight.mockResolvedValue(weightProgress());
+    wrap(<WeightSheet open onOpenChange={() => undefined} />);
+    await screen.findByRole('button', { name: 'Salvar 70,2 kg' });
+    const input = screen.getByRole('textbox', { name: 'Peso (kg)' });
+    for (const text of ['', '0', '-9', '68,,', '67..1', '1e2', 'lixo']) {
+      fireEvent.change(input, { target: { value: text } });
+      const save = screen.getByRole('button', { name: /^Salvar/ });
+      expect(save).toBeDisabled();
+      expect(input).toHaveAttribute('aria-invalid', 'true');
+      fireEvent.click(save);
+    }
+    expect(api.createWeight).not.toHaveBeenCalled();
+    expect(api.updateWeight).not.toHaveBeenCalled();
+    fireEvent.change(input, { target: { value: '67.25' } });
+    expect(screen.getByRole('button', { name: 'Salvar 67,25 kg' })).toBeEnabled();
+    fireEvent.click(screen.getByRole('button', { name: 'Mais 0,1 kg' }));
+    expect(input).toHaveValue('67,35');
+  });
+
   it('parte do último peso, anda de 0,1 em 0,1 e compara com a pesagem anterior', async () => {
     api.weight.mockResolvedValue(weightProgress());
     wrap(<WeightSheet open onOpenChange={() => undefined} />);

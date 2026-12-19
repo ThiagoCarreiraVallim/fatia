@@ -110,12 +110,12 @@ export default function AgendaPage() {
         ]}
       />
 
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <button
           type="button"
           aria-label={view === 'week' ? 'Semana anterior' : 'Mês anterior'}
           onClick={() => move(-1)}
-          className="anim-press flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-muted"
+          className="anim-press flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-muted"
         >
           <ChevronLeft size={16} aria-hidden />
         </button>
@@ -124,12 +124,12 @@ export default function AgendaPage() {
           type="button"
           aria-label={view === 'week' ? 'Próxima semana' : 'Próximo mês'}
           onClick={() => move(1)}
-          className="anim-press flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-muted"
+          className="anim-press flex h-11 w-11 shrink-0 items-center justify-center rounded-[10px] bg-muted"
         >
           <ChevronRight size={16} aria-hidden />
         </button>
         {q.data && (
-          <span className="min-w-0 flex-1 truncate text-right text-xs text-muted-foreground">
+          <span className="min-w-0 grow basis-[8rem] text-right text-xs text-muted-foreground">
             {agendaPlanLabel(q.data)}
           </span>
         )}
@@ -275,7 +275,7 @@ function AgendaBody({
           </span>
           <Link
             href="/workout/plans"
-            className="anim-press mt-1 inline-flex h-10 items-center rounded-[12px] bg-muted px-4 text-sm font-bold"
+            className="anim-press mt-1 inline-flex min-h-11 items-center rounded-[12px] bg-muted px-4 text-sm font-bold"
           >
             Ver meus planos
           </Link>
@@ -336,7 +336,7 @@ function EndedCard({ ended }: { ended: NonNullable<Agenda['ended']> }) {
       <p className="text-sm text-muted-foreground">{text.body}</p>
       <Link
         href={text.action.href}
-        className="anim-press flex h-10 w-full items-center justify-center rounded-[12px] bg-muted px-4 text-sm font-bold"
+        className="anim-press flex min-h-11 w-full items-center justify-center rounded-[12px] bg-muted px-4 text-sm font-bold"
       >
         {text.action.label}
       </Link>

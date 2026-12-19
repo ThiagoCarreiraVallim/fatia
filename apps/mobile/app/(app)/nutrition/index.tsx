@@ -72,7 +72,7 @@ export default function NutritionScreen() {
             quadrados — leitor (Al-N4), plano alimentar (Al-N5) e metas do dia
             (Al-N6). Escanear fica aqui, e não dentro da busca: o caso é "estou
             com a embalagem na mão". A foto da refeição fica no menu da IA. */}
-          <TabHeader title="Nutrição">
+          <TabHeader title="Nutrição" icon="apple">
             <HeaderButton
               label="Ler código ou rótulo"
               onPress={() => router.push(`/nutrition/scan?date=${data}`)}

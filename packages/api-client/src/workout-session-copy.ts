@@ -1,3 +1,4 @@
+import { planCountsLine, planSummaryLine } from './workout/plan-config';
 import { ApiError } from './http';
 import { formatDecimal } from './format';
 import { kgToLoad, loadUnitLabel, type LoadUnit } from './units';
@@ -90,16 +91,10 @@ export function musclesByRestTone(rested: readonly RestedMuscle[]): Record<strin
   return out;
 }
 
-/** "4 exercícios · 12 séries · ~31 min" (2,6 min por série, como o canvas). */
+// A estimativa do cartão segue a prévia e a ficha, inclusive para o cardio.
 export function planCardInfo(plan: Pick<WorkoutPlan, 'exercises'>): string {
-  const exercises = plan.exercises?.length ?? 0;
-  const sets = (plan.exercises ?? []).reduce((acc, e) => acc + (e.targetSets ?? 0), 0);
-  const parts = [
-    `${exercises} ${exercises === 1 ? 'exercício' : 'exercícios'}`,
-    `${sets} ${sets === 1 ? 'série' : 'séries'}`,
-  ];
-  if (sets > 0) parts.push(`~${Math.round(sets * 2.6)} min`);
-  return parts.join(' · ');
+  const lines = plan.exercises ?? [];
+  return lines.some((line) => line.targetSets > 0) ? planSummaryLine(lines) : planCountsLine(lines);
 }
 
 /** A barra de músculos do cartão do plano: a fração das séries de cada grupo. */

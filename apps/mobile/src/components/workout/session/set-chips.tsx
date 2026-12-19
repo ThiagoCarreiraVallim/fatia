@@ -105,7 +105,7 @@ export function SetChips({
                 if (i === currentIndex) reveal();
               }}
               className={cn(
-                'h-10 flex-row items-center gap-1.5 rounded-full px-3',
+                'min-h-11 flex-row items-center gap-1.5 rounded-full px-3',
                 set && on && 'bg-primary',
                 current && 'border-[1.5px] border-foreground',
                 !set && !current && 'bg-muted',
@@ -114,7 +114,7 @@ export function SetChips({
             >
               <Text
                 className={cn(
-                  'text-[13px] font-sans-bold opacity-60',
+                  'text-[13px] font-sans-bold',
                   on ? 'text-primary-foreground' : 'text-foreground',
                 )}
               >
@@ -143,7 +143,7 @@ export function SetChips({
           accessibilityRole="button"
           accessibilityLabel="Todas as séries: abrir o Treino atual"
           onPress={onAll}
-          className="h-10 flex-row items-center gap-1 rounded-full bg-muted px-3 active:opacity-80"
+          className="min-h-11 flex-row items-center gap-1 rounded-full bg-muted px-3 active:opacity-80"
         >
           <Text className="font-sans-bold text-[13px] text-foreground">Todas</Text>
           <ChevronRight size={16} color={colors.foreground} />

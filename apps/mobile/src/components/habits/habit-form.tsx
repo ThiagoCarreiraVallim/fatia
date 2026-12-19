@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -138,6 +138,33 @@ export function HabitForm({
   const numeric = input.kind !== 'BOOLEAN';
   const kindHint = HABIT_KIND_OPTIONS.find((o) => o.value === input.kind)?.hint;
 
+  const { fontScale, height } = useWindowDimensions();
+  const inlineActions = fontScale >= 1.3 || height < 650;
+  const actions = (
+    <View className={inlineActions ? 'gap-2' : '-mx-4 flex-1 gap-2 bg-background px-4 pt-2'}>
+      <Button size="xl" loading={save.isPending} disabled={busy} onPress={submit}>
+        {CTA[mode]}
+      </Button>
+      {mode === 'accept' ? (
+        <Button
+          variant="ghost"
+          disabled={busy}
+          onPress={() =>
+            confirm({
+              title: 'Recusar este hábito?',
+              description: 'A equipe só vê que você recusou. Não precisa explicar.',
+              confirmLabel: 'Recusar',
+              destructive: true,
+              onConfirm: () => decline.mutate(),
+            })
+          }
+        >
+          Recusar
+        </Button>
+      ) : null}
+    </View>
+  );
+
   return (
     <Screen
       title={title}
@@ -162,39 +189,17 @@ export function HabitForm({
           </Pressable>
         ) : undefined
       }
-      footer={
-        <View className="flex-1 gap-2">
-          <Button size="xl" loading={save.isPending} disabled={busy} onPress={submit}>
-            {CTA[mode]}
-          </Button>
-          {mode === 'accept' ? (
-            <Button
-              variant="ghost"
-              disabled={busy}
-              onPress={() =>
-                confirm({
-                  title: 'Recusar este hábito?',
-                  description: 'A equipe só vê que você recusou. Não precisa explicar.',
-                  confirmLabel: 'Recusar',
-                  destructive: true,
-                  onConfirm: () => decline.mutate(),
-                })
-              }
-            >
-              Recusar
-            </Button>
-          ) : null}
-        </View>
-      }
+      footer={inlineActions ? undefined : actions}
     >
       <View className="gap-5 px-6 pb-6 pt-2">
         {mode === 'accept' && from ? (
-          <View
-            className="flex-row items-center gap-3 rounded-card px-3 py-3"
-            style={{ backgroundColor: '#33200f' }}
-          >
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-info/30">
-              <Text className="font-sans-bold text-[11px] text-foreground">
+          <View className="flex-row items-center gap-3 rounded-card bg-muted px-3 py-3">
+            <View className="h-10 w-10 items-center justify-center rounded-full bg-info/30">
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                className="font-sans-bold text-[11px] text-foreground"
+              >
                 {initialsOf(from.name)}
               </Text>
             </View>
@@ -219,7 +224,7 @@ export function HabitForm({
                     accessibilityState={{ selected: on }}
                     onPress={() => pick(l)}
                     className={cn(
-                      'h-10 justify-center rounded-chip px-3.5',
+                      'min-h-11 justify-center rounded-chip px-3.5',
                       on ? 'bg-foreground' : 'bg-card',
                     )}
                   >
@@ -264,7 +269,7 @@ export function HabitForm({
 
         {numeric ? (
           <Field label="Meta do dia">
-            <View className="flex-row items-center gap-2">
+            <View className="flex-row flex-wrap items-center gap-2">
               <Stepper
                 label="Diminuir a meta"
                 disabled={(input.target ?? 0) <= step}
@@ -281,7 +286,11 @@ export function HabitForm({
                   set({ target: parseTargetText(t) });
                 }}
                 maxLength={5}
-                className="w-20 text-center font-sans-bold text-base"
+                className={
+                  inlineActions
+                    ? 'w-32 text-center font-sans-bold text-base'
+                    : 'w-20 text-center font-sans-bold text-base'
+                }
                 style={TABULAR}
               />
               <Stepper
@@ -317,7 +326,7 @@ export function HabitForm({
             options={HABIT_FREQUENCY_OPTIONS}
           />
           {input.frequency === 'WEEKDAYS' ? (
-            <View className="flex-row justify-between pt-1">
+            <View className="flex-row flex-wrap justify-between gap-y-2 pt-1">
               {WEEKDAY_SHORT.map((d, i) => {
                 const on = (input.weekdays ?? []).includes(d.value);
                 return (
@@ -328,7 +337,7 @@ export function HabitForm({
                     accessibilityState={{ selected: on }}
                     onPress={() => set({ weekdays: toggleWeekday(input.weekdays ?? [], d.value) })}
                     className={cn(
-                      'h-10 w-10 items-center justify-center rounded-full',
+                      'min-h-11 min-w-11 items-center justify-center rounded-full',
                       on ? 'bg-primary' : 'bg-surface-3',
                     )}
                   >
@@ -427,6 +436,7 @@ export function HabitForm({
               : 'Não deu para salvar. Tente de novo.'}
           </Text>
         ) : null}
+        {inlineActions ? actions : null}
       </View>
     </Screen>
   );
@@ -487,7 +497,7 @@ function ClockColumn({
         accessibilityRole="button"
         accessibilityLabel={up}
         onPress={onUp}
-        className="h-8 w-10 items-center justify-center rounded-full active:bg-surface-3"
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-surface-3"
       >
         <View style={{ transform: [{ rotate: '180deg' }] }}>
           <Icon name="chevD" size={16} color={colors.foreground} />
@@ -500,7 +510,7 @@ function ClockColumn({
         accessibilityRole="button"
         accessibilityLabel={down}
         onPress={onDown}
-        className="h-8 w-10 items-center justify-center rounded-full active:bg-surface-3"
+        className="h-11 w-11 items-center justify-center rounded-full active:bg-surface-3"
       >
         <Icon name="chevD" size={16} color={colors.foreground} />
       </Pressable>

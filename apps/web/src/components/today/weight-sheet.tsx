@@ -7,12 +7,15 @@ import {
   formatDecimal,
   progressApi,
   weightDeltaSinceLabel,
+  weightDraft,
   weightSheetBase,
   weightSheetSeries,
   weightSparkPath,
   WEIGHT_STEP_KG,
 } from '@fatia/api-client';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
+import { ValueStepper } from '@/components/progress/value-stepper';
 import { Icon } from '@/components/ui/icon';
 import { hojeIso } from '@/lib/dias';
 import { cn } from '@/lib/utils';
@@ -42,37 +45,42 @@ export function WeightSheet({
   const loggedToday = base.todayLogId !== null;
   const reference = base.reference;
 
-  const [kg, setKg] = useState<number | null>(null);
+  const [kg, setKg] = useState<string | null>(null);
   // Fechar descarta o ajuste: a próxima abertura parte do último registro.
   const close = (o: boolean) => {
     if (!o) setKg(null);
     onOpenChange(o);
   };
-  const value = kg ?? base.startKg;
+  const { input, value, dirty, shown, decimals } = weightDraft(kg, base.startKg);
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (weightKg: number) =>
       base.todayLogId
-        ? progressApi.updateWeight(base.todayLogId, { weightKg: value })
-        : progressApi.createWeight({ weightKg: value }),
-    onSuccess: () => {
+        ? progressApi.updateWeight(base.todayLogId, { weightKg })
+        : progressApi.createWeight({ weightKg }),
+    onSuccess: (_, savedKg) => {
       void qc.invalidateQueries({ queryKey: ['progress', 'weight'] });
       void qc.invalidateQueries({ queryKey: ['weight-logs'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
-      toast(`Peso salvo: ${formatDecimal(value)} kg`);
+      toast(`Peso salvo: ${weightDraft(null, savedKg).shown} kg`);
       close(false);
     },
     onError: () => toast('Não deu para salvar o peso. Tente de novo.'),
   });
 
-  const delta = reference ? round1(value - reference.weightKg) : null;
+  const delta = reference && value !== null ? round1(value - reference.weightKg) : null;
   const points = base.points;
-  const path = weightSparkPath(weightSheetSeries(points, value, loggedToday), 300, 60);
-  const shown = formatDecimal(value);
+  const path = weightSparkPath(
+    value === null ? points : weightSheetSeries(points, value, loggedToday),
+    300,
+    60,
+  );
+  const disabled = save.isPending || progress.isLoading || value === null;
 
   return (
     <Drawer open={open} onOpenChange={close}>
-      <DrawerContent className="gap-4 px-6 pb-8 pt-3">
+      <DrawerContent className="gap-4 overflow-y-auto px-4 pb-8 pt-3 min-[390px]:px-6 [&>*]:shrink-0">
+        <DiscardGuard dirty={!save.isPending && dirty} />
         <div className="flex items-center justify-between">
           <DrawerTitle className="font-display text-h2">Peso</DrawerTitle>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-chip bg-card px-3.5 text-sm font-semibold text-muted-foreground">
@@ -84,27 +92,29 @@ export function WeightSheet({
           Ajuste o peso de hoje de 0,1 em 0,1 kg e salve.
         </DrawerDescription>
 
-        <div className="flex items-center justify-between py-2">
-          <button
-            type="button"
-            aria-label="Menos 0,1 kg"
-            onClick={() => setKg(round1(value - WEIGHT_STEP_KG))}
-            className="anim-press inline-flex h-14 w-14 items-center justify-center rounded-field bg-muted"
-          >
-            <span aria-hidden className="h-0.5 w-4 rounded-[1px] bg-current" />
-          </button>
-          <div className="flex flex-col items-center gap-1">
-            <span
-              aria-live="polite"
-              className="font-display text-[72px] font-bold leading-none tracking-[-0.05em] tabular-nums"
-            >
-              {shown}
-              <span className="ml-1 text-[22px] font-semibold text-muted-foreground">kg</span>
-            </span>
+        <div className="flex flex-col items-center gap-2">
+          <ValueStepper
+            id="today-weight"
+            label="Peso (kg)"
+            size="xl"
+            unit="kg"
+            value={input}
+            onChange={setKg}
+            step={WEIGHT_STEP_KG}
+            decimals={decimals}
+            base={base.startKg}
+            invalid={value === null}
+          />
+          <div className="flex min-h-6 items-center justify-center">
+            {value === null && (
+              <span id="today-weight-error" role="alert" className="text-sm text-danger">
+                Peso inválido
+              </span>
+            )}
             {delta !== null && reference && (
               <span
                 className={cn(
-                  'inline-flex h-[22px] items-center rounded-pill px-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em]',
+                  'inline-flex min-h-[22px] items-center rounded-pill px-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em]',
                   delta <= 0
                     ? 'bg-primary-soft text-primary'
                     : 'bg-[hsl(var(--warning)/0.14)] text-warning',
@@ -114,14 +124,6 @@ export function WeightSheet({
               </span>
             )}
           </div>
-          <button
-            type="button"
-            aria-label="Mais 0,1 kg"
-            onClick={() => setKg(round1(value + WEIGHT_STEP_KG))}
-            className="anim-press inline-flex h-14 w-14 items-center justify-center rounded-field bg-primary text-primary-foreground"
-          >
-            <Icon name="plus" size={24} />
-          </button>
         </div>
 
         {points.length > 0 && (
@@ -150,11 +152,13 @@ export function WeightSheet({
 
         <button
           type="button"
-          disabled={save.isPending || progress.isLoading}
-          onClick={() => save.mutate()}
-          className="anim-press inline-flex h-[52px] w-full items-center justify-center rounded-field bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50"
+          disabled={disabled}
+          onClick={() => {
+            if (value !== null) save.mutate(value);
+          }}
+          className="anim-press inline-flex min-h-[52px] w-full items-center justify-center rounded-field bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-50"
         >
-          Salvar {shown} kg
+          {value === null ? 'Salvar' : `Salvar ${shown} kg`}
         </button>
       </DrawerContent>
     </Drawer>

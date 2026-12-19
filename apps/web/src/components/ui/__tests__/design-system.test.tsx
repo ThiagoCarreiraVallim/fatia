@@ -46,6 +46,13 @@ describe('ícones', () => {
 });
 
 describe('Button', () => {
+  it('permite que uma ação cresça com a fonte em vez de cortar a segunda linha', () => {
+    render(<Button size="xl">Continuar</Button>);
+    const button = screen.getByRole('button');
+    expect(button).toHaveClass('min-h-[52px]');
+    expect(button).not.toHaveClass('whitespace-nowrap');
+  });
+
   it('as variantes novas renderizam um botão com nome', () => {
     for (const variant of [
       'default',

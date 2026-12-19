@@ -13,7 +13,7 @@ import { cn } from '@/lib/utils';
  * porque as telas ainda não redesenhadas as usam.
  */
 const buttonVariants = cva(
-  'anim-press relative inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0',
+  'anim-press relative inline-flex items-center justify-center gap-2 text-center [overflow-wrap:anywhere] rounded-md text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-40 [&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0',
   {
     variants: {
       variant: {
@@ -29,19 +29,19 @@ const buttonVariants = cva(
         brand: 'bg-brand text-brand-foreground hover:brightness-105',
         destructive: 'bg-destructive text-destructive-foreground shadow-sm hover:bg-destructive/90',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
-        link: 'text-primary underline-offset-4 hover:underline',
+        link: 'text-primary-text underline-offset-4 hover:underline',
       },
       // Alvo de toque de 44 px (WCAG 2.5.5) sem mudar o desenho: o que é menor
       // ganha uma área invisível (`after:`) em volta, que recebe o toque.
       size: {
-        default: 'h-10 px-4 py-2 after:absolute after:-inset-0.5',
-        xl: 'h-[52px] rounded-field px-6 text-[15px] font-bold',
-        lg: 'h-11 rounded-[12px] px-[18px] text-sm font-bold',
-        sm: 'h-8 rounded-md px-3 text-xs after:absolute after:-inset-1.5',
-        xs: 'h-[34px] rounded-chip px-3.5 text-[13px] font-bold after:absolute after:-inset-[5px]',
+        default: 'min-h-[44px] px-4 py-2',
+        xl: 'min-h-[52px] py-2 rounded-field px-6 text-[15px] font-bold',
+        lg: 'min-h-[44px] py-2 rounded-[12px] px-[18px] text-sm font-bold',
+        sm: 'min-h-8 py-1 rounded-md px-3 text-xs after:absolute after:-inset-1.5',
+        xs: 'min-h-[34px] py-1 rounded-chip px-3.5 text-[13px] font-bold after:absolute after:-inset-[5px]',
         // A barra do topo do painel (Pn-*, #536): 34 px, cantos 9, ícone de 16.
-        bar: 'h-[34px] gap-1.5 rounded-[9px] px-3 text-[13px] [&_svg]:size-4 after:absolute after:-inset-[5px]',
-        icon: 'h-10 w-10 after:absolute after:-inset-0.5',
+        bar: 'min-h-[34px] py-1 gap-1.5 rounded-[9px] px-3 text-[13px] [&_svg]:size-4 after:absolute after:-inset-[5px]',
+        icon: 'h-[44px] w-[44px]',
         // Os elementos de IA do registry pedem `icon-sm` (ações de mensagem e
         // navegação de branch). Sem este tamanho o `tsc` recusa os arquivos que
         // o CLI instalou — e reescrevê-los à mão é justamente o que a #250 proíbe.

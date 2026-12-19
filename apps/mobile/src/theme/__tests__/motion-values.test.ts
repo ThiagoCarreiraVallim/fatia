@@ -53,5 +53,6 @@ describe('pressScale', () => {
     const { pressScale } = await import('../motion-values');
     expect(pressScale(true)).toBe(0.97);
     expect(pressScale(false)).toBe(1);
+    expect(pressScale(true, true)).toBe(1);
   });
 });

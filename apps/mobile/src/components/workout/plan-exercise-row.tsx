@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { ChevronDown, ChevronUp, Link2, Play, Trash2 } from 'lucide-react-native';
 import {
   formatRest,
@@ -88,85 +88,98 @@ export function PlanExerciseRow({
 }) {
   const openDetail = useOpenExerciseDetail();
   const name = item.exercise.name;
+  const { fontScale, width } = useWindowDimensions();
+  const stacked = fontScale > 1.25 || width < 365;
   const cardio = isCardioExercise(item.exercise);
   const summary = planExerciseSummary(item);
   const rest = !cardio && item.restSeconds != null ? formatRest(item.restSeconds) : null;
   const upDisabled = isFirst || isMoving;
   const downDisabled = isLast || isMoving;
-  const arrow = 'h-7 w-7 items-center justify-center rounded-lg bg-muted';
+  const arrow = 'h-11 w-11 items-center justify-center rounded-lg bg-muted';
 
   return (
     <View
       className={cn(
-        'min-h-[76px] flex-row items-center gap-3 py-2.5',
+        'min-h-[76px] justify-center gap-2 py-2.5',
         !isFirst && 'border-t border-border',
       )}
     >
-      {editing ? (
-        <View className="gap-1">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Mover ${name} para cima`}
-            accessibilityState={{ disabled: upDisabled }}
-            disabled={upDisabled}
-            onPress={onMoveUp}
-            hitSlop={6}
-            className={cn(arrow, upDisabled && 'opacity-30')}
-          >
-            <ChevronUp size={16} color={colors.mutedForeground} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={`Mover ${name} para baixo`}
-            accessibilityState={{ disabled: downDisabled }}
-            disabled={downDisabled}
-            onPress={onMoveDown}
-            hitSlop={6}
-            className={cn(arrow, downDisabled && 'opacity-30')}
-          >
-            <ChevronDown size={16} color={colors.mutedForeground} />
-          </Pressable>
-        </View>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`Ver detalhes de ${name}`}
-        onPress={() => openDetail(item.exercise.id)}
-        className="active:opacity-80"
-      >
-        <ExerciseThumb group={item.exercise.muscleGroup} />
-      </Pressable>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${editing ? 'Configurar' : 'Como fazer'} ${name}, ${summary}${rest ? `, descanso ${rest}` : ''}${item.biSetWithNext ? ', bi-set com o próximo' : ''}`}
-        onPress={editing ? onConfigure : () => openDetail(item.exercise.id)}
-        className="min-h-14 min-w-0 flex-1 flex-row items-center gap-3 active:opacity-80"
-      >
-        <View className="min-w-0 flex-1 gap-0.5">
-          <Text className="font-sans-semibold text-[15px] leading-5 text-foreground">{name}</Text>
-          <ExerciseGroupLine group={item.exercise.muscleGroup} detail={item.exercise.equipment} />
-          {item.biSetWithNext ? (
-            <View className="flex-row items-center gap-1">
-              <Link2 size={14} color={colors.steps} />
-              <Text className="font-sans-bold text-[11px] text-steps">bi-set com o próximo</Text>
-            </View>
-          ) : null}
-        </View>
-        <View className="items-end">
-          <Text className="font-sans-bold text-[15px] text-foreground">{summary}</Text>
-          {rest ? <Text className="text-xs text-faint">{rest}</Text> : null}
-        </View>
-      </Pressable>
-      {editing ? (
+      <View className="flex-row items-center gap-3">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`Remover ${name} do plano`}
-          onPress={onRemove}
-          hitSlop={6}
-          className="h-8 w-8 items-center justify-center rounded-full"
+          accessibilityLabel={`Ver detalhes de ${name}`}
+          onPress={() => openDetail(item.exercise.id)}
+          className="active:opacity-80"
         >
-          <Trash2 size={16} color={colors.faintForeground} />
+          <ExerciseThumb group={item.exercise.muscleGroup} />
         </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`${editing ? 'Configurar' : 'Como fazer'} ${name}, ${summary}${rest ? `, descanso ${rest}` : ''}${item.biSetWithNext ? ', bi-set com o próximo' : ''}`}
+          onPress={editing ? onConfigure : () => openDetail(item.exercise.id)}
+          className={cn(
+            'min-h-14 min-w-0 flex-1 active:opacity-80',
+            stacked ? 'justify-center gap-1' : 'flex-row items-center justify-between gap-3',
+          )}
+        >
+          <View className={cn('min-w-0 gap-0.5', !stacked && 'flex-1')}>
+            <Text className="font-sans-semibold text-[15px] leading-5 text-foreground">{name}</Text>
+            <ExerciseGroupLine group={item.exercise.muscleGroup} detail={item.exercise.equipment} />
+            {item.biSetWithNext ? (
+              <View className="flex-row items-center gap-1">
+                <Link2 size={14} color={colors.steps} />
+                <Text className="shrink font-sans-bold text-[11px] text-steps">
+                  bi-set com o próximo
+                </Text>
+              </View>
+            ) : null}
+          </View>
+          <View
+            className={
+              stacked ? 'flex-row flex-wrap items-center gap-x-2' : 'max-w-[44%] items-end'
+            }
+          >
+            <Text className="font-sans-bold text-[15px] text-foreground">{summary}</Text>
+            {rest ? <Text className="text-xs text-faint">{rest}</Text> : null}
+          </View>
+        </Pressable>
+      </View>
+      {editing ? (
+        <View className="flex-row items-center justify-between">
+          <View className="flex-row gap-2">
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Mover ${name} para cima`}
+              accessibilityState={{ disabled: upDisabled }}
+              disabled={upDisabled}
+              onPress={onMoveUp}
+
+              className={cn(arrow, upDisabled && 'opacity-30')}
+            >
+              <ChevronUp size={16} color={colors.mutedForeground} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Mover ${name} para baixo`}
+              accessibilityState={{ disabled: downDisabled }}
+              disabled={downDisabled}
+              onPress={onMoveDown}
+
+              className={cn(arrow, downDisabled && 'opacity-30')}
+            >
+              <ChevronDown size={16} color={colors.mutedForeground} />
+            </Pressable>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Remover ${name} do plano`}
+            onPress={onRemove}
+
+            className="h-11 w-11 items-center justify-center rounded-full"
+          >
+            <Trash2 size={16} color={colors.faintForeground} />
+          </Pressable>
+        </View>
       ) : null}
     </View>
   );

@@ -72,7 +72,7 @@ export function ExerciseHeading({
             {exerciseName}
           </h2>
           {tip && (
-            <p className="line-clamp-4 text-[13px] leading-[18px] text-foreground">
+            <p className="text-[13px] leading-[18px] text-foreground">
               {exercise?.community?.groupName ? `Dica da ${exercise.community.groupName}: ` : ''}
               {tip}
             </p>
@@ -81,7 +81,7 @@ export function ExerciseHeading({
             type="button"
             onClick={() => setOpen(true)}
             aria-label={`Como fazer ${exerciseName}`}
-            className="anim-press inline-flex h-[34px] items-center gap-1.5 rounded-full bg-muted px-3 text-[13px] font-bold text-foreground"
+            className="anim-press inline-flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-3 text-[13px] font-bold text-foreground"
           >
             <Info size={16} aria-hidden />
             {open && !exercise ? 'Carregando...' : 'Como fazer'}

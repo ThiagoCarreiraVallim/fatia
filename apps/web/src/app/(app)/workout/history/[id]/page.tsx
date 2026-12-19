@@ -240,7 +240,7 @@ function Detail({ summary }: { summary: WorkoutSessionSummary }) {
 
       <Link
         href={`/workout/session/${summary.sessionId}`}
-        className="block px-1 text-center text-xs font-semibold text-muted-foreground underline-offset-2 hover:underline"
+        className="flex min-h-11 items-center justify-center px-1 text-center text-xs font-semibold text-muted-foreground underline-offset-2 hover:underline"
       >
         Corrigir séries deste treino
       </Link>
@@ -409,7 +409,7 @@ function CardioBody({ summary }: { summary: WorkoutSessionSummary }) {
         <div key={e.exerciseId} className="flex items-center gap-3 rounded-card bg-card px-4 py-3">
           <span
             aria-hidden
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-danger/15 text-danger"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-danger/15 text-danger"
           >
             <Heart size={16} />
           </span>

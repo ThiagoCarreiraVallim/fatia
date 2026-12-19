@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check, Trophy } from 'lucide-react-native';
 import {
   feelingToRpe,
@@ -171,9 +171,10 @@ export function ActiveExerciseCard({
         rpe: feeling != null ? feelingToRpe(feeling) : undefined,
         clientKey: key,
       }),
+    onError: () => haptic('error'),
     onSuccess: () => {
       clientKey.current = null;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       const completed = group.targetSets ? doneSets + 1 >= group.targetSets : false;
       AccessibilityInfo.announceForAccessibility(
         `Série ${doneSets + 1} de ${targetSets} registrada. Descanso iniciado.`,
@@ -190,7 +191,6 @@ export function ActiveExerciseCard({
 
   function conclude() {
     if (logSet.isPending) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     clientKey.current ??= newSetClientKey();
     logSet.mutate(clientKey.current);
   }
@@ -209,13 +209,13 @@ export function ActiveExerciseCard({
   const submitInline = useDockedAction(
     working && !isComplete ? (
       <Button
-        className="h-[60px] rounded-full"
+        className="min-h-[60px] rounded-full"
         disabled={logSet.isPending}
         loading={logSet.isPending}
         onPress={conclude}
       >
         <Check size={18} color={colors.primaryForeground} />
-        <Text className="font-sans-bold text-base text-primary-foreground">
+        <Text className="shrink text-center font-sans-bold text-base text-primary-foreground">
           Concluir série {doneSets + 1}
         </Text>
       </Button>
@@ -251,7 +251,7 @@ export function ActiveExerciseCard({
 
       {working && !isComplete ? (
         <>
-          <View className="flex-row gap-2.5">
+          <View className="flex-row flex-wrap gap-2.5">
             <ValueStepper
               label="Carga"
               unit={unitLabel}
@@ -260,7 +260,7 @@ export function ActiveExerciseCard({
                 record ? (
                   <View className="flex-row items-center gap-1">
                     <Trophy size={13} color={colors.steps} />
-                    <Text numberOfLines={1} className="font-sans-bold text-[11px] text-steps">
+                    <Text className="shrink text-center font-sans-bold text-[11px] text-steps">
                       {record}
                     </Text>
                   </View>

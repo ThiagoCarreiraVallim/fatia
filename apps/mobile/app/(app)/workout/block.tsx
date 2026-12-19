@@ -175,7 +175,7 @@ export default function BlockScreen() {
               onChange={setKind}
             />
 
-            <View className="min-h-16 flex-row items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
+            <View className="min-h-16 flex-row flex-wrap items-center justify-between gap-3 rounded-card bg-card px-4 py-3">
               <View>
                 <Text className="font-sans-bold text-[15px] text-foreground">Semanas</Text>
                 <Text className="text-xs text-muted-foreground">a última é de deload</Text>
@@ -190,9 +190,9 @@ export default function BlockScreen() {
                       accessibilityLabel={`${n} semanas`}
                       accessibilityState={{ checked: on }}
                       onPress={() => setWeeks(n)}
-                      hitSlop={4}
+
                       className={cn(
-                        'h-9 w-10 items-center justify-center rounded-chip',
+                        'min-h-11 min-w-11 items-center justify-center rounded-chip',
                         on ? 'bg-primary' : 'bg-muted',
                       )}
                     >
@@ -231,7 +231,7 @@ export default function BlockScreen() {
                         accessibilityState={{ selected: on }}
                         onPress={() => setPlanId(p.id)}
                         className={cn(
-                          'min-h-9 justify-center rounded-pill px-4',
+                          'min-h-11 justify-center rounded-pill px-4',
                           on ? 'bg-foreground' : 'bg-muted',
                         )}
                       >

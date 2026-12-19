@@ -5,6 +5,7 @@ import {
   barHeightPercent,
   dayA11yLabel,
   HEATMAP_LEVEL_OPACITY,
+  ringAccessibility,
   ringGeometry,
   ringPercent,
 } from '../ds-math';
@@ -21,6 +22,19 @@ describe('anel', () => {
     expect(ringPercent(2600, 2000)).toBe(100);
     expect(ringPercent(-5, 2000)).toBe(0);
     expect(ringPercent(10, 0)).toBe(0);
+  });
+
+  it('não anuncia o número do traço quando o cartão já anuncia o saldo', () => {
+    expect(ringAccessibility(null, 324)).toEqual({
+      accessible: false,
+      importantForAccessibility: 'no-hide-descendants',
+      accessibilityElementsHidden: true,
+    });
+    expect(ringAccessibility('Consumido', 1324, 'kcal')).toEqual({
+      accessible: true,
+      accessibilityRole: 'image',
+      accessibilityLabel: 'Consumido: 1.324 kcal',
+    });
   });
 
   it('o raio desconta metade do traço, como na web', () => {

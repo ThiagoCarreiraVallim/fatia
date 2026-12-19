@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { habitsApi, nextHabitValue, type Habit, type HabitsToday } from '@fatia/api-client';
 import { useToast } from '@/components/ui';
+import { haptic } from '@/theme/haptics';
 import { WEEK_KEY } from '@/components/week/week-view';
 import { applyHabitLog, HABITS_KEY, replaceHabit } from './habit-view';
 
@@ -26,9 +27,11 @@ export function useHabitLog() {
       return { before };
     },
     onSuccess: (saved) => {
+      haptic('confirmation');
       qc.setQueryData<HabitsToday>(HABITS_KEY, (old) => (old ? replaceHabit(old, saved) : old));
     },
     onError: (_e, _v, ctx) => {
+      haptic('error');
       if (ctx?.before) qc.setQueryData(HABITS_KEY, ctx.before);
       toast.show({ message: 'Não deu para marcar o hábito. Tente de novo.' });
     },

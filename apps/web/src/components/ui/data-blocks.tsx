@@ -4,6 +4,7 @@ import * as React from 'react';
 import type { IconName } from '@fatia/design';
 import { useCountUp } from '@/lib/use-count-up';
 import { cn } from '@/lib/utils';
+import { DayMark } from './day-mark';
 import { Icon } from './icon';
 
 /**
@@ -144,7 +145,7 @@ export interface Day {
   done?: boolean;
 }
 
-/** Faixa de dias: o selecionado em verde, os já feitos com contorno. */
+/** Faixa de dias: seleção pela superfície, registro pelo ponto e contorno. */
 export function DayStrip({
   days,
   selected,
@@ -159,8 +160,9 @@ export function DayStrip({
   /** `brand`: o dia escolhido na cor da comunidade (a Agenda, Cm-23). */
   tone?: 'primary' | 'brand';
 }) {
+  const refs = React.useRef<Array<HTMLButtonElement | null>>([]);
   return (
-    <div role="tablist" aria-label="Dias" className={cn('flex justify-between gap-1.5', className)}>
+    <div role="tablist" aria-label="Dias" className={cn('flex justify-between py-1', className)}>
       {days.map((d, i) => {
         const on = i === selected;
         return (
@@ -170,23 +172,27 @@ export function DayStrip({
             role="tab"
             aria-selected={on}
             aria-label={`${d.label}${d.done ? ', registrado' : ''}`}
+            tabIndex={i === Math.max(0, selected) ? 0 : -1}
+            ref={(element) => {
+              refs.current[i] = element;
+            }}
             onClick={() => onSelect(i)}
-            className={cn(
-              'flex h-16 flex-1 flex-col items-center justify-center gap-0.5 rounded-field text-xs font-semibold transition-colors duration-fast',
-              on
-                ? tone === 'brand'
-                  ? 'bg-brand text-brand-foreground'
-                  : 'bg-primary text-primary-foreground'
-                : cn(
-                    'bg-muted text-faint',
-                    d.done && 'shadow-[inset_0_0_0_1.5px_hsl(var(--primary-text)/0.5)]',
-                  ),
-            )}
+            onKeyDown={(event) => {
+              const keys: Record<string, number> = {
+                ArrowRight: (i + 1) % days.length,
+                ArrowLeft: (i - 1 + days.length) % days.length,
+                Home: 0,
+                End: days.length - 1,
+              };
+              const next = keys[event.key];
+              if (next === undefined) return;
+              event.preventDefault();
+              refs.current[next]?.focus({ preventScroll: true });
+              onSelect(next);
+            }}
+            className="group anim-press flex min-h-[60px] min-w-0 flex-1 flex-col items-center justify-center gap-[5px] rounded-full focus-visible:-outline-offset-2"
           >
-            <span aria-hidden>{d.weekday}</span>
-            <b aria-hidden className={cn('font-display text-base', !on && 'text-foreground')}>
-              {d.day}
-            </b>
+            <DayMark weekday={d.weekday} day={d.day} selected={on} done={d.done} tone={tone} />
           </button>
         );
       })}

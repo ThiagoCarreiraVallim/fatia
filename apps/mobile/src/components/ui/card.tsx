@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import type { ReactNode } from 'react';
 import { View, type ViewProps } from 'react-native';
 import { Text } from './text';
@@ -17,7 +18,7 @@ interface Props extends ViewProps {
 }
 
 export function Card({ className, ...props }: Props) {
-  return <View className={cn('rounded-xl border border-border bg-card', className)} {...props} />;
+  return <View className={cn(surface.card, className)} {...props} />;
 }
 
 export function CardHeader({ className, ...props }: Props) {

@@ -1,8 +1,10 @@
+import { surface } from '@fatia/design';
+import { PageHeading } from '@/components/layout/page-focus';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check, Share2, Trophy } from 'lucide-react-native';
 import {
   invalidateSessionLists,
@@ -93,6 +95,8 @@ function Summary({
   summary: WorkoutSessionSummary;
 }) {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = fontScale > 1.25 || width < 370;
   const qc = useQueryClient();
   const [feeling, setFeeling] = useState<number | null>(session.feeling ?? null);
   const [notes, setNotes] = useState(session.notes ?? '');
@@ -118,7 +122,7 @@ function Summary({
       if (Object.keys(body).length > 0) await workoutApi.updateSession(session.id, body);
     },
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('success');
       void qc.invalidateQueries({ queryKey: ['workout', 'session', session.id] });
       invalidateSessionLists(qc);
       router.replace('/workout');
@@ -136,9 +140,9 @@ function Summary({
         <View className="h-16 w-16 items-center justify-center rounded-full bg-primary">
           <Check size={30} strokeWidth={3} color={colors.primaryForeground} />
         </View>
-        <Text accessibilityRole="header" className="font-display text-[28px] text-foreground">
+        <PageHeading className="text-center font-display text-[28px] text-foreground">
           Treino feito!
-        </Text>
+        </PageHeading>
         <Text className="text-center text-[13px] text-muted-foreground">{headline}</Text>
         {session.recordedBy ? (
           <Text className="text-center text-[13px] text-primary-text">
@@ -152,13 +156,16 @@ function Summary({
       {/* Circuito (#380): os números dele no lugar dos de séries e carga. */}
       {summary.circuit ? <CircuitResultBlocks circuit={summary.circuit} /> : null}
 
-      <View className={cn('flex-row gap-2', summary.circuit && 'hidden')}>
+      <View className={cn('flex-row flex-wrap gap-2', summary.circuit && 'hidden')}>
         {facts.map((f) => (
           <View
             key={f.label}
             accessible
             accessibilityLabel={`${f.label}: ${f.value}`}
-            className="flex-1 gap-0.5 rounded-[14px] bg-card px-3 py-3"
+            className={cn(
+              'grow gap-0.5 rounded-[14px] bg-card px-2.5 py-3',
+              stacked ? 'basis-[45%]' : 'basis-0',
+            )}
           >
             <Text className="font-display-semibold text-xl text-foreground">{f.value}</Text>
             <Text className="text-[11px] text-muted-foreground">{f.label}</Text>
@@ -167,18 +174,20 @@ function Summary({
       </View>
 
       {summary.comparison && !summary.circuit ? (
-        <View className="gap-2 rounded-3xl bg-card p-4">
-          <View className="flex-row items-baseline justify-between gap-2">
-            <Text className="flex-1 font-sans-semibold text-[15px] text-foreground">
+        <View className={cn(surface.card, 'gap-2 p-4')}>
+          <View className={stacked ? 'gap-1' : 'flex-row items-baseline justify-between gap-2'}>
+            <Text
+              className={cn('font-sans-semibold text-[15px] text-foreground', !stacked && 'flex-1')}
+            >
               Comparado ao último {summary.planName ?? 'treino'}
             </Text>
             <Text className="text-xs text-muted-foreground">
               {lastWorkoutWhen(summary.comparison.startedAt)}
             </Text>
           </View>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {comparisonFacts(summary.comparison).map((c) => (
-              <View key={c.label} className="flex-1">
+              <View key={c.label} className="grow basis-[88px]">
                 <Text className="text-[11px] text-muted-foreground">{c.label}</Text>
                 <Text
                   className={cn(
@@ -195,7 +204,7 @@ function Summary({
       ) : null}
 
       {summary.records.length > 0 ? (
-        <View className="gap-2 rounded-3xl bg-card p-4">
+        <View className={cn(surface.card, 'gap-2 p-4')}>
           <View className="flex-row items-center gap-2">
             <Trophy size={16} color={colors.steps} />
             <Text accessibilityRole="header" className="font-sans-bold text-base text-foreground">
@@ -203,10 +212,11 @@ function Summary({
             </Text>
           </View>
           {summary.records.map((r) => (
-            <View key={r.exerciseId} className="flex-row items-center justify-between gap-2">
-              <Text numberOfLines={1} className="flex-1 text-sm text-foreground">
-                {r.exerciseName}
-              </Text>
+            <View
+              key={r.exerciseId}
+              className="flex-row flex-wrap items-center justify-between gap-x-2 gap-y-1"
+            >
+              <Text className="grow basis-[160px] text-sm text-foreground">{r.exerciseName}</Text>
               <Text className="font-sans-bold text-sm text-foreground">
                 {formatBestSet({ ...r, avgHeartRate: null }, units.loadUnit)}
               </Text>
@@ -216,7 +226,7 @@ function Summary({
       ) : null}
 
       {summary.muscles.primary.length > 0 || summary.muscles.groups.length > 0 ? (
-        <View className="gap-3 rounded-3xl bg-card p-4">
+        <View className={cn(surface.card, 'gap-3 p-4')}>
           <Text accessibilityRole="header" className="font-sans-bold text-base text-foreground">
             Músculos de hoje
           </Text>
@@ -234,7 +244,7 @@ function Summary({
                   accessibilityLabel={`${muscleGroupLabel(g.group)}: ${g.sets} séries`}
                   className="gap-1"
                 >
-                  <View className="flex-row justify-between">
+                  <View className="flex-row flex-wrap justify-between gap-x-2">
                     <Text className="text-[12px] text-foreground">{muscleGroupLabel(g.group)}</Text>
                     <Text className="text-[12px] text-muted-foreground">{g.sets}</Text>
                   </View>
@@ -278,9 +288,7 @@ function Summary({
                   }}
                 />
                 <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="font-sans-bold text-sm text-foreground">
-                    {e.exerciseName}
-                  </Text>
+                  <Text className="font-sans-bold text-sm text-foreground">{e.exerciseName}</Text>
                   <Text className="text-[12px] text-muted-foreground">
                     {e.sets} {e.sets === 1 ? 'série' : 'séries'}
                     {e.isCardio ? ' · ' : ' · melhor '}
@@ -321,7 +329,7 @@ function Summary({
         />
       ) : null}
 
-      <View className="gap-3 rounded-3xl bg-card p-4">
+      <View className={cn(surface.card, 'gap-3 p-4')}>
         <FeelingPicker
           variant="workout"
           title="Como foi o treino?"
@@ -364,7 +372,7 @@ function Summary({
           <Share2 size={18} color={colors.foreground} />
         </Pressable>
         <Button
-          className="h-14 flex-1 rounded-full"
+          className="min-h-14 flex-1 rounded-full"
           disabled={save.isPending}
           loading={save.isPending}
           onPress={() => save.mutate()}
@@ -404,7 +412,7 @@ function TeamQuestions({
         skipped ? { skipped: true } : checkinBody({ fatigue, pain, painLocation }),
       ),
     onSuccess: (_r, skipped) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('success');
       onDone({ skipped });
       void qc.invalidateQueries({ queryKey: ['workout', 'session', sessionId] });
       invalidateSessionLists(qc);
@@ -444,7 +452,7 @@ function TeamQuestions({
                 accessibilityState={{ selected: fatigue === n }}
                 onPress={() => setFatigue(fatigue === n ? null : n)}
                 className={cn(
-                  'h-12 flex-1 items-center justify-center rounded-2xl',
+                  'min-h-12 flex-1 items-center justify-center rounded-2xl',
                   fatigue === n ? 'bg-primary' : 'bg-muted',
                 )}
               >
@@ -460,7 +468,7 @@ function TeamQuestions({
             ))}
           </View>
           {fatigueQ.scaleLabels ? (
-            <View className="flex-row justify-between">
+            <View className="flex-row flex-wrap justify-between gap-x-2">
               <Text className="text-[11px] text-muted-foreground">{fatigueQ.scaleLabels[0]}</Text>
               <Text className="text-[11px] text-muted-foreground">{fatigueQ.scaleLabels[1]}</Text>
             </View>
@@ -483,7 +491,7 @@ function TeamQuestions({
                 accessibilityState={{ selected: pain === o.value }}
                 onPress={() => setPain(pain === o.value ? null : o.value)}
                 className={cn(
-                  'h-12 flex-1 items-center justify-center rounded-2xl',
+                  'min-h-12 flex-1 items-center justify-center rounded-2xl',
                   pain === o.value ? 'bg-primary' : 'bg-muted',
                 )}
               >
@@ -518,14 +526,14 @@ function TeamQuestions({
       <View className="flex-row gap-2">
         <Button
           variant="ghost"
-          className="h-12 flex-1 rounded-full"
+          className="min-h-12 flex-1 rounded-full"
           disabled={send.isPending}
           onPress={() => send.mutate(true)}
         >
           Pular
         </Button>
         <Button
-          className="h-12 flex-1 rounded-full"
+          className="min-h-12 flex-1 rounded-full"
           disabled={send.isPending || (fatigue == null && pain == null)}
           loading={send.isPending}
           onPress={() => send.mutate(false)}

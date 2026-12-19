@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
@@ -60,7 +61,7 @@ export function DayMealSources({
       </View>
 
       {logged.length > 0 ? (
-        <View className="rounded-card bg-card px-4">
+        <View className={`${surface.card} px-4`}>
           {logged.map((meal, i) => {
             const value = mealNutrientValue(meal, nutrient.key);
             const ai = mealHasAiItems(meal);

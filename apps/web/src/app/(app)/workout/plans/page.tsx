@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { Suspense, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -42,7 +43,7 @@ import { cn } from '@/lib/utils';
 
 /** O `btn sm` do canvas: cinza (`--s2`), 12 px de canto. */
 const greyButton =
-  'anim-press inline-flex h-10 items-center justify-center gap-2 rounded-[12px] bg-muted text-sm font-bold text-foreground disabled:opacity-40';
+  'anim-press inline-flex min-h-11 items-center justify-center gap-2 rounded-[12px] bg-muted text-sm font-bold text-foreground disabled:opacity-40';
 
 type PlansTab = 'planos' | 'circuitos';
 
@@ -194,7 +195,7 @@ function PlansAndCircuits() {
           <button
             type="button"
             onClick={() => setOrdering((v) => !v)}
-            className="min-h-11 rounded-xl px-3 text-sm font-bold text-primary hover:bg-muted"
+            className="min-h-11 rounded-xl px-3 text-sm font-bold text-primary-text hover:bg-muted"
           >
             {ordering ? 'Pronto' : 'Ordenar'}
           </button>
@@ -208,9 +209,11 @@ function PlansAndCircuits() {
 
       {ordering &&
         shown?.map((plan, i) => (
-          <div key={plan.id} className="flex items-center gap-2 rounded-card bg-card px-4 py-2">
+          <div key={plan.id} className={cn(surface.card, 'flex items-center gap-2 px-4 py-2')}>
             <span className="w-5 text-xs text-muted-foreground">{i + 1}</span>
-            <b className="min-w-0 flex-1 truncate text-sm text-foreground">{plan.name}</b>
+            <b className="min-w-0 flex-1 [overflow-wrap:anywhere] text-sm text-foreground">
+              {plan.name}
+            </b>
             <button
               type="button"
               aria-label={`Subir ${plan.name}`}
@@ -272,7 +275,7 @@ function PlansAndCircuits() {
       <DockedAction>
         <Link
           href={circuitsTab ? '/workout/circuits/new' : '/workout/plans/new'}
-          className="anim-press flex h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-foreground text-[15px] font-bold text-background"
+          className="anim-press flex min-h-14 flex-1 items-center justify-center gap-2 rounded-pill bg-foreground text-[15px] font-bold text-background"
         >
           <Plus size={16} aria-hidden />
           {circuitsTab ? 'Novo circuito' : 'Novo plano'}
@@ -307,7 +310,7 @@ function BlockCard({
           <span className="block text-[17px] font-bold">{block.kindLabel}</span>
           {block.planName && <span className="block text-xs text-faint">{block.planName}</span>}
         </span>
-        <span className="inline-flex h-[22px] shrink-0 items-center rounded-pill bg-[hsl(var(--info)/0.1)] px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em] text-info">
+        <span className="inline-flex min-h-[22px] shrink-0 items-center rounded-pill bg-[hsl(var(--info)/0.1)] px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em] text-info">
           bloco
         </span>
       </div>
@@ -340,7 +343,7 @@ function BlockCard({
             type="button"
             disabled={starting}
             onClick={onStart}
-            className={cn(greyButton, 'h-11 w-full')}
+            className={cn(greyButton, 'w-full')}
           >
             <Play size={16} aria-hidden />
             Começar {block.planName}
@@ -380,7 +383,7 @@ function PlanCard({
   const template = Boolean(plan.fromTemplateId);
   const format = circuit ? plan.circuit?.format : undefined;
   return (
-    <article className="space-y-3 rounded-card bg-card p-4">
+    <article className={cn(surface.card, 'space-y-3 p-4')}>
       {/* O card inteiro (nome, chips e barra) abre o plano, como na prancha. O
           do circuito abre o editor: o "Começar" embaixo já leva ao relógio. */}
       <Link
@@ -389,7 +392,7 @@ function PlanCard({
       >
         <span className="flex items-start justify-between gap-2">
           <span className="min-w-0">
-            <span className="block truncate text-[17px] font-bold text-foreground">
+            <span className="block [overflow-wrap:anywhere] text-[17px] font-bold text-foreground">
               {plan.name}
             </span>
             <span className="block text-xs text-faint">
@@ -401,7 +404,7 @@ function PlanCard({
           ) : (
             <span
               className={cn(
-                'inline-flex h-[22px] shrink-0 items-center rounded-pill px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em]',
+                'inline-flex min-h-[22px] shrink-0 items-center rounded-pill px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em]',
                 template ? 'bg-brand text-brand-foreground' : 'bg-primary-soft text-primary-text',
               )}
             >
@@ -414,12 +417,12 @@ function PlanCard({
             {chips.map((c) => (
               <span
                 key={c.label}
-                className="inline-flex h-[30px] max-w-full items-center gap-1.5 whitespace-nowrap rounded-[15px] bg-muted pl-[3px] pr-2.5 text-xs font-semibold text-foreground"
+                className="inline-flex min-h-[30px] max-w-full items-center gap-1.5 rounded-[15px] bg-muted pl-[3px] pr-2.5 text-xs font-semibold text-foreground"
               >
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-extrabold">
+                <span className="flex min-h-6 min-w-6 px-1 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[11px] font-extrabold">
                   {c.label}
                 </span>
-                <span className="truncate">{c.name}</span>
+                <span className="[overflow-wrap:anywhere]">{c.name}</span>
               </span>
             ))}
           </span>
@@ -441,7 +444,7 @@ function PlanCard({
         <button
           type="button"
           onClick={onAsk}
-          className={cn(greyButton, 'w-10 shrink-0 text-muted-foreground')}
+          className={cn(greyButton, 'w-11 shrink-0 text-muted-foreground')}
           aria-label={`Excluir plano ${plan.name}`}
           aria-expanded={asking}
         >
@@ -470,7 +473,7 @@ function PlanCard({
               type="button"
               onClick={onDelete}
               disabled={removing}
-              className="anim-press inline-flex h-10 flex-1 items-center justify-center rounded-[12px] bg-danger/15 text-sm font-bold text-danger disabled:opacity-40"
+              className="anim-press inline-flex min-h-11 flex-1 items-center justify-center rounded-[12px] bg-danger/15 text-sm font-bold text-danger disabled:opacity-40"
             >
               {removing ? 'Excluindo...' : 'Excluir'}
             </button>

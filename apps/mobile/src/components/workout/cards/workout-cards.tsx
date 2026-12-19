@@ -1,3 +1,5 @@
+import { usePageLink } from '@/components/layout/page-focus';
+import { surface } from '@fatia/design';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -36,7 +38,7 @@ import { colors } from '@/theme/colors';
 
 function Card({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View accessibilityLabel={label} className="flex-1 gap-3.5 rounded-3xl bg-card p-[18px]">
+    <View accessibilityLabel={label} className={`flex-1 gap-3.5 ${surface.card} p-[18px]`}>
       {children}
     </View>
   );
@@ -63,28 +65,28 @@ function CardButton({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={{ disabled }}
       disabled={disabled}
-      onPress={onPress}
+      {...usePageLink(onPress)}
       className={
         primary
-          ? 'h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-primary px-3'
-          : 'h-11 flex-1 flex-row items-center justify-center gap-2 rounded-full bg-muted px-3'
+          ? 'min-h-11 grow flex-row items-center justify-center gap-2 rounded-full bg-primary px-3 py-2'
+          : 'min-h-11 grow flex-row items-center justify-center gap-2 rounded-full bg-muted px-3 py-2'
       }
-      style={disabled ? { opacity: 0.6 } : undefined}
+      style={{ flexBasis: 116 * fontScale, opacity: disabled ? 0.6 : 1 }}
     >
       {Icon ? (
         <Icon size={16} color={primary ? colors.primaryForeground : colors.foreground} />
       ) : null}
       <Text
-        numberOfLines={1}
         className={
           primary
-            ? 'font-sans-bold text-sm text-primary-foreground'
-            : 'font-sans-bold text-sm text-foreground'
+            ? 'shrink text-center font-sans-bold text-sm text-primary-foreground'
+            : 'shrink text-center font-sans-bold text-sm text-foreground'
         }
       >
         {label}
@@ -108,7 +110,7 @@ function BodyToneLegend() {
         return (
           <View key={item.tone} className="flex-row items-center gap-1.5">
             <View className="h-2 w-2 rounded-[2px]" style={{ backgroundColor: color, opacity }} />
-            <Text className="text-[13px] text-muted-foreground">{item.label}</Text>
+            <Text className="shrink text-[13px] text-muted-foreground">{item.label}</Text>
           </View>
         );
       })}
@@ -132,16 +134,16 @@ function RestedMusclesCard({ summary }: { summary: WeeklyMuscleSummary }) {
   return (
     <Card label="Seus músculos hoje">
       <Eyebrow>Seus músculos hoje</Eyebrow>
-      <View className="flex-row items-center gap-3.5">
+      <View className="flex-row flex-wrap items-center justify-center gap-3.5">
         <MuscleDiagram primaryMuscles={[]} colors={tones} width={52} accessibilityLabel={label} />
-        <View className="min-w-0 flex-1 gap-2">
+        <View className="min-w-[54%] grow basis-0 gap-2">
           <Text className="font-sans-bold text-base text-foreground">
             {restedHeadline(summary.rested)}
           </Text>
           <BodyToneLegend />
         </View>
       </View>
-      <View className="mt-auto flex-row gap-2">
+      <View className="mt-auto flex-row flex-wrap gap-2">
         {plan ? (
           <CardButton
             primary
@@ -172,12 +174,12 @@ function RepeatLastCard({ session }: { session: WorkoutSession }) {
     <Card label="Repetir o último treino">
       <Eyebrow>Último treino · {lastWorkoutWhen(session.startedAt)}</Eyebrow>
       <View className="gap-1.5">
-        <Text numberOfLines={2} className="font-display text-[22px] leading-[26px] text-foreground">
+        <Text className="font-display text-[22px] leading-[26px] text-foreground">
           {summary.name}
         </Text>
         <Text className="text-[13px] text-muted-foreground">{facts.join(' · ')}</Text>
       </View>
-      <View className="mt-auto flex-row gap-2">
+      <View className="mt-auto flex-row flex-wrap gap-2">
         <CardButton
           label="Repetir"
           icon={Repeat}
@@ -210,7 +212,7 @@ function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSummary }) {
     : overview.forgottenText;
   return (
     <Card label="Séries por músculo na semana">
-      <View className="flex-row items-center justify-between">
+      <View className="flex-row flex-wrap items-center justify-between gap-x-2">
         <Eyebrow>Séries por músculo · semana</Eyebrow>
         <Text className="text-[13px] text-muted-foreground">meta {summary.target}</Text>
       </View>
@@ -229,7 +231,7 @@ function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSummary }) {
               }}
               className="gap-1"
             >
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row flex-wrap items-center justify-between gap-x-2">
                 <Text className="text-[13px] text-foreground">{b.label}</Text>
                 <Text className="text-[13px] text-muted-foreground">{b.sets}</Text>
               </View>
@@ -243,18 +245,20 @@ function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSummary }) {
           ))}
         </View>
       ) : (
-        <View className="flex-row items-center gap-3.5">
+        <View className="flex-row flex-wrap items-center justify-center gap-3.5">
           <MuscleDiagram
             primaryMuscles={[]}
             colors={setsLevelColors(overview.muscleLevels, colors.primary)}
             width={52}
             accessibilityLabel={figureLabel}
           />
-          <View className="min-w-0 flex-1 gap-2">
+          <View className="min-w-[54%] grow basis-0 gap-2">
             {overview.top.map((t, i) => (
-              <View key={t.group} className="flex-row items-baseline justify-between gap-2">
+              <View
+                key={t.group}
+                className="flex-row flex-wrap items-baseline justify-between gap-x-2"
+              >
                 <Text
-                  numberOfLines={1}
                   className={
                     i === 0
                       ? 'font-sans-bold text-base text-foreground'
@@ -290,7 +294,8 @@ type CardKey = 'rested' | 'last' | 'weekly';
 
 /** O carrossel: card sem dado não entra (sem treino nenhum, o "Repetir" não tem o que repetir). */
 export function WorkoutCardsCarousel() {
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const itemWidth = Math.round((width - 40) * (fontScale > 1.25 ? 1 : 0.86));
   const muscles = useQuery({
     queryKey: ['workout', 'muscles', 'week'],
     queryFn: () => workoutApi.getWeeklyMuscleSummary(),
@@ -314,9 +319,9 @@ export function WorkoutCardsCarousel() {
       bleed={20}
       data={keys}
       keyExtractor={(k) => k}
-      itemWidth={Math.round((width - 40) * 0.86)}
+      itemWidth={itemWidth}
       renderItem={({ item }) => (
-        <View style={{ width: Math.round((width - 40) * 0.86) }} className="min-h-[220px]">
+        <View style={{ width: itemWidth }} className="min-h-[220px]">
           {item === 'rested' && muscles.data ? <RestedMusclesCard summary={muscles.data} /> : null}
           {item === 'last' && last.data ? <RepeatLastCard session={last.data} /> : null}
           {item === 'weekly' && muscles.data ? (

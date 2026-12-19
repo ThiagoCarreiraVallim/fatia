@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check } from 'lucide-react-native';
 import { newSetClientKey, workoutApi, type ExerciseGroup } from '@fatia/api-client';
 import { Button } from '@/components/ui';
@@ -89,9 +89,10 @@ export function ActiveCardioCard({
         clientKey: key,
       });
     },
+    onError: () => haptic('error'),
     onSuccess: () => {
       clientKey.current = null;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       AccessibilityInfo.announceForAccessibility(`${group.exerciseName} salvo.`);
       void qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       void qc.invalidateQueries({ queryKey: ['workout', 'session', sessionId] });
@@ -106,18 +107,19 @@ export function ActiveCardioCard({
   const submitInline = useDockedAction(
     working && !existing ? (
       <Button
-        className="h-[60px] rounded-full"
+        className="min-h-[60px] rounded-full"
         disabled={save.isPending || nothing}
         loading={save.isPending}
         onPress={() => {
           if (save.isPending) return;
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           clientKey.current ??= newSetClientKey();
           save.mutate(clientKey.current);
         }}
       >
         <Check size={18} color={colors.primaryForeground} />
-        <Text className="font-sans-bold text-base text-primary-foreground">Concluir série 1</Text>
+        <Text className="shrink text-center font-sans-bold text-base text-primary-foreground">
+          Concluir série 1
+        </Text>
       </Button>
     ) : null,
   );
@@ -152,7 +154,7 @@ export function ActiveCardioCard({
 
       {working && !existing ? (
         <>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <ValueStepper
               label="Distância"
               unit="km"
@@ -173,7 +175,7 @@ export function ActiveCardioCard({
               onChange={setMinutes}
             />
           </View>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <ValueStepper
               size="sm"
               label="FC média"

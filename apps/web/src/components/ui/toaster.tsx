@@ -32,7 +32,7 @@ export function Toaster() {
           classNames: {
             toast:
               'anim-toast !rounded-field !border-0 !bg-foreground !text-background !font-bold !text-sm !shadow-[0_16px_30px_-12px_rgba(0,0,0,0.7)]',
-            actionButton: '!bg-transparent !font-bold !text-background !underline',
+            actionButton: '!min-h-[44px] !bg-transparent !font-bold !text-background !underline',
           },
         }}
       />

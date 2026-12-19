@@ -12,6 +12,7 @@ import {
   formatDecimal,
   progressApi,
   weightDeltaSinceLabel,
+  weightDraft,
   weightSheetBase,
   weightSheetSeries,
   weightSparkPath,
@@ -19,9 +20,12 @@ import {
 } from '@fatia/api-client';
 import { hojeIso } from '@/components/nutrition/helpers';
 import { Drawer, DrawerScrollView } from '@/components/ui/drawer';
+import { ValueStepper } from '@/components/progress/value-stepper';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
+import { haptic } from '@/theme/haptics';
+import { DiscardGuard } from '@/components/ui/confirm-drawer';
 import { colors } from '@/theme/colors';
 import { dsEase } from '@/theme/motion';
 import { TABULAR } from './parts';
@@ -85,34 +89,35 @@ export function WeightSheet({
   const base = weightSheetBase(progress.data, today);
   const loggedToday = base.todayLogId !== null;
 
-  const [kg, setKg] = useState<number | null>(null);
+  const [kg, setKg] = useState<string | null>(null);
   // Fechar descarta o ajuste: a próxima abertura parte do último registro.
   const close = (o: boolean) => {
     if (!o) setKg(null);
     onOpenChange(o);
   };
-  const value = kg ?? base.startKg;
+  const { input, value, dirty, shown, decimals } = weightDraft(kg, base.startKg);
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (weightKg: number) =>
       base.todayLogId
-        ? progressApi.updateWeight(base.todayLogId, { weightKg: value })
-        : progressApi.createWeight({ weightKg: value }),
-    onSuccess: () => {
+        ? progressApi.updateWeight(base.todayLogId, { weightKg })
+        : progressApi.createWeight({ weightKg }),
+    onSuccess: (_, savedKg) => {
       void qc.invalidateQueries({ queryKey: ['progress', 'weight'] });
       void qc.invalidateQueries({ queryKey: ['weight-logs'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
-      toast.show({ message: `Peso salvo: ${formatDecimal(value)} kg` });
+      haptic('success');
+      toast.show({ message: `Peso salvo: ${weightDraft(null, savedKg).shown} kg` });
       close(false);
     },
     onError: () => toast.show({ message: 'Não deu para salvar o peso. Tente de novo.' }),
   });
 
   const reference = base.reference;
-  const delta = reference ? round1(value - reference.weightKg) : null;
-  const shown = formatDecimal(value);
+  const delta = reference && value !== null ? round1(value - reference.weightKg) : null;
+  const disabled = save.isPending || progress.isLoading || value === null;
   const path = weightSparkPath(
-    weightSheetSeries(base.points, value, loggedToday),
+    value === null ? base.points : weightSheetSeries(base.points, value, loggedToday),
     SPARK_W,
     SPARK_H,
   );
@@ -120,8 +125,10 @@ export function WeightSheet({
 
   return (
     <Drawer open={open} onOpenChange={close}>
+      <DiscardGuard dirty={!save.isPending && dirty} />
       <DrawerScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32, gap: 16 }}
       >
         <View className="flex-row items-center justify-between pt-1">
@@ -134,27 +141,27 @@ export function WeightSheet({
           </View>
         </View>
 
-        <View className="flex-row items-center justify-between py-2">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Menos 0,1 kg"
-            onPress={() => setKg(round1(value - WEIGHT_STEP_KG))}
-            className="h-14 w-14 items-center justify-center rounded-field bg-muted"
-          >
-            <View className="h-0.5 w-4 rounded-[1px] bg-foreground" />
-          </Pressable>
-          <View className="items-center gap-1">
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[TABULAR, { fontSize: 72, lineHeight: 76, letterSpacing: -3.6 }]}
-              className="font-display text-foreground"
-            >
-              {shown}
-              <Text className="text-[22px] text-muted-foreground"> kg</Text>
-            </Text>
+        <View className="gap-2">
+          <ValueStepper
+            label="Peso (kg)"
+            size="xl"
+            unit="kg"
+            value={input}
+            onChange={setKg}
+            step={WEIGHT_STEP_KG}
+            decimals={decimals}
+            base={base.startKg}
+            invalid={value === null}
+          />
+          <View className="min-h-[24px] items-center justify-center">
+            {value === null && (
+              <Text accessibilityRole="alert" className="text-sm text-danger">
+                Peso inválido
+              </Text>
+            )}
             {delta !== null && reference ? (
               <View
-                className="h-[22px] items-center justify-center rounded-pill px-2.5"
+                className="min-h-[22px] items-center justify-center rounded-pill px-2.5 py-1"
                 style={{ backgroundColor: `${ok ? colors.primary : colors.warning}24` }}
               >
                 <Text
@@ -166,19 +173,11 @@ export function WeightSheet({
               </View>
             ) : null}
           </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mais 0,1 kg"
-            onPress={() => setKg(round1(value + WEIGHT_STEP_KG))}
-            className="h-14 w-14 items-center justify-center rounded-field bg-primary"
-          >
-            <Icon name="plus" size={24} color={colors.primaryForeground} />
-          </Pressable>
         </View>
 
         {base.points.length > 0 ? (
           <View className="gap-2 rounded-card bg-muted px-[18px] py-4">
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row flex-wrap items-center justify-between">
               <Text className="text-b2 text-foreground">30 dias</Text>
               <Text style={TABULAR} className="text-xs text-muted-foreground">
                 {formatDecimal(base.points[0]!)} → {shown}
@@ -190,12 +189,17 @@ export function WeightSheet({
 
         <Pressable
           accessibilityRole="button"
-          disabled={save.isPending || progress.isLoading}
-          onPress={() => save.mutate()}
-          className="h-[52px] items-center justify-center rounded-field bg-primary"
-          style={{ opacity: save.isPending || progress.isLoading ? 0.5 : 1 }}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={() => {
+            if (value !== null) save.mutate(value);
+          }}
+          className="min-h-[52px] items-center justify-center rounded-field bg-primary"
+          style={{ opacity: disabled ? 0.5 : 1 }}
         >
-          <Text className="text-[15px] font-bold text-primary-foreground">Salvar {shown} kg</Text>
+          <Text className="text-center text-[15px] font-bold text-primary-foreground">
+            {value === null ? 'Salvar' : `Salvar ${shown} kg`}
+          </Text>
         </Pressable>
       </DrawerScrollView>
     </Drawer>

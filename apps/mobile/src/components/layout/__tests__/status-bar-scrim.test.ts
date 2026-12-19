@@ -67,7 +67,7 @@ describe('a faixa está montada no Screen', () => {
 
   it('o Screen desenha a faixa com a altura calculada e o deslocamento do scroll', () => {
     expect(screen).toMatch(
-      /statusBarScrimHeight\(\{\s*safeTop: insets\.top,\s*hasTopBar: comBarra\s*\}\)/,
+      /statusBarScrimHeight\(\{\s*safeTop: insets\.top,\s*hasTopBar: hasBar\s*\}\)/,
     );
     expect(screen).toMatch(/<StatusBarScrim\s+height=\{scrim\}\s+scrollY=\{scrollY\}\s*\/>/);
     // A faixa vem antes da TopBar: com barra de topo ela tem altura 0 e não cobre nada.

@@ -24,17 +24,22 @@ export const ValueStepper = forwardRef<
      * `lg`: o número grande do G7. `sm`: o `.stepper` compacto do G10 (− 68 kg +), numa
      * pílula à direita do rótulo.
      */
-    size?: 'lg' | 'sm';
+    size?: 'lg' | 'sm' | 'xl';
+    invalid?: boolean;
   }
 >(function ValueStepper(
-  { id, label, value, onChange, step, base, unit, decimals, placeholder, size = 'lg' },
+  { id, label, value, onChange, step, base, unit, decimals, placeholder, invalid, size = 'lg' },
   ref,
 ) {
+  const large = size === 'xl';
+  const adjustment = large ? ' ' + String(step).replace('.', ',') + ' ' + unit : '';
   const bump = (dir: 1 | -1) => {
-    const current = value.trim() === '' ? (base ?? 0) : Number(value);
+    const current =
+      value.trim() === '' ? (base ?? 0) : Number(large ? value.replace(',', '.') : value);
     if (!Number.isFinite(current)) return;
     const next = Math.max(0, current + dir * step);
-    onChange(decimals ? next.toFixed(decimals) : String(Math.round(next)));
+    const shown = decimals ? next.toFixed(decimals) : String(Math.round(next));
+    onChange(large ? shown.replace('.', ',') : shown);
   };
   // O campo cresce com o número, para a unidade ficar colada nele (70,2kg), como na prancha.
   const chars = Math.max(2, (value || placeholder || '').length);
@@ -42,14 +47,18 @@ export const ValueStepper = forwardRef<
     <input
       id={id}
       ref={ref}
-      type="number"
+      type={large ? 'text' : 'number'}
+      aria-invalid={invalid}
+      autoComplete={large ? 'off' : undefined}
+      aria-describedby={invalid ? `${id}-error` : undefined}
+      onFocus={large ? (event) => event.currentTarget.select() : undefined}
       inputMode={decimals ? 'decimal' : 'numeric'}
-      step={decimals ? String(1 / 10 ** decimals) : '1'}
+      step={large ? undefined : decimals ? String(1 / 10 ** decimals) : '1'}
       value={value}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
-      style={{ width: `${chars + 0.3}ch` }}
-      className={`bg-transparent font-display font-bold leading-none tabular-nums outline-none [appearance:textfield] placeholder:text-faint focus-visible:rounded-field focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${size === 'sm' ? 'text-center text-[18px]' : 'text-right text-[44px]'}`}
+      style={{ width: `${chars + 0.3}ch`, minWidth: large ? 52 : undefined }}
+      className={`bg-transparent font-display font-bold leading-none tabular-nums outline-none [appearance:textfield] placeholder:text-faint focus-visible:rounded-field focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none ${large ? 'min-h-11 supports-[field-sizing:content]:!w-auto [field-sizing:content] text-right text-[clamp(2.5rem,13vw,3.5rem)] tracking-[-0.04em]' : size === 'sm' ? 'text-center text-[18px]' : 'text-right text-[44px]'}`}
     />
   );
   if (size === 'sm') {
@@ -82,20 +91,36 @@ export const ValueStepper = forwardRef<
     );
   }
   return (
-    <div className="flex flex-col items-center gap-1">
+    <div className="flex flex-col items-center gap-1 w-full">
       <label htmlFor={id} className="sr-only">
         {label}
       </label>
-      <div className="flex items-center justify-center gap-4">
+      <div
+        className={
+          large
+            ? 'grid w-full grid-cols-2 items-center justify-items-center gap-y-2 min-[390px]:grid-cols-[56px_minmax(0,1fr)_56px]'
+            : 'flex items-center justify-center gap-4'
+        }
+      >
         <button
           type="button"
-          aria-label="Menos"
+          aria-label={`Menos${adjustment}`}
           onClick={() => bump(-1)}
-          className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground"
+          className={
+            large
+              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field bg-muted text-foreground'
+              : 'flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground'
+          }
         >
           <span aria-hidden className="h-0.5 w-3 bg-current" />
         </button>
-        <div className="flex min-w-[150px] items-baseline justify-center">
+        <div
+          className={
+            large
+              ? 'col-span-2 row-start-1 flex min-w-0 max-w-full items-baseline justify-center gap-1 min-[390px]:col-span-1 min-[390px]:col-start-2'
+              : 'flex min-w-[150px] items-baseline justify-center'
+          }
+        >
           {input}
           <span className="font-display text-[22px] font-semibold text-muted-foreground">
             {unit}
@@ -103,9 +128,13 @@ export const ValueStepper = forwardRef<
         </div>
         <button
           type="button"
-          aria-label="Mais"
+          aria-label={`Mais${adjustment}`}
           onClick={() => bump(1)}
-          className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground"
+          className={
+            large
+              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field bg-primary text-primary-foreground'
+              : 'flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground'
+          }
         >
           <Icon name="plus" />
         </button>

@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { workoutApi, type ExerciseGroup, type WorkoutSession } from '@fatia/api-client';
 import { useToast } from '@/components/ui';
 
@@ -20,7 +20,7 @@ export function useSessionLayout(session: WorkoutSession) {
     mutationFn: (exerciseOrder: number[]) =>
       workoutApi.updateSession(session.id, { exerciseOrder }),
     onMutate: async (exerciseOrder) => {
-      void Haptics.selectionAsync();
+      haptic('selection');
       await qc.cancelQueries({ queryKey: key });
       const previous = qc.getQueryData<WorkoutSession>(key);
       if (previous) qc.setQueryData<WorkoutSession>(key, { ...previous, exerciseOrder });
@@ -50,7 +50,7 @@ export function useSessionLayout(session: WorkoutSession) {
       }
     },
     onSuccess: (_result, group) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptic('warning');
       toast.show({ message: `${group.exerciseName} saiu deste treino.` });
     },
     onSettled: () => {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import {
   invalidateSessionLists,
   feelingToRpe,
@@ -73,7 +73,7 @@ export function SetEditor({
             },
       ),
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       invalidate();
       onClose();
     },
@@ -82,7 +82,7 @@ export function SetEditor({
   const remove = useMutation({
     mutationFn: () => workoutApi.deleteSet(sessionId, set.id),
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptic('warning');
       invalidate();
       onClose();
     },
@@ -95,7 +95,7 @@ export function SetEditor({
       <Text accessibilityRole="header" className="font-sans-bold text-sm text-foreground">
         Corrigir série {index + 1}
       </Text>
-      <View className="flex-row gap-2">
+      <View className="flex-row flex-wrap gap-2">
         <ValueStepper
           size="sm"
           label={isCardio ? 'Distância' : 'Carga'}
@@ -120,10 +120,10 @@ export function SetEditor({
       {save.error || remove.error ? (
         <Text className="text-xs text-danger">Não deu para salvar. Tente de novo.</Text>
       ) : null}
-      <View className="flex-row gap-2">
+      <View className="flex-row flex-wrap gap-2">
         <Button
           variant="outline"
-          className="h-11 flex-1 rounded-full"
+          className="min-h-11 grow basis-[116px] rounded-full"
           disabled={busy}
           loading={remove.isPending}
           onPress={() =>
@@ -140,7 +140,7 @@ export function SetEditor({
           Excluir
         </Button>
         <Button
-          className="h-11 flex-1 rounded-full"
+          className="min-h-11 grow basis-[116px] rounded-full"
           disabled={busy}
           loading={save.isPending}
           onPress={() => save.mutate()}

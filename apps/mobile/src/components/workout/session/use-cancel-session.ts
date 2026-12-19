@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import {
   ApiError,
   friendlyErrorMessage,
@@ -31,7 +31,7 @@ export function useCancelSession(sessionId: string) {
       }
     },
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptic('warning');
       qc.setQueryData(['workout', 'active'], null);
       qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       invalidateSessionLists(qc);

@@ -1,3 +1,4 @@
+import { DayMark } from './day-mark';
 import { useEffect, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, {
@@ -11,7 +12,8 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { stagger, type IconName } from '@fatia/design';
 import { colors } from '@/theme/colors';
-import { popSpring, timing, lightHaptic } from '@/theme/motion';
+import { haptic } from '@/theme/haptics';
+import { popSpring, timing } from '@/theme/motion';
 import { useCountUp } from '@/theme/use-count-up';
 import { Icon } from './icon';
 import { Text } from './text';
@@ -20,6 +22,7 @@ import {
   barHeightPercent,
   dayA11yLabel,
   HEATMAP_LEVEL_OPACITY,
+  ringAccessibility,
   ringGeometry,
   ringPercent,
   type Day,
@@ -54,8 +57,8 @@ export function Ring({
   stroke?: number;
   /** Cor do traço; padrão o verde da marca. Nunca a cor da comunidade. */
   color?: string;
-  /** Nome do anel para o leitor de tela ("kcal restantes"). */
-  label: string;
+  /** Nome do anel, ou null se o controle que o contém já anuncia o dado. */
+  label: string | null;
   unit?: string;
   children?: ReactNode;
 }) {
@@ -74,9 +77,7 @@ export function Ring({
 
   return (
     <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={`${label}: ${Math.round(value).toLocaleString('pt-BR')}${unit ? ` ${unit}` : ''}`}
+      {...ringAccessibility(label, value, unit)}
       style={{ width: size, height: size }}
       className="items-center justify-center"
     >
@@ -182,7 +183,7 @@ export function StatBlock({
   );
 }
 
-/** Faixa de dias: o selecionado em verde, os já feitos com contorno. */
+/** Faixa de dias: seleção pela superfície, registro pelo ponto e contorno. */
 export function DayStrip({
   days,
   selected,
@@ -197,12 +198,11 @@ export function DayStrip({
   /** `brand`: o dia escolhido na cor da comunidade (a Agenda, Cm-23). */
   tone?: 'primary' | 'brand';
 }) {
-  const ink = tone === 'brand' ? 'text-brand-foreground' : 'text-primary-foreground';
   return (
     <View
       accessibilityRole="tablist"
       accessibilityLabel="Dias"
-      className={cn('flex-row justify-between gap-1.5', className)}
+      className={cn('flex-row justify-between', className)}
     >
       {days.map((d, i) => {
         const on = i === selected;
@@ -214,23 +214,12 @@ export function DayStrip({
             accessibilityLabel={dayA11yLabel(d)}
             onPress={() => {
               if (on) return;
-              lightHaptic();
+              haptic('selection');
               onSelect(i);
             }}
-            style={
-              !on && d.done ? { borderWidth: 1.5, borderColor: `${colors.primaryText}80` } : null
-            }
-            className={cn(
-              'h-16 flex-1 items-center justify-center gap-0.5 rounded-field',
-              on ? (tone === 'brand' ? 'bg-brand' : 'bg-primary') : 'bg-muted',
-            )}
+            className="min-h-[60px] flex-1 items-center justify-center gap-[5px] rounded-full active:opacity-70"
           >
-            <Text className={cn('font-sans-semibold text-xs', on ? ink : 'text-faint')}>
-              {d.weekday}
-            </Text>
-            <Text className={cn('font-display-semibold text-base', on ? ink : 'text-foreground')}>
-              {d.day}
-            </Text>
+            <DayMark weekday={d.weekday} day={d.day} selected={on} done={d.done} tone={tone} />
           </Pressable>
         );
       })}
@@ -358,7 +347,7 @@ export function Checkbox({
       hitSlop={10}
       onPress={() => {
         if (!checked) {
-          lightHaptic();
+          haptic('selection');
           scale.set(withSequence(withTiming(0.6, { duration: 0 }), popSpring(1)));
         }
         onCheckedChange(!checked);

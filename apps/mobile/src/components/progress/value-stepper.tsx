@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { DrawerTextInput } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -19,6 +19,7 @@ export function ValueStepper({
   unit,
   decimals,
   placeholder,
+  invalid,
   size = 'lg',
 }: {
   label: string;
@@ -31,25 +32,37 @@ export function ValueStepper({
   decimals: number;
   placeholder?: string;
   /** `lg`: o número grande do G7. `sm`: o `.stepper` compacto do G10 (− 68 kg +). */
-  size?: 'lg' | 'sm';
+  size?: 'lg' | 'sm' | 'xl';
+  invalid?: boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const large = size === 'xl';
+  const adjustment = large ? ' ' + String(step).replace('.', ',') + ' ' + unit : '';
   const bump = (dir: 1 | -1) => {
     const current = value.trim() === '' ? (base ?? 0) : parseAmount(value);
     if (current === null) return;
     const next = Math.max(0, current + dir * step);
     onChange(decimals ? next.toFixed(decimals).replace('.', ',') : String(Math.round(next)));
   };
+  const stacked = large && (width < 390 || fontScale > 1.15);
   const field = (fontSize: number) => (
     <DrawerTextInput
       accessibilityLabel={label}
+      selectTextOnFocus={large}
+      returnKeyType={large ? 'done' : undefined}
+      accessibilityHint={invalid ? 'Peso inválido' : undefined}
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
       placeholderTextColor={colors.placeholder}
-      selectionColor={colors.primary}
+      selectionColor={large ? `${colors.primary}38` : colors.primary}
+      cursorColor={colors.primary}
       keyboardType={decimals ? 'decimal-pad' : 'number-pad'}
       style={{
         minWidth: fontSize,
+        minHeight: 44,
+        flexShrink: large ? 1 : 0,
+        fontVariant: ['tabular-nums'],
         // No grande, colado na unidade (70,2kg); no compacto, no meio da pílula.
         textAlign: fontSize > 20 ? 'right' : 'center',
         fontSize,
@@ -64,7 +77,7 @@ export function ValueStepper({
       <View className="flex-row items-center gap-1.5 rounded-[14px] bg-muted p-1">
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Menos"
+          accessibilityLabel={`Menos${adjustment}`}
           onPress={() => bump(-1)}
           className="h-10 w-10 items-center justify-center rounded-[12px] bg-card"
         >
@@ -76,7 +89,7 @@ export function ValueStepper({
         </View>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Mais"
+          accessibilityLabel={`Mais${adjustment}`}
           onPress={() => bump(1)}
           className="h-10 w-10 items-center justify-center rounded-[12px] bg-card"
         >
@@ -85,29 +98,55 @@ export function ValueStepper({
       </View>
     );
   }
+  const amount = (
+    <View
+      className={
+        large
+          ? 'min-w-0 flex-row items-baseline justify-center'
+          : 'min-w-[150px] flex-row items-baseline justify-center'
+      }
+      style={large && !stacked ? { flex: 1 } : undefined}
+    >
+      {field(large ? (stacked ? 46 : 54) : 44)}
+      <Text className="font-display text-[22px] text-muted-foreground">{unit}</Text>
+    </View>
+  );
   return (
-    <View className="flex-row items-center justify-center gap-4">
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Menos"
-        onPress={() => bump(-1)}
-        className="h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted"
+    <View className="gap-2">
+      {stacked && amount}
+      <View
+        className={
+          large
+            ? 'flex-row items-center justify-evenly'
+            : 'flex-row items-center justify-center gap-4'
+        }
       >
-        <View style={{ width: 12, height: 2, backgroundColor: colors.foreground }} />
-      </Pressable>
-      {/* A unidade colada no número (70,2kg), como na prancha. */}
-      <View className="min-w-[150px] flex-row items-baseline justify-center">
-        {field(44)}
-        <Text className="font-display text-[22px] text-muted-foreground">{unit}</Text>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Menos${adjustment}`}
+          onPress={() => bump(-1)}
+          className={
+            large
+              ? 'h-14 w-14 items-center justify-center rounded-field bg-muted'
+              : 'h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted'
+          }
+        >
+          <View style={{ width: 12, height: 2, backgroundColor: colors.foreground }} />
+        </Pressable>
+        {!stacked && amount}
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Mais${adjustment}`}
+          onPress={() => bump(1)}
+          className={
+            large
+              ? 'h-14 w-14 items-center justify-center rounded-field bg-primary'
+              : 'h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted'
+          }
+        >
+          <Icon name="plus" color={large ? colors.primaryForeground : colors.foreground} />
+        </Pressable>
       </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Mais"
-        onPress={() => bump(1)}
-        className="h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted"
-      >
-        <Icon name="plus" color={colors.foreground} />
-      </Pressable>
     </View>
   );
 }

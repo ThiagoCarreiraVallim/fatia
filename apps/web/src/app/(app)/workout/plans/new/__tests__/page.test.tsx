@@ -24,6 +24,7 @@ vi.mock('@/components/ui/drawer', () => {
     Drawer: ({ open, children }: { open: boolean; children: ReactNode }) =>
       open ? <div role="dialog">{children}</div> : null,
     DrawerContent: Passthrough,
+    DrawerFooter: Passthrough,
     DrawerHeader: Passthrough,
     DrawerTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
     DrawerDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
@@ -100,6 +101,22 @@ describe('Novo plano', () => {
     await waitFor(() => expect(addMany).toHaveBeenCalledWith('novo', [1]));
     await waitFor(() => expect(push).toHaveBeenCalledWith('/workout/plans/novo'));
     expect(createPlan).toHaveBeenCalledTimes(1);
+  });
+
+  it('protege o rascunho ao sair e permite continuar do mesmo campo', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const field = screen.getByRole('textbox', { name: 'Nome do plano' });
+    const unload = () => window.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+    expect(unload()).toBe(true);
+    await user.type(field, 'Força');
+    expect(unload()).toBe(false);
+    await user.click(screen.getByRole('link', { name: /Começar de um modelo/ }));
+    await user.click(await screen.findByRole('button', { name: 'Continuar editando' }));
+    expect(field).toHaveValue('Força');
+    expect(createPlan).not.toHaveBeenCalled();
+    await user.clear(field);
+    expect(unload()).toBe(true);
   });
 
   it('começar de um modelo leva aos planos prontos das comunidades', () => {
