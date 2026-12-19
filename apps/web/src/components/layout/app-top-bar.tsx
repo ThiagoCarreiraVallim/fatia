@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, X } from 'lucide-react';
 import { hasTopBar, routeInfo } from '@fatia/api-client';
+import { usePageReturn } from './use-page-return';
 import { headerButtonClass } from './tab-header';
 
 /**
@@ -22,6 +23,7 @@ import { headerButtonClass } from './tab-header';
  */
 
 interface TopBarState {
+  returnToParent: (parent: string) => boolean;
   title: string | null;
   setTitle: (t: string | null) => void;
   back: (() => void) | null;
@@ -33,11 +35,14 @@ interface TopBarState {
 const TopBarContext = createContext<TopBarState | null>(null);
 
 export function TopBarProvider({ children }: { children: ReactNode }) {
+  const returnToParent = usePageReturn();
   const [title, setTitle] = useState<string | null>(null);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [back, setBack] = useState<(() => void) | null>(null);
   return (
-    <TopBarContext.Provider value={{ title, setTitle, back, setBack, slot, setSlot }}>
+    <TopBarContext.Provider
+      value={{ returnToParent, title, setTitle, back, setBack, slot, setSlot }}
+    >
       {children}
     </TopBarContext.Provider>
   );
@@ -117,10 +122,13 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
             aria-label={label}
             className={headerButtonClass()}
             onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
               const intercept = ctx?.back;
               if (intercept) {
                 e.preventDefault();
                 intercept();
+              } else if (ctx?.returnToParent(parent)) {
+                e.preventDefault();
               }
             }}
           >

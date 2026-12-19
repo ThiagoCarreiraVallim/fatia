@@ -1,0 +1,156 @@
+'use client';
+
+import { useCallback, useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
+import { duration } from '@fatia/design';
+
+interface Origin {
+  from: string;
+  to: string;
+  href: string;
+  occurrence: number;
+  scroll: number;
+  length: number;
+}
+
+function linksTo(href: string) {
+  return Array.from(document.links).filter((link) => link.href === href);
+}
+
+/** O título pode chegar depois do esqueleto. Não roubar o foco de um campo ou diálogo. */
+function focusPage(origin?: Origin) {
+  let observer: MutationObserver | undefined;
+  let timer: ReturnType<typeof setTimeout>;
+  function stop() {
+    cancelAnimationFrame(frame);
+    observer?.disconnect();
+    clearTimeout(timer);
+    window.removeEventListener('pointerdown', stop, true);
+    window.removeEventListener('keydown', stop, true);
+    window.removeEventListener('wheel', stop);
+  }
+  function focus() {
+    if (
+      document.querySelector('[aria-modal="true"]') ||
+      document.activeElement?.matches('input, textarea, select, [contenteditable=true]')
+    ) {
+      stop();
+      return;
+    }
+    const target = origin
+      ? linksTo(origin.href)[origin.occurrence]
+      : document.querySelector<HTMLElement>('header h1, main h1, main [role="heading"]');
+    if (!target || target.closest('[inert], [aria-hidden="true"]')) return;
+    if (origin && window.scrollY !== origin.scroll) {
+      window.scrollTo({ top: origin.scroll, behavior: 'instant' });
+    }
+    if (!target.hasAttribute('tabindex') && target.tagName !== 'A') target.tabIndex = -1;
+    target.focus({ preventScroll: true });
+    stop();
+  }
+  window.addEventListener('pointerdown', stop, true);
+  window.addEventListener('keydown', stop, true);
+  window.addEventListener('wheel', stop, { passive: true });
+  const frame = requestAnimationFrame(() => {
+    observer = new MutationObserver(focus);
+    observer.observe(document.body, { subtree: true, childList: true });
+    timer = setTimeout(stop, duration.toast);
+    focus();
+  });
+  return stop;
+}
+
+/**
+ * Só lembra cliques deste layout enquanto ele existe. A seta continua seguindo o
+ * mapa (ADR 040). Quando o pai é a entrada anterior, voltar a ela também recupera
+ * consulta, rolagem e foco. Não confiar em history.length sozinho ou no referrer.
+ */
+export function usePageReturn() {
+  const pathname = usePathname();
+  const current = useRef(pathname);
+  const origins = useRef<Origin[]>([]);
+  const pending = useRef<Origin | null>(null);
+  const traversing = useRef(false);
+
+  useEffect(() => {
+    let last: { href: string; time: number } | undefined;
+    function clicked(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      const link =
+        event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null;
+      if (
+        !link ||
+        link.origin !== location.origin ||
+        link.pathname === location.pathname ||
+        link.hasAttribute('download') ||
+        (link.target && link.target !== '_self')
+      )
+        return;
+      if (last?.href === link.href && event.timeStamp - last.time < duration.base) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      last = { href: link.href, time: event.timeStamp };
+      traversing.current = false;
+      pending.current = {
+        from: location.pathname,
+        to: link.pathname,
+        href: link.href,
+        occurrence: linksTo(link.href).indexOf(link),
+        scroll: window.scrollY,
+        length: history.length,
+      };
+    }
+    function popped() {
+      traversing.current = location.pathname !== current.current;
+      pending.current = null;
+      last = undefined;
+    }
+    document.addEventListener('click', clicked, true);
+    window.addEventListener('popstate', popped);
+    return () => {
+      document.removeEventListener('click', clicked, true);
+      window.removeEventListener('popstate', popped);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (current.current === pathname) return;
+    const previous = origins.current.at(-1);
+    const entry = pending.current;
+    let origin: Origin | undefined;
+    if (traversing.current && previous?.from === pathname && previous.to === current.current) {
+      origin = origins.current.pop();
+    } else if (entry?.from === current.current && entry.to === pathname) {
+      origins.current = [...origins.current.slice(-19), entry];
+    } else {
+      origins.current = [];
+    }
+    current.current = pathname;
+    pending.current = null;
+    traversing.current = false;
+    return focusPage(origin);
+  }, [pathname]);
+
+  return useCallback((parent: string) => {
+    const source = origins.current.at(-1);
+    if (
+      !source ||
+      source.to !== location.pathname ||
+      source.from !== parent ||
+      source.length + 1 !== history.length
+    )
+      return false;
+    history.back();
+    return true;
+  }, []);
+}
