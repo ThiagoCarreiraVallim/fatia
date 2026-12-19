@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Check, ChevronDown, MoreHorizontal } from 'lucide-react-native';
 import { Text } from '@/components/ui/text';
@@ -36,6 +36,7 @@ export function SessionHeader({
    */
   overVideo?: boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const clock = useClock(startedAt);
   const button = overVideo ? 'bg-black/60' : 'bg-muted';
@@ -50,7 +51,7 @@ export function SessionHeader({
       }
     >
       {/* Os lados com a mesma largura: o relógio fica no meio com o "⋯" à direita. */}
-      <View className="w-[96px] flex-row">
+      <View className="flex-row" style={{ width: width < 360 || fontScale > 1.25 ? 44 : 96 }}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Minimizar treino"
@@ -64,11 +65,11 @@ export function SessionHeader({
       <View
         accessible
         accessibilityLabel={`Tempo de treino ${clock}`}
-        className={`h-9 flex-row items-center gap-2 rounded-full ${button} px-3.5`}
+        className={`min-h-9 shrink flex-row items-center gap-1.5 rounded-full ${button} px-2.5`}
       >
         <View className="h-2 w-2 rounded-full bg-primary" />
         <Text
-          className={`font-sans-bold text-[15px] ${overVideo ? 'text-white' : 'text-foreground'}`}
+          className={`shrink font-sans-bold text-[15px] ${overVideo ? 'text-white' : 'text-foreground'}`}
           style={{ fontVariant: ['tabular-nums'] }}
         >
           {clock}

@@ -49,17 +49,17 @@ export function SessionHeader({
   return (
     <div className="flex items-center justify-between gap-2">
       {/* Os lados com a mesma largura: o relógio fica no meio com o "⋯" à direita. */}
-      <div className="flex w-[96px] shrink-0">
+      <div className="flex w-[44px] shrink-0 sm:w-[96px]">
         <Link href="/" aria-label="Minimizar treino" className={roundButton}>
           <ChevronDown size={20} aria-hidden />
         </Link>
       </div>
-      <span className="flex h-11 items-center gap-2 rounded-full bg-muted px-4">
+      <span className="flex min-h-11 min-w-0 items-center gap-1.5 rounded-full bg-muted px-2.5 sm:px-4">
         <span aria-hidden className="anim-pulse-dot block h-2 w-2 rounded-full bg-primary" />
         <span
           role="timer"
           aria-label="Tempo de treino"
-          className="font-display text-lg font-semibold text-foreground tabular-nums"
+          className="min-w-0 [overflow-wrap:anywhere] font-display text-lg font-semibold text-foreground tabular-nums"
         >
           {formatClock(seconds)}
         </span>

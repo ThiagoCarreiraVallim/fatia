@@ -107,7 +107,7 @@ export function ActiveCardioCard({
   const submitInline = useDockedAction(
     working && !existing ? (
       <Button
-        className="h-[60px] rounded-full"
+        className="min-h-[60px] rounded-full"
         disabled={save.isPending || nothing}
         loading={save.isPending}
         onPress={() => {
@@ -117,7 +117,9 @@ export function ActiveCardioCard({
         }}
       >
         <Check size={18} color={colors.primaryForeground} />
-        <Text className="font-sans-bold text-base text-primary-foreground">Concluir série 1</Text>
+        <Text className="shrink text-center font-sans-bold text-base text-primary-foreground">
+          Concluir série 1
+        </Text>
       </Button>
     ) : null,
   );
@@ -152,7 +154,7 @@ export function ActiveCardioCard({
 
       {working && !existing ? (
         <>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <ValueStepper
               label="Distância"
               unit="km"
@@ -173,7 +175,7 @@ export function ActiveCardioCard({
               onChange={setMinutes}
             />
           </View>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             <ValueStepper
               size="sm"
               label="FC média"

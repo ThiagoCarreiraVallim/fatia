@@ -455,10 +455,7 @@ export function ActiveSession({
                           i === nextIndex ? 'bg-primary/15' : 'bg-card',
                         )}
                       >
-                        <Text
-                          numberOfLines={1}
-                          className="flex-1 font-sans-bold text-sm text-foreground"
-                        >
+                        <Text className="flex-1 font-sans-bold text-sm text-foreground">
                           {g.exerciseName}
                         </Text>
                         <View className="rounded-full bg-muted px-2.5 py-1">
@@ -476,7 +473,7 @@ export function ActiveSession({
                   })}
                   <Button
                     variant="outline"
-                    className="h-12 rounded-full"
+                    className="min-h-12 rounded-full"
                     onPress={() => {
                       setSearchGroup(undefined);
                       setSearchOpen(true);
@@ -488,7 +485,7 @@ export function ActiveSession({
                     </Text>
                   </Button>
                   <Button
-                    className="h-14 rounded-full"
+                    className="min-h-14 rounded-full"
                     loading={finish.isPending}
                     disabled={finish.isPending}
                     onPress={requestFinish}
@@ -560,7 +557,7 @@ function NavArrow({
       disabled={disabled}
       onPress={onPress}
       style={disabled ? { opacity: 0.3 } : undefined}
-      className="h-9 w-9 items-center justify-center rounded-full bg-muted active:opacity-80"
+      className="h-11 w-11 items-center justify-center rounded-full bg-muted active:opacity-80"
     >
       {children}
     </Pressable>
@@ -593,18 +590,18 @@ function DoneSummary({
   const actions = useSessionExerciseActions(session, { onStartEmpty: onOpen });
   const sets = groups.reduce((acc, g) => acc + g.sets.length, 0);
   const footer = useDockedAction(
-    <View className="flex-row gap-2">
+    <View className="flex-row flex-wrap gap-2">
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Adicionar exercício"
         onPress={onAddExercise}
-        className="h-14 flex-row items-center justify-center gap-1.5 rounded-full bg-muted px-5 active:opacity-80"
+        className="min-h-14 grow flex-row items-center justify-center gap-1.5 rounded-full bg-muted px-5 active:opacity-80"
       >
         <Plus size={16} color={colors.foreground} />
         <Text className="font-sans-bold text-[15px] text-foreground">Exercício</Text>
       </Pressable>
       <Button
-        className="h-14 flex-1 rounded-full"
+        className="min-h-14 grow basis-[156px] rounded-full"
         loading={finishing}
         disabled={finishing}
         onPress={onFinish}
