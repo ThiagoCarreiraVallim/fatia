@@ -74,9 +74,9 @@ export function BodyToneLegend() {
 const card = `flex h-full flex-col gap-3.5 ${surface.card} p-[18px]`;
 const eyebrow = 'text-[13px] font-bold text-muted-foreground';
 const primaryBtn =
-  'anim-press flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 text-sm font-extrabold text-primary-foreground disabled:opacity-60';
+  'anim-press flex min-h-11 min-w-0 grow basis-[7.25rem] items-center justify-center gap-2 rounded-full bg-primary px-3 py-2 text-center text-sm font-extrabold text-primary-foreground disabled:opacity-60';
 const secondaryBtn =
-  'anim-press flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-muted px-3 text-sm font-extrabold text-foreground';
+  'anim-press flex min-h-11 min-w-0 grow basis-[7.25rem] items-center justify-center gap-2 rounded-full bg-muted px-3 py-2 text-center text-sm font-extrabold text-foreground';
 
 /** 1 · Músculos descansados: sugere o plano da pessoa que os trabalha, sem obrigar. */
 export function RestedMusclesCard({ summary }: { summary: WeeklyMuscleSummary }) {
@@ -85,22 +85,22 @@ export function RestedMusclesCard({ summary }: { summary: WeeklyMuscleSummary })
   return (
     <section aria-label="Seus músculos hoje" className={card}>
       <h3 className={eyebrow}>Seus músculos hoje</h3>
-      <div className="flex items-center gap-3.5">
+      <div className="flex flex-wrap items-center justify-center gap-3.5">
         <div className="shrink-0">
           <RestedBody rested={summary.rested} />
         </div>
-        <div className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex min-w-[54%] flex-1 flex-col gap-2">
           <p className="text-base font-bold leading-snug text-foreground">
             {restedHeadline(summary.rested)}
           </p>
           <BodyToneLegend />
         </div>
       </div>
-      <div className="mt-auto flex gap-2">
+      <div className="mt-auto flex flex-wrap gap-2">
         {plan ? (
           <button type="button" onClick={() => setPreview(plan.id)} className={primaryBtn}>
             <Play size={16} aria-hidden />
-            <span className="truncate">{plan.name}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">{plan.name}</span>
           </button>
         ) : null}
         <Link href="/workout/plans" className={secondaryBtn}>
@@ -140,7 +140,7 @@ export function RepeatLastCard({ session }: { session: WorkoutSession }) {
           </p>
         ) : null}
       </div>
-      <div className="mt-auto flex gap-2">
+      <div className="mt-auto flex flex-wrap gap-2">
         <button
           type="button"
           disabled={start.isPending}
@@ -186,7 +186,7 @@ export function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSumma
     : overview.forgottenText;
   return (
     <section aria-label="Séries por músculo na semana" className={card}>
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-x-2">
         <h3 className={eyebrow}>Séries por músculo · semana</h3>
         <span className="text-[13px] text-muted-foreground">meta {summary.target}</span>
       </div>
@@ -194,7 +194,7 @@ export function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSumma
         <ul className="flex flex-col gap-2">
           {bars.map((b, i) => (
             <li key={b.group} className="flex flex-col gap-1">
-              <div className="flex items-center justify-between text-[13px]">
+              <div className="flex flex-wrap items-center justify-between gap-x-2 text-[13px]">
                 <span className="text-foreground">{b.label}</span>
                 <span className="tabular-nums text-muted-foreground">{b.sets}</span>
               </div>
@@ -215,7 +215,7 @@ export function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSumma
           ))}
         </ul>
       ) : (
-        <div className="flex items-center gap-3.5">
+        <div className="flex flex-wrap items-center justify-center gap-3.5">
           <div className="shrink-0">
             <MuscleDiagram
               primaryMuscles={[]}
@@ -225,12 +225,12 @@ export function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSumma
               sizeClassName="w-14"
             />
           </div>
-          <div className="flex min-w-0 flex-1 flex-col gap-2">
+          <div className="flex min-w-[54%] flex-1 flex-col gap-2">
             {overview.top.map((t, i) => (
-              <p key={t.group} className="flex items-baseline justify-between gap-2">
+              <p key={t.group} className="flex flex-wrap items-baseline justify-between gap-x-2">
                 <span
                   className={cn(
-                    'truncate text-foreground',
+                    'min-w-0 [overflow-wrap:anywhere] text-foreground',
                     i === 0 ? 'text-base font-bold' : 'text-sm font-semibold',
                   )}
                 >

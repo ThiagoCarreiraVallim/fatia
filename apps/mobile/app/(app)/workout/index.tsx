@@ -1,3 +1,4 @@
+import { usePageLink } from '@/components/layout/page-focus';
 import { surface } from '@fatia/design';
 import { DayMark } from '@/components/ui/day-mark';
 import { useState } from 'react';
@@ -52,7 +53,7 @@ import { HeaderButton, TabHeader } from '@/components/layout/tab-header';
 
 function SectionTitle({ children, action }: { children: string; action?: React.ReactNode }) {
   return (
-    <View className="flex-row items-center justify-between">
+    <View className="flex-row flex-wrap items-center justify-between">
       <Text
         accessibilityRole="header"
         className="font-display-semibold text-[17px] text-foreground"
@@ -88,7 +89,7 @@ function WeekRow({
   const shown = useTrainingWeek(mondayOf(anchor), current, today);
   return (
     <View className="gap-2.5">
-      <View className="flex-row items-baseline justify-between">
+      <View className="flex-row flex-wrap items-baseline justify-between">
         <Text
           accessibilityRole="header"
           className="font-display-semibold text-[17px] text-foreground"
@@ -195,14 +196,12 @@ function PlanCard({ plan, width }: { plan: WorkoutPlan; width: number }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${plan.name}, ${info}`}
-      onPress={() => router.push(`/workout/plans/${plan.id}`)}
+      {...usePageLink(() => router.push(`/workout/plans/${plan.id}`))}
       style={{ width }}
       className={`gap-2.5 ${surface.card} p-4 active:opacity-80`}
     >
-      <View className="flex-row items-center justify-between gap-2">
-        <Text numberOfLines={1} className="flex-1 font-sans-bold text-[17px] text-foreground">
-          {plan.name}
-        </Text>
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
+        <Text className="flex-1 font-sans-bold text-[17px] text-foreground">{plan.name}</Text>
         <View
           className="rounded-pill px-2.5 py-0.5"
           style={{ backgroundColor: `${colors.primary}29` }}
@@ -212,14 +211,8 @@ function PlanCard({ plan, width }: { plan: WorkoutPlan; width: number }) {
           </Text>
         </View>
       </View>
-      <Text numberOfLines={1} className="text-[13px] text-muted-foreground">
-        {info}
-      </Text>
-      {preview ? (
-        <Text numberOfLines={1} className="text-sm text-foreground">
-          {preview}
-        </Text>
-      ) : null}
+      <Text className="text-[13px] text-muted-foreground">{info}</Text>
+      {preview ? <Text className="text-sm text-foreground">{preview}</Text> : null}
       <View className="mt-auto">
         <MuscleShareBar plan={plan} />
       </View>
@@ -233,7 +226,7 @@ function NewPlanCard({ width }: { width: number }) {
     <Pressable
       accessibilityRole="button"
       accessibilityLabel="Novo plano"
-      onPress={() => router.push('/workout/plans/new')}
+      {...usePageLink(() => router.push('/workout/plans/new'))}
       style={{ width, borderWidth: 1.5, borderColor: colors.borderStrong }}
       className="items-center justify-center gap-2 rounded-card p-4 active:opacity-80"
     >
@@ -259,24 +252,23 @@ function WayCard({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${title}, ${subtitle}`}
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
-      onPress={onPress}
-      className={`min-w-0 flex-1 flex-row items-center gap-2.5 ${surface.card} p-3 active:opacity-80`}
-      style={disabled ? { opacity: 0.6 } : undefined}
+      {...usePageLink(onPress)}
+      className={`min-w-0 flex-row items-center gap-2.5 ${surface.card} p-3 active:opacity-80`}
+      style={{ flex: fontScale > 1.25 ? undefined : 1, opacity: disabled ? 0.6 : 1 }}
     >
       <View className={`h-[36px] w-[36px] items-center justify-center ${surface.icon}`}>
         <Icon size={16} color={colors.foreground} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="font-sans-bold text-sm text-foreground">{title}</Text>
-        <Text numberOfLines={1} className="text-xs text-muted-foreground">
-          {subtitle}
-        </Text>
+        <Text className="text-xs text-muted-foreground">{subtitle}</Text>
       </View>
     </Pressable>
   );
@@ -349,9 +341,9 @@ function QuickCard({ template, width }: { template: QuickTemplate; width: number
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${template.title}. ${template.level}, ${template.duration}, ${template.location}`}
-      onPress={() => router.push(`/workout/quick/${template.id}`)}
+      {...usePageLink(() => router.push(`/workout/quick/${template.id}`))}
       style={{ width, backgroundColor: tint }}
-      className="h-36 justify-end overflow-hidden rounded-3xl p-4 active:opacity-80"
+      className="min-h-36 justify-end overflow-hidden rounded-3xl p-4 active:opacity-80"
     >
       <View className="absolute right-3 top-3 opacity-30">
         <Icon size={56} color={colors.foreground} />
@@ -369,7 +361,8 @@ function QuickCard({ template, width }: { template: QuickTemplate; width: number
 
 export default function WorkoutScreen() {
   const router = useRouter();
-  const { width } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  const largeType = fontScale > 1.25;
 
   const active = useQuery({
     queryKey: ['workout', 'active'],
@@ -397,8 +390,8 @@ export default function WorkoutScreen() {
   });
   const pendingOffers = offers.data?.pending ?? [];
 
-  const planWidth = Math.min(240, Math.round((width - 40) * 0.62));
-  const quickCardWidth = Math.round((width - 40) * 0.7);
+  const planWidth = Math.min(240 * fontScale, Math.round((width - 40) * (largeType ? 0.92 : 0.68)));
+  const quickCardWidth = Math.round((width - 40) * (largeType ? 0.92 : 0.7));
 
   return (
     <Screen
@@ -445,15 +438,11 @@ export default function WorkoutScreen() {
                 </Text>
               </View>
               <View className="min-w-0 flex-1">
-                <Text numberOfLines={1} className="font-sans-bold text-sm text-foreground">
-                  {banner.title}
-                </Text>
-                <Text numberOfLines={1} className="text-xs text-muted-foreground">
-                  {banner.sub}
-                </Text>
+                <Text className="font-sans-bold text-sm text-foreground">{banner.title}</Text>
+                <Text className="text-xs text-muted-foreground">{banner.sub}</Text>
               </View>
               <View
-                className="h-[22px] justify-center rounded-pill px-[9px]"
+                className="min-h-[22px] justify-center rounded-pill px-[9px]"
                 style={{ backgroundColor: `${colors.info}1a` }}
               >
                 <Text className="font-sans-extrabold text-[11px] uppercase tracking-wide text-info">
@@ -517,7 +506,7 @@ export default function WorkoutScreen() {
         <View className="gap-3">
           <SectionTitle>Outros jeitos de treinar</SectionTitle>
           {/* Modelos entra com a #379. */}
-          <View className="flex-row gap-2">
+          <View className={largeType ? 'gap-2' : 'flex-row gap-2'}>
             <WayCard
               title="Livre"
               subtitle="monte na hora"
@@ -531,7 +520,7 @@ export default function WorkoutScreen() {
               onPress={() => router.push('/workout/free?add=cardio' as Href)}
             />
           </View>
-          <View className="flex-row gap-2">
+          <View className={largeType ? 'gap-2' : 'flex-row gap-2'}>
             {/* Quem já tem circuito cai na lista deles (Al-T6); quem não tem, no Novo circuito. */}
             <WayCard
               title="Circuito"
@@ -545,7 +534,7 @@ export default function WorkoutScreen() {
                 )
               }
             />
-            <View className="flex-1" />
+            {!largeType && <View className="flex-1" />}
           </View>
         </View>
 
