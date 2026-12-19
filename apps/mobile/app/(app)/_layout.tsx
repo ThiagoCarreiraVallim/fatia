@@ -1,5 +1,6 @@
 import { useEffect, type ReactNode } from 'react';
-import { View } from 'react-native';
+import { Easing, View } from 'react-native';
+import { duration, easing, motionMs } from '@fatia/design';
 import { Tabs, useIsFocused, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { keepMountedOnBlur, onboardingPending, usersApi } from '@fatia/api-client';
@@ -8,7 +9,11 @@ import { DayRolloverSync } from '@/components/layout/use-today';
 import { colors } from '@/theme/colors';
 import { peekPendingInvite, takePendingInvite } from '@/community/pending-invite';
 import { useAuth } from '@/auth/auth-context';
-import { BottomChromeProvider, BottomNav } from '@/components/layout/bottom-nav';
+import {
+  BottomChromeProvider,
+  BottomNav,
+  useReducedTabMotion,
+} from '@/components/layout/bottom-nav';
 import { AiMenuProvider } from '@/components/layout/ai-menu';
 import { WorkoutNotificationSync } from '@/components/workout/session/workout-notification-sync';
 import { RestTimerProvider } from '@/components/workout/session/rest-timer-provider';
@@ -156,6 +161,7 @@ function KeepTabsMounted({ name, children }: { name: string; children: ReactNode
  * registro: rota de foco nova só entra em `FOCUS_ROUTES` (`navigation.ts`).
  */
 function AppTabs() {
+  const reduced = useReducedTabMotion();
   return (
     <Tabs
       tabBar={() => null}
@@ -165,8 +171,14 @@ function AppTabs() {
         lazy: true,
         freezeOnBlur: true,
         sceneStyle: { backgroundColor: colors.background },
-        sceneStyleInterpolator: sceneShift,
-        transitionSpec: { animation: 'timing', config: { duration: 180 } },
+        sceneStyleInterpolator: reduced ? undefined : sceneShift,
+        transitionSpec: {
+          animation: 'timing',
+          config: {
+            duration: motionMs(duration.tabSwitch, reduced),
+            easing: Easing.bezier(...easing.ease),
+          },
+        },
       }}
       screenLayout={({ route, children }) => (
         <KeepTabsMounted name={route.name}>{children}</KeepTabsMounted>

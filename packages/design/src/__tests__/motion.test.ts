@@ -18,6 +18,12 @@ describe('movimento', () => {
     expect(duration.toastWithAction).toBe(5000);
   });
 
+  it('uma lista longa não deixa os últimos itens invisíveis enquanto a pessoa rola', () => {
+    expect(staggerDelay(300, 'list', false)).toBeLessThanOrEqual(duration.base);
+    expect(staggerDelay(300, 'list', true)).toBe(0);
+    expect(staggerDelay(2, 'list', false)).toBeGreaterThan(staggerDelay(1, 'list', false));
+  });
+
   it('reduzir movimento zera duração e atraso', () => {
     expect(motionMs(duration.sheet, true)).toBe(0);
     expect(motionMs(duration.sheet, false)).toBe(550);

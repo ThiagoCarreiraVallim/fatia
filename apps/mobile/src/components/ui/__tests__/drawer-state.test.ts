@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { drawerStep } from '../drawer-state';
+import { drawerStep, updateDrawerStack } from '../drawer-state';
 
 /**
  * A folha (#483): fechar pelo gesto, por mais rápido, assenta antes de sumir;
@@ -67,5 +67,21 @@ describe('estado do drawer', () => {
     for (const type of ['close', 'dismiss', 'closed'] as const) {
       expect(drawerStep('closed', { type }, false)).toEqual({ phase: 'closed', effects: [] });
     }
+  });
+});
+
+describe('folhas sobrepostas', () => {
+  it('devolve o foco à anterior ao fechar a confirmação de descarte', () => {
+    const editor = updateDrawerStack([], 'editor', true);
+    const confirmation = updateDrawerStack(editor, 'descarte', true);
+    expect(confirmation.at(-1)).toBe('descarte');
+    expect(updateDrawerStack(confirmation, 'descarte', false)).toEqual(['editor']);
+    expect(updateDrawerStack(confirmation, 'editor', false)).toEqual(['descarte']);
+  });
+
+  it('não duplica inscrições nem remove uma folha diferente', () => {
+    const stack = updateDrawerStack(['água'], 'água', true);
+    expect(updateDrawerStack(stack, 'outra', false)).toEqual(['água']);
+    expect(updateDrawerStack(stack, 'água', false)).toEqual([]);
   });
 });

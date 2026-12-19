@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check, Share2, Trophy } from 'lucide-react-native';
 import {
   invalidateSessionLists,
@@ -118,7 +118,7 @@ function Summary({
       if (Object.keys(body).length > 0) await workoutApi.updateSession(session.id, body);
     },
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('success');
       void qc.invalidateQueries({ queryKey: ['workout', 'session', session.id] });
       invalidateSessionLists(qc);
       router.replace('/workout');
@@ -404,7 +404,7 @@ function TeamQuestions({
         skipped ? { skipped: true } : checkinBody({ fatigue, pain, painLocation }),
       ),
     onSuccess: (_r, skipped) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('success');
       onDone({ skipped });
       void qc.invalidateQueries({ queryKey: ['workout', 'session', sessionId] });
       invalidateSessionLists(qc);

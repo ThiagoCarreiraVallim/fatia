@@ -67,7 +67,13 @@ function NutritionPageContent() {
     queryFn: () => nutritionApi.summary(date),
   });
   // O chip escolhido vale para o cartão e para o "De onde veio".
-  const [nutrientKey, setNutrientKey] = useState<string | null>(null);
+  const nutrientKey = params.get('nutrient');
+  function selectNutrient(key: string | null) {
+    const query = new URLSearchParams(params);
+    if (key) query.set('nutrient', key);
+    else query.delete('nutrient');
+    router.replace(query.size ? `?${query.toString()}` : '/nutrition', { scroll: false });
+  }
   const nutrients = summary.data?.nutrients ?? [];
   const selectedNutrient = nutrientKey ? nutrients.find((n) => n.key === nutrientKey) : undefined;
 
@@ -75,7 +81,7 @@ function NutritionPageContent() {
     <div className="space-y-4 px-5 pt-2 pb-4">
       {/* Cabeçalho da prancha Al-N1: o título grande e três atalhos quadrados —
         leitor (Al-N4), plano alimentar (Al-N5) e metas do dia (Al-N6). */}
-      <TabHeader title="Nutrição">
+      <TabHeader title="Nutrição" icon="apple">
         {/* Escanear fica no topo, e não só dentro do drawer de busca: o caso
             é "estou com a embalagem na mão". Como no app. */}
         <button
@@ -111,7 +117,7 @@ function NutritionPageContent() {
           <DayNutrientsCard
             nutrients={nutrients}
             selected={selectedNutrient?.key ?? null}
-            onSelect={setNutrientKey}
+            onSelect={selectNutrient}
           />
           <DayMealSources
             meals={summary.data.meals}

@@ -2,7 +2,7 @@ import { useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check } from 'lucide-react-native';
 import { newSetClientKey, workoutApi, type ExerciseGroup } from '@fatia/api-client';
 import { Button } from '@/components/ui';
@@ -89,9 +89,10 @@ export function ActiveCardioCard({
         clientKey: key,
       });
     },
+    onError: () => haptic('error'),
     onSuccess: () => {
       clientKey.current = null;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       AccessibilityInfo.announceForAccessibility(`${group.exerciseName} salvo.`);
       void qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       void qc.invalidateQueries({ queryKey: ['workout', 'session', sessionId] });
@@ -111,7 +112,6 @@ export function ActiveCardioCard({
         loading={save.isPending}
         onPress={() => {
           if (save.isPending) return;
-          void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
           clientKey.current ??= newSetClientKey();
           save.mutate(clientKey.current);
         }}

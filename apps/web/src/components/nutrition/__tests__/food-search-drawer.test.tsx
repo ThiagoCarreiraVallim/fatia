@@ -198,6 +198,8 @@ describe('FoodSearchDrawer', () => {
     expect(addItem).not.toHaveBeenCalled();
     // Continua aberto para o próximo item; fechar é com "Concluir".
     expect(await screen.findByText(/salada caseira adicionado/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Concluir · 1 item/ })).toHaveFocus();
+    expect(screen.getByLabelText('Buscar alimento')).not.toHaveFocus();
     expect(onOpenChange).not.toHaveBeenCalled();
   });
 
@@ -330,6 +332,20 @@ describe('FoodSearchDrawer', () => {
       expect(screen.getByText('Pão francês')).toBeInTheDocument();
       expect(myFoods).toHaveBeenCalledWith('BREAKFAST');
       expect(searchFoods).not.toHaveBeenCalled();
+    });
+
+    it('volta da quantidade para o mesmo filtro de favoritos', async () => {
+      myFoods.mockResolvedValue({
+        favorites: [food(1, 'Pão francês', { favorite: true, lastGrams: 50 })],
+        recent: [],
+      });
+      const user = userEvent.setup();
+      renderDrawer();
+      await user.click(await screen.findByRole('tab', { name: 'Favoritos' }));
+      await user.click(await screen.findByRole('button', { name: /^Pão francês/ }));
+      await user.click(screen.getByRole('button', { name: 'Voltar' }));
+      expect(screen.getByRole('tab', { name: 'Favoritos', selected: true })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /^Pão francês/ })).toBeInTheDocument();
     });
 
     it('escolher um recente já preenche a gramagem da última vez', async () => {

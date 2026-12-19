@@ -71,3 +71,26 @@ describe('ProBlock', () => {
     expect(screen.getByRole('button', { name: 'Tenho um código' })).toBeInTheDocument();
   });
 });
+
+describe('semana acessível', () => {
+  it('separa o estado de registro do selecionado e permite usar setas, Início e Fim', async () => {
+    const { DayStrip } = await import('../data-blocks');
+    const { fireEvent } = await import('@testing-library/react');
+    const days = [
+      { day: 12, weekday: 'S', label: 'Segunda', done: true },
+      { day: 13, weekday: 'T', label: 'Terça' },
+      { day: 14, weekday: 'Q', label: 'Quarta' },
+    ];
+    const selected: number[] = [];
+    render(<DayStrip days={days} selected={1} onSelect={(i) => selected.push(i)} />);
+    const first = screen.getByRole('tab', { name: 'Segunda, registrado' });
+    const current = screen.getByRole('tab', { selected: true });
+    expect(first).toHaveAttribute('tabindex', '-1');
+    expect(current).toHaveAttribute('tabindex', '0');
+    fireEvent.keyDown(current, { key: 'ArrowLeft' });
+    expect(first).toHaveFocus();
+    fireEvent.keyDown(first, { key: 'End' });
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Quarta' }), { key: 'Home' });
+    expect(selected).toEqual([0, 2, 0]);
+  });
+});

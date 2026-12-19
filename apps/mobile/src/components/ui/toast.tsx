@@ -137,7 +137,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
                   dispatch({ type: 'dismiss' });
                   action?.onPress();
                 }}
-                className="min-h-11 justify-center px-2"
+                className="min-h-[44px] justify-center px-2"
               >
                 <Text className="font-sans-bold text-sm text-background underline">
                   {toast.action.label}

@@ -311,7 +311,7 @@ export default function OrgContentPage() {
                       <Button
                         variant="outline"
                         size="sm"
-                        className="gap-1.5"
+                        className="gap-1.5 whitespace-nowrap"
                         disabled={!canSendTemplate(t)}
                         aria-label={`Enviar “${t.title}” para alunos`}
                         onClick={() => openSend(t)}

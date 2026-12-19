@@ -9,6 +9,13 @@
 export const duration = {
   /** Toque, toggle, chip ativo. */
   fast: 150,
+  /** Transição entre rotas irmãs e deslocamento da barra ao rolar. */
+  tabSwitch: 180,
+  chrome: 220,
+  /** Pausa de rolagem antes de recuperar a navegação. */
+  chromeIdle: 250,
+  /** Um sentido da pulsação de carregamento. */
+  skeletonPulse: 900,
   /** Abas, troca de estado, fade, fundo da folha escurecendo. */
   base: 300,
   /** Indicador de aba crescendo da esquerda. */
@@ -68,7 +75,10 @@ export function staggerDelay(
   kind: keyof typeof stagger,
   reducedMotion: boolean,
 ): number {
-  return reducedMotion ? 0 : index * stagger[kind];
+  if (reducedMotion) return 0;
+  const delay = index * stagger[kind];
+  // Uma linha virtualizada pode entrar pela primeira vez já no índice 300.
+  return kind === 'list' ? Math.min(delay, duration.base) : delay;
 }
 
 /** Curva ease aplicada a `t` (0–1); usada pela contagem do número. */

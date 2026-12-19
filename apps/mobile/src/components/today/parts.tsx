@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useEffect, type ReactNode } from 'react';
 import { View, type TextStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue } from 'react-native-reanimated';
@@ -21,7 +22,7 @@ import { animateTo } from '@/theme/motion';
 
 export const TABULAR: TextStyle = { fontVariant: ['tabular-nums'] };
 
-export const todayCard = 'gap-3 overflow-hidden rounded-card bg-card p-5';
+export const todayCard = `gap-3 overflow-hidden ${surface.card} p-5`;
 export { todayTile, todayTileFace } from './tile-class';
 
 export type Tone = IconTone;
@@ -109,12 +110,12 @@ export function ChipIcon({
   return (
     <View
       importantForAccessibility="no-hide-descendants"
-      className="shrink-0 items-center justify-center"
+      className={cn('shrink-0 items-center justify-center', tone === 'neutral' && surface.icon)}
       style={{
         width: size,
         height: size,
         borderRadius: size === 40 ? 14 : size === 34 ? 11 : 10,
-        backgroundColor: toneSoft(tone),
+        ...(tone === 'neutral' ? {} : { backgroundColor: toneSoft(tone) }),
       }}
     >
       <Icon name={icon} size={size === 40 ? 20 : 16} color={toneInk(tone)} />

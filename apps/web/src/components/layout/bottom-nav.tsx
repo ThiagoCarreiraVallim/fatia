@@ -77,7 +77,7 @@ function TabLink({ tab, on }: { tab: NavTab; on: boolean }) {
       aria-label={tab.label}
       aria-current={on ? 'page' : undefined}
       className={cn(
-        'flex h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl transition-colors duration-fast active:opacity-75 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         on && tab.icon !== 'avatar'
           ? 'bg-foreground text-background'
           : 'text-faint hover:text-foreground',
@@ -125,7 +125,7 @@ export function BottomNav() {
         style={{ bottom: `calc(${NAV_BOTTOM}px + env(safe-area-inset-bottom))` }}
         inert={away || undefined}
         className={cn(
-          'fixed left-4 right-[96px] z-40 flex h-[68px] items-center gap-0.5 rounded-[22px] bg-card/85 px-1.5 shadow-[0_0_0_1px_hsl(var(--border-subtle)),0_20px_40px_-12px_rgba(0,0,0,0.7)] backdrop-blur-xl md:hidden',
+          'fixed left-[16px] right-[96px] z-40 flex h-[68px] items-center gap-[2px] rounded-[22px] border border-border border-t-border-strong bg-card px-[6px] shadow-[0_12px_26px_-12px_rgba(0,0,0,0.5)] max-[359px]:left-[4px] max-[359px]:right-[80px] max-[359px]:gap-0 max-[359px]:px-[4px] md:hidden',
           hide,
         )}
       >
@@ -135,7 +135,7 @@ export function BottomNav() {
       </nav>
       <div
         style={{ bottom: `calc(${NAV_BOTTOM}px + env(safe-area-inset-bottom))` }}
-        className={cn('fixed right-4 z-40 md:hidden', hide)}
+        className={cn('fixed right-[16px] z-40 max-[359px]:right-[4px] md:hidden', hide)}
       >
         <AiFab />
       </div>

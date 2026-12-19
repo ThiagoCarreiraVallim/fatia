@@ -1,17 +1,20 @@
+import { colors } from '@/theme/colors';
+import { surface, type IconName } from '@fatia/design';
+import { Icon } from '@/components/ui/icon';
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/text';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { PageHeading, usePageLink } from './page-focus';
 import { cn } from '@/components/ui/utils';
 
 /**
- * O botão-ícone do topo, como o `.ib` do canvas: 44 × 44, quadrado de cantos
- * 14 px em `--s1` (`bg-card`). `lime` é o de criar (verde, tinta escura);
+ * O botão-ícone do topo, como o `.ib` do canvas: 44 × 44, redondo em `--s1` (`bg-card`). `lime` é o de criar (verde, tinta escura);
  * `ghost`, sem fundo. Igual a `headerButtonClass` do PWA (`tab-header.tsx`).
  */
 export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'default'): string {
   return cn(
-    'h-11 w-11 items-center justify-center rounded-[14px] active:opacity-70',
-    variant === 'default' && 'bg-card',
+    surface.headerButton,
+    'active:opacity-70',
+    variant === 'default' && cn(surface.edge, 'bg-card'),
     variant === 'lime' && 'bg-primary',
   );
 }
@@ -34,6 +37,7 @@ export function HeaderButton({
   disabled?: boolean;
   children: ReactNode;
 }) {
+  const link = usePageLink(onPress);
   return (
     <Pressable
       accessibilityRole="button"
@@ -41,7 +45,7 @@ export function HeaderButton({
       accessibilityState={{ disabled: !!disabled }}
       disabled={disabled}
       hitSlop={4}
-      onPress={onPress}
+      {...link}
       className={cn(headerButtonClass(variant), disabled && 'opacity-40')}
     >
       {children}
@@ -65,23 +69,32 @@ export function HeaderButton({
  * ```
  */
 export function TabHeader({
+  icon,
   title,
   children,
   className,
 }: {
   title: string;
+  icon?: IconName;
   children?: ReactNode;
   className?: string;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = fontScale >= 1.25 || width < 360;
   return (
-    <View className={cn('min-h-11 flex-row items-center justify-between gap-3', className)}>
-      <Text
-        accessibilityRole="header"
-        numberOfLines={1}
-        className="min-w-0 flex-1 font-display text-h1 text-foreground"
-      >
-        {title}
-      </Text>
+    <View
+      className={cn(
+        'min-h-[44px] gap-3',
+        !stacked && 'flex-row items-center justify-between',
+        className,
+      )}
+    >
+      <View className={cn('min-w-0 flex-row items-center gap-2', !stacked && 'flex-1')}>
+        {icon ? <Icon name={icon} color={colors.primaryText} size={22} /> : null}
+        <PageHeading className="min-w-0 shrink font-display text-h1 text-foreground">
+          {title}
+        </PageHeading>
+      </View>
       {children ? <View className="flex-row items-center gap-2">{children}</View> : null}
     </View>
   );

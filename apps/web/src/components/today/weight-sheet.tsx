@@ -12,6 +12,7 @@ import {
   weightSparkPath,
   WEIGHT_STEP_KG,
 } from '@fatia/api-client';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 import { Drawer, DrawerContent, DrawerDescription, DrawerTitle } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { hojeIso } from '@/lib/dias';
@@ -72,7 +73,8 @@ export function WeightSheet({
 
   return (
     <Drawer open={open} onOpenChange={close}>
-      <DrawerContent className="gap-4 px-6 pb-8 pt-3">
+      <DrawerContent className="gap-4 overflow-y-auto px-4 pb-8 pt-3 min-[390px]:px-6 [&>*]:shrink-0">
+        <DiscardGuard dirty={!save.isPending && value !== base.startKg} />
         <div className="flex items-center justify-between">
           <DrawerTitle className="font-display text-h2">Peso</DrawerTitle>
           <span className="inline-flex h-9 items-center gap-1.5 rounded-chip bg-card px-3.5 text-sm font-semibold text-muted-foreground">
@@ -84,7 +86,7 @@ export function WeightSheet({
           Ajuste o peso de hoje de 0,1 em 0,1 kg e salve.
         </DrawerDescription>
 
-        <div className="flex items-center justify-between py-2">
+        <div className="grid grid-cols-2 items-center justify-items-center gap-y-3 py-2 min-[390px]:grid-cols-[56px_minmax(0,1fr)_56px]">
           <button
             type="button"
             aria-label="Menos 0,1 kg"
@@ -93,10 +95,10 @@ export function WeightSheet({
           >
             <span aria-hidden className="h-0.5 w-4 rounded-[1px] bg-current" />
           </button>
-          <div className="flex flex-col items-center gap-1">
+          <div className="col-span-2 row-start-1 flex flex-col items-center gap-1 min-[390px]:col-span-1 min-[390px]:col-start-2">
             <span
               aria-live="polite"
-              className="font-display text-[72px] font-bold leading-none tracking-[-0.05em] tabular-nums"
+              className="font-display text-[clamp(3.25rem,16vw,4.5rem)] font-bold leading-none tracking-[-0.05em] tabular-nums"
             >
               {shown}
               <span className="ml-1 text-[22px] font-semibold text-muted-foreground">kg</span>
@@ -104,7 +106,7 @@ export function WeightSheet({
             {delta !== null && reference && (
               <span
                 className={cn(
-                  'inline-flex h-[22px] items-center rounded-pill px-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em]',
+                  'inline-flex min-h-[22px] items-center rounded-pill px-2.5 text-[11px] font-extrabold uppercase tracking-[0.04em]',
                   delta <= 0
                     ? 'bg-primary-soft text-primary'
                     : 'bg-[hsl(var(--warning)/0.14)] text-warning',

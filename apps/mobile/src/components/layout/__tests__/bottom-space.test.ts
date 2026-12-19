@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screenBottomPadding } from '../bottom-space';
+import { screenBottomPadding, footerExtraSpace } from '../bottom-space';
 
 /**
  * O respiro embaixo das telas (#369): a barra flutua 22 px acima da área
@@ -18,5 +18,14 @@ describe('screenBottomPadding', () => {
 
   it('em tarefa de foco (sem barra), só a área segura e o respiro', () => {
     expect(screenBottomPadding({ safeBottom: 20, navVisible: false, workoutBar: true })).toBe(36);
+  });
+});
+
+describe('footerExtraSpace', () => {
+  it('já reserva uma ação e inclui a segunda só depois de medir', () => {
+    expect(footerExtraSpace(0)).toBe(0);
+    expect(footerExtraSpace(52)).toBe(0);
+    expect(footerExtraSpace(52 + 8 + 44)).toBe(48);
+    expect(footerExtraSpace(136)).toBe(80);
   });
 });

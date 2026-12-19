@@ -73,7 +73,7 @@ export default function HabitsScreen() {
         {data ? (
           <>
             {data.items.length > 0 ? (
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row flex-wrap items-center justify-between">
                 <View className="gap-1">
                   <Text
                     accessibilityLabel={`${data.done} de ${data.due} hábitos feitos hoje`}
@@ -101,10 +101,7 @@ export default function HabitsScreen() {
                 </Text>
                 {data.pending.map((h) => (
                   <View key={h.id} className={cn(todayCard, 'gap-2.5')}>
-                    <View
-                      className="self-start rounded-chip px-2.5 py-1"
-                      style={{ backgroundColor: '#33200f' }}
-                    >
+                    <View className="self-start rounded-chip bg-muted px-2.5 py-1">
                       <Text className="text-xs font-semibold text-muted-foreground">
                         {habitFromLabel(h) ?? 'Da equipe'} · você pode ajustar ou recusar
                       </Text>
@@ -118,9 +115,10 @@ export default function HabitsScreen() {
                         .filter(Boolean)
                         .join(' · ')}
                     </Text>
-                    <View className="flex-row gap-2">
+                    <View className="flex-row flex-wrap gap-2">
                       <Button
                         size="xs"
+                        className="min-h-11 px-3"
                         disabled={busyPending}
                         loading={accept.isPending && accept.variables?.id === h.id}
                         onPress={() => accept.mutate(h)}
@@ -129,6 +127,7 @@ export default function HabitsScreen() {
                       </Button>
                       <Button
                         size="xs"
+                        className="min-h-11 px-3"
                         variant="secondary"
                         disabled={busyPending}
                         onPress={() => router.push(`/habits/${h.id}?accept=1`)}
@@ -137,6 +136,7 @@ export default function HabitsScreen() {
                       </Button>
                       <Button
                         size="xs"
+                        className="min-h-11 px-3"
                         variant="ghost"
                         disabled={busyPending}
                         onPress={() =>
