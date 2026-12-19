@@ -64,3 +64,19 @@ describe('continuidade entre o dia e o plano', () => {
     expect(click).toHaveBeenCalledTimes(2);
   });
 });
+
+it('não deixa o segundo toque no mesmo lugar acionar o conteúdo que acaba de entrar', () => {
+  history.replaceState(null, '', '/nutrition');
+  const view = render(<Page />);
+  const position = { clientX: 120, clientY: 24, detail: 1 };
+  fireEvent.click(screen.getByRole('link', { name: 'Abrir plano' }), position);
+  history.pushState(null, '', '/nutrition/plan');
+  view.rerender(<Page />);
+  const title = screen.getByRole('heading');
+  const click = vi.fn();
+  title.addEventListener('click', click);
+  fireEvent.click(title, { ...position, detail: 2 });
+  expect(click).not.toHaveBeenCalled();
+  fireEvent.click(title, { ...position, clientX: 180 });
+  expect(click).toHaveBeenCalledTimes(1);
+});

@@ -73,7 +73,30 @@ export function usePageReturn() {
   const traversing = useRef(false);
 
   useEffect(() => {
-    let last: { href: string; time: number } | undefined;
+    let last: { href: string; time: number; x: number; y: number } | undefined;
+    // O segundo toque pode acertar outro controle se o destino já apareceu.
+    // Só bloquear gestos no mesmo ponto e instante. O teclado continua livre.
+    function repeatedPress(event: MouseEvent) {
+      if (
+        !last ||
+        (!event.detail && event.type === 'click') ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.metaKey ||
+        event.altKey
+      )
+        return;
+      if (
+        last.href !== location.href ||
+        event.timeStamp - last.time > duration.fast ||
+        Math.abs(event.clientX - last.x) > 4 ||
+        Math.abs(event.clientY - last.y) > 4
+      )
+        return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    }
     function clicked(event: MouseEvent) {
       if (
         event.defaultPrevented ||
@@ -99,7 +122,7 @@ export function usePageReturn() {
         event.stopPropagation();
         return;
       }
-      last = { href: link.href, time: event.timeStamp };
+      last = { href: link.href, time: event.timeStamp, x: event.clientX, y: event.clientY };
       traversing.current = false;
       pending.current = {
         from: location.pathname,
@@ -115,9 +138,15 @@ export function usePageReturn() {
       pending.current = null;
       last = undefined;
     }
+    window.addEventListener('pointerdown', repeatedPress, true);
+    window.addEventListener('mousedown', repeatedPress, true);
+    window.addEventListener('click', repeatedPress, true);
     document.addEventListener('click', clicked, true);
     window.addEventListener('popstate', popped);
     return () => {
+      window.removeEventListener('pointerdown', repeatedPress, true);
+      window.removeEventListener('mousedown', repeatedPress, true);
+      window.removeEventListener('click', repeatedPress, true);
       document.removeEventListener('click', clicked, true);
       window.removeEventListener('popstate', popped);
     };
