@@ -1,3 +1,5 @@
+import { usePageLink } from '@/components/layout/page-focus';
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -112,7 +114,7 @@ export default function PlansScreen() {
           onPress={() =>
             router.push((circuitsTab ? '/workout/circuits/new' : '/workout/plans/new') as Href)
           }
-          className="h-14 flex-1 flex-row items-center justify-center gap-2 rounded-pill bg-foreground active:opacity-80"
+          className="min-h-14 flex-1 flex-row items-center justify-center gap-2 rounded-pill bg-foreground active:opacity-80"
         >
           <Plus size={16} color={colors.background} />
           <Text className="font-sans-bold text-[15px] text-background">
@@ -167,14 +169,14 @@ export default function PlansScreen() {
         ) : null}
 
         {shown && shown.length > 1 ? (
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between">
             <Text className="text-xs text-faint">
               {ordering ? 'O primeiro é o treino de hoje.' : `${shown.length} na ordem do app`}
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setOrdering((v) => !v)}
-              className="h-11 justify-center rounded-[12px] px-3 active:opacity-80"
+              className="min-h-11 justify-center rounded-[12px] px-3 active:opacity-80"
             >
               <Text className="font-sans-bold text-sm text-primary-text">
                 {ordering ? 'Pronto' : 'Ordenar'}
@@ -195,10 +197,7 @@ export default function PlansScreen() {
                 className="flex-row items-center gap-2 rounded-card bg-card px-4 py-2"
               >
                 <Text className="w-5 text-xs text-faint">{String(i + 1)}</Text>
-                <Text
-                  className="min-w-0 flex-1 font-sans-bold text-sm text-foreground"
-                  numberOfLines={1}
-                >
+                <Text className="min-w-0 flex-1 font-sans-bold text-sm text-foreground">
                   {plan.name}
                 </Text>
                 <Pressable
@@ -276,7 +275,7 @@ export default function PlansScreen() {
 
 /** O botão cinza do canvas (`btn sm`): `--s2`, 12 px de canto. */
 const GREY =
-  'h-10 flex-row items-center justify-center gap-2 rounded-[12px] bg-muted active:opacity-80';
+  'min-h-11 flex-row items-center justify-center gap-2 rounded-[12px] bg-muted active:opacity-80';
 
 /** O bloco em andamento no topo, no desenho do card do plano recebido (Al-T6). */
 function BlockCard({
@@ -293,7 +292,7 @@ function BlockCard({
     <View
       accessibilityLabel="Bloco de semanas em andamento"
       style={{ borderWidth: 1, borderColor: colors.borderStrong }}
-      className="gap-3 rounded-card bg-card p-4"
+      className={cn(surface.card, 'gap-3 p-4')}
     >
       <View className="flex-row items-start justify-between gap-2">
         <View className="min-w-0 flex-1">
@@ -301,7 +300,7 @@ function BlockCard({
           {block.planName ? <Text className="text-xs text-faint">{block.planName}</Text> : null}
         </View>
         <View
-          className="h-[22px] justify-center rounded-pill px-[9px]"
+          className="min-h-[22px] justify-center py-0.5 rounded-pill px-[9px]"
           style={{ backgroundColor: `${colors.info}1a` }}
         >
           <Text className="font-sans-extrabold text-[11px] uppercase tracking-wide text-info">
@@ -338,7 +337,7 @@ function BlockCard({
             accessibilityRole="button"
             disabled={starting}
             onPress={onStart}
-            className={cn(GREY, 'h-11', starting && 'opacity-40')}
+            className={cn(GREY, starting && 'opacity-40')}
           >
             <Play size={16} color={colors.foreground} />
             <Text className="font-sans-bold text-sm text-foreground">Começar {block.planName}</Text>
@@ -382,19 +381,17 @@ function PlanCard({
   const template = Boolean(plan.fromTemplateId);
   const cantStart = starting || exercises.length === 0;
   return (
-    <View className="gap-3 rounded-card bg-card p-4">
+    <View className={cn(surface.card, 'gap-3 p-4')}>
       {/* O card inteiro (nome, chips e barra) abre o plano, como na prancha. */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${plan.name}, ${summary}`}
-        onPress={onOpen}
+        {...usePageLink(onOpen)}
         className="gap-3 active:opacity-80"
       >
         <View className="flex-row items-start justify-between gap-2">
           <View className="min-w-0 flex-1">
-            <Text numberOfLines={1} className="font-sans-bold text-[17px] text-foreground">
-              {plan.name}
-            </Text>
+            <Text className="font-sans-bold text-[17px] text-foreground">{plan.name}</Text>
             <Text className="text-xs text-faint">{summary}</Text>
           </View>
           {format ? (
@@ -402,7 +399,7 @@ function PlanCard({
           ) : (
             <View
               className={cn(
-                'h-[22px] justify-center rounded-pill px-[9px]',
+                'min-h-[22px] justify-center py-0.5 rounded-pill px-[9px]',
                 template && 'bg-brand',
               )}
               style={template ? undefined : { backgroundColor: `${colors.primary}1f` }}
@@ -410,7 +407,7 @@ function PlanCard({
               <Text
                 className={cn(
                   'font-sans-extrabold text-[11px] uppercase tracking-wide',
-                  template ? 'text-brand-foreground' : 'text-primary',
+                  template ? 'text-brand-foreground' : 'text-primary-text',
                 )}
               >
                 {template ? 'modelo' : 'seu'}
@@ -423,17 +420,12 @@ function PlanCard({
             {chips.map((c) => (
               <View
                 key={c.label}
-                className="h-[30px] max-w-full flex-row items-center gap-1.5 rounded-[15px] bg-muted pl-[3px] pr-2.5"
+                className="min-h-[30px] max-w-full flex-row items-center gap-1.5 rounded-[15px] bg-muted pl-[3px] pr-2.5"
               >
-                <View className="h-6 w-6 items-center justify-center rounded-full bg-surface-3">
+                <View className="min-h-6 min-w-6 px-1 items-center justify-center rounded-full bg-surface-3">
                   <Text className="font-sans-extrabold text-[11px] text-foreground">{c.label}</Text>
                 </View>
-                <Text
-                  numberOfLines={1}
-                  className="shrink font-sans-semibold text-xs text-foreground"
-                >
-                  {c.name}
-                </Text>
+                <Text className="shrink font-sans-semibold text-xs text-foreground">{c.name}</Text>
               </View>
             ))}
           </View>
@@ -458,7 +450,7 @@ function PlanCard({
           accessibilityLabel={`Excluir plano ${plan.name}`}
           accessibilityState={{ expanded: asking }}
           onPress={onAsk}
-          className={cn(GREY, 'w-10')}
+          className={cn(GREY, 'w-11')}
         >
           <Trash2 size={16} color={colors.mutedForeground} />
         </Pressable>
@@ -491,7 +483,7 @@ function PlanCard({
               onPress={onDelete}
               style={{ backgroundColor: `${colors.danger}26` }}
               className={cn(
-                'h-10 flex-1 items-center justify-center rounded-[12px] active:opacity-80',
+                'min-h-11 flex-1 items-center justify-center rounded-[12px] active:opacity-80',
                 removing && 'opacity-40',
               )}
             >
@@ -521,7 +513,7 @@ function Shortcut({
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={`${title}, ${subtitle}`}
-      onPress={onPress}
+      {...usePageLink(onPress)}
       style={{ borderWidth: 1.5, borderColor: colors.borderStrong }}
       className="flex-row items-center gap-3 rounded-card px-4 py-3.5 active:opacity-80"
     >
