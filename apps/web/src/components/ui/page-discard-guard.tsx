@@ -21,6 +21,7 @@ export function PageDiscardGuard({ dirty }: { dirty: boolean }) {
     const { navigation } = window as { navigation?: PageNavigation };
     // Repetir o clique preserva o destino, o retorno e o foco do Link original.
     let resuming = false;
+    let approvedPath: string | undefined;
     function clicked(event: MouseEvent) {
       if (
         resuming ||
@@ -45,6 +46,8 @@ export function PageDiscardGuard({ dirty }: { dirty: boolean }) {
       event.preventDefault();
       event.stopPropagation();
       confirm(() => {
+        // A seta pode acionar history.back() em vez de abrir um novo link.
+        approvedPath = link.pathname;
         resuming = true;
         try {
           link.click();
@@ -55,20 +58,23 @@ export function PageDiscardGuard({ dirty }: { dirty: boolean }) {
     }
 
     // O popstate já chega depois da troca. A Navigation API permite perguntar antes.
-    let approvedKey: string | undefined;
     function traversing(event: Traversal) {
       if (
         !event.cancelable ||
         event.navigationType !== 'traverse' ||
         !event.destination.sameDocument ||
-        event.destination.key === approvedKey ||
         new URL(event.destination.url).pathname === location.pathname
       )
         return;
+      const target = new URL(event.destination.url).pathname;
+      if (target === approvedPath) {
+        approvedPath = undefined;
+        return;
+      }
       event.preventDefault();
       confirm(() => {
-        approvedKey = event.destination.key;
-        navigation?.traverseTo(approvedKey);
+        approvedPath = target;
+        navigation?.traverseTo(event.destination.key);
       });
     }
     function unloading(event: BeforeUnloadEvent) {
