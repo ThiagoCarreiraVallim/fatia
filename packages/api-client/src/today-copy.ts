@@ -254,7 +254,7 @@ export function weightDraft(raw: string | null, startKg: number) {
     Number.isInteger(kg) ? formatDecimal(kg) : String(kg).replace('.', ',');
   const input = raw ?? format(startKg);
   const normalized = input.trim().replace(',', '.');
-  const parsed = /^(?:\d+|\d*\.\d+)$/.test(normalized) ? Number(normalized) : NaN;
+  const parsed = /^(?:\d+\.?|\d*\.\d+)$/.test(normalized) ? Number(normalized) : NaN;
   const value = Number.isFinite(parsed) && parsed > 0 ? parsed : null;
   return {
     input,
