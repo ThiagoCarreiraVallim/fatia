@@ -1,5 +1,6 @@
 'use client';
 
+import { PageDiscardGuard } from '@/components/ui/page-discard-guard';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -66,6 +67,11 @@ export default function NewPlanPage() {
 
   return (
     <DockedPage className="px-4 pt-2">
+      <PageDiscardGuard
+        dirty={
+          !create.isPending && !create.isSuccess && (name.trim().length > 0 || picked.length > 0)
+        }
+      />
       <div className="space-y-2">
         <label htmlFor="plan-name" className="block px-1 text-xs text-faint">
           Nome do plano
@@ -77,12 +83,12 @@ export default function NewPlanPage() {
           maxLength={80}
           onChange={(e) => setName(e.target.value)}
           placeholder="Ex.: Costas e bíceps"
-          className="h-14 w-full rounded-2xl bg-card px-4 text-lg font-bold text-foreground outline-none placeholder:font-semibold placeholder:text-faint focus-visible:ring-2 focus-visible:ring-primary"
+          className="min-h-14 w-full rounded-2xl bg-card px-4 text-lg font-bold text-foreground outline-none placeholder:font-semibold placeholder:text-faint focus-visible:ring-2 focus-visible:ring-primary"
         />
       </div>
 
       <section aria-labelledby="new-plan-exercises" className="space-y-2">
-        <div className="flex items-baseline justify-between px-1">
+        <div className="flex flex-wrap items-baseline justify-between px-1">
           <p id="new-plan-exercises" className="text-xs text-faint">
             Exercícios
           </p>
@@ -164,7 +170,7 @@ export default function NewPlanPage() {
           type="button"
           disabled={!canCreate}
           onClick={() => canCreate && create.mutate()}
-          className="anim-press flex h-14 flex-1 items-center justify-center rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:bg-card disabled:text-faint"
+          className="anim-press flex min-h-14 flex-1 items-center justify-center rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:bg-card disabled:text-faint"
         >
           {create.isPending ? 'Criando...' : 'Criar plano'}
         </button>

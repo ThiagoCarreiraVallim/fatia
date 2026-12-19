@@ -1,3 +1,4 @@
+import { PageDiscardGuard } from '@/components/ui/page-discard-guard';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -61,8 +62,14 @@ export default function NewPlanScreen() {
 
   return (
     <>
+      <PageDiscardGuard
+        dirty={
+          !create.isPending && !create.isSuccess && (name.trim().length > 0 || picked.length > 0)
+        }
+      />
       <Screen
         title="Novo plano"
+        onBack={() => (router.canGoBack() ? router.back() : router.replace('/workout/plans'))}
         footer={
           <Pressable
             accessibilityRole="button"
@@ -70,7 +77,7 @@ export default function NewPlanScreen() {
             disabled={!canCreate || create.isPending}
             onPress={() => canCreate && !create.isPending && create.mutate()}
             className={cn(
-              'h-14 flex-1 items-center justify-center rounded-pill active:opacity-80',
+              'min-h-14 flex-1 items-center justify-center rounded-pill active:opacity-80',
               canCreate ? 'bg-primary' : 'bg-card',
             )}
           >
@@ -102,7 +109,7 @@ export default function NewPlanScreen() {
           </View>
 
           <View className="gap-2">
-            <View className="flex-row items-baseline justify-between px-1">
+            <View className="flex-row flex-wrap items-baseline justify-between px-1">
               <Text className="text-xs text-faint">Exercícios</Text>
               <Text className="text-xs text-faint">{planDraftSummary(lines)}</Text>
             </View>
