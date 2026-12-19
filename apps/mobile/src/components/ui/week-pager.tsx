@@ -1,3 +1,4 @@
+import { weekInset } from '@fatia/design';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { FlatList, View, type NativeScrollEvent, type NativeSyntheticEvent } from 'react-native';
 import { moveAnchor, pageIndexOf, weekPages } from './week-pager-math';
@@ -83,8 +84,14 @@ export function WeekPager({
           windowSize={3}
           maxToRenderPerBatch={2}
           onMomentumScrollEnd={settle}
-          renderItem={({ item }) => (
-            <View style={{ width, paddingHorizontal: bleed }}>{renderWeek(item)}</View>
+          renderItem={({ item, index: page }) => (
+            <View
+              style={{ width, paddingHorizontal: weekInset(width, bleed) }}
+              accessibilityElementsHidden={page !== index}
+              importantForAccessibility={page !== index ? 'no-hide-descendants' : 'auto'}
+            >
+              {renderWeek(item)}
+            </View>
           )}
         />
       ) : null}

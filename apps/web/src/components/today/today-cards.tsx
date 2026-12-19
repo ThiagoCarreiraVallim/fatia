@@ -83,7 +83,7 @@ export function TodoCard({ todo }: { todo: { count: number; items: TodoItem[] } 
         {todo.items.map((item) => (
           <li key={`${item.kind}-${item.id}`} className="shadow-[inset_0_1px_0_hsl(var(--border))]">
             <Link href={item.href} className="flex min-h-12 items-center gap-3 py-2">
-              <ChipIcon icon={TODO_ICON[item.kind]} tone="brand" size={34} />
+              <ChipIcon icon={TODO_ICON[item.kind]} tone="neutral" size={34} />
               <span className="flex min-w-0 flex-1 flex-col gap-px">
                 <span className="truncate text-sm font-semibold">{item.title}</span>
                 <span className="truncate text-xs text-faint">{item.subtitle}</span>

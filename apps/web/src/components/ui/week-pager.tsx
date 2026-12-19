@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { calendar } from '@fatia/design';
 import { cn } from '@/lib/utils';
 import { moveAnchor, pageIndexOf, weekPages } from './week-pager-math';
 
@@ -173,7 +174,13 @@ export function WeekPager({
             // Só a semana mostrada fica ao alcance do teclado e do leitor de tela.
             inert={i !== index}
             aria-hidden={i !== index || undefined}
-            style={bleed ? { paddingInline: bleed } : undefined}
+            style={
+              bleed
+                ? {
+                    paddingInline: `clamp(0px, (100% - ${calendar.days * calendar.target}px) / 2, ${bleed}px)`,
+                  }
+                : undefined
+            }
             className="w-full shrink-0 snap-start snap-always"
           >
             {near ? renderWeek(monday) : null}

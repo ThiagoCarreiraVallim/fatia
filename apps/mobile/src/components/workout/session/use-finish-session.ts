@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { invalidateSessionLists, workoutApi } from '@fatia/api-client';
 
 /**
@@ -12,7 +12,7 @@ export function useFinishSession(sessionId: string) {
   return useMutation({
     mutationFn: () => workoutApi.finishSession(sessionId),
     onSuccess: async () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('success');
       qc.setQueryData(['workout', 'active'], null);
       void qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       invalidateSessionLists(qc);

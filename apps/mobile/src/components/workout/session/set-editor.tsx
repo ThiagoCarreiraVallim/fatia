@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import {
   invalidateSessionLists,
   feelingToRpe,
@@ -73,7 +73,7 @@ export function SetEditor({
             },
       ),
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       invalidate();
       onClose();
     },
@@ -82,7 +82,7 @@ export function SetEditor({
   const remove = useMutation({
     mutationFn: () => workoutApi.deleteSet(sessionId, set.id),
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      haptic('warning');
       invalidate();
       onClose();
     },

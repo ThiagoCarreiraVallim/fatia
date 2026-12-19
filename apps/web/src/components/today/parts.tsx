@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import type { CSSProperties, ReactNode } from 'react';
 import type { GoalTone, IconTone } from '@fatia/api-client';
 import type { IconName } from '@fatia/design';
@@ -9,10 +10,8 @@ import { cn } from '@/lib/utils';
  * `card`, `card tight`, `bar thin` e `chipic`.
  */
 
-export const todayCard =
-  'anim-up relative flex flex-col gap-3 overflow-hidden rounded-card bg-card p-5';
-export const todayTile =
-  'anim-up relative flex flex-col gap-2 overflow-hidden rounded-card bg-card px-[18px] py-4';
+export const todayCard = `anim-up relative flex flex-col gap-3 overflow-hidden ${surface.card} p-5`;
+export const todayTile = `anim-up relative flex flex-col gap-2 overflow-hidden ${surface.card} px-[18px] py-4`;
 
 /** Índice da entrada escalonada (`--i`, 70 ms entre cartões). */
 export function stagger(i: number): CSSProperties {
@@ -71,7 +70,7 @@ const TONE: Record<IconTone, string> = {
   brand: 'bg-brand-soft text-brand',
   // `chipic pink` (Aniversário) e o `chipic` sem tom (Pesagem, Moderação).
   pink: 'bg-[hsl(var(--fat)/0.14)] text-fat',
-  neutral: 'bg-surface-3 text-foreground',
+  neutral: cn(surface.icon, 'text-foreground'),
 };
 
 /** Ícone num quadrado de canto 14 (11 no compacto), com o fundo do tom a 14%. */

@@ -4,6 +4,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useId,
   useRef,
   useState,
   type ReactNode,
@@ -16,6 +17,8 @@ import BottomSheet, {
   BottomSheetBackdrop,
   type BottomSheetBackgroundProps,
   BottomSheetFlatList,
+  BottomSheetHandle,
+  type BottomSheetHandleProps,
   BottomSheetScrollView,
   BottomSheetTextInput,
   BottomSheetView,
@@ -28,6 +31,7 @@ import { SHEET_ANIMATION } from '@/theme/motion';
 import {
   drawerSheetCallbacks,
   drawerStep,
+  updateDrawerStack,
   type DrawerEvent,
   type DrawerPhase,
 } from './drawer-state';
@@ -94,7 +98,7 @@ cssInterop(BottomSheetFlatList, {
  */
 
 /**
- * Quantos drawers estão abertos agora, no app inteiro.
+ * Qual folha está por cima, no app inteiro.
  *
  * O sheet não tem portal: ele abre dentro da tela (o `Slot`), e a barra de
  * baixo mora fora dela, por cima (com `elevation` no Android). Nenhum `zIndex`
@@ -102,21 +106,23 @@ cssInterop(BottomSheetFlatList, {
  * isso a barra e o botão da IA somem enquanto houver um drawer aberto
  * (`useAnyDrawerOpen`), como na web, onde o fundo escuro da folha os cobre.
  */
-const DrawerPresence = createContext<{ add: () => () => void; count: number } | null>(null);
+const DrawerPresence = createContext<{ add: (id: string) => () => void; top?: string } | null>(
+  null,
+);
 
 export function DrawerPresenceProvider({ children }: { children: ReactNode }) {
-  const [count, setCount] = useState(0);
-  const add = useCallback(() => {
-    setCount((n) => n + 1);
-    return () => setCount((n) => n - 1);
+  const [stack, setStack] = useState<string[]>([]);
+  const add = useCallback((id: string) => {
+    setStack((current) => updateDrawerStack(current, id, true));
+    return () => setStack((current) => updateDrawerStack(current, id, false));
   }, []);
-  const value = useMemo(() => ({ add, count }), [add, count]);
+  const value = useMemo(() => ({ add, top: stack.at(-1) }), [add, stack]);
   return <DrawerPresence.Provider value={value}>{children}</DrawerPresence.Provider>;
 }
 
 /** Algum drawer aberto? Fora do provider, `false`. */
 export function useAnyDrawerOpen(): boolean {
-  return (useContext(DrawerPresence)?.count ?? 0) > 0;
+  return useContext(DrawerPresence)?.top != null;
 }
 
 /**
@@ -157,7 +163,10 @@ export function Drawer({
   topInset?: number;
 }) {
   const ref = useRef<BottomSheet>(null);
-  const add = useContext(DrawerPresence)?.add;
+  const id = useId();
+  const presence = useContext(DrawerPresence);
+  const add = presence?.add;
+  const covered = !!presence?.top && presence.top !== id;
 
   // O ciclo da folha (`drawer-state.ts`): montada enquanto abre, fica aberta ou
   // desce; só desmonta quando a descida assenta, por mais rápido o arrasto.
@@ -224,18 +233,18 @@ export function Drawer({
   // foco: as abas ficam montadas, e uma folha aberta numa aba de trás não pode
   // sumir com a barra das outras.
   const focused = useIsFocused();
-  useEffect(() => (open && focused && add ? add() : undefined), [open, focused, add]);
+  useEffect(() => (open && focused && add ? add(id) : undefined), [open, focused, add, id]);
 
   // O voltar do Android fecha a folha em vez de sair da tela com ela aberta,
   // pelo mesmo caminho do arrasto: com rascunho mexido, pergunta.
   useEffect(() => {
-    if (!open || !focused) return;
+    if (!open || !focused || covered) return;
     const sub = BackHandler.addEventListener('hardwareBackPress', () => {
       send('dismiss');
       return true;
     });
     return () => sub.remove();
-  }, [open, focused, send]);
+  }, [open, focused, covered, send]);
 
   const renderBackdrop = useCallback(
     (props: BottomSheetBackdropProps) => (
@@ -245,6 +254,9 @@ export function Drawer({
         disappearsOnIndex={-1}
         opacity={0.6}
         pressBehavior="close"
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        accessibilityHint="Fecha a folha e volta à tela anterior."
       />
     ),
     [],
@@ -254,40 +266,71 @@ export function Drawer({
 
   return (
     <DrawerGuard.Provider value={guardValue}>
-      <BottomSheet
-        ref={ref}
-        index={0}
-        snapPoints={snapPoints}
-        topInset={topInset}
-        enableDynamicSizing={!snapPoints}
-        enablePanDownToClose
-        // 550 ms com a curva do DS; com reduzir movimento, pula para o fim.
-        animationConfigs={SHEET_ANIMATION}
-        // O começo da descida (arrasto, toque fora): o pai fica sabendo já, e a
-        // folha continua montada até assentar no `onClose` (#483). Por que não o
-        // `onChange(-1)`: ver `drawerSheetCallbacks`.
-        onAnimate={sheetCallbacks.onAnimate}
-        onClose={sheetCallbacks.onClose}
-        backdropComponent={renderBackdrop}
-        // Fundo por classe, não por `colors.background`: assim fundo e texto
-        // (`text-foreground`) saem da mesma variável do tema, e nunca de temas
-        // diferentes quando o JS e o NativeWind divergem por um instante.
-        backgroundComponent={SheetBackground}
-        handleIndicatorStyle={{ backgroundColor: colors.muted, width: 48 }}
-        // `interactive` acompanha o teclado enquanto ele sobe, em vez de saltar
-        // para a posição final — é o que torna digitar dentro do sheet suportável.
-        keyboardBehavior="interactive"
-        keyboardBlurBehavior="restore"
-        android_keyboardInputMode="adjustResize"
+      <View
+        style={StyleSheet.absoluteFill}
+        pointerEvents="box-none"
+        accessibilityViewIsModal={open && !covered}
+        accessibilityElementsHidden={!open || covered}
+        importantForAccessibility={!open || covered ? 'no-hide-descendants' : 'auto'}
+        onAccessibilityEscape={() => send('dismiss')}
       >
-        {open ? children : lastOpenChildren}
-      </BottomSheet>
+        <BottomSheet
+          ref={ref}
+          accessible={false}
+          accessibilityRole={null}
+          accessibilityLabel={null}
+          handleComponent={SheetHandle}
+          index={0}
+          snapPoints={snapPoints}
+          topInset={topInset}
+          enableDynamicSizing={!snapPoints}
+          enablePanDownToClose
+          // 550 ms com a curva do DS; com reduzir movimento, pula para o fim.
+          animationConfigs={SHEET_ANIMATION}
+          // O começo da descida (arrasto, toque fora): o pai fica sabendo já, e a
+          // folha continua montada até assentar no `onClose` (#483). Por que não o
+          // `onChange(-1)`: ver `drawerSheetCallbacks`.
+          onAnimate={sheetCallbacks.onAnimate}
+          onClose={sheetCallbacks.onClose}
+          backdropComponent={renderBackdrop}
+          // Fundo por classe, não por `colors.background`: assim fundo e texto
+          // (`text-foreground`) saem da mesma variável do tema, e nunca de temas
+          // diferentes quando o JS e o NativeWind divergem por um instante.
+          backgroundComponent={SheetBackground}
+          // `interactive` acompanha o teclado enquanto ele sobe, em vez de saltar
+          // para a posição final — é o que torna digitar dentro do sheet suportável.
+          keyboardBehavior="interactive"
+          keyboardBlurBehavior="restore"
+          android_keyboardInputMode="adjustResize"
+        >
+          {open ? children : lastOpenChildren}
+        </BottomSheet>
+      </View>
     </DrawerGuard.Provider>
   );
 }
 
+function SheetHandle(props: BottomSheetHandleProps) {
+  return (
+    <BottomSheetHandle
+      {...props}
+      accessible={false}
+      accessibilityRole={null}
+      accessibilityLabel={null}
+      accessibilityHint={null}
+      indicatorStyle={{ backgroundColor: colors.faintForeground, width: 44 }}
+    />
+  );
+}
+
 function SheetBackground({ style }: BottomSheetBackgroundProps) {
-  return <View pointerEvents="none" style={style} className="rounded-t-sheet bg-background" />;
+  return (
+    <View
+      pointerEvents="none"
+      style={style}
+      className="rounded-t-sheet border-t border-border-strong bg-background"
+    />
+  );
 }
 
 /**

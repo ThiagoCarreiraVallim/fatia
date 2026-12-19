@@ -29,7 +29,7 @@ function build(theme: Theme) {
     sunken: p.sunken,
     /** Verde da marca como superfície (fundo de botão, anel). */
     primary: p.primary,
-    /** Verde que pode ser texto ou ícone sobre o fundo (no claro, #187700). */
+    /** Verde que pode ser texto ou ícone sobre o fundo (no claro, #176c03). */
     primaryText: p['primary-text'],
     primaryForeground: p['primary-foreground'],
     border: p.border,
@@ -47,8 +47,7 @@ function build(theme: Theme) {
     steps: p.steps,
     brand: p.brand,
     brandForeground: p['brand-foreground'],
-    /** Texto de exemplo dos campos. Não é token do tema: só existe no nativo. */
-    placeholder: theme === 'dark' ? '#8a8a8a' : p['faint-foreground'],
+    placeholder: p['faint-foreground'],
   };
 }
 

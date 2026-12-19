@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
-import { Text } from '@/components/ui/text';
+import { Pressable, View, useWindowDimensions } from 'react-native';
+import { PageHeading, usePageLink } from './page-focus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { usePathname, useRouter } from 'expo-router';
 import { ChevronLeft, X } from 'lucide-react-native';
@@ -9,7 +9,10 @@ import { colors } from '@/theme/colors';
 import { headerButtonClass } from './tab-header';
 
 /** Altura da barra de topo, sem a área segura. `Screen` reserva o mesmo. */
-export const TOP_BAR_HEIGHT = 60;
+export function useTopBarHeight() {
+  const { fontScale } = useWindowDimensions();
+  return fontScale >= 1.25 ? 60 + Math.ceil(42 * fontScale) : 60;
+}
 
 /**
  * Se a tela atual tem barra de topo: só as empurradas. As 5 abas abrem com o
@@ -49,21 +52,30 @@ export function TopBar({
   const pathname = usePathname();
   const info = routeInfo(pathname);
 
-  if (!hasTopBar(pathname)) return null;
   const parent = info.parent;
+  const height = useTopBarHeight();
+  const stacked = height > 60;
+  const back = usePageLink(() => {
+    if (onBack) onBack();
+    else if (parent) router.navigate(parent);
+  });
+  if (!hasTopBar(pathname)) return null;
 
   return (
     <View
       style={{ paddingTop: insets.top }}
       className="absolute inset-x-0 top-0 z-50 bg-background"
     >
-      <View style={{ height: TOP_BAR_HEIGHT }} className="flex-row items-center gap-3 px-4">
+      <View
+        style={{ height, paddingBottom: stacked ? height - 60 : 0 }}
+        className="flex-row items-center gap-3 px-4"
+      >
         {parent !== null ? (
           <Pressable
             accessibilityRole="link"
             // Criar algo em tela cheia (Al-T19) fecha no X; o destino é o mesmo pai.
             accessibilityLabel={info.dismiss ? 'Fechar' : `Voltar para ${info.parentTitle ?? ''}`}
-            onPress={() => (onBack ? onBack() : router.navigate(parent))}
+            {...back}
             className={headerButtonClass()}
           >
             {info.dismiss ? (
@@ -74,14 +86,19 @@ export function TopBar({
           </Pressable>
         ) : null}
         {!info.untitled || title ? (
-          <Text
-            accessibilityRole="header"
-            numberOfLines={1}
+          <PageHeading
+            numberOfLines={stacked ? 2 : 1}
             className="flex-1 font-display-semibold text-[17px] text-foreground"
-            style={parent !== null ? { textAlign: 'center' } : undefined}
+            style={
+              stacked
+                ? { position: 'absolute', top: 52, left: 16, right: 16 }
+                : parent !== null
+                  ? { textAlign: 'center' }
+                  : undefined
+            }
           >
             {title || info.title}
-          </Text>
+          </PageHeading>
         ) : (
           // Sem título na prancha (Al-G1): o nome fica só para o leitor de tela.
           <View
@@ -91,11 +108,12 @@ export function TopBar({
             className="flex-1"
           />
         )}
+        {stacked && (!info.untitled || title) ? <View className="flex-1" /> : null}
         {actions ? (
           <View className="flex-row items-center gap-2">{actions}</View>
         ) : parent !== null ? (
           // Sem ações, um vazio do tamanho do "voltar" mantém o título no centro.
-          <View className="w-11" />
+          <View className="w-[44px]" />
         ) : null}
       </View>
     </View>

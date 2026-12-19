@@ -36,7 +36,7 @@ const WEIGHT_FAMILIES = {
 module.exports = {
   darkMode: 'class',
   corePlugins: { fontWeight: false },
-  content: ['./app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
+  content: ['../../packages/design/src/surfaces.ts', './app/**/*.{ts,tsx}', './src/**/*.{ts,tsx}'],
   presets: [require('nativewind/preset')],
   theme: {
     extend: {

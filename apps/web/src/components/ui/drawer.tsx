@@ -128,6 +128,8 @@ const DrawerContent = React.forwardRef<
     {
       className,
       children,
+      onOpenAutoFocus,
+      onCloseAutoFocus,
       onPointerDownOutside,
       onEscapeKeyDown,
       onPointerDown,
@@ -137,6 +139,9 @@ const DrawerContent = React.forwardRef<
     ref,
   ) => {
     const ask = React.useContext(DrawerAskContext);
+    // As folhas controladas nem sempre usam DrawerTrigger. Nesse caso, o Radix
+    // não conhece o botão ao qual deve devolver o foco.
+    const opener = React.useRef<HTMLElement | null>(null);
     // Onde começou o gesto de fechar, enquanto há rascunho (a folha não arrasta).
     const swipe = React.useRef<{ x: number; y: number } | null>(null);
     return (
@@ -145,11 +150,41 @@ const DrawerContent = React.forwardRef<
         <DrawerPrimitive.Content
           ref={ref}
           className={cn(
-            'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-sheet bg-card shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)]',
+            'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-sheet border-t border-border-strong bg-card shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)]',
             // Desktop: painel lateral de 480 px.
             'data-[vaul-drawer-direction=right]:inset-x-auto data-[vaul-drawer-direction=right]:inset-y-0 data-[vaul-drawer-direction=right]:right-0 data-[vaul-drawer-direction=right]:mt-0 data-[vaul-drawer-direction=right]:h-full data-[vaul-drawer-direction=right]:max-h-none data-[vaul-drawer-direction=right]:w-[480px] data-[vaul-drawer-direction=right]:max-w-full data-[vaul-drawer-direction=right]:rounded-none data-[vaul-drawer-direction=right]:rounded-l-sheet',
             className,
           )}
+          onOpenAutoFocus={(e) => {
+            onOpenAutoFocus?.(e);
+            if (e.defaultPrevented || !(e.target instanceof HTMLElement)) return;
+            const active = document.activeElement;
+            if (
+              active instanceof HTMLElement &&
+              !e.target.contains(active) &&
+              active !== document.body
+            ) {
+              opener.current = active;
+            }
+            const heading = e.target.querySelector<HTMLElement>('[data-drawer-title]');
+            if (!heading || e.target.contains(active)) return;
+            e.preventDefault();
+            heading.focus({ preventScroll: true });
+          }}
+          onCloseAutoFocus={(e) => {
+            onCloseAutoFocus?.(e);
+            const target = opener.current;
+            opener.current = null;
+            if (e.defaultPrevented || !target?.isConnected || target.closest('[inert]')) return;
+            if (
+              document.activeElement !== document.body &&
+              e.target instanceof HTMLElement &&
+              !e.target.contains(document.activeElement)
+            )
+              return;
+            e.preventDefault();
+            target.focus({ preventScroll: true });
+          }}
           onPointerDownOutside={(e) => {
             onPointerDownOutside?.(e);
             if (ask && !e.defaultPrevented) {
@@ -186,7 +221,7 @@ const DrawerContent = React.forwardRef<
         >
           <div
             aria-hidden
-            className="mx-auto mt-3 h-[5px] w-10 rounded-full bg-border-strong [[data-vaul-drawer-direction=right]_&]:hidden"
+            className="mx-auto mt-3 h-[5px] w-10 rounded-full bg-faint [[data-vaul-drawer-direction=right]_&]:hidden"
           />
           {children}
         </DrawerPrimitive.Content>
@@ -226,6 +261,8 @@ const DrawerTitle = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DrawerPrimitive.Title
     ref={ref}
+    data-drawer-title=""
+    tabIndex={-1}
     className={cn('text-lg font-semibold leading-none tracking-tight', className)}
     {...props}
   />

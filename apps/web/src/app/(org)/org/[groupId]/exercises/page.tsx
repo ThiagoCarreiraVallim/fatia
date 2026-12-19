@@ -493,7 +493,7 @@ function EquipmentCard({
               : 'Só o dono e o admin mudam. O filtro "Na minha academia" usa esta lista.'}
           </p>
         </div>
-        <Button size="sm" variant="outline" onClick={() => setOpen(true)}>
+        <Button size="sm" variant="outline" className="shrink-0" onClick={() => setOpen(true)}>
           {canEdit ? 'Editar equipamento' : 'Ver equipamento'}
         </Button>
       </div>

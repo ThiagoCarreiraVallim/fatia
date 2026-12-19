@@ -24,7 +24,7 @@ export function Chip({ selected = false, tone = 'default', className, ...props }
       type="button"
       aria-pressed={selected}
       className={cn(
-        'anim-press relative inline-flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-chip px-3.5 text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-1',
+        'anim-press relative inline-flex min-h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-chip px-3.5 text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-1',
         tone === 'primary'
           ? 'bg-primary text-primary-foreground'
           : selected
@@ -82,7 +82,7 @@ export function Segmented<T extends string>({
     <div
       role="radiogroup"
       aria-label={label}
-      className={cn('flex gap-1 rounded-field bg-muted p-1', className)}
+      className={cn('flex flex-wrap gap-1 rounded-field bg-muted p-1', className)}
     >
       {options.map((o, i) => {
         const on = o.value === value;
@@ -100,11 +100,11 @@ export function Segmented<T extends string>({
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKeyDown(e, i)}
             className={cn(
-              'relative h-[38px] flex-1 rounded-chip text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-y-[3px] after:inset-x-0 disabled:opacity-40',
+              'relative min-h-[44px] min-w-0 flex-auto rounded-chip px-2 py-1 text-sm font-semibold [overflow-wrap:anywhere] transition-colors duration-fast motion-reduce:transition-none disabled:opacity-40',
               on
                 ? tone === 'primary'
                   ? 'bg-primary text-primary-foreground'
-                  : 'bg-surface-3 text-foreground'
+                  : 'bg-surface-3 text-foreground ring-1 ring-inset ring-border-strong'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -116,7 +116,7 @@ export function Segmented<T extends string>({
   );
 }
 
-/** Interruptor (pílula só aqui e em selo). A bolinha anda com mola. */
+/** Interruptor (pílula só aqui e em selo). A bolinha acompanha a mudança de estado. */
 export function Switch({
   checked,
   onCheckedChange,
@@ -139,16 +139,16 @@ export function Switch({
       disabled={disabled}
       onClick={() => onCheckedChange(!checked)}
       className={cn(
-        'relative inline-flex h-7 w-12 shrink-0 rounded-pill transition-colors duration-fast after:absolute after:-inset-2 disabled:opacity-40',
-        checked ? 'bg-primary' : 'bg-surface-3',
+        'relative inline-flex h-[30px] w-[52px] shrink-0 rounded-pill transition-colors duration-fast after:absolute after:-inset-y-[7px] after:inset-x-0 disabled:opacity-40 motion-reduce:transition-none',
+        checked ? 'bg-primary' : 'bg-surface-3 ring-1 ring-inset ring-input',
         className,
       )}
     >
       <span
         aria-hidden
         className={cn(
-          'absolute left-[3px] top-[3px] h-[22px] w-[22px] rounded-pill transition-transform duration-base ease-spring motion-reduce:transition-none',
-          checked ? 'translate-x-5 bg-primary-foreground' : 'bg-white',
+          'absolute left-[4px] top-[4px] h-[22px] w-[22px] rounded-pill transition-transform duration-fast ease-out motion-reduce:transition-none',
+          checked ? 'translate-x-[22px] bg-primary-foreground' : 'bg-foreground',
         )}
       />
     </button>
@@ -176,7 +176,7 @@ export function Checkbox({
       onClick={() => onCheckedChange(!checked)}
       className={cn(
         'relative inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] text-primary-foreground after:absolute after:-inset-2.5',
-        checked ? 'anim-pop bg-primary' : 'shadow-[inset_0_0_0_2px_hsl(var(--border-strong))]',
+        checked ? 'anim-pop bg-primary' : 'shadow-[inset_0_0_0_2px_hsl(var(--input))]',
         className,
       )}
     >

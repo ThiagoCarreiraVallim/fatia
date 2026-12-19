@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -36,7 +37,7 @@ import { colors } from '@/theme/colors';
 
 function Card({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <View accessibilityLabel={label} className="flex-1 gap-3.5 rounded-3xl bg-card p-[18px]">
+    <View accessibilityLabel={label} className={`flex-1 gap-3.5 ${surface.card} p-[18px]`}>
       {children}
     </View>
   );

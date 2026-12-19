@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, TextInput, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check, Pencil, Play, Plus } from 'lucide-react-native';
 import {
   friendlyErrorMessage,
@@ -219,7 +219,7 @@ export default function PlanDetailScreen() {
       moveInFlight: moveExercise.isPending,
     });
     if (!decision) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptic('selection');
     moveExercise.mutate(decision);
   }
 

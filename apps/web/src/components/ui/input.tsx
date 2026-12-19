@@ -27,7 +27,7 @@ const Input = React.forwardRef<HTMLInputElement, InputProps>(
         }
         className={cn(
           size === 'xl'
-            ? 'flex h-[52px] w-full rounded-field border-[1.5px] border-transparent bg-muted px-[18px] text-base text-foreground transition-[border-color,box-shadow] duration-fast placeholder:text-faint focus-visible:border-primary focus-visible:shadow-[0_0_0_4px_hsl(var(--primary-soft))] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
+            ? 'flex h-[52px] w-full rounded-field border-[1.5px] border-input bg-muted px-[18px] text-base text-foreground transition-[border-color,box-shadow] duration-fast placeholder:text-faint focus-visible:border-ring focus-visible:shadow-[0_0_0_4px_hsl(var(--primary-soft))] focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50'
             : 'flex h-11 w-full rounded-md border border-input bg-transparent px-3 py-1 text-base shadow-sm transition-colors file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:h-10 md:text-sm',
           error &&
             'border-danger focus-visible:border-danger focus-visible:shadow-[0_0_0_4px_hsl(var(--danger)/0.12)]',

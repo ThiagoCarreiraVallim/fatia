@@ -13,6 +13,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { colorScheme, useColorScheme } from 'nativewind';
 import type { Theme, ThemePreference } from '@fatia/design';
 import { setColorsTheme, themeColors } from './colors';
+import { loadHaptics } from './haptics';
 import { readThemePreference, writeThemePreference } from './theme-preference';
 
 /**
@@ -101,7 +102,7 @@ export function useStoredThemePreference(): ThemePreference | null {
   const [preference, setPreference] = useState<ThemePreference | null>(null);
   useEffect(() => {
     let alive = true;
-    void readThemePreference().then((p) => {
+    void Promise.all([readThemePreference(), loadHaptics()]).then(([p]) => {
       if (!alive) return;
       // Aplica antes do primeiro render das telas: abrir já no tema certo, sem
       // remontar nem piscar.

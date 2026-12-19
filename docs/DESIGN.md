@@ -62,13 +62,14 @@ chip, ícone em quadrado) é o `s2`: `muted`.
 | `card`               | `#1f1f1f` | `#ffffff` | cartões e linhas de lista                                      |
 | `surface-3`          | `#343434` | `#e1e4dd` | segmento ativo, trilho de anel e barra, esqueleto              |
 | `border`             | `#383838` | `#e1e4dd` | linha entre itens, borda de campo                              |
-| `border-strong`      | `#3d3d3d` | `#cdd1c8` | contorno de botão, check vazio, alça da folha                  |
+| `border-strong`      | `#484b46` | `#cdd1c8` | reflexo superior do cartão e alça da folha                     |
+| `input`              | `#818780` | `#767c70` | limite de campo ou controle, contraste mínimo de 3:1           |
 | `foreground`         | `#e5e2e1` | `#141613` | texto principal                                                |
-| `muted-foreground`   | `#baccaf` | `#4f544b` | texto secundário                                               |
-| `faint-foreground`   | `#9aa593` | `#646a60` | rótulo pequeno, sobretítulo, ícone inativo                     |
+| `muted-foreground`   | `#c4cac2` | `#4f544b` | texto secundário                                               |
+| `faint-foreground`   | `#a6aba4` | `#5c6259` | rótulo pequeno, sobretítulo, ícone inativo                     |
 | `primary`            | `#2ce500` | `#2ce500` | verde da marca: **só superfície** (botão principal, anel, aba) |
 | `primary-foreground` | `#0b1a05` | `#0b1a05` | texto sobre o verde                                            |
-| `primary-text`       | `#2ce500` | `#187700` | verde como texto ou ícone (`text-primary` usa este)            |
+| `primary-text`       | `#2ce500` | `#176c03` | verde como texto ou ícone (`text-primary` usa este)            |
 | `kcal`               | `#e5e2e1` | `#141613` | kcal, neutra para não se confundir com macro                   |
 | `protein`            | `#6ea3ff` | `#2563eb` | proteína em todo gráfico e barra                               |
 | `carbs`              | `#2ce500` | `#1a7f00` | carboidrato                                                    |
@@ -153,17 +154,29 @@ Constantes em `packages/design/src/motion.ts`; web em `globals.css` (`.anim-*`) 
 (`duration-fast|base|tab|sheet|data`, `ease-ds`, `ease-spring`); app em `src/theme/motion.ts`
 (Reanimated com `ReduceMotion.System`).
 
-| Nome  | Duração      | Onde                                                       |
-| ----- | ------------ | ---------------------------------------------------------- |
-| fast  | 150 ms       | toque, toggle, chip ativo; pressionar = escala .97         |
-| base  | 300 ms       | troca de estado, fade, fundo da folha escurecendo          |
-| tab   | 500 ms       | indicador de aba crescendo da esquerda                     |
-| sheet | 550 ms       | folha subindo; lista em cascata (70 ms entre itens, 14 px) |
-| data  | 1000–1300 ms | anel enchendo com contagem, barras (60 ms entre barras)    |
+| Nome          | Duração      | Onde                                                                            |
+| ------------- | ------------ | ------------------------------------------------------------------------------- |
+| fast          | 150 ms       | toque, toggle, chip ativo; pressionar = escala .97                              |
+| tabSwitch     | 180 ms       | troca de rota entre abas                                                        |
+| chrome        | 220 ms       | recolher e recuperar a barra, com espera de 250 ms ao parar                     |
+| skeletonPulse | 900 ms       | meio ciclo de pulsação do carregamento                                          |
+| base          | 300 ms       | troca de estado, fade, fundo da folha escurecendo                               |
+| tab           | 500 ms       | indicador de aba crescendo da esquerda                                          |
+| sheet         | 550 ms       | folha subindo; lista em cascata (70 ms entre itens até 300 ms de atraso, 14 px) |
+| data          | 1000–1300 ms | anel enchendo com contagem, barras (60 ms entre barras)                         |
 
 Curvas: `ease` `cubic-bezier(.2,.8,.2,1)`; `spring` `cubic-bezier(.34,1.56,.64,1)` em check,
 medalha e toast. Respiração e pulso só em estado ativo (treino rodando, ranking ao vivo).
 **Reduzir movimento** zera duração e atraso de tudo isso (testado no CSS e nos helpers do app).
+
+### Retorno tátil
+
+No app, use `haptic` de `src/theme/haptics.ts`. A preferência **Vibração ao interagir**
+em Aparência vale no aparelho, inclusive no treino. Seleção acompanha mudança de aba,
+dia ou chave. Confirmação marca um registro salvo. Sucesso sinaliza uma conclusão.
+Aviso acompanha remoção e erro acompanha falha visível. Cada ação tem uma resposta
+visual independente. Evite vibrar no toque inicial e de novo ao salvar. Os avisos
+agendados do sistema continuam sob controle das configurações de notificações.
 
 ## Ícones
 
@@ -290,3 +303,11 @@ pnpm ui:snap 00-antes-ds       # antes de mexer
 pnpm ui:snap 01-design-system  # depois
 pnpm ui:compare 00-antes-ds 01-design-system
 ```
+
+### Superfícies e calendário
+
+Os tokens de `packages/design/src/surfaces.ts` combinam as cores do tema. Em cartões e listas, usar `surface.card` com fundo sólido, borda discreta e o filete superior em `border-strong`. Para ações do topo, `surface.headerButton` reserva um círculo de 44 px. Usar ícones neutros em opções equivalentes e reservar cor para estado, marca ou dado. A barra mantém a superfície opaca em movimento.
+
+Nutrição e Treino usam `DayMark`. A letra fica acima do círculo de 38 px. O fundo elevado indica seleção e o ponto continua indicando registro no dia selecionado. A faixa reduz as margens antes de diminuir a área de toque. Em Nutrição a web aceita setas, Home e End. Treino respeita o histórico e a sessão ativa.
+
+No retorno à página pai, preservar o item que deu origem à navegação, a posição e a consulta. Uma página aberta por link direto continua usando o mapa de rotas da ADR 040. Redução de movimento e leitor de tela mantêm a barra visível ao rolar. O segundo toque em um atalho não deve acionar a nova tela.

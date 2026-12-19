@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ChevronLeft, X } from 'lucide-react';
 import { hasTopBar, routeInfo } from '@fatia/api-client';
+import { usePageReturn } from './use-page-return';
 import { headerButtonClass } from './tab-header';
 
 /**
@@ -22,6 +23,7 @@ import { headerButtonClass } from './tab-header';
  */
 
 interface TopBarState {
+  returnToParent: (parent: string) => boolean;
   title: string | null;
   setTitle: (t: string | null) => void;
   back: (() => void) | null;
@@ -33,11 +35,14 @@ interface TopBarState {
 const TopBarContext = createContext<TopBarState | null>(null);
 
 export function TopBarProvider({ children }: { children: ReactNode }) {
+  const returnToParent = usePageReturn();
   const [title, setTitle] = useState<string | null>(null);
   const [slot, setSlot] = useState<HTMLDivElement | null>(null);
   const [back, setBack] = useState<(() => void) | null>(null);
   return (
-    <TopBarContext.Provider value={{ title, setTitle, back, setBack, slot, setSlot }}>
+    <TopBarContext.Provider
+      value={{ returnToParent, title, setTitle, back, setBack, slot, setSlot }}
+    >
       {children}
     </TopBarContext.Provider>
   );
@@ -102,14 +107,17 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
   if (!hasTopBar(pathname) && !ctx?.title) return null;
   const parent = info.parent;
   const title = ctx?.title ?? info.title;
+  // O chat reserva 3,5 rem exatos antes da área de mensagens e do teclado.
+  const chat = pathname.startsWith('/chat/');
+  const row = chat ? 'mx-auto flex h-14' : 'mx-auto flex min-h-14 flex-wrap';
   const hideTitle = info.untitled === true && !ctx?.title;
   // Criar algo em tela cheia (Al-T19) fecha no X; o destino é o mesmo pai.
   const label = info.dismiss ? 'Fechar' : `Voltar para ${info.parentTitle ?? ''}`;
 
   return (
-    <header className="sticky top-0 z-40 -mt-[env(safe-area-inset-top)] bg-background/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
+    <header className="sticky top-0 z-40 -mt-[env(safe-area-inset-top)] bg-background pt-[env(safe-area-inset-top)]">
       <div
-        className={`mx-auto flex h-14 w-full items-center gap-3 px-4 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
+        className={`${row} w-full items-center gap-2 px-4 py-1.5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       >
         {parent !== null && (
           <Link
@@ -117,10 +125,13 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
             aria-label={label}
             className={headerButtonClass()}
             onClick={(e) => {
+              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
               const intercept = ctx?.back;
               if (intercept) {
                 e.preventDefault();
                 intercept();
+              } else if (ctx?.returnToParent(parent)) {
+                e.preventDefault();
               }
             }}
           >
@@ -132,7 +143,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
           className={
             hideTitle
               ? 'sr-only'
-              : `min-w-0 flex-1 truncate font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
+              : `${chat ? 'min-w-0 truncate' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
           }
         >
           {title}
@@ -141,7 +152,7 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
         {/* Sem ações, um vazio do tamanho do "voltar" mantém o título no centro. */}
         <div
           ref={ctx?.setSlot}
-          className={`flex shrink-0 items-center gap-2 ${parent !== null ? 'empty:w-11' : ''}`}
+          className={`flex shrink-0 items-center gap-2 ${parent !== null ? 'empty:w-[44px]' : ''}`}
         />
       </div>
     </header>

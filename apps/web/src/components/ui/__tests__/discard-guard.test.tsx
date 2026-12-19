@@ -200,3 +200,27 @@ describe('isDismissSwipe', () => {
     expect(isDismissSwipe({ x: 100, y: 0 }, { x: 100, y: 220 }, 'right')).toBe(false);
   });
 });
+
+it('leva o foco ao título da folha controlada e devolve ao botão que a abriu', async () => {
+  function Example() {
+    const [open, setOpen] = useState(false);
+    return (
+      <>
+        <button onClick={() => setOpen(true)}>Abrir água</button>
+        <Drawer open={open} onOpenChange={setOpen}>
+          <DrawerContent aria-describedby={undefined}>
+            <DrawerTitle>Água</DrawerTitle>
+            <DrawerClose>Pronto</DrawerClose>
+          </DrawerContent>
+        </Drawer>
+      </>
+    );
+  }
+  const user = userEvent.setup();
+  render(<Example />);
+  const opener = screen.getByRole('button', { name: 'Abrir água' });
+  await user.click(opener);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Água' })).toHaveFocus());
+  await user.click(screen.getByRole('button', { name: 'Pronto' }));
+  await waitFor(() => expect(opener).toHaveFocus());
+});
