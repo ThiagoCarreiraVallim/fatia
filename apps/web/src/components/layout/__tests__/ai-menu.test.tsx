@@ -27,8 +27,25 @@ vi.mock('@/components/progress/log-water-drawer', () => ({
   LogWaterDrawer: ({ open }: { open: boolean }) => (open ? <div data-testid="agua" /> : null),
 }));
 vi.mock('@/components/progress/body-log-sheet', () => ({
-  BodyLogSheet: ({ open, initialKind }: { open: boolean; initialKind: string }) =>
-    open ? <div data-testid={initialKind === 'steps' ? 'passos' : 'peso'} /> : null,
+  BodyLogSheet: ({
+    open,
+    initialKind,
+    onClose,
+  }: {
+    open: boolean;
+    initialKind: string;
+    onClose: () => void;
+  }) =>
+    open ? (
+      <button
+        type="button"
+        autoFocus
+        onClick={onClose}
+        data-testid={initialKind === 'steps' ? 'passos' : 'peso'}
+      >
+        Fechar registro
+      </button>
+    ) : null,
 }));
 
 vi.mock('@fatia/api-client', async () => {
@@ -139,6 +156,27 @@ describe('menu da IA', () => {
     const again = await openDrawer();
     await again.user.click(within(again.menu).getByRole('button', { name: 'Check-in' }));
     expect(destinos()).toContain('/checkin');
+  });
+
+  it('a conversa já recebe o foco enquanto o recuo termina, sem o menu roubar de volta', async () => {
+    const { menu } = await openDrawer();
+    fireEvent.click(within(menu).getByRole('button', { name: /Treino sem ombro/ }));
+    expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+    const heading = screen.getByText('Tela atual');
+    heading.tabIndex = -1;
+    heading.focus();
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    expect(heading).toHaveFocus();
+  });
+
+  it('a folha manual mantém o foco até fechar e o devolve ao botão da IA', async () => {
+    const { user, menu } = await openDrawer();
+    await user.click(within(menu).getByRole('button', { name: 'Peso' }));
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    const close = screen.getByRole('button', { name: 'Fechar registro' });
+    expect(close).toHaveFocus();
+    await user.click(close);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir a IA' })).toHaveFocus());
   });
 
   it('cada registro manual abre a folha certa e fecha o menu', async () => {
