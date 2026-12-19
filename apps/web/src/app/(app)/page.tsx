@@ -100,6 +100,7 @@ export default function HomePage() {
       );
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       void qc.invalidateQueries({ queryKey: ['water-logs'] });
+      void qc.invalidateQueries({ queryKey: ['progress', 'water'] });
       toast(waterAddedToast(WATER_GLASS_ML, total));
     },
     onError: () => toast('Não deu para registrar a água. Tente de novo.'),
@@ -120,14 +121,14 @@ export default function HomePage() {
       {/* Topo (Al-H1): data e chip das metas, saudação, e o sino com ponto de não lido. */}
       <section className="mb-1.5 flex items-start gap-2">
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <p className="text-b2 text-muted-foreground">{dateLine ?? ' '}</p>
             {goals && goals.total > 0 ? (
               <button
                 type="button"
                 onClick={() => setSheet('goals')}
                 aria-label={`Metas do dia: ${goals.met} de ${goals.total}`}
-                className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-card px-2.5 text-xs font-semibold text-muted-foreground"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-chip bg-card px-2.5 text-xs font-semibold text-muted-foreground"
               >
                 <Icon name="target" size={16} className="text-primary" />
                 {goalsChipLabel(goals.met, goals.total)}
@@ -135,7 +136,7 @@ export default function HomePage() {
             ) : goals ? (
               <Link
                 href="/nutrition/goals"
-                className="inline-flex h-7 items-center gap-1.5 rounded-chip bg-card px-2.5 text-xs font-semibold text-muted-foreground"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-chip bg-card px-2.5 text-xs font-semibold text-muted-foreground"
               >
                 <Icon name="target" size={16} className="text-primary" />
                 Definir metas
@@ -166,11 +167,11 @@ export default function HomePage() {
       {today.isLoading && (
         <div className="flex flex-col gap-4" aria-busy>
           <Skeleton className="h-[172px]" />
-          <Skeleton className="h-[96px]" />
           <div className="grid grid-cols-2 gap-3">
             <Skeleton className="h-[120px]" />
             <Skeleton className="h-[120px]" />
           </div>
+          <Skeleton className="h-[96px]" />
         </div>
       )}
 
@@ -186,26 +187,44 @@ export default function HomePage() {
         <>
           <FirstStepsCard />
           {data.receivedPlan && <ReceivedPlanBanner plan={data.receivedPlan} />}
-          {data.todo.count > 0 && <TodoCard todo={data.todo} />}
-          {data.nextEvent && <EventCard event={data.nextEvent} />}
-          {/* A aula de hoje com Vou e o registrar depois (Al-H1b, #397). */}
-          <AgendaTodayCards />
+          {data.workout.sessionInProgress && <NextWorkoutCard workout={data.workout} />}
+          {data.todo.count > 0 ? (
+            <button
+              type="button"
+              aria-controls="today-tasks"
+              onClick={() => {
+                const tasks = document.getElementById('today-tasks');
+                tasks?.focus({ preventScroll: true });
+                tasks?.scrollIntoView?.({ block: 'start' });
+              }}
+              className="anim-press inline-flex min-h-11 items-center gap-2 self-start rounded-chip bg-card px-3 text-sm font-semibold"
+            >
+              Para fazer
+              <span className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-pill bg-brand px-1.5 text-xs font-bold text-brand-foreground">
+                {data.todo.count}
+              </span>
+              <Icon name="chevD" size={16} className="text-muted-foreground" />
+            </button>
+          ) : null}
           <KcalCard nutrition={data.nutrition} />
-          <NextWorkoutCard workout={data.workout} />
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[350px]:grid-cols-2">
             <WaterTile
               water={data.water}
               onOpen={() => setSheet('water')}
               onAdd={() => addGlass.mutate()}
               adding={addGlass.isPending}
             />
-            <StepsTile steps={data.steps} onOpen={() => setSheet('steps')} />
-          </div>
-          <div className="grid grid-cols-2 gap-3">
             <WeightTile weight={data.weight} onOpen={() => setSheet('weight')} />
+          </div>
+          {!data.workout.sessionInProgress && <NextWorkoutCard workout={data.workout} />}
+          <HabitsTodayCard />
+          <div className="grid grid-cols-1 gap-3 min-[350px]:grid-cols-2">
+            <StepsTile steps={data.steps} onOpen={() => setSheet('steps')} />
             <StreakTile streak={data.streak} />
           </div>
-          <HabitsTodayCard />
+          {data.todo.count > 0 && <TodoCard todo={data.todo} />}
+          {data.nextEvent && <EventCard event={data.nextEvent} />}
+          <AgendaTodayCards />
           <PersonalGoalsCard goals={personal.data} loading={personal.isLoading} />
 
           <GoalsSheet

@@ -70,8 +70,10 @@ export function TodoCard({ todo }: { todo: { count: number; items: TodoItem[] } 
   return (
     <section
       aria-label="Para fazer"
+      id="today-tasks"
+      tabIndex={-1}
       style={stagger(1)}
-      className={cn(todayCard, 'gap-1.5 px-4 pb-2 pt-3.5')}
+      className={cn(todayCard, 'scroll-mt-20 gap-1.5 px-4 pb-2 pt-3.5')}
     >
       <div className="flex min-h-8 items-center gap-2">
         <h2 className="text-[15px] font-bold">Para fazer</h2>
@@ -85,8 +87,8 @@ export function TodoCard({ todo }: { todo: { count: number; items: TodoItem[] } 
             <Link href={item.href} className="flex min-h-12 items-center gap-3 py-2">
               <ChipIcon icon={TODO_ICON[item.kind]} tone="neutral" size={34} />
               <span className="flex min-w-0 flex-1 flex-col gap-px">
-                <span className="truncate text-sm font-semibold">{item.title}</span>
-                <span className="truncate text-xs text-faint">{item.subtitle}</span>
+                <span className="text-sm font-semibold">{item.title}</span>
+                <span className="text-xs text-faint">{item.subtitle}</span>
               </span>
               <Icon name="chevR" size={16} className="text-faint" />
             </Link>
@@ -186,25 +188,27 @@ export function KcalCard({ nutrition }: { nutrition: TodaySummary['nutrition'] }
           : `Nutrição: ${formatInteger(consumed.kcal)} kcal hoje`
       }
       style={stagger(1)}
-      className={cn(todayCard, 'flex-row items-center gap-[18px]')}
+      className={cn(todayCard, 'items-center gap-[18px] min-[368px]:flex-row')}
     >
-      <Ring
-        value={goals ? Math.round(consumed.kcal) : 0}
-        max={target || 1}
-        size={132}
-        stroke={13}
-        label={goals ? 'restam' : 'kcal hoje'}
-      >
-        <span className="font-display text-d3 tabular-nums">
-          {formatInteger(goals ? remaining : consumed.kcal)}
-        </span>
-        <span className="text-xs text-faint">{goals ? 'restam' : 'kcal hoje'}</span>
-      </Ring>
-      <div className="flex min-w-0 flex-1 flex-col gap-2">
+      <div aria-hidden>
+        <Ring
+          value={goals ? Math.round(consumed.kcal) : 0}
+          max={target || 1}
+          size={132}
+          stroke={13}
+          label={goals ? 'restam' : 'kcal hoje'}
+        >
+          <span className="font-display text-d3 tabular-nums">
+            {formatInteger(goals ? remaining : consumed.kcal)}
+          </span>
+          <span className="text-xs text-faint">{goals ? 'restam' : 'kcal hoje'}</span>
+        </Ring>
+      </div>
+      <div className="flex w-full min-w-0 flex-1 flex-col gap-2">
         {goals ? (
           macros.map((m, i) => (
             <div key={m.label} className="flex flex-col gap-1">
-              <div className="flex justify-between text-xs text-faint">
+              <div className="flex flex-wrap justify-between gap-x-1 text-xs text-faint">
                 <span>{m.label}</span>
                 <span className="tabular-nums">
                   {formatInteger(m.cur)}/{formatInteger(m.tgt)}
@@ -235,7 +239,7 @@ export function NextWorkoutCard({ workout }: { workout: TodaySummary['workout'] 
   return (
     <Link
       href={copy.href}
-      style={stagger(2)}
+      style={stagger(workout.sessionInProgress ? 0 : 3)}
       className={cn(
         todayCard,
         'flex-row items-center gap-3.5 bg-primary py-4 pl-5 pr-4 text-primary-foreground',
@@ -243,7 +247,7 @@ export function NextWorkoutCard({ workout }: { workout: TodaySummary['workout'] 
     >
       <div className="min-w-0 flex-1">
         <Eyebrow className="uppercase">{copy.badge}</Eyebrow>
-        <p className="truncate font-display text-h2">{copy.title}</p>
+        <p className="font-display text-h2">{copy.title}</p>
         <p className="text-[13px] font-semibold opacity-75">{detail}</p>
       </div>
       <span
@@ -270,7 +274,7 @@ export function WaterTile({
 }) {
   const target = water.targetMl ?? 2500;
   return (
-    <div style={stagger(3)} className={todayTile}>
+    <div style={stagger(2)} className={todayTile}>
       <div className="flex items-center justify-between">
         <button
           type="button"
@@ -285,7 +289,7 @@ export function WaterTile({
           onClick={onAdd}
           disabled={adding}
           aria-label="Água +250"
-          className="anim-press inline-flex h-9 w-9 items-center justify-center rounded-field bg-muted text-foreground after:absolute disabled:opacity-50"
+          className="anim-press -my-1 inline-flex size-11 items-center justify-center rounded-field bg-muted text-foreground disabled:opacity-50"
         >
           <Icon name="plus" size={16} />
         </button>
@@ -352,7 +356,7 @@ export function WeightTile({
           ? `Peso: ${formatDecimal(weight.latest.weightKg)} kg${change ? `, ${change}` : ''}`
           : 'Registrar peso'
       }
-      style={stagger(5)}
+      style={stagger(2)}
       className={cn(todayTile, 'text-left')}
     >
       <Icon name="scale" size={22} className="text-muted-foreground" />
@@ -372,7 +376,7 @@ export function WeightTile({
 /** Sequência de dias ativos. Leva à semana, em Progresso. */
 export function StreakTile({ streak }: { streak: TodaySummary['streak'] }) {
   return (
-    <Link href="/week" style={stagger(6)} className={todayTile}>
+    <Link href="/week" style={stagger(4)} className={todayTile}>
       <Icon name="flame" size={22} className="text-warning" />
       <span aria-label={rotuloDeSequencia(streak.activeDays, 'dias')}>
         <span aria-hidden className="font-display text-[26px] font-bold">
@@ -422,7 +426,7 @@ export function PersonalGoalsCard({
           return (
             <Link key={g.id} href="/goals" className="flex flex-col gap-1.5">
               <span className="flex items-center justify-between gap-3">
-                <span className="truncate text-sm font-semibold">{g.title}</span>
+                <span className="text-sm font-semibold">{g.title}</span>
                 <span className="shrink-0 text-xs tabular-nums text-faint">{p.text}</span>
               </span>
               <Bar
