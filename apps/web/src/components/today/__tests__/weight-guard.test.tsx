@@ -26,3 +26,26 @@ it('protege o ajuste de peso ao apertar Esc e mantém o valor ao continuar', asy
     weight.mockRestore();
   }
 });
+
+it('preserva o rascunho parcial ao recusar o descarte', async () => {
+  const weight = vi.spyOn(progressApi, 'weight').mockResolvedValue(weightProgress());
+  const close = vi.fn();
+  try {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <WeightSheet open onOpenChange={close} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await screen.findByRole('button', { name: 'Salvar 70,2 kg' });
+    const input = screen.getByRole('textbox', { name: 'Peso (kg)' });
+    await user.clear(input);
+    await user.type(input, '68,');
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Continuar editando' }));
+    expect(screen.getByRole('textbox', { name: 'Peso (kg)' })).toHaveValue('68,');
+    expect(close).not.toHaveBeenCalled();
+  } finally {
+    weight.mockRestore();
+  }
+});
