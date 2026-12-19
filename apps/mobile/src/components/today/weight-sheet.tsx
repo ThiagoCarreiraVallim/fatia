@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, useWindowDimensions, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedProps,
@@ -12,6 +12,7 @@ import {
   formatDecimal,
   progressApi,
   weightDeltaSinceLabel,
+  weightDraft,
   weightSheetBase,
   weightSheetSeries,
   weightSparkPath,
@@ -19,6 +20,7 @@ import {
 } from '@fatia/api-client';
 import { hojeIso } from '@/components/nutrition/helpers';
 import { Drawer, DrawerScrollView } from '@/components/ui/drawer';
+import { ValueStepper } from '@/components/progress/value-stepper';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
@@ -79,8 +81,6 @@ export function WeightSheet({
   const today = hojeIso();
   const qc = useQueryClient();
   const toast = useToast();
-  const { width, fontScale } = useWindowDimensions();
-  const compact = width < 390 || fontScale > 1.15;
   const progress = useQuery({
     queryKey: ['progress', 'weight', 30],
     queryFn: () => progressApi.weight(30),
@@ -89,72 +89,46 @@ export function WeightSheet({
   const base = weightSheetBase(progress.data, today);
   const loggedToday = base.todayLogId !== null;
 
-  const [kg, setKg] = useState<number | null>(null);
+  const [kg, setKg] = useState<string | null>(null);
   // Fechar descarta o ajuste: a próxima abertura parte do último registro.
   const close = (o: boolean) => {
     if (!o) setKg(null);
     onOpenChange(o);
   };
-  const value = kg ?? base.startKg;
+  const { input, value, dirty, shown } = weightDraft(kg, base.startKg);
 
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (weightKg: number) =>
       base.todayLogId
-        ? progressApi.updateWeight(base.todayLogId, { weightKg: value })
-        : progressApi.createWeight({ weightKg: value }),
-    onSuccess: () => {
+        ? progressApi.updateWeight(base.todayLogId, { weightKg })
+        : progressApi.createWeight({ weightKg }),
+    onSuccess: (_, savedKg) => {
       void qc.invalidateQueries({ queryKey: ['progress', 'weight'] });
       void qc.invalidateQueries({ queryKey: ['weight-logs'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
       haptic('success');
-      toast.show({ message: `Peso salvo: ${formatDecimal(value)} kg` });
+      toast.show({ message: `Peso salvo: ${weightDraft(null, savedKg).shown} kg` });
       close(false);
     },
     onError: () => toast.show({ message: 'Não deu para salvar o peso. Tente de novo.' }),
   });
 
   const reference = base.reference;
-  const delta = reference ? round1(value - reference.weightKg) : null;
-  const shown = formatDecimal(value);
+  const delta = reference && value !== null ? round1(value - reference.weightKg) : null;
+  const disabled = save.isPending || progress.isLoading || value === null;
   const path = weightSparkPath(
-    weightSheetSeries(base.points, value, loggedToday),
+    value === null ? base.points : weightSheetSeries(base.points, value, loggedToday),
     SPARK_W,
     SPARK_H,
   );
   const ok = delta !== null && delta <= 0;
 
-  const amount = (
-    <View className={compact ? 'w-full items-center gap-1' : 'min-w-0 flex-1 items-center gap-1'}>
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        accessibilityLiveRegion="polite"
-        style={[TABULAR, { fontSize: 72, lineHeight: 76, letterSpacing: -3.6 }]}
-        className="font-display text-foreground"
-      >
-        {shown}
-        <Text className="text-[22px] text-muted-foreground"> kg</Text>
-      </Text>
-      {delta !== null && reference ? (
-        <View
-          className="min-h-[22px] items-center justify-center rounded-pill px-2.5 py-1"
-          style={{ backgroundColor: `${ok ? colors.primary : colors.warning}24` }}
-        >
-          <Text
-            className="text-[11px] font-extrabold uppercase tracking-[0.44px]"
-            style={{ color: ok ? colors.primaryText : colors.warning }}
-          >
-            {weightDeltaSinceLabel(delta, reference.date, today)}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
   return (
     <Drawer open={open} onOpenChange={close}>
-      <DiscardGuard dirty={!save.isPending && value !== base.startKg} />
+      <DiscardGuard dirty={!save.isPending && dirty} />
       <DrawerScrollView
         showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32, gap: 16 }}
       >
         <View className="flex-row items-center justify-between pt-1">
@@ -167,31 +141,38 @@ export function WeightSheet({
           </View>
         </View>
 
-        {compact && amount}
-        <View
-          className={
-            compact
-              ? 'flex-row items-center justify-evenly'
-              : 'flex-row items-center justify-between py-2'
-          }
-        >
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Menos 0,1 kg"
-            onPress={() => setKg(round1(value - WEIGHT_STEP_KG))}
-            className="h-14 w-14 items-center justify-center rounded-field bg-muted"
-          >
-            <View className="h-0.5 w-4 rounded-[1px] bg-foreground" />
-          </Pressable>
-          {!compact && amount}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mais 0,1 kg"
-            onPress={() => setKg(round1(value + WEIGHT_STEP_KG))}
-            className="h-14 w-14 items-center justify-center rounded-field bg-primary"
-          >
-            <Icon name="plus" size={24} color={colors.primaryForeground} />
-          </Pressable>
+        <View className="gap-2">
+          <ValueStepper
+            label="Peso (kg)"
+            size="xl"
+            unit="kg"
+            value={input}
+            onChange={setKg}
+            step={WEIGHT_STEP_KG}
+            decimals={1}
+            base={base.startKg}
+            invalid={value === null}
+          />
+          <View className="min-h-[24px] items-center justify-center">
+            {value === null && (
+              <Text accessibilityRole="alert" className="text-sm text-danger">
+                Peso inválido
+              </Text>
+            )}
+            {delta !== null && reference ? (
+              <View
+                className="min-h-[22px] items-center justify-center rounded-pill px-2.5 py-1"
+                style={{ backgroundColor: `${ok ? colors.primary : colors.warning}24` }}
+              >
+                <Text
+                  className="text-[11px] font-extrabold uppercase tracking-[0.44px]"
+                  style={{ color: ok ? colors.primaryText : colors.warning }}
+                >
+                  {weightDeltaSinceLabel(delta, reference.date, today)}
+                </Text>
+              </View>
+            ) : null}
+          </View>
         </View>
 
         {base.points.length > 0 ? (
@@ -208,12 +189,17 @@ export function WeightSheet({
 
         <Pressable
           accessibilityRole="button"
-          disabled={save.isPending || progress.isLoading}
-          onPress={() => save.mutate()}
+          accessibilityState={{ disabled }}
+          disabled={disabled}
+          onPress={() => {
+            if (value !== null) save.mutate(value);
+          }}
           className="min-h-[52px] items-center justify-center rounded-field bg-primary"
-          style={{ opacity: save.isPending || progress.isLoading ? 0.5 : 1 }}
+          style={{ opacity: disabled ? 0.5 : 1 }}
         >
-          <Text className="text-[15px] font-bold text-primary-foreground">Salvar {shown} kg</Text>
+          <Text className="text-center text-[15px] font-bold text-primary-foreground">
+            {value === null ? 'Salvar' : `Salvar ${shown} kg`}
+          </Text>
         </Pressable>
       </DrawerScrollView>
     </Drawer>
