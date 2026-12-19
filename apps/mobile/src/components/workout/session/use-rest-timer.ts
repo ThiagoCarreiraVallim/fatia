@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { expoRestNotifier } from './expo-rest-notifier';
 import { createRestNotifications, restWasInterrupted } from './rest-notification';
 
@@ -76,7 +76,7 @@ export function useRestTimer(defaultSeconds: number = DEFAULT_REST_SECONDS): Res
       setRemaining(left);
       if (left === 0) {
         setDeadline(null);
-        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        haptic('success');
         AccessibilityInfo.announceForAccessibility('Descanso terminado. Hora da próxima série.');
       }
     };
@@ -103,7 +103,7 @@ export function useRestTimer(defaultSeconds: number = DEFAULT_REST_SECONDS): Res
   }, []);
 
   const toggle = useCallback(() => {
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptic('selection');
     setDeadline((current) => {
       if (current != null) return null;
       if (remaining == null || remaining <= 0) return null;

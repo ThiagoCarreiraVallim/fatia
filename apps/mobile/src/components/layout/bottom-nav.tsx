@@ -1,3 +1,4 @@
+import { haptic } from '@/theme/haptics';
 import {
   createContext,
   useCallback,
@@ -200,7 +201,10 @@ function Tab({ tab, on }: { tab: NavTab; on: boolean }) {
       accessibilityRole="tab"
       accessibilityLabel={tab.label}
       accessibilityState={{ selected: on }}
-      onPress={() => router.navigate(tab.href as never)}
+      onPress={() => {
+        if (!on) haptic('selection');
+        router.navigate(tab.href as never);
+      }}
       className="h-[52px] min-w-0 flex-1 items-center justify-center rounded-2xl"
     >
       {tab.icon === 'avatar' ? (

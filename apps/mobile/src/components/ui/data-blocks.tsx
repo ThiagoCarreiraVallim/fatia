@@ -11,7 +11,8 @@ import Animated, {
 import Svg, { Circle } from 'react-native-svg';
 import { stagger, type IconName } from '@fatia/design';
 import { colors } from '@/theme/colors';
-import { popSpring, timing, lightHaptic } from '@/theme/motion';
+import { haptic } from '@/theme/haptics';
+import { popSpring, timing } from '@/theme/motion';
 import { useCountUp } from '@/theme/use-count-up';
 import { Icon } from './icon';
 import { Text } from './text';
@@ -214,7 +215,7 @@ export function DayStrip({
             accessibilityLabel={dayA11yLabel(d)}
             onPress={() => {
               if (on) return;
-              lightHaptic();
+              haptic('selection');
               onSelect(i);
             }}
             style={
@@ -358,7 +359,7 @@ export function Checkbox({
       hitSlop={10}
       onPress={() => {
         if (!checked) {
-          lightHaptic();
+          haptic('selection');
           scale.set(withSequence(withTiming(0.6, { duration: 0 }), popSpring(1)));
         }
         onCheckedChange(!checked);

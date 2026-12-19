@@ -3,7 +3,7 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQueries, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Clock, Dumbbell, Pencil, Play, Plus } from 'lucide-react-native';
 import {
   findQuickTemplate,
@@ -158,7 +158,7 @@ export default function QuickTemplateScreen() {
   function moveItem(index: number, delta: -1 | 1) {
     const target = index + delta;
     if (target < 0 || target >= items.length) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+    haptic('selection');
     AccessibilityInfo.announceForAccessibility(
       `${items[index].exercise.name} movido para a posição ${target + 1} de ${items.length}`,
     );

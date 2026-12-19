@@ -1,8 +1,10 @@
+import { useState } from 'react';
+import { haptic, hapticsEnabled, setHapticsEnabled } from '@/theme/haptics';
 import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { THEME_PREFERENCE_LABELS, THEME_PREFERENCES, type ThemePreference } from '@fatia/design';
 import { Screen } from '@/components/layout/screen';
-import { Segmented } from '@/components/ui/selection';
+import { Segmented, Switch } from '@/components/ui/selection';
 import { useTheme } from '@/theme/theme-provider';
 
 /**
@@ -11,6 +13,7 @@ import { useTheme } from '@/theme/theme-provider';
  */
 export default function AppearanceScreen() {
   const { preference, theme, setPreference } = useTheme();
+  const [feedback, setFeedback] = useState(hapticsEnabled);
   const now = theme === 'dark' ? 'escuro' : 'claro';
   return (
     <Screen>
@@ -26,6 +29,19 @@ export default function AppearanceScreen() {
             ? `Seguindo o sistema: agora está ${now}.`
             : `Sempre ${now}, mesmo que o sistema mude.`}
         </Text>
+        <View className="flex-row items-center gap-4 rounded-card bg-card p-4">
+          <Text className="flex-1 font-sans-semibold">Vibração ao interagir</Text>
+          <Switch
+            checked={feedback}
+            label="Vibração ao interagir"
+            feedback={false}
+            onCheckedChange={(value) => {
+              setFeedback(value);
+              void setHapticsEnabled(value);
+              if (value) haptic('selection');
+            }}
+          />
+        </View>
       </View>
     </Screen>
   );

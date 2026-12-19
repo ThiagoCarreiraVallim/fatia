@@ -165,6 +165,15 @@ Curvas: `ease` `cubic-bezier(.2,.8,.2,1)`; `spring` `cubic-bezier(.34,1.56,.64,1
 medalha e toast. Respiração e pulso só em estado ativo (treino rodando, ranking ao vivo).
 **Reduzir movimento** zera duração e atraso de tudo isso (testado no CSS e nos helpers do app).
 
+### Retorno tátil
+
+No app, use `haptic` de `src/theme/haptics.ts`. A preferência **Vibração ao interagir**
+em Aparência vale no aparelho, inclusive no treino. Seleção acompanha mudança de aba,
+dia ou chave. Confirmação marca um registro salvo. Sucesso sinaliza uma conclusão.
+Aviso acompanha remoção e erro acompanha falha visível. Cada ação tem uma resposta
+visual independente. Evite vibrar no toque inicial e de novo ao salvar. Os avisos
+agendados do sistema continuam sob controle das configurações de notificações.
+
 ## Ícones
 
 Os 76 nomes do canvas (`alert` … `x`) mapeiam para o lucide em `packages/design/src/icons.ts`

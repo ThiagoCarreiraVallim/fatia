@@ -1,12 +1,12 @@
 import { Pressable, View } from 'react-native';
 import { Text } from './text';
-import { lightHaptic } from '@/theme/motion';
+import { haptic } from '@/theme/haptics';
 import { cn } from './utils';
 
 /**
  * Controles de seleção do DS v2 (prancha Componentes · Seleção), os mesmos da
  * web (`apps/web/src/components/ui/selection.tsx`). Cada um diz ao leitor de
- * tela o papel e o estado; o toque dá o retorno leve (`lightHaptic`).
+ * tela o papel e o estado; o toque dá o retorno leve nas mudanças de seleção.
  */
 
 export interface SegmentedOption<T extends string> {
@@ -44,7 +44,7 @@ export function Segmented<T extends string>({
             accessibilityState={{ checked: on }}
             onPress={() => {
               if (on) return;
-              lightHaptic();
+              haptic('selection');
               onChange(o.value);
             }}
             className={cn(
@@ -71,9 +71,11 @@ export function Switch({
   checked,
   onCheckedChange,
   label,
+  feedback = true,
 }: {
   checked: boolean;
   onCheckedChange: (checked: boolean) => void;
+  feedback?: boolean;
   label: string;
 }) {
   return (
@@ -83,7 +85,7 @@ export function Switch({
       accessibilityState={{ checked }}
       hitSlop={8}
       onPress={() => {
-        lightHaptic();
+        if (feedback) haptic('selection');
         onCheckedChange(!checked);
       }}
       className={cn(

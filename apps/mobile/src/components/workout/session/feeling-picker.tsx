@@ -1,5 +1,5 @@
 import { Pressable, View } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { FEELINGS } from '@fatia/api-client';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/components/ui';
@@ -53,7 +53,7 @@ export function FeelingPicker({
               accessibilityLabel={`${f.label}, ${f.hint}`}
               accessibilityState={{ selected: on }}
               onPress={() => {
-                void Haptics.selectionAsync();
+                haptic('selection');
                 onChange(on ? null : f.level);
               }}
               className={cn(

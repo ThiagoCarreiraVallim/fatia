@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { createAudioPlayer, type AudioPlayer } from 'expo-audio';
 import type { CircuitCue } from '@fatia/api-client';
 // O handler de primeiro plano é global e silencia o aviso do circuito com o app aberto.
@@ -72,13 +72,7 @@ export function playCircuitCue(cue: CircuitCue, { sound }: { sound: boolean }) {
       // Sem som: o háptico abaixo ainda avisa.
     }
   }
-  try {
-    if (cue === 'countdown') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    else if (cue === 'phase') void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    else void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-  } catch {
-    // Aparelho sem motor de vibração.
-  }
+  haptic(cue === 'countdown' ? 'selection' : cue === 'phase' ? 'confirmation' : 'success');
 }
 
 async function ensurePermission(): Promise<boolean> {
