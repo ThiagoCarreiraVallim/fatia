@@ -6,7 +6,7 @@ import { DayStrip } from '@/components/ui/day-strip';
 import { WeekPager } from '@/components/ui/week-pager';
 
 /**
- * A semana do dia escolhido (prancha Al-N1): o dia escolhido em verde e os dias
+ * A semana do dia escolhido (prancha Al-N1): o dia escolhido em relevo e os dias
  * com refeição contornados. A faixa arrasta de semana em semana acompanhando o
  * dedo (`WeekPager`, o mesmo do app, #479): a prancha só mostra a semana, mas os
  * dias de antes precisam continuar alcançáveis.

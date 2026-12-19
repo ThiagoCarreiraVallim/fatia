@@ -5,7 +5,7 @@ import { WeekPager } from '@/components/ui/week-pager';
 
 /**
  * A semana do dia escolhido (prancha Al-N1), espelho de
- * `apps/web/src/components/nutrition/week-strip.tsx`: o dia escolhido em verde,
+ * `apps/web/src/components/nutrition/week-strip.tsx`: o dia escolhido em relevo,
  * os dias com refeição contornados, e a faixa arrasta de semana em semana
  * acompanhando o dedo (#479, `WeekPager`, o mesmo do Treino).
  */

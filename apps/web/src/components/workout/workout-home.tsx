@@ -34,6 +34,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { WeekPager } from '@/components/ui/week-pager';
 import { mondayOf } from '@/components/ui/week-pager-math';
 import { hojeIso } from '@/lib/dias';
+import { DayMark } from '@/components/ui/day-mark';
 import { TabHeader, headerButtonClass } from '@/components/layout/tab-header';
 import { cn } from '@/lib/utils';
 import { BlockTimeline } from './block-timeline';
@@ -46,7 +47,7 @@ const sectionTitle = 'font-display text-[17px] font-semibold text-foreground';
 
 /**
  * A faixa da semana (prancha Al-T1), no mesmo desenho do `DayStrip` da
- * Nutrição: hoje em verde, os dias treinados contornados. Arrasta de semana em
+ * Nutrição: hoje em relevo e os dias treinados com contorno. Arrasta de semana em
  * semana (#542, o #479 do app) com o mesmo `WeekPager` da Nutrição, e na web
  * também pelas setas; a semana atual vem do resumo dos músculos, as outras de
  * `GET /workout/week`.
@@ -125,32 +126,19 @@ function WeekChips({
 }) {
   const week = useTrainingWeek(monday, current, today);
   return (
-    <ol className="flex justify-between gap-1.5">
+    <ol className="flex justify-between py-1">
       {week.days.map((d, i) => {
         const day = dayOfMonth(d.date);
         const chip = (
-          <>
-            <span aria-hidden className="text-xs font-semibold">
-              {WEEKDAY_LETTERS[i]}
-            </span>
-            <b
-              aria-hidden
-              className={cn('font-display text-base tabular-nums', !d.today && 'text-foreground')}
-            >
-              {day}
-            </b>
-          </>
+          <DayMark
+            weekday={WEEKDAY_LETTERS[i] ?? ''}
+            day={day}
+            selected={d.today}
+            done={d.trained || d.active}
+          />
         );
-        const tone = cn(
-          'flex h-16 flex-col items-center justify-center gap-0.5 rounded-field',
-          d.today
-            ? 'bg-primary text-primary-foreground'
-            : cn(
-                'bg-muted text-faint',
-                (d.trained || d.active) &&
-                  'shadow-[inset_0_0_0_1.5px_hsl(var(--primary-text)/0.5)]',
-              ),
-        );
+        const tone =
+          'group flex min-h-[60px] flex-col items-center justify-center gap-[5px] rounded-full focus-visible:-outline-offset-2';
         const label = `Dia ${day}${d.today ? ', hoje' : ''}${
           d.active ? ', treino em andamento' : d.trained ? ', treinou' : ''
         }`;

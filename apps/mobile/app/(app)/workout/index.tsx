@@ -1,3 +1,4 @@
+import { DayMark } from '@/components/ui/day-mark';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -35,7 +36,6 @@ import { mondayOf } from '@/components/ui/week-pager-math';
 import { useToday } from '@/components/layout/use-today';
 import { colors } from '@/theme/colors';
 import { HeaderButton, TabHeader } from '@/components/layout/tab-header';
-import { cn } from '@/components/ui/utils';
 
 /**
  * A aba Treino do redesign (prancha `Al-T1-Treino`, #377): a semana, os cards,
@@ -140,7 +140,7 @@ function WeekChips({
   const router = useRouter();
   const chips = weekChips(useTrainingWeek(monday, current, today));
   return (
-    <View className="flex-row justify-between gap-1.5">
+    <View className="flex-row justify-between">
       {chips.map((chip) => {
         const target =
           chip.state === 'active' && activeSessionId
@@ -148,7 +148,6 @@ function WeekChips({
             : chip.state === 'trained'
               ? '/workout/history'
               : null;
-        const outlined = !chip.today && chip.state !== 'rest';
         return (
           <Pressable
             key={chip.date}
@@ -156,30 +155,14 @@ function WeekChips({
             accessibilityLabel={chip.label}
             disabled={!target}
             onPress={() => target && router.push(target as never)}
-            className={cn(
-              'h-16 flex-1 items-center justify-center gap-0.5 rounded-field',
-              chip.today ? 'bg-primary' : 'bg-muted',
-            )}
-            style={
-              outlined ? { borderWidth: 1.5, borderColor: `${colors.primaryText}80` } : undefined
-            }
+            className="min-h-[60px] flex-1 items-center justify-center gap-[5px] rounded-full active:opacity-70"
           >
-            <Text
-              className={cn(
-                'font-sans-semibold text-xs',
-                chip.today ? 'text-primary-foreground' : 'text-faint',
-              )}
-            >
-              {chip.letter}
-            </Text>
-            <Text
-              className={cn(
-                'font-display-semibold text-base',
-                chip.today ? 'text-primary-foreground' : 'text-foreground',
-              )}
-            >
-              {chip.day}
-            </Text>
+            <DayMark
+              weekday={chip.letter}
+              day={chip.day}
+              selected={chip.today}
+              done={chip.state !== 'rest'}
+            />
           </Pressable>
         );
       })}

@@ -29,7 +29,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 <!-- prettier-ignore -->
 | Nº | Rota | App | Web | Prancha de referência | Observação |
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
-| 001 | `/` | vista | vista | Al-H1-Hoje |  |
+| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. Priorizar o resumo na onda 2. |
 | 002 | `/[slug]` | — | vista | — |  |
 | 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta |  |
 | 004 | `/assinar` | — | destino | Al-M2-Meu-plano | redireciona ao plano |
@@ -70,7 +70,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 039 | `/habits/new` | vista | vista | Al-S2b-Criar-habito |  |
 | 040 | `/in-person/[id]` | vista | — | — |  |
 | 041 | `/login` | vista | vista | Onb-01b-Conta-Direta |  |
-| 042 | `/nutrition` | vista | vista | Al-N1-Dia |  |
+| 042 | `/nutrition` | vista | vista | Al-N1-Dia | O calendário ocupa sete blocos densos. “Carboidrato” corta a 200%. Usar o título com ícone e dias em círculo de Al-N1, mantendo as letras e o dia selecionado bem legíveis. Dispensar o texto miúdo em caixa alta. |
 | 043 | `/nutrition/foods` | vista | vista | Al-N12-Meus-alimentos |  |
 | 044 | `/nutrition/goals` | vista | vista | Al-N6-Metas-do-dia |  |
 | 045 | `/nutrition/meals/[id]` | vista | vista | Al-N8-Acoes-refeicao |  |
@@ -149,7 +149,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
 | 119 | `/terms` | — | vista | — |  |
 | 120 | `/week` | vista | vista | Al-S1-Semana |  |
-| 121 | `/workout` | vista | vista | Al-T1-Treino |  |
+| 121 | `/workout` | vista | vista | Al-T1-Treino | A semana repete blocos densos, o carrossel corta a ação secundária em 200%. Entram o título com ícone, círculos e contornos de Al-T1. Preservar os três atalhos e o diagrama anatômico real. |
 | 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda |  |
 | 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao |  |
 | 124 | `/workout/circuit/[id]` | vista | vista | Al-T4-Circuito | circuito ativo |
@@ -167,7 +167,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | ativa e concluída |
 | 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao |  |
 | 138 | `/workout/templates` | vista | vista | Al-T23-Modelos |  |
-| 139 | `/you` | vista | vista | Al-V1-Voce |  |
+| 139 | `/you` | vista | vista | Al-V1-Voce | A volta web à posição de Aparência falha e as iniciais estouram a 200%. Usar as listas delimitadas e ícones neutros de Al-V1, sem trocar o cadastro e os atalhos pelos exemplos de marketing. |
 | 140 | `/you/blocked` | vista | vista | — |  |
 | 141 | `/you/delete` | vista | vista | Al-V8-Apagar-conta |  |
 | 142 | `/you/edit` | vista | vista | Al-V9-Editar-perfil |  |
