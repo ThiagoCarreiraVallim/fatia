@@ -95,6 +95,26 @@ describe('NutritionPage', () => {
     expect(replace).toHaveBeenCalledWith('?date=2026-05-21', { scroll: false });
   });
 
+  it('grava o nutriente junto com o dia para voltar ao mesmo recorte', async () => {
+    summary.mockResolvedValue({
+      ...emptyDay,
+      nutrients: [
+        {
+          key: 'protein_g',
+          label: 'Proteína',
+          unit: 'g',
+          value: 90,
+          min: 100,
+          max: 140,
+          status: 'under',
+        },
+      ],
+    });
+    renderPage();
+    await userEvent.setup().click(await screen.findByRole('button', { name: 'Proteína' }));
+    expect(replace).toHaveBeenCalledWith('?date=2026-05-19&nutrient=protein_g', { scroll: false });
+  });
+
   it('o atalho do topo abre a busca já no leitor, no tipo de refeição da hora', async () => {
     const user = userEvent.setup();
     renderPage();

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { useReducedMotion } from '@/theme/motion';
+import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   dayNutrientBar,
@@ -36,6 +37,7 @@ export function DayNutrientsCard({
   onSelect: (key: string | null) => void;
 }) {
   const router = useRouter();
+  const reduced = useReducedMotion();
   const one = selected ? nutrients.find((n) => n.key === selected) : undefined;
   const kcal = nutrients.find((n) => n.key === 'kcal');
   const macros = nutrients.filter((n) => MACROS.includes(n.key));
@@ -55,10 +57,10 @@ export function DayNutrientsCard({
     chips.current?.scrollTo({ x, animated });
   };
   useEffect(() => {
-    scrollToActive(true);
+    scrollToActive(!reduced);
     // Só a troca de chip rola; as medidas chegam pelos `onLayout`.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeKey]);
+  }, [activeKey, reduced]);
 
   return (
     <View className="gap-3">
@@ -94,7 +96,7 @@ export function DayNutrientsCard({
           accessibilityRole="link"
           accessibilityLabel="Adicionar nutriente"
           onPress={() => router.push('/nutrition/nutrient-targets')}
-          className="h-9 flex-row items-center gap-1.5 rounded-chip border border-border-strong px-3.5"
+          className="min-h-11 flex-row items-center gap-1.5 rounded-chip border border-border-strong px-3.5"
         >
           <Icon name="plus" size={16} color={colors.mutedForeground} />
           <Text className="font-sans-semibold text-sm text-muted-foreground">Nutriente</Text>
@@ -112,8 +114,8 @@ export function DayNutrientsCard({
               onPress={() => onSelect('kcal')}
               className="gap-2"
             >
-              <View className="flex-row items-end justify-between gap-3">
-                <View className="flex-row items-baseline gap-1.5">
+              <View className="flex-row flex-wrap items-end justify-between gap-3">
+                <View className="flex-row flex-wrap items-baseline gap-1.5">
                   <Text
                     style={[TABULAR, { fontSize: 40, lineHeight: 44, letterSpacing: -1.2 }]}
                     className="font-display"
@@ -122,7 +124,7 @@ export function DayNutrientsCard({
                   </Text>
                   <Text className="text-sm text-muted-foreground">kcal</Text>
                 </View>
-                <View className="items-end">
+                <View className="ml-auto items-end">
                   <Text className="text-xs text-muted-foreground">faixa do dia</Text>
                   <Text style={TABULAR} className="font-sans-bold text-sm">
                     {dayNutrientRangeText(kcal)}
@@ -133,7 +135,7 @@ export function DayNutrientsCard({
             </Pressable>
           ) : null}
           {macros.length > 0 ? (
-            <View className="flex-row gap-3.5 border-t border-border pt-3.5">
+            <View className="flex-row flex-wrap gap-3.5 border-t border-border pt-3.5">
               {macros.map((n) => (
                 <NutrientCell key={n.key} n={n} onSelect={onSelect} />
               ))}
@@ -153,16 +155,16 @@ export function DayNutrientsCard({
 }
 
 function NutrientCell({ n, onSelect }: { n: DayNutrient; onSelect: (key: string) => void }) {
+  const { fontScale } = useWindowDimensions();
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={`${n.label}, ${formatNutrientAmount(n.value, n.unit)}`}
       onPress={() => onSelect(n.key)}
-      className="min-h-11 min-w-[28%] flex-1 gap-1.5"
+      className="min-h-11 grow gap-1.5"
+      style={{ flexBasis: Math.ceil(86 * fontScale), maxWidth: '100%' }}
     >
-      <Text numberOfLines={1} className="text-xs text-muted-foreground">
-        {n.label}
-      </Text>
+      <Text className="text-xs text-muted-foreground">{n.label}</Text>
       <Text style={TABULAR} className="font-sans-bold text-base">
         {number(n)}
         <Text className="text-xs text-muted-foreground"> {n.unit}</Text>
@@ -182,7 +184,7 @@ function OneNutrient({ n }: { n: DayNutrient }) {
   const hasGoal = bar.lo != null || bar.hi != null;
   return (
     <View className={todayCard}>
-      <View className="flex-row items-center justify-between gap-2">
+      <View className="flex-row flex-wrap items-center justify-between gap-2">
         <Text className="text-sm text-muted-foreground">{n.label}</Text>
         <View
           className="rounded-pill px-2.5 py-0.5"
@@ -202,14 +204,14 @@ function OneNutrient({ n }: { n: DayNutrient }) {
           </Text>
         </View>
       </View>
-      <View className="flex-row items-end justify-between gap-3">
-        <View className="flex-row items-baseline gap-1.5">
+      <View className="flex-row flex-wrap items-end justify-between gap-3">
+        <View className="flex-row flex-wrap items-baseline gap-1.5">
           <Text style={TABULAR} className="font-display text-d3">
             {number(n)}
           </Text>
           <Text className="text-sm text-muted-foreground">{n.unit}</Text>
         </View>
-        <View className="items-end">
+        <View className="ml-auto items-end">
           <Text className="text-xs text-muted-foreground">
             {n.min != null && n.max != null ? 'faixa do dia' : n.min != null ? 'mínimo' : 'limite'}
           </Text>
@@ -266,7 +268,7 @@ function NutrientChip({
       onPress={onPress}
       onLayout={(e) => onLayout(e.nativeEvent.layout)}
       className={cn(
-        'h-9 items-center justify-center rounded-chip px-3.5',
+        'min-h-11 items-center justify-center rounded-chip px-3.5',
         selected ? 'bg-foreground' : 'bg-card',
       )}
     >

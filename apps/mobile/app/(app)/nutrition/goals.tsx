@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useRouter } from 'expo-router';
 import {
@@ -130,11 +130,11 @@ export default function NutritionGoalsScreen() {
             const color = RANGE_COLOR[r.min];
             return (
               <View key={r.min} className="rounded-card bg-card px-4 pb-1 pt-4">
-                <View className="flex-row items-center gap-2.5">
+                <View className="flex-row flex-wrap items-center gap-2.5">
                   <View className="h-3 w-3 rounded-[3px]" style={{ backgroundColor: color }} />
                   <Text
                     accessibilityRole="header"
-                    className="flex-1 font-display-semibold text-[17px] text-foreground"
+                    className="min-w-[45%] flex-1 font-display-semibold text-[17px] text-foreground"
                   >
                     {r.label}
                   </Text>
@@ -326,6 +326,8 @@ function Stepper({
   onChange: (value: string) => void;
   onStep: (direction: 1 | -1) => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const inputWidth = Math.min(width - 168, Math.ceil(76 * fontScale));
   return (
     <View className="flex-row items-center">
       <Pressable
@@ -337,7 +339,7 @@ function Stepper({
       >
         <Minus size={18} color={colors.foreground} />
       </Pressable>
-      <View className="w-[72px] flex-row items-baseline justify-center">
+      <View style={{ width: inputWidth }} className="flex-row items-center justify-center">
         <TextInput
           accessibilityLabel={a11y}
           accessibilityHint={error}
@@ -349,7 +351,9 @@ function Stepper({
           style={[
             NUMEROS_TABULARES,
             {
-              minWidth: 20,
+              flexShrink: 1,
+              minHeight: 44,
+              minWidth: 40,
               padding: 0,
               textAlign: 'center',
               fontSize: 17,
@@ -382,11 +386,11 @@ function StepRow({
   return (
     <View
       className={cn(
-        'min-h-[76px] flex-row items-center gap-3 py-3',
+        'min-h-[76px] flex-row flex-wrap items-center justify-between gap-3 py-3',
         divider ? 'border-t border-border' : 'mt-1',
       )}
     >
-      <View className="flex-1">
+      <View className="min-w-[108px] flex-1">
         <Text className="text-[15px] text-foreground">{label}</Text>
         <Text className="text-[13px] text-muted-foreground">{hint}</Text>
       </View>
@@ -412,9 +416,9 @@ function SingleField({
 }) {
   return (
     <View className={cn('py-3', divider && 'border-t border-border')}>
-      <View className="min-h-[60px] flex-row items-center gap-3">
+      <View className="min-h-[60px] flex-row flex-wrap items-center justify-between gap-3">
         {icon}
-        <View className="flex-1">
+        <View className="min-w-[108px] flex-1">
           <Text className="font-sans-semibold text-[15px] text-foreground">{label}</Text>
           <Text className="text-[13px] text-muted-foreground">{hint}</Text>
         </View>
