@@ -118,7 +118,7 @@ export default function AgendaScreen() {
             }}
           />
 
-          <View className="flex-row items-center gap-2">
+          <View className="flex-row flex-wrap items-center gap-2">
             <NavButton label="Anterior" onPress={() => go(-1)}>
               <ChevronLeft size={18} color={colors.foreground} />
             </NavButton>
@@ -127,7 +127,7 @@ export default function AgendaScreen() {
               <ChevronRight size={18} color={colors.foreground} />
             </NavButton>
             {agenda ? (
-              <Text numberOfLines={1} className="ml-auto min-w-0 flex-shrink text-xs text-faint">
+              <Text className="ml-auto min-w-0 shrink text-xs text-faint">
                 {agendaPlanLabel(agenda)}
               </Text>
             ) : null}
@@ -219,9 +219,8 @@ function NavButton({
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={label}
-      hitSlop={6}
       onPress={onPress}
-      className="h-9 w-9 items-center justify-center rounded-[12px] bg-muted active:opacity-80"
+      className="h-11 w-11 items-center justify-center rounded-[12px] bg-muted active:opacity-80"
     >
       {children}
     </Pressable>
@@ -372,12 +371,8 @@ function ItemCard({ item, onReschedule }: { item: AgendaItem; onReschedule: () =
     >
       <ChipIcon {...toneChip(copy.tone)} />
       <View className="min-w-0 flex-1">
-        <Text numberOfLines={1} className="font-sans-bold text-[15px] text-foreground">
-          {copy.title}
-        </Text>
-        <Text numberOfLines={1} className="text-xs text-muted-foreground">
-          {copy.subtitle}
-        </Text>
+        <Text className="font-sans-bold text-[15px] text-foreground">{copy.title}</Text>
+        <Text className="text-xs text-muted-foreground">{copy.subtitle}</Text>
       </View>
       {copy.open ? (
         <Button
@@ -430,7 +425,7 @@ function EndedCard({ ended }: { ended: NonNullable<Agenda['ended']> }) {
       <Text className="text-sm text-muted-foreground">{copy.body}</Text>
       <Button
         variant="secondary"
-        className="h-10 min-h-0 rounded-[12px]"
+        className="min-h-11 rounded-[12px]"
         onPress={() => router.push(copy.action.href as Href)}
       >
         {copy.action.label}
