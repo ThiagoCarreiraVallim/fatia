@@ -139,6 +139,8 @@ export function FoodSearchDrawer({
   const [manualNutrients, setManualNutrients] = useState<Record<string, string>>({});
   // Vários itens por abertura: o primeiro cria a refeição, os seguintes entram nela.
   const [createdMealId, setCreatedMealId] = useState<string | null>(null);
+  // A quantidade desmonta a lista. Guardar a aba até fechar a folha.
+  const [tab, setTab] = useState<BrowseTab>('recent');
   const [added, setAdded] = useState<string[]>([]);
   const qc = useQueryClient();
   const aiMenu = useAiMenu();
@@ -174,6 +176,7 @@ export function FoodSearchDrawer({
       setManualNutrients({});
       setCreatedMealId(null);
       setAdded([]);
+      setTab('recent');
       setChosenType(null);
     }
   }
@@ -571,6 +574,9 @@ export function FoodSearchDrawer({
           />
         ) : (
           <SearchPanel
+            tab={tab}
+            setTab={setTab}
+            focusSearch={added.length === 0}
             q={q}
             onQChange={setQ}
             debounced={debounced}
@@ -615,10 +621,11 @@ export function FoodSearchDrawer({
             </button>
             <button
               type="button"
+              autoFocus={added.length > 0 && addItem.isSuccess}
               disabled={added.length === 0}
               onClick={() => onOpenChange(false)}
               className={cn(
-                'anim-press h-14 flex-1 rounded-pill text-[15px] font-bold',
+                'anim-press min-h-14 flex-1 rounded-pill px-2 text-[15px] font-bold',
                 added.length > 0
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-card text-muted-foreground',
@@ -636,6 +643,9 @@ export function FoodSearchDrawer({
 }
 
 interface SearchPanelProps {
+  tab: BrowseTab;
+  setTab: (value: BrowseTab) => void;
+  focusSearch: boolean;
   q: string;
   onQChange: (v: string) => void;
   debounced: string;
@@ -658,6 +668,9 @@ interface SearchPanelProps {
 }
 
 function SearchPanel({
+  tab,
+  setTab,
+  focusSearch,
   q,
   onQChange,
   debounced,
@@ -678,7 +691,6 @@ function SearchPanel({
   onTalkToAi,
 }: SearchPanelProps) {
   const typing = isSearching(debounced);
-  const [tab, setTab] = useState<BrowseTab>('recent');
   // Ao registrar numa refeição aberta, "Salvas" (a refeição inteira) não cabe.
   const tabs: Array<[BrowseTab, string]> = [
     ['recent', 'Recentes'],
@@ -708,7 +720,7 @@ function SearchPanel({
           <Search size={16} className="shrink-0 text-faint" aria-hidden />
           <input
             aria-label="Buscar alimento"
-            autoFocus
+            autoFocus={focusSearch}
             value={q}
             onChange={(e) => onQChange(e.target.value)}
             placeholder="Arroz, frango, banana…"
