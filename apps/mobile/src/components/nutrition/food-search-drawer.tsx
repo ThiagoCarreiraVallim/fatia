@@ -47,6 +47,7 @@ import {
 } from '@fatia/api-client';
 import {
   Button,
+  DiscardGuard,
   Drawer,
   DrawerDescription,
   DrawerFlatList,
@@ -429,9 +430,15 @@ export function FoodSearchDrawer({
 
   const titulo = mealId ? 'Adicionar item' : 'Nova refeição';
   const browsing = modo === 'busca' && !selecionado;
+  const draftPending =
+    (modo === 'busca' && selecionado !== null) ||
+    (modo === 'manual' &&
+      (JSON.stringify(manual) !== JSON.stringify(MANUAL_INICIAL) ||
+        Object.values(nutrientesManuais).some((value) => value.trim() !== '')));
 
   return (
     <Drawer open={open} onOpenChange={onOpenChange} snapPoints={['85%']}>
+      <DiscardGuard dirty={draftPending && !addItem.isPending} />
       <View className="flex-1 bg-background">
         {browsing ? (
           // Cabeçalho da busca (prancha Al-N15): fechar, "Adicionar" e quantos
