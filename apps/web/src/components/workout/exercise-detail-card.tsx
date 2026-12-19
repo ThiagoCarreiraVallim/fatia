@@ -241,7 +241,7 @@ function PlanModeCard({
               onChange={(e) => setSets(e.target.value)}
               onBlur={commitSets}
               inputMode="numeric"
-              className="h-8 w-14 px-1 text-center text-sm"
+              className="min-h-11 w-14 px-1 text-center text-sm"
               aria-label={`Séries de ${item.exercise.name}`}
             />
             <span className="text-xs text-muted-foreground">×</span>
@@ -252,7 +252,7 @@ function PlanModeCard({
               value={reps}
               onChange={(e) => setReps(e.target.value)}
               onBlur={commitReps}
-              className="h-8 w-20 px-1 text-center text-sm"
+              className="min-h-11 w-20 px-1 text-center text-sm"
               aria-label={`Repetições de ${item.exercise.name}`}
             />
           </div>
