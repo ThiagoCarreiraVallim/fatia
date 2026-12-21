@@ -27,6 +27,8 @@ import {
   type AiWriteMode,
 } from '@fatia/api-client';
 import { Text } from '@/components/ui/text';
+import { usePageLink } from '@/components/layout/page-focus';
+import { haptic } from '@/theme/haptics';
 import { Screen } from '@/components/layout/screen';
 import { ErrorState, LoadingState, Switch, cn } from '@/components/ui';
 import { CHAT_KEYS } from '@/chat/chat-provider';
@@ -56,13 +58,15 @@ export default function AiSettingsScreen() {
   const router = useRouter();
   const qc = useQueryClient();
   const config = useQuery({ queryKey: CHAT_KEYS.settings, queryFn: getAiSettings });
-  const mudarModo = useMutation({
+  const changeMode = useMutation({
     mutationFn: ({ categoria, modo }: { categoria: AiWriteCategory; modo: AiWriteMode }) =>
       setAiWriteMode(categoria, modo),
-    onSuccess: (modes) =>
+    onSuccess: (modes) => {
+      haptic('selection');
       qc.setQueryData<AiSettings>(CHAT_KEYS.settings, (antes) =>
         antes ? { ...antes, modes } : antes,
-      ),
+      );
+    },
   });
   const busca = useWebSearchSwitch();
   const textos = AI_SETTINGS_COPY;
@@ -92,21 +96,30 @@ export default function AiSettingsScreen() {
                       key={c.key}
                       accessibilityRole="button"
                       accessibilityLabel={`${c.title}: ${AI_WRITE_MODE_LABELS[modo]}. Toque para trocar`}
-                      disabled={mudarModo.isPending}
+                      accessibilityState={{
+                        disabled: changeMode.isPending,
+                        busy: changeMode.isPending && changeMode.variables?.categoria === c.key,
+                      }}
+                      disabled={changeMode.isPending}
                       onPress={() =>
-                        mudarModo.mutate({ categoria: c.key, modo: nextAiWriteMode(modo) })
+                        changeMode.mutate({ categoria: c.key, modo: nextAiWriteMode(modo) })
                       }
                       className={cn(
-                        'min-h-14 flex-row items-center gap-3 px-4 py-3',
+                        'min-h-14 flex-row flex-wrap items-center gap-3 px-4 py-3',
                         i > 0 && 'border-t border-border',
                       )}
                     >
                       <Icone size={16} color={colors.mutedForeground} />
-                      <View className="flex-1">
+                      <View className="grow basis-36">
                         <Text className="text-sm font-semibold text-foreground">{c.title}</Text>
                         <Text className="text-xs text-muted-foreground">{c.description}</Text>
                       </View>
-                      <View className={cn('rounded-full px-3 py-1', COR_DO_MODO[modo])}>
+                      <View
+                        className={cn(
+                          'ml-auto max-w-full rounded-full px-3 py-1',
+                          COR_DO_MODO[modo],
+                        )}
+                      >
                         <Text className="text-xs font-semibold text-foreground">
                           {AI_WRITE_MODE_LABELS[modo]}
                         </Text>
@@ -115,7 +128,7 @@ export default function AiSettingsScreen() {
                   );
                 })}
               </View>
-              {mudarModo.isError ? (
+              {changeMode.isError ? (
                 <Text accessibilityRole="alert" className="text-xs text-destructive">
                   Não consegui mudar agora. Tente de novo.
                 </Text>
@@ -129,7 +142,7 @@ export default function AiSettingsScreen() {
               {AI_NEVER_AUTOMATIC.map((item) => (
                 <View key={item} className="flex-row items-center gap-2">
                   <Lock size={14} color={colors.mutedForeground} />
-                  <Text className="text-sm text-foreground">{item}</Text>
+                  <Text className="flex-1 text-sm text-foreground">{item}</Text>
                 </View>
               ))}
               <Text className="text-xs text-muted-foreground">{textos.neverNote}</Text>
@@ -163,19 +176,19 @@ export default function AiSettingsScreen() {
                 {textos.moreTitle}
               </Text>
               <View className="rounded-xl border border-border bg-card">
-                <Linha
+                <SettingsLink
                   icon={BookOpen}
                   label={textos.memories}
                   detalhe={memoryCountLabel(dados.memories.count, dados.memories.limit)}
                   onPress={() => router.push('/chat/memories')}
                 />
-                <Linha
+                <SettingsLink
                   icon={Link2}
                   label={textos.ownAi}
                   onPress={() => router.push('/profile/connect')}
                   borda
                 />
-                <Linha
+                <SettingsLink
                   icon={Crown}
                   label={textos.plan}
                   onPress={() => router.push('/plan')}
@@ -190,7 +203,7 @@ export default function AiSettingsScreen() {
   );
 }
 
-function Linha({
+function SettingsLink({
   icon: Icone,
   label,
   detalhe,
@@ -207,8 +220,11 @@ function Linha({
     <Pressable
       accessibilityRole="link"
       accessibilityLabel={detalhe ? `${label}, ${detalhe}` : label}
-      onPress={onPress}
-      className={cn('min-h-12 flex-row items-center gap-3 px-4', borda && 'border-t border-border')}
+      {...usePageLink(onPress)}
+      className={cn(
+        'min-h-12 flex-row items-center gap-3 px-4 py-2',
+        borda && 'border-t border-border',
+      )}
     >
       <Icone size={16} color={colors.mutedForeground} />
       <Text className="flex-1 text-sm text-foreground">{label}</Text>

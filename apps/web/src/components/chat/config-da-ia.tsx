@@ -50,7 +50,7 @@ const CATEGORY_ICONS: Record<AiWriteCategory, LucideIcon> = {
 const COR_DO_MODO: Record<AiWriteMode, string> = {
   ASK: 'bg-foreground/[0.08] text-foreground',
   AUTO: 'bg-primary/15 text-success',
-  OFF: 'bg-foreground/[0.04] text-muted-foreground',
+  OFF: 'bg-muted text-muted-foreground',
 };
 
 /**
@@ -102,7 +102,7 @@ export function AiSettingsDrawer({
           ) : (
             <>
               <section className="flex flex-col gap-2">
-                <ul className="flex flex-col rounded-2xl bg-foreground/[0.04] px-2">
+                <ul className="flex flex-col rounded-card border border-border bg-muted px-2">
                   {AI_WRITE_CATEGORIES.map((c, i) => {
                     const modo = data.modes[c.key];
                     const Icone = CATEGORY_ICONS[c.key];
@@ -114,10 +114,10 @@ export function AiSettingsDrawer({
                           onClick={() =>
                             mudarModo.mutate({ categoria: c.key, modo: nextAiWriteMode(modo) })
                           }
-                          className="flex min-h-14 w-full items-center gap-3 rounded-xl px-2 py-2 text-left hover:bg-foreground/[0.04]"
+                          className="flex min-h-14 w-full flex-wrap items-center gap-3 rounded-xl px-2 py-3 text-left hover:bg-surface-3"
                         >
-                          <Icone size={16} aria-hidden className="shrink-0 text-foreground/60" />
-                          <span className="min-w-0 flex-1">
+                          <Icone size={16} aria-hidden className="shrink-0 text-muted-foreground" />
+                          <span className="min-w-0 grow basis-36">
                             <span className="block text-sm font-semibold text-foreground">
                               {c.title}
                             </span>
@@ -127,7 +127,7 @@ export function AiSettingsDrawer({
                           </span>
                           <span
                             className={cn(
-                              'shrink-0 rounded-full px-3 py-1 text-xs font-semibold',
+                              'ml-auto max-w-full rounded-full px-3 py-1 text-xs font-semibold',
                               COR_DO_MODO[modo],
                             )}
                           >
@@ -147,12 +147,12 @@ export function AiSettingsDrawer({
                 <p className="text-xs leading-relaxed text-muted-foreground">{textos.offNote}</p>
               </section>
 
-              <section className="flex flex-col gap-2 rounded-2xl bg-foreground/[0.04] p-4">
+              <section className="flex flex-col gap-2 rounded-2xl bg-muted p-4">
                 <h3 className="text-sm font-semibold text-foreground">{textos.neverTitle}</h3>
                 <ul aria-label={textos.neverTitle} className="flex flex-col gap-1">
                   {AI_NEVER_AUTOMATIC.map((item) => (
-                    <li key={item} className="flex items-center gap-2 text-sm text-foreground/80">
-                      <Lock size={14} aria-hidden className="shrink-0 text-foreground/60" />
+                    <li key={item} className="flex items-center gap-2 text-sm text-foreground">
+                      <Lock size={14} aria-hidden className="shrink-0 text-muted-foreground" />
                       {item}
                     </li>
                   ))}
@@ -175,9 +175,9 @@ export function AiSettingsDrawer({
                         ),
                     })
                   }
-                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-foreground/[0.04] px-4 py-2 text-left hover:bg-foreground/[0.06]"
+                  className="flex min-h-14 w-full items-center gap-3 rounded-2xl bg-muted px-4 py-2 text-left hover:bg-foreground/[0.06]"
                 >
-                  <Search size={16} aria-hidden className="shrink-0 text-foreground/60" />
+                  <Search size={16} aria-hidden className="shrink-0 text-muted-foreground" />
                   <span className="min-w-0 flex-1">
                     <span className="block text-sm font-semibold text-foreground">
                       {textos.webTitle}
@@ -188,7 +188,7 @@ export function AiSettingsDrawer({
                   </span>
                   <span
                     className={cn(
-                      'shrink-0 rounded-full px-3 py-1 text-xs font-semibold',
+                      'ml-auto max-w-full rounded-full px-3 py-1 text-xs font-semibold',
                       webLigada ? COR_DO_MODO.AUTO : COR_DO_MODO.OFF,
                     )}
                   >
@@ -202,37 +202,37 @@ export function AiSettingsDrawer({
                 <h3 className="px-2 pb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
                   {textos.moreTitle}
                 </h3>
-                <div className="flex flex-col rounded-2xl bg-foreground/[0.04] px-2">
+                <div className="flex flex-col rounded-card border border-border bg-muted px-2">
                   <button
                     type="button"
                     onClick={() => {
                       setAberta(false);
                       onOpenMemories?.();
                     }}
-                    className="flex min-h-12 items-center gap-3 px-2 text-left text-sm text-foreground hover:bg-foreground/[0.04]"
+                    className="flex min-h-12 items-center gap-3 px-2 text-left text-sm text-foreground hover:bg-muted"
                   >
-                    <BookOpen size={16} aria-hidden className="shrink-0 text-foreground/60" />
+                    <BookOpen size={16} aria-hidden className="shrink-0 text-muted-foreground" />
                     <span className="flex-1">{textos.memories}</span>
                     <span className="text-xs text-muted-foreground">
                       {memoryCountLabel(data.memories.count, data.memories.limit)}
                     </span>
-                    <ChevronRight size={16} aria-hidden className="text-foreground/40" />
+                    <ChevronRight size={16} aria-hidden className="text-muted-foreground" />
                   </button>
                   <Link
                     href="/profile/connect"
-                    className="flex min-h-12 items-center gap-3 border-t border-border px-2 text-sm text-foreground hover:bg-foreground/[0.04]"
+                    className="flex min-h-12 items-center gap-3 border-t border-border px-2 text-sm text-foreground hover:bg-muted"
                   >
-                    <Link2 size={16} aria-hidden className="shrink-0 text-foreground/60" />
+                    <Link2 size={16} aria-hidden className="shrink-0 text-muted-foreground" />
                     <span className="flex-1">{textos.ownAi}</span>
-                    <ChevronRight size={16} aria-hidden className="text-foreground/40" />
+                    <ChevronRight size={16} aria-hidden className="text-muted-foreground" />
                   </Link>
                   <Link
                     href="/plan"
-                    className="flex min-h-12 items-center gap-3 border-t border-border px-2 text-sm text-foreground hover:bg-foreground/[0.04]"
+                    className="flex min-h-12 items-center gap-3 border-t border-border px-2 text-sm text-foreground hover:bg-muted"
                   >
-                    <Crown size={16} aria-hidden className="shrink-0 text-foreground/60" />
+                    <Crown size={16} aria-hidden className="shrink-0 text-muted-foreground" />
                     <span className="flex-1">{textos.plan}</span>
-                    <ChevronRight size={16} aria-hidden className="text-foreground/40" />
+                    <ChevronRight size={16} aria-hidden className="text-muted-foreground" />
                   </Link>
                 </div>
               </section>
