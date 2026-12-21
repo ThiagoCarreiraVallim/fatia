@@ -10,3 +10,16 @@ export function keyboardOverlap(
   if (keyboardTop == null) return 0;
   return Math.max(0, Math.round(area.y + area.height - keyboardTop));
 }
+
+/** Conserva a posição atual quando o campo ainda cabe no trecho visível da folha. */
+export function revealFieldOffset(
+  top: number,
+  height: number,
+  viewport: number,
+  offset: number,
+): number {
+  const margin = 12;
+  const start = Math.max(0, top - margin);
+  const end = top + height + margin - viewport;
+  return Math.min(start, Math.max(offset, end));
+}

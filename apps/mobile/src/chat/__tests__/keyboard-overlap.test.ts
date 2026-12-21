@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { keyboardOverlap } from '../keyboard-overlap';
+import { keyboardOverlap, revealFieldOffset } from '../keyboard-overlap';
 
 /**
  * No Android edge-to-edge a janela não encolhe com o teclado: o chat precisa empurrar o campo
@@ -16,5 +16,20 @@ describe('keyboardOverlap — quanto o teclado cobre da tela do chat', () => {
   it('teclado fechado ou abaixo da tela: nada', () => {
     expect(keyboardOverlap({ y: 0, height: 800 }, null)).toBe(0);
     expect(keyboardOverlap({ y: 0, height: 800 }, 900)).toBe(0);
+  });
+});
+
+describe('revealFieldOffset — reabrir espaço acima do rodapé', () => {
+  it('sobe só o trecho coberto, reservando uma margem para o cursor', () => {
+    expect(revealFieldOffset(480, 44, 350, 100)).toBe(186);
+  });
+
+  it('preserva a rolagem de quem já via o campo inteiro', () => {
+    expect(revealFieldOffset(480, 44, 350, 260)).toBe(260);
+  });
+
+  it('traz de volta um campo que ficou acima do topo, sem ultrapassar o começo', () => {
+    expect(revealFieldOffset(120, 44, 350, 200)).toBe(108);
+    expect(revealFieldOffset(1, 44, 350, 200)).toBe(0);
   });
 });

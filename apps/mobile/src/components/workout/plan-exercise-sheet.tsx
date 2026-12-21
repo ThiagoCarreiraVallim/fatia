@@ -1,5 +1,5 @@
-import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useRef, useState, type ComponentRef, type ReactNode } from 'react';
+import { Pressable, TextInput, View, type LayoutChangeEvent } from 'react-native';
 import { Minus, Plus, Trash2 } from 'lucide-react-native';
 import {
   ageFromBirthDate,
@@ -36,6 +36,7 @@ import {
   useConfirm,
   useDiscardGuard,
 } from '@/components/ui';
+import { revealFieldOffset } from '@/chat/keyboard-overlap';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/theme/colors';
 import { ExerciseGroupLine, ExerciseThumb } from './plan-exercise-row';
@@ -83,6 +84,25 @@ function SheetForm({
   error,
 }: Omit<Props, 'open' | 'item' | 'onOpenChange'> & { item: WorkoutPlanExercise }) {
   const confirm = useConfirm();
+  const scroll = useRef<ComponentRef<typeof DrawerScrollView>>(null);
+  const content = useRef<View>(null);
+
+  // O teclado encurta a folha. Medir nessa mudança evita ouvir a rolagem a cada quadro.
+  function revealFocusedField(event: LayoutChangeEvent) {
+    const field = TextInput.State.currentlyFocusedInput();
+    const body = content.current;
+    if (!field || !body) return;
+    const viewport = event.currentTarget;
+    const visible = event.nativeEvent.layout.height;
+    body.measureLayout(viewport, (_left, bodyTop) => {
+      field.measureLayout(body, (_x, top, _width, height) => {
+        if (field !== TextInput.State.currentlyFocusedInput()) return;
+        const y = revealFieldOffset(top, height, visible, -bodyTop);
+        if (Math.abs(y + bodyTop) > 1) scroll.current?.scrollTo({ y, animated: false });
+      });
+    });
+  }
+
   const [initial] = useState<PlanExerciseDraft>(() => draftFromPlanExercise(item, loadUnit));
   const [draft, setDraft] = useState<PlanExerciseDraft>(initial);
   // Mexeu e não salvou: arrastar para baixo ou tocar fora pergunta antes (#483).
@@ -129,11 +149,13 @@ function SheetForm({
       </DrawerHeader>
 
       <DrawerScrollView
+        ref={scroll}
+        onLayout={revealFocusedField}
         showsVerticalScrollIndicator={false}
         className="flex-1 px-4"
         keyboardShouldPersistTaps="handled"
       >
-        <View className="gap-4 pb-6 pt-1">
+        <View ref={content} collapsable={false} className="gap-4 pb-6 pt-1">
           {draft.cardio ? (
             <CardioFields draft={draft} set={set} error={errors.cardio} birthDate={birthDate} />
           ) : (
