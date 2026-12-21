@@ -71,8 +71,8 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
 | 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. No menu de IA os sete rótulos ficam espremidos. Adotar as duas linhas de Al-H6c6 e o recuo de até 160 de Al-H6c5, sem os controles da demonstração. |
 | 002 | `/[slug]` | — | vista | — |  |
-| 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta |  |
-| 004 | `/assinar` | — | destino | Al-M2-Meu-plano | redireciona ao plano |
+| 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta | A página pública explica o que será apagado e leva ao login. De Al-V8 manter o alerta e o passo de confirmação dentro da conta. Ok, sem mudança. Não expor o formulário de exclusão fora da sessão. |
+| 004 | `/assinar` | — | destino | Al-M2-Meu-plano | A oferta pública redireciona para Meu plano. Al-M2 ajuda a distinguir o que está incluído. Ok, sem mudança de destino e sem preço fixo. |
 | 005 | `/auth/callback` | destino | — | — | retorno para Hoje |
 | 006 | `/c/[token]` | vista | vista | Onb-01a-Conta-Convite |  |
 | 007 | `/cartaz/[token]` | — | vista | — |  |
@@ -166,29 +166,29 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 095 | `/org/[groupId]/updates` | — | vista | Pn-27-Novidades |  |
 | 096 | `/org/[groupId]/welcome` | — | vista | Pn-23-Boas-vindas |  |
 | 097 | `/org/[groupId]/what-you-see` | vista | — | Onb-E2-O-que-ve |  |
-| 098 | `/plan` | vista | vista | Al-M13-Assinatura |  |
+| 098 | `/plan` | vista | vista | Al-M13-Assinatura | A tela gratuita separa pouco plano atual, recursos e condição para assinar. De Al-M13 aproximar situação e origem do acesso, mantendo as condições reais da loja e da comunidade. Sem abas artificiais de status. |
 | 099 | `/privacy` | — | vista | — |  |
-| 100 | `/profile` | destino | destino | Al-V1-Voce | abre Você |
+| 100 | `/profile` | destino | destino | Al-V1-Voce | Os dois atalhos de perfil chegam a Você. De Al-V1 usar a mesma lista de conta no destino. Ok, sem mudança do redirecionamento. |
 | 101 | `/profile/appearance` | vista | vista | — | Só o tema é ajustável. Incluir preferência de vibração no app com a chave existente. Sem prancha direta nem controle inoperante na web. |
 | 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA | O título e o primeiro botão estão visíveis, mas as opções se apertam quando cresce a fonte. De Al-V6 preservar a escolha do cliente antes da instrução e a ajuda recolhida. Não copiar uma URL estática nem sair do app automaticamente. |
-| 103 | `/profile/notifications` | vista | vista | Al-V4-Notificacoes |  |
+| 103 | `/profile/notifications` | vista | vista | Al-V4-Notificacoes | Várias cores competem com as chaves e as explicações ocupam duas linhas. De Al-V4 adotar base neutra por linha e seções legíveis. Manter os canais e grupos de cada cliente. |
 | 104 | `/profile/tokens` | — | destino | Al-V6-Conectar-IA | A rota antiga abre a mesma integração de 102. De Al-V6 aproveitar a mesma seleção por cliente no destino. Ok, sem mudança no redirecionamento e sem segunda página de tokens. |
-| 105 | `/progress` | vista | vista | Al-G1-Progresso |  |
-| 106 | `/progress/achievements` | vista | vista | Al-G11-Conquistas |  |
-| 107 | `/progress/assessments` | vista | vista | Al-G2-Avaliacoes |  |
-| 108 | `/progress/assessments/[id]` | vista | vista | Al-G2-Avaliacoes |  |
-| 109 | `/progress/assessments/compare` | vista | vista | Al-G4-Comparar |  |
-| 110 | `/progress/assessments/new` | vista | vista | Al-G3-Registrar-avaliacao |  |
-| 111 | `/progress/assessments/requests/[id]` | vista | vista | Al-G3b-Avaliacao-pedida |  |
-| 112 | `/progress/charts` | vista | vista | Al-G6-Graficos |  |
-| 113 | `/progress/consistency` | vista | vista | Al-G12-Constancia |  |
-| 114 | `/progress/records` | vista | vista | Al-G5-Recordes |  |
+| 105 | `/progress` | vista | vista | Al-G1-Progresso | Falta título. No vídeo selecionar Passos em 90d abriu Peso em 30d e a web perdeu o período ao voltar. De Al-G1 trazer título, gráfico maior e atalhos ligados ao que mostram. Sem segundo calendário ou selo verde para qualquer variação de peso. |
+| 106 | `/progress/achievements` | vista | vista | Al-G11-Conquistas | A escolha entre conquistas depende da borda e o detalhe fica longe na fonte ampliada. De Al-G11 manter total e grade, reforçar a seleção e dar espaço aos nomes. Sem apagar marcos bloqueados. |
+| 107 | `/progress/assessments` | vista | vista | Al-G2-Avaliacoes | O pedido se confunde com o histórico e muitos registros afastam a comparação. De Al-G2 manter linha do tempo e origem, aproximar o acesso a comparar da lista. Não inventar data nem pedido. |
+| 108 | `/progress/assessments/[id]` | vista | vista | Al-G2-Avaliacoes | Na ficha a data identifica a avaliação, mas a origem e os valores têm pouco destaque. De Al-G2 conservar o vínculo com as unidades da lista e separar as medidas por grupo. Sem repetir a lista inteira na ficha. |
+| 109 | `/progress/assessments/compare` | vista | vista | Al-G4-Comparar | A tabela tem duas colunas de valores e a variação sem cabeçalho com as datas. Uma queda aparece verde mesmo sem meta. De Al-G4 adotar datas junto aos números e curva por medida. Não classificar saúde por cor. |
+| 110 | `/progress/assessments/new` | vista | vista | Al-G3-Registrar-avaliacao | No Android Salvar avaliação disputava espaço com a última seção e a barra de abas. De Al-G3 trazer o rodapé de largura inteira e o resumo de preenchimento, mantendo seções opcionais e data editável. Nada preenchido por suposição. |
+| 111 | `/progress/assessments/requests/[id]` | vista | vista | Al-G3b-Avaliacao-pedida | O botão de envio corta a área de edição e o nome emprestado da equipe recebe artigo incorreto. De Al-G3b manter pedido antes dos extras e ação acima do teclado. Não enviar em nome da pessoa nem trocar o texto sem aprovação. |
+| 112 | `/progress/charts` | vista | vista | Al-G6-Graficos | Os clientes abriam Peso para todos os atalhos. A ausência de dados deixa um retângulo alto e vazio. De Al-G6 trazer o gráfico preenchido quando houver histórico e a ação de registro no vazio, sem simular série nem tendência. |
+| 113 | `/progress/consistency` | vista | vista | Al-G12-Constancia | Os dias ativos se distinguem principalmente pela cor. De Al-G12 manter o calendário e o detalhamento por área, com indicação acessível de dia e registros. Não exibir calendário interativo sem destino. |
+| 114 | `/progress/records` | vista | vista | Al-G5-Recordes | A lista tem carga e exercício, mas filtros apertados e pouca diferença entre nome e detalhe. De Al-G5 separar valores e permitir percorrer os grupos. Não inventar evolução mensal nem trocar o MuscleDiagram por silhueta. |
 | 115 | `/questionnaires/[id]` | vista | vista | Al-S7-Responder-questionario |  |
-| 116 | `/share` | vista | vista | Al-S6-Compartilhar |  |
+| 116 | `/share` | vista | vista | Al-S6-Compartilhar | A prévia, opções de privacidade e ações já aparecem em sequência. De Al-S6 manter a representação fiel ao cartão e o controle de medidas. Ok, sem mudança. Não abrir aplicativo externo automaticamente. |
 | 117 | `/students` | — | vista | — |  |
 | 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
 | 119 | `/terms` | — | vista | — |  |
-| 120 | `/week` | vista | vista | Al-S1-Semana |  |
+| 120 | `/week` | vista | vista | Al-S1-Semana | Dias pequenos e ação de criar cartão em posições diferentes. De Al-S1 manter leitura da semana antes da ação e dias em círculo. Não interpretar falta de registro como piora. |
 | 121 | `/workout` | vista | vista | Al-T1-Treino | Em 200% o carrossel comprime Outro plano e o nome do próximo treino. De Al-T1 vêm a semana e os atalhos leves. Colocar as duas opções em linhas próprias quando não couberem, sem trocar o mapa muscular real. |
 | 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda | As datas e a informação da semana disputam largura. Manter os pontos de Al-T24, a alternância mês e semana e o acesso ao histórico. Não simular uma aula marcada. |
 | 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao | O gráfico ocupa a largura toda e os controles precisam caber antes dele. Preservar a comparação semanal de Al-T12 com a lista de valores e os dois tipos de bloco, sem depender só das cores. |
@@ -207,15 +207,15 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | A 200% o nome e a ação disputam altura. No descanso o app exibe a próxima série enquanto a web pode pedir o esforço. De Al-T3 manter carga, repetições e ação da série em destaque, sem reservar espaço para vídeo ausente. Manter os tempos e as voltas de Al-T5 para o fim de circuito. |
 | 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao | Exercícios e séries se estendem por baixo da barra de ações durante a edição. De Al-T17 reter a ação de voltar ao treino e o contexto do exercício, sem encerrar ao sair do editor. A web edita na própria sessão. |
 | 138 | `/workout/templates` | vista | vista | Al-T23-Modelos | O app estava vazio e a web já tinha dois modelos da equipe. De Al-T23 trazer agrupamento por comunidade e estado vazio útil. Não preencher com modelos das pranchas. |
-| 139 | `/you` | vista | vista | Al-V1-Voce | A volta web à posição de Aparência falha e as iniciais estouram a 200%. Usar as listas delimitadas e ícones neutros de Al-V1, sem trocar o cadastro e os atalhos pelos exemplos de marketing. |
-| 140 | `/you/blocked` | vista | vista | — |  |
-| 141 | `/you/delete` | vista | vista | Al-V8-Apagar-conta |  |
-| 142 | `/you/edit` | vista | vista | Al-V9-Editar-perfil |  |
-| 143 | `/you/email` | vista | — | — |  |
-| 144 | `/you/help` | vista | vista | Al-V12-Ajuda |  |
-| 145 | `/you/news` | vista | vista | Al-V11-Novidades |  |
-| 146 | `/you/reminders` | vista | vista | Al-V2-Lembretes |  |
-| 147 | `/you/units` | vista | vista | Al-V10-Unidades |  |
+| 139 | `/you` | vista | vista | Al-V1-Voce | A volta a Aparência perdia a posição na web e os detalhes longos se comprimem. De Al-V1 trazer identificação e edição juntas, medidas com unidade, ícones neutros e listas agrupadas. Não remover opções ou atalhos da conta. |
+| 140 | `/you/blocked` | vista | vista | — | O vazio informa como bloquear e mantém o caminho de volta. Sem prancha equivalente. Ok, sem mudança e sem criar perfis de exemplo. |
+| 141 | `/you/delete` | vista | vista | Al-V8-Apagar-conta | O alerta e a confirmação explícita estão visíveis, mas o teclado pode competir com a ação. De Al-V8 manter a exportação antes do risco e Cancelar acessível. Não reduzir as proteções ou confirmar nos testes. |
+| 142 | `/you/edit` | vista | vista | Al-V9-Editar-perfil | O formulário repete parte da identificação e mostra a prévia apenas depois dos campos. De Al-V9 preservar imagem, nome, biografia e visibilidade, com Salvar de fácil alcance. Sem incluir botões de redes indisponíveis. |
+| 143 | `/you/email` | vista | — | — | O título para trocar e-mail se repete junto ao cabeçalho no app. Sem prancha própria, manter instruções, e-mail atual e validação. Não disparar códigos nem mudar a conta nos testes. |
+| 144 | `/you/help` | vista | vista | Al-V12-Ajuda | A busca e o passo inicial já vêm primeiro. De Al-V12 preservar a divisão por assunto e o acesso a tutoriais específicos. Ok, sem mudança. Não rotular como vídeo tutoriais de texto. |
+| 145 | `/you/news` | vista | vista | Al-V11-Novidades | A contagem e a ação de marcar tudo disputam a linha. De Al-V11 manter o destaque do que é novo e liberar quebra da ação. Sem resumir ou substituir as notas. |
+| 146 | `/you/reminders` | vista | vista | Al-V2-Lembretes | No vazio a permissão parece um lembrete. De Al-V2 e Al-V3 separar estado do sistema, lembretes e silêncio noturno, com alvos de 44. Não conceder permissão ou criar alarmes automaticamente. |
+| 147 | `/you/units` | vista | vista | Al-V10-Unidades | A prévia ajuda a conferir a unidade antes de sair, mas os valores compridos disputam espaço com os nomes. De Al-V10 permitir quebra sem esconder a unidade. Não converter o histórico gravado. |
 
 ## Navegação entre páginas
 
