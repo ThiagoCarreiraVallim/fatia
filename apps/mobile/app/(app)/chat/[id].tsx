@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, List, SquarePen } from 'lucide-react-native';
 import {
   AI_STATES_COPY,
@@ -35,6 +35,7 @@ import { PauseCard } from '@/components/chat/pause-card';
 import { ChatConsentSheet, QuickReplies, useChatUnlocked } from '@/components/chat/consent';
 import { CHAT_KEYS, useChatSession, useChatSnapshot } from '@/chat/chat-provider';
 import { useKeyboardOverlap } from '@/chat/use-keyboard-overlap';
+import { conversationHeading } from '@/chat/conversation-heading';
 import { createFollowEnd } from '@/chat/follow-end';
 import { colors } from '@/theme/colors';
 
@@ -94,6 +95,15 @@ function Conversation({ id }: { id: string | undefined }) {
   const nomeDoAgente = isNew ? (agenteDaNova?.name ?? null) : (agent?.name ?? null);
 
   const aberta = conversationId === id;
+  const queryClient = useQueryClient();
+  const loaded = aberta && !loading && !loadError;
+  const heading = conversationHeading(
+    id,
+    loaded
+      ? []
+      : queryClient.getQueriesData({ queryKey: CHAT_KEYS.conversations }).map(([, data]) => data),
+    loaded ? { isNew, title, agentName: nomeDoAgente } : null,
+  );
   const liberado = useChatUnlocked();
   const ultima = thread.messages.at(-1);
   const pensando =
@@ -140,7 +150,7 @@ function Conversation({ id }: { id: string | undefined }) {
 
   return (
     <Screen
-      title={nomeDoAgente ?? title ?? (isNew ? 'Nova conversa' : 'Conversa')}
+      title={heading}
       scroll={false}
       actions={
         <>
