@@ -6,10 +6,13 @@ import {
   useMemo,
   useRef,
   useState,
+  type Dispatch,
+  type SetStateAction,
   type ReactNode,
 } from 'react';
 import {
   BackHandler,
+  Keyboard,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -219,7 +222,13 @@ function AiMenuStage({ children, nav }: { children: ReactNode; nav: ReactNode })
   const window = useWindowDimensions();
   const [size, setSize] = useState({ width: window.width, height: window.height });
   const [typing, setTyping] = useState(false);
+  // O painel desmonta a cada saída. Conservar o texto só na memória deste layout.
+  const [draft, setDraft] = useState('');
   const keyboard = typing && isOpen;
+  const finishClosing = useCallback(() => {
+    setTyping(false);
+    unmount();
+  }, [unmount]);
 
   const progress = useSharedValue(0);
   /** Para onde a mola vai agora: o efeito e o gesto não disputam a animação. */
@@ -233,11 +242,11 @@ function AiMenuStage({ children, nav }: { children: ReactNode; nav: ReactNode })
       progress.set(
         withSpring(to, { ...AI_MENU_SPRING, velocity }, (finished) => {
           // O menu desmonta quando a tela termina de voltar.
-          if (finished && to === 0 && target.value === 0) scheduleOnRN(unmount);
+          if (finished && to === 0 && target.value === 0) scheduleOnRN(finishClosing);
         }),
       );
     },
-    [progress, target, unmount],
+    [progress, target, finishClosing],
   );
 
   useEffect(() => {
@@ -308,6 +317,8 @@ function AiMenuStage({ children, nav }: { children: ReactNode; nav: ReactNode })
           accessibilityViewIsModal
         >
           <AiMenuPanel
+            draft={draft}
+            setDraft={setDraft}
             kb={kb}
             from={open.headerTop}
             to={withKeyboard.headerTop}
@@ -466,12 +477,16 @@ function RoundIcon({ name }: { name: (typeof MOBILE_MANUAL_ITEMS)[number]['icon'
 
 /** O menu, atrás da tela que encolheu. */
 function AiMenuPanel({
+  draft,
+  setDraft,
   kb,
   from,
   to,
   keyboard,
   onTyping,
 }: {
+  draft: string;
+  setDraft: Dispatch<SetStateAction<string>>;
   /** Teclado subido (0–1): o cabeçalho vai de `from` a `to`. */
   kb: SharedValue<number>;
   from: number;
@@ -496,7 +511,12 @@ function AiMenuPanel({
   const locked = aiLocked(availability);
   const conversations = useDrawerConversations(usable);
   const input = useRef<TextInput>(null);
-  const [draft, setDraft] = useState('');
+  useEffect(() => {
+    if (!keyboard || Platform.OS !== 'android') return;
+    // Voltar fecha o teclado do Android sem tirar o foco do campo.
+    const hidden = Keyboard.addListener('keyboardDidHide', () => input.current?.blur());
+    return () => hidden.remove();
+  }, [keyboard]);
   const [showManual, setShowManual] = useState(false);
   const dictation = useDictation((texto) =>
     setDraft((atual) => (atual.trim() ? `${atual.trimEnd()} ${texto}` : texto)),
@@ -553,6 +573,7 @@ function AiMenuPanel({
     if (!message) return;
     const id = session.startNew();
     void session.send({ text: message });
+    setDraft('');
     go(`/chat/${id}`);
   };
 

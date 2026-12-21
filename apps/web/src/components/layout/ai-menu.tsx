@@ -10,6 +10,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
   type ReactNode,
 } from 'react';
 import Link from 'next/link';
@@ -278,6 +280,8 @@ export function AiMenuStage({
   const vp = useViewport(sideNav);
   const [revealed, setRevealed] = useState(false);
   const [typing, setTyping] = useState(false);
+  // O painel desmonta a cada saída. Conservar o texto só na memória deste layout.
+  const [draft, setDraft] = useState('');
   const inner = useRef<HTMLDivElement>(null);
   const reduced = prefersReducedMotion();
   // Fechar começa a volta no mesmo render; o resto zera quando a tela descongela.
@@ -404,6 +408,8 @@ export function AiMenuStage({
       )}
       {frozen && (
         <AiMenuPanel
+          draft={draft}
+          setDraft={setDraft}
           shown={shown}
           reduced={reduced}
           left={vp.left}
@@ -471,6 +477,8 @@ const roundIcon =
 
 /** O menu, atrás da tela que encolheu. */
 function AiMenuPanel({
+  draft,
+  setDraft,
   shown,
   reduced,
   left,
@@ -481,6 +489,8 @@ function AiMenuPanel({
   onKeyboard,
   transition,
 }: {
+  draft: string;
+  setDraft: Dispatch<SetStateAction<string>>;
   shown: boolean;
   reduced: boolean;
   left: number;
@@ -497,7 +507,6 @@ function AiMenuPanel({
   const usable = aiUsable(availability);
   const locked = aiLocked(availability);
   const conversations = useDrawerConversations(usable);
-  const [draft, setDraft] = useState('');
   const [showManual, setShowManual] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -553,6 +562,7 @@ function AiMenuPanel({
     if (!message) return;
     const id = crypto.randomUUID();
     queueFirstMessage(id, message);
+    setDraft('');
     go(`/chat/${id}`);
   };
 

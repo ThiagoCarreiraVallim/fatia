@@ -251,6 +251,20 @@ describe('menu da IA', () => {
     expect(campo).toHaveValue('Bebi 500 ml de água');
   });
 
+  it('recupera o rascunho ao reabrir o menu e o limpa só ao enviar', async () => {
+    const { user, menu } = await openDrawer();
+    await user.type(await within(menu).findByRole('textbox'), 'Meu treino');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Abrir a IA' }));
+    const field = await screen.findByRole('textbox');
+    expect(field).toHaveValue('Meu treino');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() => expect(field).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Abrir a IA' }));
+    expect(await screen.findByRole('textbox')).toHaveValue('');
+  });
+
   it('no Free: o registro igual, o bloco "Com a IA Pro" e nada de campo', async () => {
     availability.mockResolvedValue({
       available: true,
