@@ -315,11 +315,13 @@ describe('menu da IA', () => {
   });
 
   it('tocar no notch volta para a tela, que ocupa a janela de novo', async () => {
-    const { user } = await openDrawer();
+    const { user, menu } = await openDrawer();
     await user.click(notch());
     expect(front()).toHaveAttribute('data-state', 'closed');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(front()).not.toHaveAttribute('aria-hidden');
+    // A saída do diálogo da árvore de acessibilidade antecede o fim da animação.
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     expect(front().style.position).toBe('');
     expect(screen.getByText('Tela atual')).toBeVisible();
   });
