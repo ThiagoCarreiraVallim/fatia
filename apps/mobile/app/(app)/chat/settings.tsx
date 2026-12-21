@@ -1,4 +1,4 @@
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -56,6 +56,7 @@ const COR_DO_MODO: Record<AiWriteMode, string> = {
  */
 export default function AiSettingsScreen() {
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   const qc = useQueryClient();
   const config = useQuery({ queryKey: CHAT_KEYS.settings, queryFn: getAiSettings });
   const changeMode = useMutation({
@@ -110,7 +111,7 @@ export default function AiSettingsScreen() {
                       )}
                     >
                       <Icone size={16} color={colors.mutedForeground} />
-                      <View className="grow basis-36">
+                      <View className={fontScale >= 1.3 ? 'grow basis-3/4' : 'grow basis-36'}>
                         <Text className="text-sm font-semibold text-foreground">{c.title}</Text>
                         <Text className="text-xs text-muted-foreground">{c.description}</Text>
                       </View>
