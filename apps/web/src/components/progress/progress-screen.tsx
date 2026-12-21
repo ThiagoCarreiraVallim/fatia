@@ -24,7 +24,6 @@ import {
 import type { IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/segmented';
-import { TopBarActions } from '@/components/layout/app-top-bar';
 import { cn } from '@/lib/utils';
 import { HeatCell, MiniBars, Sparkline, ToneBadge } from './progress-ui';
 
@@ -135,15 +134,12 @@ export function ProgressScreen() {
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-8 pt-2">
-      <TopBarActions>
-        <Segmented
-          label="Período"
-          options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
-          value={range}
-          onChange={setRange}
-          className="w-[210px]"
-        />
-      </TopBarActions>
+      <Segmented
+        label="Período"
+        options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
+        value={range}
+        onChange={setRange}
+      />
 
       <section className="flex flex-col gap-3 rounded-card bg-card p-4">
         <Link

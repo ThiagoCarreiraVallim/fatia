@@ -327,9 +327,9 @@ describe('navegação', () => {
       expect(routeInfo(path)).toMatchObject({ title, parent, parentTitle });
     });
 
-    it('Progresso (Al-G1) não tem título na barra: só o voltar e o período', () => {
-      expect(routeInfo('/progress')).toMatchObject({ title: 'Progresso', untitled: true });
-      expect(routeInfo('/progress/records').untitled).toBeUndefined();
+    it('Progresso mantém o título ao lado da ação de voltar, mesmo com período', () => {
+      expect(routeInfo('/progress?days=90')).toMatchObject({ title: 'Progresso', parent: '/you' });
+      expect(routeInfo('/progress')).not.toHaveProperty('untitled');
     });
 
     it('rota fora do mapa volta ao ancestral conhecido mais próximo', () => {

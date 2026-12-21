@@ -85,30 +85,20 @@ export function TopBar({
             )}
           </Pressable>
         ) : null}
-        {!info.untitled || title ? (
-          <PageHeading
-            numberOfLines={stacked || pathname.startsWith('/chat/') ? 2 : 1}
-            className="flex-1 font-display-semibold text-[17px] text-foreground"
-            style={
-              stacked
-                ? { position: 'absolute', top: 52, left: 16, right: 16 }
-                : parent !== null
-                  ? { textAlign: 'center' }
-                  : undefined
-            }
-          >
-            {title || info.title}
-          </PageHeading>
-        ) : (
-          // Sem título na prancha (Al-G1): o nome fica só para o leitor de tela.
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={info.title}
-            className="flex-1"
-          />
-        )}
-        {stacked && (!info.untitled || title) ? <View className="flex-1" /> : null}
+        <PageHeading
+          numberOfLines={stacked || pathname.startsWith('/chat/') ? 2 : 1}
+          className="flex-1 font-display-semibold text-[17px] text-foreground"
+          style={
+            stacked
+              ? { position: 'absolute', top: 52, left: 16, right: 16 }
+              : parent !== null
+                ? { textAlign: 'center' }
+                : undefined
+          }
+        >
+          {title || info.title}
+        </PageHeading>
+        {stacked ? <View className="flex-1" /> : null}
         {actions ? (
           <View className="flex-row items-center gap-2">{actions}</View>
         ) : parent !== null ? (

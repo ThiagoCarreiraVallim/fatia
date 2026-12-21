@@ -148,21 +148,14 @@ export default function ProgressScreen() {
   const go = (href: string) => router.push(href as never);
 
   return (
-    <Screen
-      onRefresh={() => void onRefresh()}
-      refreshing={refreshing}
-      actions={
-        <View style={{ width: 200 }}>
-          <Segmented
-            label="Período"
-            options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
-            value={range}
-            onChange={setRange}
-          />
-        </View>
-      }
-    >
+    <Screen onRefresh={() => void onRefresh()} refreshing={refreshing}>
       <View className="gap-3 px-4 pb-8 pt-2">
+        <Segmented
+          label="Período"
+          options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
+          value={range}
+          onChange={setRange}
+        />
         <View className="gap-3 rounded-card bg-card p-4">
           <Pressable
             accessibilityRole="link"
