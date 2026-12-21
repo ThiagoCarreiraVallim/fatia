@@ -23,6 +23,8 @@ import {
   type ChatThreadMessage,
   CHAT_CONTINUE_MESSAGE,
 } from '@fatia/api-client';
+import { usePageLink } from '@/components/layout/page-focus';
+import { useReducedMotion } from '@/theme/motion';
 import { Screen } from '@/components/layout/screen';
 import { TOP_BAR_ACTION } from '@/components/layout/top-bar';
 import { ErrorState, LoadingState, cn } from '@/components/ui';
@@ -104,11 +106,12 @@ function Conversation({ id }: { id: string | undefined }) {
 
   // Segue a resposta só de quem está no fim (#486): quem subiu para ler fica onde está, com o
   // botão "Ir para o fim". O teclado que abre também empurra para o fim, se a pessoa já estava lá.
+  const reducedMotion = useReducedMotion();
   const [seguir] = useState(createFollowEnd);
   const [longeDoFim, setLongeDoFim] = useState(false);
   const scrollToEnd = () => {
     seguir.appScroll();
-    requestAnimationFrame(() => lista.current?.scrollToEnd({ animated: true }));
+    requestAnimationFrame(() => lista.current?.scrollToEnd({ animated: !reducedMotion }));
   };
   const followIfAtEnd = () => {
     if (seguir.shouldAutoScroll) scrollToEnd();
@@ -130,7 +133,7 @@ function Conversation({ id }: { id: string | undefined }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `seguir` é estável (useState)
   }, [thread.interrupt, thread.error, tecladoCobre]);
 
-  const novaConversa = () => {
+  const startConversation = () => {
     const nova = sessao.startNew();
     router.replace(`/chat/${nova}`);
   };
@@ -144,7 +147,7 @@ function Conversation({ id }: { id: string | undefined }) {
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="Conversas"
-            onPress={() => router.push('/chat')}
+            {...usePageLink(() => router.push('/chat'))}
             className={TOP_BAR_ACTION}
           >
             <List size={20} color={colors.primaryText} />
@@ -152,7 +155,7 @@ function Conversation({ id }: { id: string | undefined }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Nova conversa"
-            onPress={novaConversa}
+            {...usePageLink(startConversation)}
             className={TOP_BAR_ACTION}
           >
             <SquarePen size={20} color={colors.primaryText} />

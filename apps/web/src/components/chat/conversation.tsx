@@ -1,10 +1,25 @@
 'use client';
 
-import type { ComponentProps } from 'react';
+import { useSyncExternalStore, type ComponentProps } from 'react';
 import { ArrowDownIcon } from 'lucide-react';
 import { StickToBottom, useStickToBottomContext } from 'use-stick-to-bottom';
 import { cn } from '@/lib/utils';
 import { floating } from '@/components/elements/surfaces';
+
+const QUERY = '(prefers-reduced-motion: reduce)';
+function subscribe(onChange: () => void) {
+  const media = window.matchMedia?.(QUERY);
+  media?.addEventListener?.('change', onChange);
+  return () => media?.removeEventListener?.('change', onChange);
+}
+function useScrollMotion() {
+  const reduced = useSyncExternalStore(
+    subscribe,
+    () => Boolean(window.matchMedia?.(QUERY).matches),
+    () => true,
+  );
+  return reduced ? 'instant' : 'smooth';
+}
 
 /**
  * A rolagem da conversa, sobre o `use-stick-to-bottom` direto.
@@ -21,12 +36,13 @@ import { floating } from '@/components/elements/surfaces';
  * região de status da conversa (`Anuncio` em `thread.tsx`), uma vez por resposta.
  */
 export function Conversation({ className, ...props }: ComponentProps<typeof StickToBottom>) {
+  const animation = useScrollMotion();
   return (
     <StickToBottom
       role="log"
       aria-live="off"
-      initial="smooth"
-      resize="smooth"
+      initial={animation}
+      resize={animation}
       className={cn('relative flex-1 overflow-y-hidden', className)}
       {...props}
     />
@@ -43,16 +59,17 @@ export function ConversationContent({
 /** Só aparece quando a pessoa subiu a conversa — no fim ele seria ruído. */
 export function ConversationScrollButton({ label }: { label: string }) {
   const { isAtBottom, scrollToBottom } = useStickToBottomContext();
+  const animation = useScrollMotion();
   if (isAtBottom) return null;
 
   return (
     <button
       type="button"
       aria-label={label}
-      onClick={() => void scrollToBottom()}
+      onClick={() => void scrollToBottom({ animation })}
       className={cn(
         floating,
-        'fade-in slide-in-from-bottom-2 animate-in absolute inset-x-0 bottom-3 mx-auto flex size-8 items-center justify-center rounded-full transition-transform duration-200 hover:-translate-y-px motion-reduce:animate-none',
+        'fade-in slide-in-from-bottom-2 animate-in absolute inset-x-0 bottom-3 mx-auto flex size-11 items-center justify-center rounded-full transition-transform duration-200 hover:-translate-y-px motion-reduce:animate-none motion-reduce:transition-none motion-reduce:hover:translate-y-0',
       )}
     >
       <ArrowDownIcon className="size-4 opacity-60" />

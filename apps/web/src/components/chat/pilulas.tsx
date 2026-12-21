@@ -11,7 +11,7 @@ import { ghostButton } from '@/components/elements/surfaces';
  * da última consulta. Tocar manda o texto da pílula como mensagem. Com uma pausa na mesa, as
  * pílulas da pausa ficam no cartão dela, que é onde a resposta tem de sair.
  */
-export function PilulasDeResposta() {
+export function QuickReplies() {
   const aui = useAui();
   const rodando = useAuiState((s) => s.thread.isRunning);
   const pausa = useLangGraphInterruptState()?.value as ChatInterruptValue | undefined;
@@ -39,7 +39,7 @@ export function PilulasDeResposta() {
           onClick={() => aui.thread().append(texto)}
           className={cn(
             ghostButton,
-            'shrink-0 rounded-full border border-border px-3.5 py-1.5 text-sm text-foreground/80',
+            'min-h-11 shrink-0 rounded-full border border-border px-3.5 py-1.5 text-sm text-foreground/80',
           )}
         >
           {texto}

@@ -183,7 +183,7 @@ export function Composer({
                     accessibilityRole="button"
                     accessibilityLabel={`Enviar a mensagem ${i + 1}`}
                     disabled={running}
-                    hitSlop={8}
+                    className="min-h-11 min-w-11 items-center justify-center"
                     onPress={() => onSendQueued?.(item.id)}
                   >
                     <Text className="text-xs font-semibold text-primary-text">Enviar</Text>
@@ -191,7 +191,7 @@ export function Composer({
                   <Pressable
                     accessibilityRole="button"
                     accessibilityLabel={`Descartar a mensagem ${i + 1}`}
-                    hitSlop={8}
+                    className="min-h-11 min-w-11 items-center justify-center"
                     onPress={() => onDequeue(item.id)}
                   >
                     <Text className="text-xs text-muted-foreground">Descartar</Text>
@@ -201,7 +201,7 @@ export function Composer({
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Tirar da fila a mensagem ${i + 1}`}
-                  hitSlop={8}
+                  className="min-h-11 min-w-11 items-center justify-center"
                   onPress={() => onDequeue(item.id)}
                 >
                   <X size={14} color={colors.mutedForeground} />
@@ -271,7 +271,7 @@ export function Composer({
                   accessibilityLabel="Gravar de novo"
                   disabled={disabled}
                   onPress={() => void dictation.start()}
-                  className="h-11 w-10 items-center justify-center pl-1"
+                  className="h-11 w-11 items-center justify-center"
                 >
                   <Mic size={20} color={colors.mutedForeground} />
                 </Pressable>
@@ -288,10 +288,7 @@ export function Composer({
                   disabled={!podeFoto}
                   onPress={() => void sendPhoto('camera')}
                   onLongPress={() => void sendPhoto('galeria')}
-                  className={cn(
-                    'h-11 w-10 items-center justify-center pl-1',
-                    !podeFoto && 'opacity-40',
-                  )}
+                  className={cn('h-11 w-11 items-center justify-center', !podeFoto && 'opacity-40')}
                 >
                   <Camera size={20} color={colors.mutedForeground} />
                 </Pressable>

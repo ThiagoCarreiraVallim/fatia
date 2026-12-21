@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useAuiState } from '@assistant-ui/react';
 import { SquarePen } from 'lucide-react';
 import { EmptyState, EmptyStateGreeting } from '@/components/elements/empty-state';
-import { ghostButton } from '@/components/elements/surfaces';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { TopBarActions, useTopBarTitle } from '@/components/layout/app-top-bar';
 import {
   useCabecalhoDaConversa,
@@ -18,7 +18,6 @@ import { MemoriesDrawer } from './memorias';
 import { AiSettingsDrawer } from './config-da-ia';
 import { UpsellIA } from './upsell-ia';
 import { ChatThread } from './thread';
-import { cn } from '@/lib/utils';
 
 /**
  * A tela do chat: o nome da conversa e a gaveta de conversas (com a config da IA dentro) vão
@@ -63,7 +62,7 @@ export function ChatScreen() {
           type="button"
           aria-label="Nova conversa"
           onClick={() => router.push(novaConversa())}
-          className={cn(ghostButton, 'rounded-full p-2 text-foreground/70')}
+          className={headerButtonClass()}
         >
           <SquarePen size={20} aria-hidden />
         </button>
@@ -81,7 +80,9 @@ export function ChatScreen() {
           <EmptyStateGreeting>O chat com IA não está ligado nesta instância.</EmptyStateGreeting>
         </EmptyState>
       ) : availability?.reason === 'plan_required' ? (
-        <UpsellIA />
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
+          <UpsellIA />
+        </div>
       ) : (
         <ChatThread />
       )}

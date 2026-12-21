@@ -165,7 +165,7 @@ export function AssistantBlock({
       {/* O assistente do Fatia não se apresenta a cada resposta (prancha IA-Estados); o agente
           de uma comunidade, sim, porque a pessoa precisa saber com quem fala. */}
       {showName && agentName ? (
-        <Text className="text-xs font-semibold text-primary">{agentName}</Text>
+        <Text className="text-xs font-semibold text-primary-text">{agentName}</Text>
       ) : null}
       {/* O texto vem antes das linhas e dos cartões, como no PWA (prancha IA-Estados). */}
       {message.text ? <ChatMarkdown source={message.text} /> : null}
@@ -180,7 +180,7 @@ export function AssistantBlock({
             <Pressable
               accessibilityRole="button"
               onPress={onContinue}
-              className="min-h-[40px] justify-center rounded-full bg-foreground/10 px-4"
+              className="min-h-[44px] justify-center rounded-full bg-foreground/10 px-4"
             >
               <Text className="text-sm font-semibold text-foreground">
                 {AI_STATES_COPY.continue}

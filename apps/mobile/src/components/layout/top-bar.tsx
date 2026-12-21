@@ -87,7 +87,7 @@ export function TopBar({
         ) : null}
         {!info.untitled || title ? (
           <PageHeading
-            numberOfLines={stacked ? 2 : 1}
+            numberOfLines={stacked || pathname.startsWith('/chat/') ? 2 : 1}
             className="flex-1 font-display-semibold text-[17px] text-foreground"
             style={
               stacked

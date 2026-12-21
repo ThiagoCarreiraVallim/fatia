@@ -1,6 +1,7 @@
 import { useState, type ComponentType } from 'react';
 import { Linking, Pressable, ScrollView, View, type LayoutChangeEvent } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
+import { usePageLink } from '@/components/layout/page-focus';
 import { useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -192,7 +193,7 @@ function CardContent({ artifact }: { artifact: ChatArtifact }) {
     case 'sources':
       return <Fontes artifact={artifact} />;
     case 'app_only':
-      return <SoNoApp artifact={artifact} />;
+      return <AppOnlyCard artifact={artifact} />;
     case 'saved':
       return <GravadoComDesfazer artifact={artifact} />;
   }
@@ -700,10 +701,13 @@ function Fontes({ artifact }: De<'sources'>) {
   );
 }
 
-function SoNoApp({ artifact }: De<'app_only'>) {
+function AppOnlyCard({ artifact }: De<'app_only'>) {
   const router = useRouter();
   const entrada = useChatToolCatalog()?.[artifact.tool];
   const link = appOnlyHref(entrada, artifact.params);
+  const open = usePageLink(() => {
+    if (link) router.push(link as never);
+  });
   return (
     <View className="gap-2.5">
       <Text className="text-sm text-muted-foreground">
@@ -714,7 +718,7 @@ function SoNoApp({ artifact }: De<'app_only'>) {
         <Button
           accessibilityRole="link"
           // As rotas do catálogo são as de `ROUTES`, iguais no app e no PWA.
-          onPress={() => router.push(link as never)}
+          {...open}
         >
           {`Abrir ${entrada.appOnly.screen}`}
         </Button>

@@ -58,7 +58,7 @@ import { failedQuestion, canDrainQueue, useMessageQueue, type ItemDaFila } from 
 import { BarraDeCitacao, CitacaoDoComposer, TextoDaPessoa } from './citacao';
 import { ChatConsentSheet, useChatUnlocked } from './aceite';
 import { CHAVE_DOS_ACEITES } from './catalogo';
-import { PilulasDeResposta } from './pilulas';
+import { QuickReplies } from './pilulas';
 import {
   useConversaAberta,
   useDisponibilidadeDoChat,
@@ -101,7 +101,7 @@ function MensagemDaPessoa() {
         assunto && 'border-b border-foreground/10 pb-4',
       )}
     >
-      <span className="pr-1 text-xs text-foreground/50">Você</span>
+      <span className="pr-1 text-xs text-muted-foreground">Você</span>
       <AnexosDaMensagem />
       {/* `field`, e não `paper`: nesta paleta `paper` fica a 2,5% de
           luminosidade do fundo, e o balão sumiria. */}
@@ -135,7 +135,7 @@ function FailedAnswer({ error, answerId }: { error: unknown; answerId?: string }
     return (
       <div role="alert" className={cn(field, 'w-full space-y-2 rounded-2xl px-4 py-3 text-sm')}>
         <p>{textoDeErroDoChat(erro)}</p>
-        <Link href={planHref('chat')} className="font-semibold text-primary underline">
+        <Link href={planHref('chat')} className="font-semibold text-primary-text underline">
           Ver o plano PRO
         </Link>
       </div>
@@ -263,7 +263,7 @@ function StoppedLine() {
           <button
             type="button"
             onClick={() => aui.thread().append(CHAT_CONTINUE_MESSAGE)}
-            className="min-h-10 shrink-0 rounded-full bg-foreground/[0.08] px-3.5 text-[13px] font-semibold text-foreground hover:bg-foreground/[0.12]"
+            className="min-h-11 shrink-0 rounded-full bg-foreground/[0.08] px-3.5 text-[13px] font-semibold text-foreground hover:bg-foreground/[0.12]"
           >
             {AI_STATES_COPY.continue}
           </button>
@@ -274,16 +274,16 @@ function StoppedLine() {
   );
 }
 
-function BarraDeAcoes() {
+function MessageActions() {
   return (
     <ActionBarPrimitive.Root
       hideWhenRunning
       autohide="not-last"
-      className="flex items-center gap-1 text-foreground/50"
+      className="flex flex-wrap items-center gap-1 text-muted-foreground"
     >
       <ActionBarPrimitive.Copy
         aria-label="Copiar resposta"
-        className={cn(ghostButton, 'rounded-md p-1.5')}
+        className={cn(ghostButton, 'size-11 rounded-full p-1.5')}
       >
         <AuiIf condition={(s) => s.message.isCopied}>
           <CheckIcon size={14} aria-hidden />
@@ -294,13 +294,13 @@ function BarraDeAcoes() {
       </ActionBarPrimitive.Copy>
       <ActionBarPrimitive.FeedbackPositive
         aria-label="Resposta boa"
-        className={cn(ghostButton, 'rounded-md p-1.5 data-[submitted]:text-success')}
+        className={cn(ghostButton, 'size-11 rounded-full p-1.5 data-[submitted]:text-success')}
       >
         <ThumbsUpIcon size={14} aria-hidden />
       </ActionBarPrimitive.FeedbackPositive>
       <ActionBarPrimitive.FeedbackNegative
         aria-label="Resposta ruim"
-        className={cn(ghostButton, 'rounded-md p-1.5 data-[submitted]:text-danger')}
+        className={cn(ghostButton, 'size-11 rounded-full p-1.5 data-[submitted]:text-danger')}
       >
         <ThumbsDownIcon size={14} aria-hidden />
       </ActionBarPrimitive.FeedbackNegative>
@@ -323,7 +323,7 @@ function MensagemDoAssistente() {
       <ThinkingNotice />
       <ErroDaResposta />
       <AnswerFooter />
-      <BarraDeAcoes />
+      <MessageActions />
     </MessagePrimitive.Root>
   );
 }
@@ -378,7 +378,7 @@ function Anuncio() {
   );
 }
 
-function BotaoDeFoto({ disabled }: { disabled: boolean }) {
+function PhotoButton({ disabled }: { disabled: boolean }) {
   const aui = useAui();
   const entrada = useRef<HTMLInputElement>(null);
   return (
@@ -402,7 +402,7 @@ function BotaoDeFoto({ disabled }: { disabled: boolean }) {
         aria-label="Anexar foto"
         disabled={disabled}
         onClick={() => entrada.current?.click()}
-        className={cn(ghostButton, 'size-9 shrink-0 rounded-full disabled:opacity-40')}
+        className={cn(ghostButton, 'size-11 shrink-0 rounded-full disabled:opacity-40')}
       >
         <CameraIcon size={18} aria-hidden />
       </button>
@@ -418,7 +418,7 @@ function DictationButton({ disabled, onStart }: { disabled: boolean; onStart: ()
       aria-label="Ditar mensagem"
       disabled={disabled}
       onClick={onStart}
-      className={cn(ghostButton, 'size-9 shrink-0 rounded-full disabled:opacity-60')}
+      className={cn(ghostButton, 'size-11 shrink-0 rounded-full disabled:opacity-60')}
     >
       <MicIcon size={18} aria-hidden />
     </button>
@@ -469,7 +469,7 @@ function ComposerQueue({
                   disabled={rodando}
                   aria-label={`Enviar: ${item.texto}`}
                   onClick={() => onMandar(item.id)}
-                  className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-success hover:underline disabled:opacity-50"
+                  className="min-h-11 shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-success hover:underline disabled:opacity-50"
                 >
                   Enviar
                 </button>
@@ -477,7 +477,7 @@ function ComposerQueue({
                   type="button"
                   aria-label={`Descartar: ${item.texto}`}
                   onClick={() => onTirar(item.id)}
-                  className="shrink-0 rounded-full px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
+                  className="min-h-11 shrink-0 rounded-full px-2.5 py-1 text-xs text-muted-foreground hover:text-foreground"
                 >
                   Descartar
                 </button>
@@ -487,7 +487,7 @@ function ComposerQueue({
                 type="button"
                 aria-label={`Tirar da fila: ${item.texto}`}
                 onClick={() => onTirar(item.id)}
-                className="flex size-7 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
+                className="flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground"
               >
                 <XIcon size={14} aria-hidden />
               </button>
@@ -566,7 +566,7 @@ function Composer() {
   const acoes =
     recursos?.photos || recursos?.dictation ? (
       <>
-        {recursos.photos ? <BotaoDeFoto disabled={abrindo} /> : null}
+        {recursos.photos ? <PhotoButton disabled={abrindo} /> : null}
         {recursos.dictation ? (
           <DictationButton disabled={abrindo} onStart={() => void dictation.start()} />
         ) : null}
@@ -695,7 +695,7 @@ export function ChatThread() {
       <AvisoDeCota />
       {liberado ? (
         <>
-          <PilulasDeResposta />
+          <QuickReplies />
           <Composer />
         </>
       ) : null}
