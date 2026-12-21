@@ -1,4 +1,4 @@
-import { DOCKED_ACTION_HEIGHT } from '@fatia/api-client';
+import { DOCKED_ACTION_HEIGHT, dockedActionBottom } from '@fatia/api-client';
 
 /**
  * As medidas do que fica embaixo das telas (#369), as mesmas do PWA: a barra
@@ -32,4 +32,14 @@ export function screenBottomPadding(opts: {
 /** A reserva inicial já cobre um botão. Texto ampliado ou outra ação pedem mais espaço. */
 export function footerExtraSpace(measuredHeight: number) {
   return Math.max(0, measuredHeight - DOCKED_ACTION_HEIGHT);
+}
+
+/** A janela pode encolher sozinha. Elevar só o que o teclado de fato encobriu. */
+export function footerLift(
+  overlap: number,
+  safeBottom: number,
+  dock: Parameters<typeof dockedActionBottom>[0],
+) {
+  const keyboardGap = dockedActionBottom({ navVisible: false, workoutBar: false });
+  return Math.max(0, overlap + keyboardGap - safeBottom - dockedActionBottom(dock));
 }
