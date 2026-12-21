@@ -13,6 +13,8 @@ import {
   renameConversation,
   type ChatConversationSummary,
 } from '@fatia/api-client';
+import { DiscardGuard } from '@/components/ui/confirm-drawer';
+import { usePageLink } from '@/components/layout/page-focus';
 import { Screen } from '@/components/layout/screen';
 import { TOP_BAR_ACTION } from '@/components/layout/top-bar';
 import {
@@ -43,12 +45,12 @@ const DIAS_DA_SEMANA = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
 function when(iso: string): string {
   const d = new Date(iso);
   const dias = Math.floor((Date.now() - d.getTime()) / 86_400_000);
-  const dois = (n: number) => String(n).padStart(2, '0');
+  const pad = (n: number) => String(n).padStart(2, '0');
   if (dias <= 0 && d.getDate() === new Date().getDate()) {
-    return `${dois(d.getHours())}:${dois(d.getMinutes())}`;
+    return `${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
   if (dias < 7) return DIAS_DA_SEMANA[d.getDay()]!;
-  return `${dois(d.getDate())}/${dois(d.getMonth() + 1)}`;
+  return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}`;
 }
 
 /**
@@ -83,7 +85,7 @@ export default function ConversationsScreen() {
     onSuccess: () => void qc.invalidateQueries({ queryKey: CHAT_KEYS.conversations }),
   });
 
-  const nova = () => router.push(`/chat/${sessao.startNew()}`);
+  const newConversation = () => router.push(`/chat/${sessao.startNew()}`);
 
   const showOptions = (c: ChatConversationSummary) =>
     actionSheet({
@@ -123,8 +125,8 @@ export default function ConversationsScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Nova conversa"
-              onPress={nova}
-              className="h-14 flex-1 flex-row items-center rounded-full border border-primary/35 bg-card pl-5 pr-1.5"
+              onPress={newConversation}
+              className="min-h-[56px] flex-1 flex-row items-center rounded-full border border-primary/35 bg-card pl-5 pr-1.5"
             >
               <Text className="flex-1 text-[15px] text-muted-foreground">Nova conversa…</Text>
               <View className="size-11 items-center justify-center rounded-full bg-primary">
@@ -148,7 +150,7 @@ export default function ConversationsScreen() {
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Nova conversa"
-              onPress={nova}
+              onPress={newConversation}
               className={TOP_BAR_ACTION}
             >
               <SquarePen size={20} color={colors.primaryText} />
@@ -159,12 +161,7 @@ export default function ConversationsScreen() {
         refreshing={conversas.isRefetching}
       >
         <View className="gap-2 p-4">
-          {semAcesso ? <ChatLocked available={disponivel.data?.available === true} /> : null}
-          {conversas.isPending ? <LoadingState /> : null}
-          {conversas.isError ? (
-            <ErrorState error={conversas.error} onRetry={() => conversas.refetch()} />
-          ) : null}
-          <View className="h-[52px] flex-row items-center gap-3 rounded-pill bg-card px-5">
+          <View className="min-h-[52px] flex-row items-center gap-3 rounded-pill border border-border bg-card px-5">
             <Search size={20} color={colors.mutedForeground} />
             <TextInput
               accessibilityLabel="Buscar conversa"
@@ -177,6 +174,10 @@ export default function ConversationsScreen() {
               style={{ flex: 1, fontSize: 16, color: colors.foreground, padding: 0 }}
             />
           </View>
+          {conversas.isPending ? <LoadingState /> : null}
+          {conversas.isError ? (
+            <ErrorState error={conversas.error} onRetry={() => conversas.refetch()} />
+          ) : null}
           {conversas.data?.length === 0 && termo ? (
             <Text className="py-4 text-center text-sm text-muted-foreground">
               Nenhuma conversa com esse nome.
@@ -188,7 +189,7 @@ export default function ConversationsScreen() {
               description="Pergunte o que comeu ontem, peça para registrar o almoço ou veja sua evolução."
               action={
                 semAcesso ? undefined : (
-                  <Button onPress={nova}>
+                  <Button onPress={newConversation}>
                     <Text className="text-sm font-bold text-primary-foreground">Nova conversa</Text>
                   </Button>
                 )
@@ -214,6 +215,7 @@ export default function ConversationsScreen() {
               ))}
             </View>
           ))}
+          {semAcesso ? <ChatLocked available={disponivel.data?.available === true} /> : null}
         </View>
       </Screen>
       <Drawer
@@ -221,6 +223,9 @@ export default function ConversationsScreen() {
         onOpenChange={(v) => !v && setRenomeando(null)}
         snapPoints={['85%']}
       >
+        <DiscardGuard
+          dirty={!!renomeando && !renomear.isPending && titulo !== (renomeando.title ?? '')}
+        />
         <DrawerHeader>
           <DrawerTitle>Renomear conversa</DrawerTitle>
         </DrawerHeader>
@@ -274,7 +279,7 @@ function ConversationRow({
       <Pressable
         accessibilityRole="link"
         accessibilityHint="Segure para renomear ou apagar"
-        onPress={onOpen}
+        {...usePageLink(onOpen)}
         onLongPress={onOptions}
         className="flex-1 flex-row items-center gap-3 py-3 pl-1 active:opacity-70"
       >
@@ -289,7 +294,7 @@ function ConversationRow({
           ) : null}
         </View>
         <View className="flex-1 gap-0.5">
-          <Text numberOfLines={1} className="text-base font-bold text-foreground">
+          <Text numberOfLines={2} className="text-base font-bold text-foreground">
             {c.title ?? 'Conversa sem título'}
           </Text>
           <Text

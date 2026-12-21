@@ -1,10 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
-  Check,
   LoaderCircle,
   MessagesSquare,
   Pencil,
@@ -12,11 +11,11 @@ import {
   Search,
   Settings2,
   Trash2,
-  X,
 } from 'lucide-react';
 import {
   AI_SETTINGS_COPY,
   deleteConversation,
+  friendlyErrorMessage,
   listConversations,
   groupConversationsByDay,
   renameConversation,
@@ -30,6 +29,9 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '@/components/ui/drawer';
+import { useDiscardGuard } from '@/components/ui/discard-guard';
+import { Button } from '@/components/ui/button';
+import { headerButtonClass } from '@/components/layout/tab-header';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { ghostButton, inkButton } from '@/components/elements/surfaces';
@@ -48,68 +50,95 @@ export function novaConversa(): string {
   return `/chat/${crypto.randomUUID()}`;
 }
 
-function Item({
-  conversa,
-  aberta,
-  onAbrir,
+function RenameConversation({
+  conversation,
+  onDone,
 }: {
-  conversa: ChatConversationSummary;
-  aberta: boolean;
-  onAbrir: () => void;
+  conversation: ChatConversationSummary;
+  onDone: () => void;
 }) {
   const queryClient = useQueryClient();
-  const router = useRouter();
-  const [editando, setEditando] = useState(false);
-  const [titulo, setTitulo] = useState(conversa.title ?? '');
-  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
-  const atualizar = () => queryClient.invalidateQueries({ queryKey: CHAVE_DAS_CONVERSAS });
-
-  const renomear = useMutation({
-    mutationFn: (novo: string) => renameConversation(conversa.id, novo),
+  const original = conversation.title ?? '';
+  const [title, setTitle] = useState(original);
+  const rename = useMutation({
+    mutationFn: (value: string) => renameConversation(conversation.id, value),
     onSuccess: () => {
-      setEditando(false);
-      void atualizar();
+      void queryClient.invalidateQueries({ queryKey: CHAVE_DAS_CONVERSAS });
+      onDone();
     },
   });
-  const apagar = useMutation({
-    mutationFn: () => deleteConversation(conversa.id),
-    onSuccess: () => {
-      void atualizar();
-      if (aberta) router.push(novaConversa());
-    },
-  });
-
-  if (editando) {
-    return (
+  const { confirm, dialog } = useDiscardGuard(!rename.isPending && title !== original);
+  return (
+    <>
+      <DrawerHeader>
+        <DrawerTitle>Novo nome da conversa</DrawerTitle>
+        <DrawerDescription className="sr-only">{original}</DrawerDescription>
+      </DrawerHeader>
       <form
-        className="flex items-center gap-1 px-2 py-1"
-        onSubmit={(evento) => {
-          evento.preventDefault();
-          if (titulo.trim()) renomear.mutate(titulo.trim());
+        className="flex flex-col gap-3 px-4 pb-6"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (title.trim() && !rename.isPending) rename.mutate(title.trim());
         }}
       >
         <Input
           autoFocus
           aria-label="Novo nome da conversa"
-          value={titulo}
+          value={title}
           maxLength={80}
-          onChange={(evento) => setTitulo(evento.target.value)}
-          className="h-8 text-sm"
+          onChange={(event) => setTitle(event.target.value)}
+          className="min-h-12 text-base"
         />
-        <button type="submit" aria-label="Salvar nome" className={cn(ghostButton, 'rounded p-1.5')}>
-          <Check size={15} aria-hidden />
-        </button>
-        <button
-          type="button"
-          aria-label="Cancelar"
-          onClick={() => setEditando(false)}
-          className={cn(ghostButton, 'rounded p-1.5')}
-        >
-          <X size={15} aria-hidden />
-        </button>
+        {rename.isError && (
+          <p role="alert" className="text-sm text-danger">
+            {friendlyErrorMessage(rename.error)}
+          </p>
+        )}
+        <div className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            className="grow basis-28"
+            variant="secondary"
+            disabled={rename.isPending}
+            onClick={() => confirm(onDone)}
+          >
+            Cancelar
+          </Button>
+          <Button
+            type="submit"
+            className="grow basis-28"
+            disabled={!title.trim() || rename.isPending}
+          >
+            Salvar nome
+          </Button>
+        </div>
       </form>
-    );
-  }
+      {dialog}
+    </>
+  );
+}
+
+function Item({
+  conversa,
+  aberta,
+  onAbrir,
+  onRename,
+}: {
+  conversa: ChatConversationSummary;
+  aberta: boolean;
+  onAbrir: () => void;
+  onRename: (button: HTMLButtonElement) => void;
+}) {
+  const queryClient = useQueryClient();
+  const router = useRouter();
+  const [confirmandoExclusao, setConfirmandoExclusao] = useState(false);
+  const remove = useMutation({
+    mutationFn: () => deleteConversation(conversa.id),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: CHAVE_DAS_CONVERSAS });
+      if (aberta) router.push(novaConversa());
+    },
+  });
 
   const esperando = conversa.state === 'waiting';
   const pensando = conversa.state === 'thinking';
@@ -129,7 +158,7 @@ function Item({
         type="button"
         onClick={onAbrir}
         aria-current={aberta ? 'page' : undefined}
-        className="flex min-w-0 flex-1 items-center gap-2.5 py-2.5 text-left"
+        className="flex min-h-14 min-w-0 flex-1 items-center gap-2.5 py-2.5 text-left"
       >
         {/* O estado da conversa (prancha Al-M6): o ponto verde espera a pessoa; o giro, o
             assistente ainda respondendo. */}
@@ -140,7 +169,7 @@ function Item({
           ) : null}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-semibold text-foreground">
+          <span className="line-clamp-2 break-words text-sm font-semibold text-foreground">
             {conversa.title ?? 'Nova conversa'}
           </span>
           {linha ? (
@@ -158,8 +187,8 @@ function Item({
       <button
         type="button"
         aria-label={`Renomear ${conversa.title ?? 'conversa'}`}
-        onClick={() => setEditando(true)}
-        className={cn(ghostButton, 'rounded p-1.5 text-foreground/50')}
+        onClick={(event) => onRename(event.currentTarget)}
+        className={cn(ghostButton, 'size-11 shrink-0 rounded-full text-muted-foreground')}
       >
         <Pencil size={14} aria-hidden />
       </button>
@@ -168,12 +197,13 @@ function Item({
         aria-label={
           confirmandoExclusao ? 'Confirmar exclusão' : `Apagar ${conversa.title ?? 'conversa'}`
         }
-        onClick={() => (confirmandoExclusao ? apagar.mutate() : setConfirmandoExclusao(true))}
+        disabled={remove.isPending}
+        onClick={() => (confirmandoExclusao ? remove.mutate() : setConfirmandoExclusao(true))}
         onBlur={() => setConfirmandoExclusao(false)}
         className={cn(
           ghostButton,
-          'rounded p-1.5',
-          confirmandoExclusao ? 'text-danger' : 'text-foreground/50',
+          'min-h-11 min-w-11 shrink-0 rounded-full p-1.5',
+          confirmandoExclusao ? 'text-danger' : 'text-muted-foreground',
         )}
       >
         {confirmandoExclusao ? (
@@ -199,6 +229,8 @@ export function ConversationsDrawer({
 }) {
   const router = useRouter();
   const [visivel, setVisivel] = useState(false);
+  const [editing, setEditing] = useState<ChatConversationSummary | null>(null);
+  const renameButton = useRef<HTMLButtonElement | null>(null);
   const [busca, setBusca] = useState('');
   const termo = busca.trim();
   const { data: conversas = [], isLoading } = useQuery({
@@ -207,90 +239,108 @@ export function ConversationsDrawer({
     enabled: visivel,
   });
 
-  const abrir = (caminho: string) => {
+  const openPage = (caminho: string) => {
     setVisivel(false);
     router.push(caminho);
   };
 
   return (
-    <Drawer open={visivel} onOpenChange={setVisivel}>
-      <DrawerTrigger
-        aria-label="Conversas"
-        className={cn(ghostButton, 'rounded-full p-2 text-foreground/70')}
-      >
+    <Drawer
+      open={visivel}
+      onOpenChange={(open) => {
+        setVisivel(open);
+        if (!open) setEditing(null);
+      }}
+    >
+      <DrawerTrigger aria-label="Conversas" className={headerButtonClass()}>
         <MessagesSquare size={20} aria-hidden />
       </DrawerTrigger>
       <DrawerContent className="max-h-[85vh]">
-        <DrawerHeader className="flex items-center justify-between gap-2">
-          <div>
-            <DrawerTitle>Conversas</DrawerTitle>
-            <DrawerDescription className="sr-only">
-              Abrir, renomear ou apagar uma conversa com o assistente.
-            </DrawerDescription>
-          </div>
-          {onOpenSettings ? (
+        {editing && (
+          <RenameConversation
+            conversation={editing}
+            onDone={() => {
+              setEditing(null);
+              requestAnimationFrame(() => renameButton.current?.focus({ preventScroll: true }));
+            }}
+          />
+        )}
+        <div className={editing ? 'hidden' : 'contents'}>
+          <DrawerHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+            <div>
+              <DrawerTitle>Conversas</DrawerTitle>
+              <DrawerDescription className="sr-only">
+                Abrir, renomear ou apagar uma conversa com o assistente.
+              </DrawerDescription>
+            </div>
+            {onOpenSettings ? (
+              <button
+                type="button"
+                aria-label={AI_SETTINGS_COPY.title}
+                title={AI_SETTINGS_COPY.title}
+                onClick={() => {
+                  setVisivel(false);
+                  onOpenSettings();
+                }}
+                className={cn(headerButtonClass(), 'ml-auto')}
+              >
+                <Settings2 size={18} aria-hidden />
+              </button>
+            ) : null}
             <button
               type="button"
-              aria-label={AI_SETTINGS_COPY.title}
-              title={AI_SETTINGS_COPY.title}
-              onClick={() => {
-                setVisivel(false);
-                onOpenSettings();
-              }}
-              className={cn(ghostButton, 'ml-auto rounded-full p-2 text-foreground/70')}
+              onClick={() => openPage(novaConversa())}
+              className={cn(
+                inkButton,
+                'flex min-h-11 items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold',
+              )}
             >
-              <Settings2 size={18} aria-hidden />
+              <Plus size={14} aria-hidden />
+              Nova conversa
             </button>
-          ) : null}
-          <button
-            type="button"
-            onClick={() => abrir(novaConversa())}
-            className={cn(
-              inkButton,
-              'flex items-center gap-1 rounded-full px-3 py-1.5 text-xs font-bold',
+          </DrawerHeader>
+          <div className="relative px-4 pb-2">
+            <Search
+              size={14}
+              className="pointer-events-none absolute left-7 top-6 -translate-y-1/2 text-muted-foreground"
+              aria-hidden
+            />
+            <Input
+              aria-label="Buscar conversa"
+              placeholder="Buscar pelo nome"
+              value={busca}
+              onChange={(evento) => setBusca(evento.target.value)}
+              className="min-h-12 pl-9 text-base"
+            />
+          </div>
+          <nav aria-label="Lista de conversas" className="overflow-y-auto px-2 pb-6">
+            {isLoading ? (
+              <p className="px-2 py-4 text-sm text-muted-foreground">Carregando…</p>
+            ) : conversas.length === 0 ? (
+              <p className="px-2 py-4 text-sm text-muted-foreground">
+                {termo ? 'Nenhuma conversa com esse nome.' : 'Nenhuma conversa ainda.'}
+              </p>
+            ) : (
+              groupConversationsByDay(conversas).map(({ label, items }) => (
+                <section key={label} className="mb-2">
+                  <h3 className="px-2 pb-1 pt-3 text-sm text-muted-foreground">{label}</h3>
+                  {items.map((conversa) => (
+                    <Item
+                      key={conversa.id}
+                      conversa={conversa}
+                      aberta={conversa.id === aberta}
+                      onRename={(button) => {
+                        renameButton.current = button;
+                        setEditing(conversa);
+                      }}
+                      onAbrir={() => openPage(`/chat/${conversa.id}`)}
+                    />
+                  ))}
+                </section>
+              ))
             )}
-          >
-            <Plus size={14} aria-hidden />
-            Nova conversa
-          </button>
-        </DrawerHeader>
-        <div className="relative px-4 pb-2">
-          <Search
-            size={14}
-            className="pointer-events-none absolute left-7 top-1/2 -translate-y-1/2 text-foreground/40"
-            aria-hidden
-          />
-          <Input
-            aria-label="Buscar conversa"
-            placeholder="Buscar pelo nome"
-            value={busca}
-            onChange={(evento) => setBusca(evento.target.value)}
-            className="h-9 pl-8 text-sm"
-          />
+          </nav>
         </div>
-        <nav aria-label="Lista de conversas" className="overflow-y-auto px-2 pb-6">
-          {isLoading ? (
-            <p className="px-2 py-4 text-sm text-muted-foreground">Carregando…</p>
-          ) : conversas.length === 0 ? (
-            <p className="px-2 py-4 text-sm text-muted-foreground">
-              {termo ? 'Nenhuma conversa com esse nome.' : 'Nenhuma conversa ainda.'}
-            </p>
-          ) : (
-            groupConversationsByDay(conversas).map(({ label, items }) => (
-              <section key={label} className="mb-2">
-                <h3 className="px-2 pb-1 pt-3 text-sm text-foreground/50">{label}</h3>
-                {items.map((conversa) => (
-                  <Item
-                    key={conversa.id}
-                    conversa={conversa}
-                    aberta={conversa.id === aberta}
-                    onAbrir={() => abrir(`/chat/${conversa.id}`)}
-                  />
-                ))}
-              </section>
-            ))
-          )}
-        </nav>
       </DrawerContent>
     </Drawer>
   );
