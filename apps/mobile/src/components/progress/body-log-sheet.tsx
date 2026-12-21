@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Drawer, DrawerContent, Segmented } from '@/components/ui';
+import { Drawer, Segmented } from '@/components/ui';
 import { LogStepsDrawer } from './log-steps-drawer';
 import { LogWeightDrawer } from './log-weight-drawer';
 
@@ -56,27 +56,25 @@ export function BodyLogSheet({
       }}
       snapPoints={['85%']}
     >
-      <DrawerContent className="px-4">
-        {kind === 'weight' ? (
-          <LogWeightDrawer
-            key={`w${session}`}
-            embedded
-            open={open}
-            onClose={onClose}
-            date={date}
-            switcher={switcher}
-          />
-        ) : (
-          <LogStepsDrawer
-            key={`s${session}`}
-            embedded
-            open={open}
-            onClose={onClose}
-            date={date}
-            switcher={switcher}
-          />
-        )}
-      </DrawerContent>
+      {kind === 'weight' ? (
+        <LogWeightDrawer
+          key={`w${session}`}
+          embedded
+          open={open}
+          onClose={onClose}
+          date={date}
+          switcher={switcher}
+        />
+      ) : (
+        <LogStepsDrawer
+          key={`s${session}`}
+          embedded
+          open={open}
+          onClose={onClose}
+          date={date}
+          switcher={switcher}
+        />
+      )}
     </Drawer>
   );
 }

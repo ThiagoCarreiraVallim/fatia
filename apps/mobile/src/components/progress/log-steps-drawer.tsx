@@ -15,7 +15,7 @@ import { hojeIso } from '@/components/nutrition/helpers';
 import {
   Button,
   Drawer,
-  DrawerContent,
+  DrawerScrollView,
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
@@ -150,67 +150,73 @@ export function LogStepsDrawer({
 
   const content = (
     <>
-      {switcher}
+      <DrawerScrollView
+        key={editing?.id ?? 'new'}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        className="flex-1 px-4"
+      >
+        {switcher}
 
-      {/* Na folha Peso/Passos (Al-G7) o título não aparece: o segmentado já diz o que é. */}
-      {embedded && !editing ? null : (
-        <DrawerHeader className="px-0">
-          <DrawerTitle>{editing ? 'Editar passos' : 'Registrar passos'}</DrawerTitle>
-          <DrawerDescription>
-            {editing ? `Corrigindo o registro de ${dayMonth(editing.date)}.` : 'Passos do dia.'}
-          </DrawerDescription>
-        </DrawerHeader>
-      )}
-
-      <View className="gap-4 py-3">
-        {editing ? null : (
-          <SeletorDeDia
-            dia={dia}
-            hoje={hoje}
-            onChange={setDia}
-            variant={embedded ? 'nav' : 'field'}
-          />
+        {/* Na folha Peso/Passos (Al-G7) o título não aparece: o segmentado já diz o que é. */}
+        {embedded && !editing ? null : (
+          <DrawerHeader className="px-0">
+            <DrawerTitle>{editing ? 'Editar passos' : 'Registrar passos'}</DrawerTitle>
+            <DrawerDescription>
+              {editing ? `Corrigindo o registro de ${dayMonth(editing.date)}.` : 'Passos do dia.'}
+            </DrawerDescription>
+          </DrawerHeader>
         )}
-        <ValueStepper
-          label="Passos"
-          value={steps}
-          onChange={setSteps}
-          step={500}
-          decimals={0}
-          base={logs.data?.logs[0]?.steps ?? null}
-          unit="passos"
-          placeholder="0"
-        />
-        {error ? <FormMessage>{error}</FormMessage> : null}
-        <Text className="text-center text-[13px] text-muted-foreground">
-          Vários registros no dia: vale o maior. Os do celular chegam sozinhos.
-        </Text>
 
-        {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
+        <View className="gap-4 py-3">
+          {editing ? null : (
+            <SeletorDeDia
+              dia={dia}
+              hoje={hoje}
+              onChange={setDia}
+              variant={embedded ? 'nav' : 'field'}
+            />
+          )}
+          <ValueStepper
+            label="Passos"
+            value={steps}
+            onChange={setSteps}
+            step={500}
+            decimals={0}
+            base={logs.data?.logs[0]?.steps ?? null}
+            unit="passos"
+            placeholder="0"
+          />
+          {error ? <FormMessage>{error}</FormMessage> : null}
+          <Text className="text-center text-[13px] text-muted-foreground">
+            Vários registros no dia: vale o maior. Os do celular chegam sozinhos.
+          </Text>
 
-        <LogHistory
-          entries={entries}
-          isLoading={logs.isLoading}
-          error={logs.error}
-          onRetry={() => logs.refetch()}
-          editingId={editing?.id ?? null}
-          onEdit={(entry) => {
-            const log = logs.data?.logs.find((item) => item.id === entry.id);
-            if (!log) return;
-            setEditing(log);
-            setSteps(String(log.steps));
-            setFormError(null);
-          }}
-          onDelete={(entry) => {
-            const log = logs.data?.logs.find((item) => item.id === entry.id);
-            if (log) remove.mutate(log);
-          }}
-          pendingId={remove.isPending ? (remove.variables?.id ?? null) : null}
-          emptyLabel="Nenhum registro de passos nos últimos 30 dias."
-        />
-      </View>
+          {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
 
-      <DrawerFooter className="px-0 pb-8">
+          <LogHistory
+            entries={entries}
+            isLoading={logs.isLoading}
+            error={logs.error}
+            onRetry={() => logs.refetch()}
+            editingId={editing?.id ?? null}
+            onEdit={(entry) => {
+              const log = logs.data?.logs.find((item) => item.id === entry.id);
+              if (!log) return;
+              setEditing(log);
+              setSteps(String(log.steps));
+              setFormError(null);
+            }}
+            onDelete={(entry) => {
+              const log = logs.data?.logs.find((item) => item.id === entry.id);
+              if (log) remove.mutate(log);
+            }}
+            pendingId={remove.isPending ? (remove.variables?.id ?? null) : null}
+            emptyLabel="Nenhum registro de passos nos últimos 30 dias."
+          />
+        </View>
+      </DrawerScrollView>
+      <DrawerFooter className="pb-8">
         <Button onPress={submit} loading={save.isPending}>
           {editing
             ? 'Salvar alteração'
@@ -238,6 +244,7 @@ export function LogStepsDrawer({
 
   return (
     <Drawer
+      snapPoints={['85%']}
       open={open}
       onOpenChange={(next) => {
         if (!next) {
@@ -246,7 +253,7 @@ export function LogStepsDrawer({
         }
       }}
     >
-      <DrawerContent className="px-4">{content}</DrawerContent>
+      {content}
     </Drawer>
   );
 }

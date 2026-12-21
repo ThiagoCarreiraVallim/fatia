@@ -14,7 +14,7 @@ import { hojeIso, instanteNoDia } from '@/components/nutrition/helpers';
 import {
   Button,
   Drawer,
-  DrawerContent,
+  DrawerScrollView,
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
@@ -155,72 +155,78 @@ export function LogWeightDrawer({
 
   const content = (
     <>
-      {switcher}
+      <DrawerScrollView
+        key={editing?.id ?? 'new'}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        className="flex-1 px-4"
+      >
+        {switcher}
 
-      {/* Na folha Peso/Passos (Al-G7) o título não aparece: o segmentado já diz o que é. */}
-      {embedded && !editing ? null : (
-        <DrawerHeader className="px-0">
-          <DrawerTitle>{editing ? 'Editar peso' : 'Registrar peso'}</DrawerTitle>
-          <DrawerDescription>
-            {editing
-              ? `Corrigindo a pesagem de ${instantDayMonth(editing.loggedAt)}.`
-              : dia === hoje
-                ? 'Pesagem de hoje.'
-                : `A pesagem vai para ${dayLabel(dia, hoje)}.`}
-          </DrawerDescription>
-        </DrawerHeader>
-      )}
-
-      <View className="gap-4 py-3">
-        {editing ? null : (
-          <SeletorDeDia
-            dia={dia}
-            hoje={hoje}
-            onChange={setDia}
-            variant={embedded ? 'nav' : 'field'}
-          />
+        {/* Na folha Peso/Passos (Al-G7) o título não aparece: o segmentado já diz o que é. */}
+        {embedded && !editing ? null : (
+          <DrawerHeader className="px-0">
+            <DrawerTitle>{editing ? 'Editar peso' : 'Registrar peso'}</DrawerTitle>
+            <DrawerDescription>
+              {editing
+                ? `Corrigindo a pesagem de ${instantDayMonth(editing.loggedAt)}.`
+                : dia === hoje
+                  ? 'Pesagem de hoje.'
+                  : `A pesagem vai para ${dayLabel(dia, hoje)}.`}
+            </DrawerDescription>
+          </DrawerHeader>
         )}
-        <ValueStepper
-          label="Peso (kg)"
-          value={weight}
-          onChange={setWeight}
-          step={0.1}
-          decimals={1}
-          base={logs.data?.logs[0]?.weightKg ?? null}
-          unit="kg"
-          // O último peso como ponto de partida, como na prancha; o − e o + partem dele.
-          placeholder={logs.data?.logs[0] ? formatDecimal(logs.data.logs[0].weightKg) : '0,0'}
-        />
-        {error ? <FormMessage>{error}</FormMessage> : null}
-        <Text className="text-center text-[13px] text-muted-foreground">
-          De manhã, em jejum, é o mais consistente.
-        </Text>
 
-        {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
+        <View className="gap-4 py-3">
+          {editing ? null : (
+            <SeletorDeDia
+              dia={dia}
+              hoje={hoje}
+              onChange={setDia}
+              variant={embedded ? 'nav' : 'field'}
+            />
+          )}
+          <ValueStepper
+            label="Peso (kg)"
+            value={weight}
+            onChange={setWeight}
+            step={0.1}
+            decimals={1}
+            base={logs.data?.logs[0]?.weightKg ?? null}
+            unit="kg"
+            // O último peso como ponto de partida, como na prancha; o − e o + partem dele.
+            placeholder={logs.data?.logs[0] ? formatDecimal(logs.data.logs[0].weightKg) : '0,0'}
+          />
+          {error ? <FormMessage>{error}</FormMessage> : null}
+          <Text className="text-center text-[13px] text-muted-foreground">
+            De manhã, em jejum, é o mais consistente.
+          </Text>
 
-        <LogHistory
-          entries={entries}
-          isLoading={logs.isLoading}
-          error={logs.error}
-          onRetry={() => logs.refetch()}
-          editingId={editing?.id ?? null}
-          onEdit={(entry) => {
-            const log = logs.data?.logs.find((item) => item.id === entry.id);
-            if (!log) return;
-            setEditing(log);
-            setWeight(formatDecimal(log.weightKg));
-            setFormError(null);
-          }}
-          onDelete={(entry) => {
-            const log = logs.data?.logs.find((item) => item.id === entry.id);
-            if (log) remove.mutate(log);
-          }}
-          pendingId={remove.isPending ? (remove.variables?.id ?? null) : null}
-          emptyLabel="Nenhuma pesagem nos últimos 30 dias."
-        />
-      </View>
+          {remove.error ? <FormMessage>{friendlyErrorMessage(remove.error)}</FormMessage> : null}
 
-      <DrawerFooter className="px-0 pb-8">
+          <LogHistory
+            entries={entries}
+            isLoading={logs.isLoading}
+            error={logs.error}
+            onRetry={() => logs.refetch()}
+            editingId={editing?.id ?? null}
+            onEdit={(entry) => {
+              const log = logs.data?.logs.find((item) => item.id === entry.id);
+              if (!log) return;
+              setEditing(log);
+              setWeight(formatDecimal(log.weightKg));
+              setFormError(null);
+            }}
+            onDelete={(entry) => {
+              const log = logs.data?.logs.find((item) => item.id === entry.id);
+              if (log) remove.mutate(log);
+            }}
+            pendingId={remove.isPending ? (remove.variables?.id ?? null) : null}
+            emptyLabel="Nenhuma pesagem nos últimos 30 dias."
+          />
+        </View>
+      </DrawerScrollView>
+      <DrawerFooter className="pb-8">
         <Button onPress={submit} loading={save.isPending}>
           {editing
             ? 'Salvar alteração'
@@ -248,6 +254,7 @@ export function LogWeightDrawer({
 
   return (
     <Drawer
+      snapPoints={['85%']}
       open={open}
       onOpenChange={(next) => {
         if (!next) {
@@ -256,7 +263,7 @@ export function LogWeightDrawer({
         }
       }}
     >
-      <DrawerContent className="px-4">{content}</DrawerContent>
+      {content}
     </Drawer>
   );
 }

@@ -14,7 +14,7 @@ import { hojeIso } from '@/components/nutrition/helpers';
 import {
   Button,
   Drawer,
-  DrawerContent,
+  DrawerScrollView,
   DrawerDescription,
   DrawerFooter,
   DrawerHeader,
@@ -145,6 +145,7 @@ export function LogWaterDrawer({
 
   return (
     <Drawer
+      snapPoints={['85%']}
       open={open}
       onOpenChange={(next) => {
         if (!next) {
@@ -153,7 +154,12 @@ export function LogWaterDrawer({
         }
       }}
     >
-      <DrawerContent className="px-4">
+      <DrawerScrollView
+        key={editing?.id ?? 'new'}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        className="flex-1 px-4"
+      >
         <DrawerHeader className="px-0">
           <DrawerTitle>{editing ? 'Editar registro de água' : 'Registrar água'}</DrawerTitle>
           <DrawerDescription>
@@ -221,29 +227,28 @@ export function LogWaterDrawer({
             emptyLabel="Nenhum registro de água nos últimos 7 dias."
           />
         </View>
-
-        <DrawerFooter className="px-0">
-          <Button onPress={submit} loading={save.isPending} disabled={!ml.trim()}>
-            {editing
-              ? 'Salvar alteração'
-              : dia === hoje
-                ? 'Adicionar valor personalizado'
-                : `Adicionar em ${dayLabel(dia, hoje)}`}
+      </DrawerScrollView>
+      <DrawerFooter className="pb-8">
+        <Button onPress={submit} loading={save.isPending} disabled={!ml.trim()}>
+          {editing
+            ? 'Salvar alteração'
+            : dia === hoje
+              ? 'Adicionar valor personalizado'
+              : `Adicionar em ${dayLabel(dia, hoje)}`}
+        </Button>
+        {editing ? (
+          <Button
+            variant="outline"
+            onPress={() => {
+              setEditing(null);
+              setMl('');
+              setFormError(null);
+            }}
+          >
+            Cancelar edição
           </Button>
-          {editing ? (
-            <Button
-              variant="outline"
-              onPress={() => {
-                setEditing(null);
-                setMl('');
-                setFormError(null);
-              }}
-            >
-              Cancelar edição
-            </Button>
-          ) : null}
-        </DrawerFooter>
-      </DrawerContent>
+        ) : null}
+      </DrawerFooter>
     </Drawer>
   );
 }
