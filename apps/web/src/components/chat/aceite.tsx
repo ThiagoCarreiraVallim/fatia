@@ -28,7 +28,12 @@ export function ChatConsentSheet() {
   // Sem saber (erro ao ler), o aceite aparece: aceitar de novo é inofensivo, e escrever
   // sem aceite só daria num 403.
   if (isPending || data?.chat.accepted) return null;
-  return <AiConsentCard onDecline={() => router.push('/')} />;
+  return (
+    <AiConsentCard
+      className="max-h-[55%] overflow-y-auto overscroll-contain"
+      onDecline={() => router.push('/')}
+    />
+  );
 }
 
 /**
@@ -54,15 +59,19 @@ export function AiConsentCard({
     <section
       role="dialog"
       aria-labelledby="aceite-do-chat"
-      className={cn(floating, 'mx-3 mb-3 flex shrink-0 flex-col gap-3 rounded-3xl p-5', className)}
+      className={cn(
+        floating,
+        'mx-3 mb-3 flex shrink-0 flex-col gap-2 rounded-card border border-border p-4',
+        className,
+      )}
     >
       <h2 id="aceite-do-chat" className="text-base font-bold text-foreground">
         {textos.title}
       </h2>
       {corpo ? (
-        <p className="text-sm leading-relaxed text-foreground/75">{corpo}</p>
+        <p className="text-sm leading-relaxed text-muted-foreground">{corpo}</p>
       ) : isError ? (
-        <p role="alert" className="text-sm text-foreground/75">
+        <p role="alert" className="text-sm text-muted-foreground">
           Não consegui carregar o aviso.{' '}
           <button
             type="button"
@@ -73,11 +82,11 @@ export function AiConsentCard({
           </button>
         </p>
       ) : (
-        <p className="text-sm text-foreground/60">Carregando o aviso…</p>
+        <p className="text-sm text-muted-foreground">Carregando o aviso…</p>
       )}
       <Link
         href="/privacy"
-        className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
+        className="inline-flex min-h-11 shrink-0 items-center text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground"
       >
         {textos.link}
       </Link>
@@ -86,19 +95,25 @@ export function AiConsentCard({
           Não consegui gravar o aceite. Tente de novo.
         </p>
       ) : null}
-      <div className="flex gap-2">
+      <div className="flex shrink-0 flex-wrap gap-2">
         <button
           type="button"
           disabled={!corpo || aceitar.isPending}
           onClick={() => aceitar.mutate('chat', { onSuccess: () => onAccepted?.() })}
-          className={cn(limeButton, 'flex-1 rounded-full px-4 py-2.5 text-sm font-bold')}
+          className={cn(
+            limeButton,
+            'min-h-11 grow basis-28 rounded-full px-4 py-2.5 text-sm font-bold',
+          )}
         >
           {textos.accept}
         </button>
         <button
           type="button"
           onClick={onDecline}
-          className={cn(grayButton, 'flex-1 rounded-full px-4 py-2.5 text-sm font-semibold')}
+          className={cn(
+            grayButton,
+            'min-h-11 grow basis-28 rounded-full px-4 py-2.5 text-sm font-semibold',
+          )}
         >
           {textos.decline}
         </button>

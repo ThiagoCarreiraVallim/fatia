@@ -28,7 +28,7 @@ it.each([true, false])(
     }));
     render(
       <>
-        <Conversation />
+        <Conversation>Mensagem</Conversation>
         <ConversationScrollButton label="Última" />
       </>,
     );
