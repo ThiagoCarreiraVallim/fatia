@@ -65,6 +65,7 @@ import { useChatSession } from '@/chat/chat-provider';
 import { useDictation } from '@/chat/dictation';
 import { useKeyboardOverlap } from '@/chat/use-keyboard-overlap';
 import { colors } from '@/theme/colors';
+import { headerButtonClass } from './tab-header';
 import {
   AI_MENU_MOTION,
   AI_MENU_SPRING,
@@ -457,10 +458,7 @@ function SectionLabel({ children, className }: { children: ReactNode; className?
 
 function RoundIcon({ name }: { name: (typeof MOBILE_MANUAL_ITEMS)[number]['icon'] }) {
   return (
-    <View
-      className="h-12 w-12 items-center justify-center rounded-full"
-      style={{ borderWidth: 1, borderColor: colors.borderStrong }}
-    >
+    <View className="h-12 w-12 items-center justify-center rounded-full border border-border bg-card">
       <Icon name={name} size={16} />
     </View>
   );
@@ -484,6 +482,7 @@ function AiMenuPanel({
   const { close, go, pick } = useContext(AiMenuContext);
   const backLabel = useBackLabel();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const { ref: areaDoTeclado, overlap: tecladoCobre } = useKeyboardOverlap(
     Platform.OS === 'android',
   );
@@ -577,10 +576,15 @@ function AiMenuPanel({
         disabled={busy}
         onPress={() => choose(item.key)}
         className="items-center gap-1 active:opacity-70"
-        style={[iconOnly ? null : { width: `${100 / 7}%` }, busy ? { opacity: 0.6 } : null]}
+        style={[
+          iconOnly ? null : { width: '25%', minWidth: 64 * fontScale },
+          busy ? { opacity: 0.6 } : null,
+        ]}
       >
         <RoundIcon name={item.icon} />
-        {iconOnly ? null : <Text className="text-[11px] text-faint">{item.label}</Text>}
+        {iconOnly ? null : (
+          <Text className="text-center text-xs text-muted-foreground">{item.label}</Text>
+        )}
       </Pressable>
     );
   };
@@ -588,7 +592,7 @@ function AiMenuPanel({
   const title = (
     <Text
       accessibilityRole="header"
-      numberOfLines={1}
+      numberOfLines={keyboard ? 1 : undefined}
       className={cn('font-display text-h2 text-foreground', keyboard ? 'flex-1' : 'px-6')}
     >
       O que vamos registrar?
@@ -617,7 +621,7 @@ function AiMenuPanel({
           accessibilityRole="button"
           accessibilityLabel={backLabel}
           onPress={close}
-          className="h-11 w-11 items-center justify-center rounded-full active:bg-muted"
+          className={headerButtonClass()}
         >
           <Icon name="chevL" size={20} color={colors.foreground} />
         </Pressable>
@@ -627,7 +631,7 @@ function AiMenuPanel({
             accessibilityRole="button"
             accessibilityLabel="Conversas"
             onPress={() => go('/chat')}
-            className="h-11 w-11 items-center justify-center rounded-full active:bg-muted"
+            className={headerButtonClass()}
           >
             <Icon name="list" size={16} color={colors.mutedForeground} />
           </Pressable>
@@ -657,8 +661,7 @@ function AiMenuPanel({
 
               <View className="gap-2 px-4">
                 <SectionLabel>Registrar manual</SectionLabel>
-                {/* Grade de 7 da prancha, com Hábito e Check-in (#390). */}
-                <View className="flex-row">
+                <View className="flex-row flex-wrap gap-y-3">
                   {MOBILE_MANUAL_ITEMS.map((item) => manualButton(item, false))}
                 </View>
                 {start.error ? (
@@ -678,7 +681,7 @@ function AiMenuPanel({
                         accessibilityRole="link"
                         accessibilityLabel={`${c.title ?? 'Conversa'}, ${conversationTimeLabel(c)}`}
                         onPress={() => go(`/chat/${c.id}`)}
-                        className="min-h-[44px] flex-row items-center gap-3 rounded-xl px-1 active:bg-muted"
+                        className="min-h-[48px] flex-row items-center gap-3 rounded-xl px-1 py-1 active:bg-muted"
                       >
                         {c.state === 'waiting' ? (
                           <View className="h-2 w-2 rounded-full bg-primary" />
@@ -692,7 +695,7 @@ function AiMenuPanel({
                             }}
                           />
                         ) : null}
-                        <Text numberOfLines={1} className="flex-1 text-sm text-foreground">
+                        <Text numberOfLines={2} className="flex-1 text-sm text-foreground">
                           {c.title ?? 'Conversa'}
                         </Text>
                         <Text
@@ -725,7 +728,7 @@ function AiMenuPanel({
                           accessibilityRole="button"
                           accessibilityLabel={`${item} (exige o plano PRO)`}
                           onPress={() => go(AI_PRO_TEASER.href)}
-                          className="h-11 flex-row items-center gap-2 rounded-full px-3.5 active:opacity-70"
+                          className="min-h-[44px] flex-row items-center gap-2 rounded-full px-3.5 py-1 active:opacity-70"
                           style={{ borderWidth: 1, borderColor: colors.borderStrong }}
                         >
                           <Icon name="lock" size={16} color={colors.mutedForeground} />
@@ -736,7 +739,7 @@ function AiMenuPanel({
                   </View>
                   {/* `card` sobre o fundo do menu, mais fundo que a tela: o `muted`
                       da folha antiga quase some no #0c0c0c e no claro. */}
-                  <View className="mx-4 gap-3 rounded-card bg-card p-3.5">
+                  <View className="mx-4 gap-3 rounded-card border border-border bg-card p-3.5">
                     <View className="flex-row items-center gap-3">
                       <View className="h-8 w-8 items-center justify-center rounded-full bg-primary">
                         <Icon name="spark" size={16} color={colors.primaryForeground} />
@@ -748,24 +751,24 @@ function AiMenuPanel({
                         <Text className="text-b2 text-muted-foreground">{AI_PRO_TEASER.body}</Text>
                       </View>
                     </View>
-                    <View className="flex-row gap-2">
+                    <View className="flex-row flex-wrap gap-2">
                       <Pressable
                         accessibilityRole="button"
                         onPress={() => go(cta.href)}
-                        className="min-h-[44px] flex-1 items-center justify-center rounded-full bg-primary px-4"
+                        className="min-h-[44px] grow basis-32 items-center justify-center rounded-full bg-primary px-3 py-2"
                       >
-                        <Text className="font-sans-bold text-sm text-primary-foreground">
+                        <Text className="text-center font-sans-bold text-sm text-primary-foreground">
                           {cta.label}
                         </Text>
                       </Pressable>
                       <Pressable
                         accessibilityRole="link"
                         onPress={() => go('/profile/connect')}
-                        className="min-h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-full px-4"
+                        className="min-h-[44px] grow basis-36 flex-row items-center justify-center gap-2 rounded-full px-3 py-2"
                         style={{ borderWidth: 1, borderColor: colors.borderStrong }}
                       >
                         <Icon name="link" size={16} color={colors.mutedForeground} />
-                        <Text className="font-sans-semibold text-sm text-muted-foreground">
+                        <Text className="shrink text-center font-sans-semibold text-sm text-muted-foreground">
                           Minha IA (MCP)
                         </Text>
                       </Pressable>
@@ -779,12 +782,20 @@ function AiMenuPanel({
           {usable ? (
             <View className="gap-3 pt-2">
               {keyboard && showManual && empty ? (
-                <View
+                <ScrollView
+                  horizontal
                   accessibilityLabel="Registrar manual"
-                  className="flex-row justify-between px-4"
+                  keyboardShouldPersistTaps="handled"
+                  showsHorizontalScrollIndicator={false}
+                  contentContainerStyle={{
+                    flexGrow: 1,
+                    justifyContent: 'space-between',
+                    gap: 4,
+                    paddingHorizontal: 16,
+                  }}
                 >
                   {MOBILE_MANUAL_ITEMS.map((item) => manualButton(item, true))}
-                </View>
+                </ScrollView>
               ) : null}
 
               {chipSection || keyboard ? (
@@ -801,7 +812,7 @@ function AiMenuPanel({
                       accessibilityState={{ selected: showManual }}
                       onPress={() => setShowManual((v) => !v)}
                       className={cn(
-                        'h-11 flex-row items-center gap-2 rounded-full px-3.5',
+                        'min-h-[44px] flex-row items-center gap-2 rounded-full px-3.5 py-1',
                         showManual ? 'bg-foreground' : 'bg-muted',
                       )}
                     >
@@ -829,7 +840,7 @@ function AiMenuPanel({
                         onPress={() =>
                           chipSection.onTap === 'fill' ? setDraft(phrase) : send(phrase)
                         }
-                        className="h-11 flex-row items-center gap-2 rounded-full bg-muted px-3.5 active:opacity-70"
+                        className="min-h-[44px] flex-row items-center gap-2 rounded-full bg-muted px-3.5 py-1 active:opacity-70"
                       >
                         {icon ? (
                           <Icon name={icon} size={16} color={colors.faintForeground} />
@@ -842,7 +853,7 @@ function AiMenuPanel({
                     <Pressable
                       accessibilityRole="button"
                       onPress={() => go('/nutrition/photo')}
-                      className="h-11 flex-row items-center gap-2 rounded-full bg-muted px-3.5"
+                      className="min-h-[44px] flex-row items-center gap-2 rounded-full bg-muted px-3.5 py-1"
                     >
                       <Icon name="camera" size={16} color={colors.faintForeground} />
                       <Text className="text-b2 text-foreground">Foto do prato</Text>
@@ -859,7 +870,7 @@ function AiMenuPanel({
 
               <View className="flex-row items-center gap-2 px-4">
                 <View
-                  className="h-14 flex-1 flex-row items-center gap-1 rounded-full bg-muted pl-1.5 pr-4"
+                  className="min-h-[56px] flex-1 flex-row items-center gap-1 rounded-full bg-muted pl-1.5 pr-4"
                   style={{ borderWidth: 1.5, borderColor: colors.primary }}
                 >
                   {availability?.photos ? (
@@ -888,7 +899,7 @@ function AiMenuPanel({
                     }}
                     returnKeyType="send"
                     onSubmitEditing={() => send(draft)}
-                    className="h-[52px] flex-1 font-sans text-base text-foreground"
+                    className="min-h-[52px] flex-1 font-sans text-base text-foreground"
                   />
                 </View>
                 {draft.trim() ? (
