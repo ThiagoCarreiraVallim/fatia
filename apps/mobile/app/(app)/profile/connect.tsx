@@ -3,6 +3,7 @@ import { AppState, Linking, Platform, Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Clipboard from 'expo-clipboard';
 import { useQuery } from '@tanstack/react-query';
+import { duration } from '@fatia/design';
 import {
   AI_PROVIDER_OPTIONS,
   CONNECT_AI_TUTORIAL_ID,
@@ -98,7 +99,7 @@ export default function ConnectAiScreen() {
     if (result === 'failed') return;
     // Copiou: o próximo passo é entrar e autorizar, com o e-mail desta conta.
     setOpenStep(steps.length - 1);
-    timer.current = setTimeout(() => setCopy('idle'), 2500);
+    timer.current = setTimeout(() => setCopy('idle'), duration.toast);
   }
 
   return (
@@ -131,7 +132,7 @@ export default function ConnectAiScreen() {
             accessibilityRole="link"
             onPress={() => void Linking.openURL(install.url)}
           >
-            <Text className="font-sans-bold text-[15px] text-primary-foreground">
+            <Text className="shrink text-center font-sans-bold text-[15px] text-primary-foreground">
               {install.label}
             </Text>
             <Icon name="arrowUR" size={16} color={colors.primaryForeground} />
@@ -192,7 +193,7 @@ export default function ConnectAiScreen() {
                 {serverUrl ?? '…'}
               </Text>
               <Button
-                size="xs"
+                size="sm"
                 disabled={!serverUrl}
                 onPress={() => void copyAddress()}
                 accessibilityLabel={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
@@ -246,7 +247,7 @@ export default function ConnectAiScreen() {
 
         {panel === 'test' ? (
           <>
-            <View className="gap-1.5 rounded-card bg-muted px-[18px] py-4">
+            <View className="gap-1.5 rounded-card border border-border bg-muted px-[18px] py-4">
               <Text className="font-sans-bold text-[15px] text-foreground">
                 Teste: “{VERIFY_PROMPT}”
               </Text>
@@ -262,8 +263,7 @@ export default function ConnectAiScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => setPanel('fail')}
-              hitSlop={10}
-              className="self-start"
+              className="min-h-11 justify-center self-start active:opacity-70"
             >
               <Text className="font-sans-bold text-[14px] text-primary-text">Não funcionou?</Text>
             </Pressable>
@@ -299,8 +299,7 @@ export default function ConnectAiScreen() {
             <Pressable
               accessibilityRole="button"
               onPress={() => setPanel('no-mcp')}
-              hitSlop={10}
-              className="self-center"
+              className="min-h-11 justify-center self-center active:opacity-70"
             >
               <Text className="font-sans-semibold text-[13px] text-muted-foreground">
                 Meu app não aceita MCP
@@ -308,7 +307,7 @@ export default function ConnectAiScreen() {
             </Pressable>
           </View>
         ) : (
-          <View className="gap-2.5 rounded-card bg-card p-5">
+          <View className="gap-2.5 rounded-card border border-border bg-card p-5">
             <PanelHeader
               icon="info"
               color={colors.mutedForeground}
@@ -316,10 +315,10 @@ export default function ConnectAiScreen() {
               onClose={setPanel}
             />
             <Text className="text-[13px] text-muted-foreground">{NO_MCP_BODY}</Text>
-            <View className="flex-row gap-2">
+            <View className="flex-row flex-wrap gap-2">
               <Button
                 variant="secondary"
-                className="flex-1"
+                className="grow basis-[140px]"
                 textClassName="font-bold"
                 onPress={ai.open}
               >
@@ -327,7 +326,7 @@ export default function ConnectAiScreen() {
               </Button>
               <Button
                 variant="outline"
-                className="flex-1"
+                className="grow basis-[140px]"
                 textClassName="font-bold"
                 loading={exportData.isPending}
                 onPress={() => exportData.mutate()}

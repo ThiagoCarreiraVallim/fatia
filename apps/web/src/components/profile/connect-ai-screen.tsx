@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
+import { duration } from '@fatia/design';
 import {
   AI_PROVIDER_OPTIONS,
   CONNECT_AI_TUTORIAL_ID,
@@ -88,7 +89,7 @@ export function ConnectAiScreen() {
       // Copiou: o próximo passo é entrar e autorizar, com o e-mail desta conta.
       setOpenStep(steps.length - 1);
       if (copyTimer.current) clearTimeout(copyTimer.current);
-      copyTimer.current = setTimeout(() => setCopy('idle'), 2500);
+      copyTimer.current = setTimeout(() => setCopy('idle'), duration.toast);
     } catch {
       // Fora de contexto seguro (http na rede local, comum em self-host) ou sem
       // permissão, o navegador recusa. Sem aviso, o toque não faria nada.
@@ -181,7 +182,8 @@ export function ConnectAiScreen() {
               </code>
               <Button
                 type="button"
-                size="xs"
+                size="sm"
+                className="min-h-11 text-[13px] font-bold"
                 disabled={!serverUrl}
                 onClick={() => void copyAddress()}
                 aria-label={copy === 'copied' ? 'Endereço copiado' : 'Copiar endereço'}
@@ -233,7 +235,7 @@ export function ConnectAiScreen() {
 
       {panel === 'test' ? (
         <>
-          <div className="flex flex-col gap-1.5 rounded-card bg-muted px-[18px] py-4">
+          <div className="flex flex-col gap-1.5 rounded-card border border-border bg-muted px-[18px] py-4">
             <b className="text-[15px] text-foreground">Teste: “{VERIFY_PROMPT}”</b>
             {status?.recent ? (
               <span className="text-[13px] text-muted-foreground">
@@ -246,7 +248,7 @@ export function ConnectAiScreen() {
           <button
             type="button"
             onClick={() => setPanel('fail')}
-            className="self-start text-[14px] font-bold text-primary-text underline-offset-4 hover:underline"
+            className="min-h-11 self-start text-[14px] font-bold text-primary-text underline-offset-4 hover:underline"
           >
             Não funcionou?
           </button>
@@ -277,7 +279,7 @@ export function ConnectAiScreen() {
           <button
             type="button"
             onClick={() => setPanel('no-mcp')}
-            className="self-center text-[13px] font-semibold text-muted-foreground underline-offset-4 hover:underline"
+            className="min-h-11 self-center text-[13px] font-semibold text-muted-foreground underline-offset-4 hover:underline"
           >
             Meu app não aceita MCP
           </button>
@@ -285,7 +287,7 @@ export function ConnectAiScreen() {
       ) : (
         <section
           aria-label={NO_MCP_TITLE}
-          className="flex flex-col gap-2.5 rounded-card bg-card p-5"
+          className="flex flex-col gap-2.5 rounded-card border border-border bg-card p-5"
         >
           <PanelHeader
             icon="info"
@@ -294,12 +296,12 @@ export function ConnectAiScreen() {
             onClose={setPanel}
           />
           <p className="text-[13px] text-muted-foreground">{NO_MCP_BODY}</p>
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             <Button
               type="button"
               variant="secondary"
               size="lg"
-              className="flex-1 bg-muted hover:bg-surface-3"
+              className="grow basis-[140px] bg-muted hover:bg-surface-3"
               onClick={ai.open}
             >
               Usar a IA do Fatia
@@ -308,7 +310,7 @@ export function ConnectAiScreen() {
               type="button"
               variant="outline"
               size="lg"
-              className="flex-1"
+              className="grow basis-[140px]"
               disabled={exportData.isPending}
               onClick={() => exportData.mutate()}
             >
