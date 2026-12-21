@@ -50,7 +50,10 @@ const CATEGORY_CHIP: Record<MemoryCategory, { icon: LucideIcon; className: strin
   TRAINING: { icon: Info, className: 'bg-warning/15 text-warning' },
   HABIT: { icon: Sun, className: 'bg-primary/15 text-success' },
 };
-const NO_CATEGORY_CHIP = { icon: BookOpen, className: 'bg-foreground/[0.08] text-foreground/70' };
+const NO_CATEGORY_CHIP = {
+  icon: BookOpen,
+  className: 'bg-foreground/[0.08] text-muted-foreground',
+};
 
 function Item({ memoria }: { memoria: ChatMemory }) {
   const queryClient = useQueryClient();
@@ -78,8 +81,8 @@ function Item({ memoria }: { memoria: ChatMemory }) {
         onBlur={() => setConfirmando(false)}
         className={cn(
           ghostButton,
-          'shrink-0 rounded p-1.5',
-          confirmando ? 'text-danger' : 'text-foreground/50',
+          'min-h-11 min-w-11 shrink-0 rounded-full p-1.5',
+          confirmando ? 'text-danger' : 'text-muted-foreground',
         )}
       >
         {confirmando ? (
@@ -104,7 +107,7 @@ function CategoryChip({ category }: { category: MemoryCategory | null }) {
   );
 }
 
-function ApagarTodas() {
+function ForgetAll() {
   const queryClient = useQueryClient();
   const [confirmando, setConfirmando] = useState(false);
   const apagar = useMutation({
@@ -142,20 +145,20 @@ function ApagarTodas() {
           Não consegui apagar agora. Tente de novo.
         </p>
       ) : null}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         <button
           type="button"
           aria-label="Confirmar: apagar todas"
           disabled={apagar.isPending}
           onClick={() => apagar.mutate()}
-          className="rounded-full bg-danger px-4 py-2 text-sm font-semibold text-white"
+          className="min-h-11 rounded-full bg-danger/10 px-4 py-2 text-sm font-semibold text-danger"
         >
           {MEMORIES_COPY.deleteAllConfirm}
         </button>
         <button
           type="button"
           onClick={() => setConfirmando(false)}
-          className={cn(ghostButton, 'rounded-full px-4 py-2 text-sm')}
+          className={cn(ghostButton, 'min-h-11 rounded-full px-4 py-2 text-sm')}
         >
           Cancelar
         </button>
@@ -201,9 +204,9 @@ export function MemoriesDrawer({
             <p className="py-4 text-sm text-muted-foreground">Não deu para carregar agora.</p>
           ) : (
             <>
-              <section className="flex flex-col gap-1.5">
-                <div className="flex items-baseline justify-between text-sm">
-                  <span className="text-foreground/70">{MEMORIES_COPY.saved}</span>
+              <section className="flex flex-col gap-1.5 rounded-card border border-border bg-muted p-4">
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-sm">
+                  <span className="text-muted-foreground">{MEMORIES_COPY.saved}</span>
                   <span className="font-semibold text-foreground">
                     {memoryCountLabel(memorias.length)}
                   </span>
@@ -237,7 +240,7 @@ export function MemoriesDrawer({
                 <ShieldCheck size={16} aria-hidden className="shrink-0 text-foreground/60" />
                 {MEMORIES_COPY.teamNote}
               </p>
-              {memorias.length > 0 ? <ApagarTodas /> : null}
+              {memorias.length > 0 ? <ForgetAll /> : null}
             </>
           )}
         </div>

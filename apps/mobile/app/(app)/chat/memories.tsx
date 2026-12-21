@@ -77,8 +77,12 @@ export default function MemoriesScreen() {
           <ErrorState error={memorias.error} onRetry={() => memorias.refetch()} />
         ) : null}
         {memorias.data ? (
-          <View className="gap-1.5">
-            <View className="flex-row items-baseline justify-between">
+          <View className="gap-1.5 rounded-card border border-border bg-card p-4">
+            <View
+              accessible
+              accessibilityLabel={`${MEMORIES_COPY.saved}, ${memoryCountLabel(total)}`}
+              className="flex-row flex-wrap items-baseline justify-between gap-x-3"
+            >
               <Text className="text-sm text-muted-foreground">{MEMORIES_COPY.saved}</Text>
               <Text className="text-sm font-semibold text-foreground">
                 {memoryCountLabel(total)}
