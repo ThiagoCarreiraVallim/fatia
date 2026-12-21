@@ -22,6 +22,9 @@ import {
   averagePace,
   cardioSummary,
   chartCardView,
+  chartDestination,
+  chartSelection,
+  overviewRange,
   formatPace,
   linePath,
   newBestCount,
@@ -598,6 +601,7 @@ describe('cartão do gráfico (Al-G6)', () => {
       { loadUnit: 'KG', metric: 'max_weight' },
     );
 
+    expect(v.deltaTone).toBe('mute');
     expect(v).toMatchObject({
       label: 'Peso',
       big: '70,2 kg',
@@ -687,5 +691,28 @@ describe('registrar peso: o dia (Al-G7)', () => {
     expect(logDayTitle('2026-11-04', '2026-11-04')).toBe('Hoje · 4 nov');
     expect(logDayTitle('2026-11-03', '2026-11-04')).toBe('Ontem · 3 nov');
     expect(logDayTitle('2026-10-30', '2026-11-04')).toBe('Sex · 30 out');
+  });
+});
+
+describe('Continuidade entre Progresso e Gráficos', () => {
+  it('mantém o período e abre a medida que foi tocada', () => {
+    for (const days of ['30', '90', '365']) {
+      for (const kind of ['weight', 'steps', 'strength', 'cardio'] as const) {
+        const url = new URL(chartDestination(kind, days), 'https://example.test');
+        expect(url.pathname).toBe('/progress/charts');
+        expect(chartSelection(url.searchParams.get('kind'), url.searchParams.get('days'))).toEqual({
+          kind,
+          range: days,
+        });
+      }
+    }
+  });
+  it('valida links diretos e restringe os períodos de cada tela', () => {
+    expect(chartSelection('steps', '14')).toEqual({ kind: 'steps', range: '14' });
+    expect(chartSelection('cardio', '180')).toEqual({ kind: 'cardio', range: '180' });
+    expect(chartSelection('unknown', '9999')).toEqual({ kind: 'weight', range: '30' });
+    expect(chartSelection(undefined, undefined)).toEqual({ kind: 'weight', range: '30' });
+    expect(overviewRange('180')).toBe('30');
+    expect(overviewRange('365')).toBe('365');
   });
 });

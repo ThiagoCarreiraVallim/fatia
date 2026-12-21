@@ -677,6 +677,7 @@ export const CHART_RANGES: { value: number; label: string }[] = [
   { value: 30, label: '30d' },
   { value: 90, label: '90d' },
   { value: 180, label: '180d' },
+  { value: 365, label: '1 ano' },
 ];
 
 /** O período do G1. */
@@ -685,6 +686,31 @@ export const OVERVIEW_RANGES: { value: number; label: string }[] = [
   { value: 90, label: '90d' },
   { value: 365, label: '1 ano' },
 ];
+
+type RangeParam = string | string[] | null | undefined;
+
+export function overviewRange(value: RangeParam): string {
+  return typeof value === 'string' && OVERVIEW_RANGES.some((r) => String(r.value) === value)
+    ? value
+    : '30';
+}
+
+/** Um link direto tem os mesmos limites do seletor e não pode disparar uma consulta fora deles. */
+export function chartSelection(kind: RangeParam, days: RangeParam) {
+  return {
+    kind: CHART_KINDS.find((k) => k.value === kind)?.value ?? 'weight',
+    range:
+      typeof days === 'string' && CHART_RANGES.some((r) => String(r.value) === days) ? days : '30',
+  };
+}
+
+export function chartDestination(kind: ChartKind, days: string): string {
+  const params = new URLSearchParams();
+  if (kind !== 'weight') params.set('kind', kind);
+  if (days !== '30') params.set('days', days);
+  const query = params.toString();
+  return query ? `/progress/charts?${query}` : '/progress/charts';
+}
 
 export type StrengthChartMetric = 'max_weight' | 'estimated_1rm' | 'total_volume';
 
@@ -925,7 +951,7 @@ export function chartCardView(
         label: 'Peso',
         big: w?.currentWeightKg != null ? `${formatDecimal(w.currentWeightKg)} kg` : '—',
         delta: w && w.points.length >= 2 ? signedDelta(w.totalDeltaKg, 'kg') : null,
-        deltaTone: 'ok',
+        deltaTone: 'mute',
         bars: null,
         line: w?.points.map((p) => p.weightKg) ?? [],
         summary: w ? weightSummary(w) : [],
