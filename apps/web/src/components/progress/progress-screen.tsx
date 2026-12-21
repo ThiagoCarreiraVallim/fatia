@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
   OVERVIEW_RANGES,
+  chartDestination,
+  overviewRange,
+  type ChartKind,
   achievementTally,
   assessmentKeys,
   assessmentsApi,
@@ -32,7 +35,15 @@ import { HeatCell, MiniBars, Sparkline, ToneBadge } from './progress-ui';
  * últimos 14 dias e os atalhos para % de gordura, recordes e conquistas.
  */
 export function ProgressScreen() {
-  const [range, setRange] = useState('30');
+  const range = overviewRange(useSearchParams().get('days'));
+
+  function chooseRange(next: string) {
+    const url = new URL(window.location.href);
+    if (next === '30') url.searchParams.delete('days');
+    else url.searchParams.set('days', next);
+    window.history.replaceState(null, '', url);
+  }
+
   const days = Number(range);
 
   const assessments = useQuery({
@@ -94,6 +105,7 @@ export function ProgressScreen() {
     .map((v) => -v);
 
   const minis: {
+    kind: ChartKind;
     label: string;
     icon: IconName;
     iconClass: string;
@@ -102,6 +114,7 @@ export function ProgressScreen() {
     chart: React.ReactNode;
   }[] = [
     {
+      kind: 'steps',
       label: 'Passos',
       icon: 'steps',
       iconClass: 'text-steps',
@@ -110,6 +123,7 @@ export function ProgressScreen() {
       chart: <MiniBars values={bucketize(stepValues, 7)} height={22} colorClass="bg-steps" />,
     },
     {
+      kind: 'strength',
       label: 'Força',
       icon: 'dumbbell',
       iconClass: 'text-primary',
@@ -118,6 +132,7 @@ export function ProgressScreen() {
       chart: <Sparkline values={strength.values} height={22} fill={false} />,
     },
     {
+      kind: 'cardio',
       label: 'Cardio',
       icon: 'heart',
       iconClass: 'text-danger',
@@ -138,12 +153,12 @@ export function ProgressScreen() {
         label="Período"
         options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
         value={range}
-        onChange={setRange}
+        onChange={chooseRange}
       />
 
       <section className="flex flex-col gap-3 rounded-card bg-card p-4">
         <Link
-          href="/progress/charts"
+          href={chartDestination('weight', range)}
           className="flex flex-col gap-1"
           aria-label="Peso, ver gráfico"
         >
@@ -164,7 +179,7 @@ export function ProgressScreen() {
           {minis.map((m) => (
             <Link
               key={m.label}
-              href="/progress/charts"
+              href={chartDestination(m.kind, range)}
               className="flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-muted px-2.5 pb-2 pt-2.5"
             >
               <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
@@ -181,7 +196,7 @@ export function ProgressScreen() {
         </div>
 
         <Link
-          href="/progress/charts"
+          href={chartDestination('weight', range)}
           className="flex min-h-5 items-center justify-between pt-3 shadow-[inset_0_1px_0_hsl(var(--border))]"
         >
           <span className="text-sm font-bold">Ver todos os gráficos</span>

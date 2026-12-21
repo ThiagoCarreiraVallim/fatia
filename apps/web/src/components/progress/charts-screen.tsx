@@ -1,11 +1,13 @@
 'use client';
 
+import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CHART_KINDS,
   CHART_NOTES,
   CHART_RANGES,
+  chartSelection,
   STRENGTH_METRICS,
   chartCardView,
   describeSeries,
@@ -13,7 +15,6 @@ import {
   progressApi,
   shortDayOf,
   workoutApi,
-  type ChartKind,
   type Exercise,
   type StrengthChartMetric,
 } from '@fatia/api-client';
@@ -34,9 +35,15 @@ import { MiniBars, Sparkline, ToneBadge } from './progress-ui';
  */
 export function ChartsScreen() {
   const { loadUnit } = useUnitPrefs();
-  const [range, setRange] = useState('30');
+  const params = useSearchParams();
+  const { range, kind } = chartSelection(params.get('kind'), params.get('days'));
   const days = Number(range);
-  const [kind, setKind] = useState<ChartKind>('weight');
+
+  function chooseChart(key: 'kind' | 'days', value: string) {
+    const url = new URL(window.location.href);
+    url.searchParams.set(key, value);
+    window.history.replaceState(null, '', url);
+  }
   const [metric, setMetric] = useState<StrengthChartMetric>('max_weight');
   const [picked, setPicked] = useState<Exercise | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -109,7 +116,7 @@ export function ChartsScreen() {
         label="Período"
         options={CHART_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
         value={range}
-        onChange={setRange}
+        onChange={(next) => chooseChart('days', next)}
       />
 
       <div className="grid grid-cols-4 gap-1.5">
@@ -119,7 +126,7 @@ export function ChartsScreen() {
             selected={kind === k.value}
             // O `.chip.lime` da prancha: o tipo escolhido é o verde da marca.
             tone={kind === k.value ? 'primary' : 'default'}
-            onClick={() => setKind(k.value)}
+            onClick={() => chooseChart('kind', k.value)}
             className="justify-center gap-1 px-1.5"
           >
             <Icon name={k.icon as 'scale'} size={16} />

@@ -1,3 +1,4 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -5,6 +6,7 @@ import {
   CHART_KINDS,
   CHART_NOTES,
   CHART_RANGES,
+  chartSelection,
   STRENGTH_METRICS,
   chartCardView,
   describeSeries,
@@ -12,7 +14,6 @@ import {
   progressApi,
   shortDayOf,
   workoutApi,
-  type ChartKind,
   type Exercise,
   type StrengthChartMetric,
 } from '@fatia/api-client';
@@ -33,9 +34,10 @@ import { colors } from '@/theme/colors';
  */
 export default function ChartsScreen() {
   const { loadUnit } = useUnitPrefs();
-  const [range, setRange] = useState('30');
+  const router = useRouter();
+  const params = useLocalSearchParams<{ kind?: string; days?: string }>();
+  const { range, kind } = chartSelection(params.kind, params.days);
   const days = Number(range);
-  const [kind, setKind] = useState<ChartKind>('weight');
   const [metric, setMetric] = useState<StrengthChartMetric>('max_weight');
   const [picked, setPicked] = useState<Exercise | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -94,7 +96,7 @@ export default function ChartsScreen() {
             label="Período"
             options={CHART_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
             value={range}
-            onChange={setRange}
+            onChange={(next) => router.setParams({ days: next })}
           />
 
           <View className="flex-row gap-1.5">
@@ -105,7 +107,7 @@ export default function ChartsScreen() {
                 label={k.label}
                 selected={kind === k.value}
                 tone="lime"
-                onPress={() => setKind(k.value)}
+                onPress={() => router.setParams({ kind: k.value })}
                 className="flex-1 px-1.5"
               />
             ))}

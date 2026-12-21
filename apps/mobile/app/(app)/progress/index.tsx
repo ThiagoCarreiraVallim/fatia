@@ -1,9 +1,12 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   OVERVIEW_RANGES,
+  chartDestination,
+  overviewRange,
+  type ChartKind,
   achievementTally,
   assessmentKeys,
   assessmentsApi,
@@ -35,7 +38,8 @@ import { colors } from '@/theme/colors';
 export default function ProgressScreen() {
   const router = useRouter();
   const qc = useQueryClient();
-  const [range, setRange] = useState('30');
+  const params = useLocalSearchParams<{ days?: string }>();
+  const range = overviewRange(params.days);
   const [refreshing, setRefreshing] = useState(false);
   const days = Number(range);
 
@@ -112,6 +116,7 @@ export default function ProgressScreen() {
   const recordCount = records.data ? strengthRecordCount(records.data) : null;
 
   const minis: {
+    kind: ChartKind;
     label: string;
     icon: IconName;
     color: string;
@@ -120,6 +125,7 @@ export default function ProgressScreen() {
     chart: ReactNode;
   }[] = [
     {
+      kind: 'steps',
       label: 'Passos',
       icon: 'steps',
       color: colors.steps,
@@ -128,6 +134,7 @@ export default function ProgressScreen() {
       chart: <MiniBars values={bucketize(stepValues, 7)} height={22} />,
     },
     {
+      kind: 'strength',
       label: 'Força',
       icon: 'dumbbell',
       color: colors.primary,
@@ -136,6 +143,7 @@ export default function ProgressScreen() {
       chart: <Sparkline values={strength.values} height={22} fill={false} />,
     },
     {
+      kind: 'cardio',
       label: 'Cardio',
       icon: 'heart',
       color: colors.danger,
@@ -154,13 +162,13 @@ export default function ProgressScreen() {
           label="Período"
           options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
           value={range}
-          onChange={setRange}
+          onChange={(next) => router.setParams({ days: next })}
         />
         <View className="gap-3 rounded-card bg-card p-4">
           <Pressable
             accessibilityRole="link"
             accessibilityLabel={`Peso: ${current === null ? 'sem registro' : `${formatDecimal(current)} kg`}. Ver gráfico`}
-            onPress={() => go('/progress/charts')}
+            onPress={() => go(chartDestination('weight', range))}
             className="gap-1"
           >
             <View className="flex-row items-center justify-between">
@@ -184,7 +192,7 @@ export default function ProgressScreen() {
                 key={m.label}
                 accessibilityRole="link"
                 accessibilityLabel={`${m.label}: ${m.value}${m.unit}`}
-                onPress={() => go('/progress/charts')}
+                onPress={() => go(chartDestination(m.kind, range))}
                 className="flex-1 basis-0 gap-0.5 rounded-[14px] bg-muted px-2.5 pb-2 pt-2.5"
               >
                 <View className="flex-row items-center gap-1">
@@ -204,7 +212,7 @@ export default function ProgressScreen() {
 
           <Pressable
             accessibilityRole="link"
-            onPress={() => go('/progress/charts')}
+            onPress={() => go(chartDestination('weight', range))}
             className="min-h-[32px] flex-row items-center justify-between border-t border-border pt-3"
           >
             <Text className="font-sans-bold text-sm text-foreground">Ver todos os gráficos</Text>

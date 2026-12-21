@@ -176,9 +176,53 @@ function mockAll() {
   workoutApi.recordsOverview.mockResolvedValue(RECORDS);
 }
 
-afterEach(() => vi.clearAllMocks());
+// Assim como o App Router, o teste notifica useSearchParams quando muda a entrada atual.
+vi.mock('next/navigation', async () => {
+  const { useSyncExternalStore } = await import('react');
+  const subscribe = (notify: () => void) => {
+    const replace = history.replaceState;
+    history.replaceState = (...args) => {
+      replace.apply(history, args);
+      notify();
+    };
+    return () => {
+      history.replaceState = replace;
+    };
+  };
+  return {
+    useSearchParams: () =>
+      new URLSearchParams(useSyncExternalStore(subscribe, () => location.search)),
+  };
+});
+
+afterEach(() => {
+  history.replaceState(null, '', '/');
+  vi.clearAllMocks();
+});
 
 describe('Progresso (Al-G1)', () => {
+  it('Passos leva a Passos no período escolhido e voltar o restitui', async () => {
+    mockAll();
+    const user = userEvent.setup();
+    history.replaceState(null, '', '/progress');
+    const screenBefore = wrap(<ProgressScreen />);
+    await user.click(screen.getByRole('radio', { name: '90d' }));
+    const selection = location.href;
+    const target = screen.getByRole('link', { name: /Passos/ });
+    expect(target).toHaveAttribute('href', '/progress/charts?kind=steps&days=90');
+    screenBefore.unmount();
+    history.replaceState(null, '', target.getAttribute('href'));
+    const charts = wrap(<ChartsScreen />);
+    expect(
+      await screen.findByRole('button', { name: 'Passos', pressed: true }),
+    ).toBeInTheDocument();
+    expect(progressApi.steps).toHaveBeenLastCalledWith(90);
+    charts.unmount();
+    history.replaceState(null, '', selection);
+    wrap(<ProgressScreen />);
+    expect(screen.getByRole('radio', { name: '90d', checked: true })).toBeInTheDocument();
+  });
+
   it('leva aos gráficos, à constância, aos recordes e às conquistas', async () => {
     mockAll();
     wrap(<ProgressScreen />);
