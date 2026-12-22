@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Pressable, View, useWindowDimensions } from 'react-native';
+import { canReturnToParent } from './page-intent';
 import { PageHeading, usePageLink } from './page-focus';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { usePathname, useRouter } from 'expo-router';
+import { useNavigation, usePathname, useRouter } from 'expo-router';
 import { ChevronLeft, X } from 'lucide-react-native';
 import { hasTopBar, routeInfo } from '@fatia/api-client';
 import { colors } from '@/theme/colors';
@@ -23,13 +24,8 @@ export function useTopBarVisible(): boolean {
 }
 
 /**
- * Barra de topo das telas empurradas, igual à do PWA (`app-top-bar.tsx`) e às
- * pranchas (Al-V2, Al-N7): "voltar" num quadrado de cantos arredondados, o
- * título (Sora 17/600) no centro e as ações da tela à direita.
- *
- * Voltar sobe pelo mapa de rotas do api-client (`routeInfo`), não pelo
- * histórico: um link aberto direto (convite, notificação) também volta pelo
- * caminho certo até o Início, e por isso a barra de baixo não tem aba Início.
+ * A seta preserva a visita anterior quando ela corresponde à tela de destino.
+ * Em links diretos, o destino vem do mapa compartilhado com a web.
  */
 export function TopBar({
   title,
@@ -49,6 +45,7 @@ export function TopBar({
 }) {
   const insets = useSafeAreaInsets();
   const router = useRouter();
+  const navigation = useNavigation();
   const pathname = usePathname();
   const info = routeInfo(pathname);
 
@@ -57,6 +54,7 @@ export function TopBar({
   const stacked = height > 60;
   const back = usePageLink(() => {
     if (onBack) onBack();
+    else if (parent && canReturnToParent(navigation.getState(), parent)) navigation.goBack();
     else if (parent) router.navigate(parent);
   });
   if (!hasTopBar(pathname)) return null;
