@@ -488,6 +488,25 @@ describe('/community/[groupId] (o mural)', () => {
     expect(input()).toHaveValue('');
   });
 
+  it('a resposta não enviada continua lá depois dos 5 minutos do cache padrão', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      vi.mocked(feedApi.get).mockResolvedValue({ ...post(), comments: [] });
+      renderPage();
+      const toggle = await screen.findByRole('button', { name: 'Comentar' });
+      const input = () => screen.getByRole('textbox', { name: 'Escreva um comentário' });
+      await user.click(toggle);
+      await user.type(input(), 'Valeu!');
+      await user.click(toggle);
+      await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+      await user.click(toggle);
+      expect(input()).toHaveValue('Valeu!');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('os avisos fixados ficam no carrossel do topo, com o prazo', async () => {
     renderPage(
       pagina({

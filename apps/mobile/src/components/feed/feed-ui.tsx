@@ -205,8 +205,11 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
   const [draft, setDraft] = useState(() => qc.getQueryData<string>(draftKey) ?? '');
   function updateDraft(value: string) {
     setDraft(value);
-    if (value) qc.setQueryData(draftKey, value);
-    else qc.removeQueries({ queryKey: draftKey, exact: true });
+    if (value) {
+      // Sem isto o cache descarta o texto 5 minutos depois de os comentários fecharem.
+      qc.setQueryDefaults(draftKey, { gcTime: Infinity });
+      qc.setQueryData(draftKey, value);
+    } else qc.removeQueries({ queryKey: draftKey, exact: true });
   }
   const [denunciando, setDenunciando] = useState<PostComment | null>(null);
   const detalhe = useQuery({
