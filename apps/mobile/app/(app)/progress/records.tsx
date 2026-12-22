@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
@@ -41,9 +42,9 @@ export default function RecordsScreen() {
 
         {highlight ? (
           <View className="gap-2.5 rounded-card bg-primary p-4">
-            <View className="flex-row items-start justify-between gap-2">
+            <View className="flex-row flex-wrap items-start justify-between gap-2">
               <View className="min-w-0 flex-1 gap-0.5">
-                <Text className="font-sans-bold text-[12px] uppercase text-primary-foreground opacity-70">
+                <Text className="font-sans-bold text-[12px] uppercase text-primary-foreground">
                   Maior evolução do mês
                 </Text>
                 <Text className="font-display text-[22px] leading-[26px] text-primary-foreground">
@@ -68,7 +69,7 @@ export default function RecordsScreen() {
                   }}
                 />
               </View>
-              <Text className="font-sans-semibold text-[13px] text-primary-foreground opacity-80">
+              <Text className="font-sans-semibold text-[13px] text-primary-foreground">
                 {highlight.scale}
               </Text>
             </View>
@@ -77,43 +78,36 @@ export default function RecordsScreen() {
 
         {query.data ? (
           <>
-            <View className="flex-row gap-1.5">
+            <View className="flex-row flex-wrap gap-1.5">
               {RECORD_GROUP_FILTERS.map((f) => (
                 <IconChip
                   key={f.value}
                   label={f.label}
                   selected={group === f.value}
                   onPress={() => setGroup(f.value)}
-                  className="flex-1 px-1"
+                  className="grow basis-[60px] px-1"
                 />
               ))}
             </View>
 
             {rows.length > 0 ? (
-              <View accessibilityLabel="Recordes" className="overflow-hidden rounded-card bg-card">
+              <View accessibilityLabel="Recordes" className={`overflow-hidden ${surface.card}`}>
                 {rows.map((r, i) => (
                   <View
                     key={r.id}
                     accessible
                     accessibilityLabel={`${r.title}: ${r.value} ${r.unit}. ${r.subtitle}`}
                     className={cn(
-                      'flex-row items-center gap-3 px-4 py-3',
+                      'flex-row flex-wrap items-center gap-3 px-4 py-3',
                       i > 0 && 'border-t border-border',
                     )}
                   >
-                    <View
-                      className="h-10 w-10 items-center justify-center rounded-[12px]"
-                      style={{ backgroundColor: `${colors.warning}24` }}
-                    >
+                    <View className={`h-10 w-10 items-center justify-center ${surface.icon}`}>
                       <Icon name="trophy" size={18} color={colors.steps} />
                     </View>
-                    <View className="min-w-0 flex-1">
-                      <Text className="font-sans-semibold text-foreground" numberOfLines={1}>
-                        {r.title}
-                      </Text>
-                      <Text className="text-[12px] text-muted-foreground" numberOfLines={1}>
-                        {r.subtitle}
-                      </Text>
+                    <View className="grow basis-[130px]">
+                      <Text className="font-sans-semibold text-foreground">{r.title}</Text>
+                      <Text className="text-[12px] text-muted-foreground">{r.subtitle}</Text>
                     </View>
                     <Text className="font-display text-[18px] text-foreground">
                       {r.value}
