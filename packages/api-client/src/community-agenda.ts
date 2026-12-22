@@ -372,6 +372,22 @@ export function dayStrip(
   });
 }
 
+// Voltar no dia seguinte não deve deslocar uma aula para outra data.
+export function agendaSelection(
+  days: readonly { date: string }[],
+  filters: readonly string[],
+  date: unknown,
+  selected: unknown,
+) {
+  return {
+    day: Math.max(
+      0,
+      days.findIndex((day) => day.date === date),
+    ),
+    modality: filters.find((filter) => filter === selected) ?? null,
+  };
+}
+
 /** "quarta, 2 de dezembro". */
 export function longDateLabel(ymd: string): string {
   const d = Number(ymd.slice(8, 10));

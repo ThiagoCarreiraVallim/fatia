@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -11,6 +12,7 @@ import {
   groupContentApi,
   nutritionApi,
   nutritionDiff,
+  planComposition,
   PLAN_LEVEL_LABEL,
   TEMPLATE_KIND_LABEL,
   type AdoptInput,
@@ -35,7 +37,7 @@ import {
 import { useToast } from '@/components/ui/toast';
 import { colors } from '@/theme/colors';
 
-function Linha({
+function PlanRow({
   esquerda,
   direita,
   onGuide,
@@ -46,17 +48,14 @@ function Linha({
   onGuide?: () => void;
 }) {
   return (
-    <View className="flex-row items-center justify-between gap-3 px-4 py-3">
-      <Text className="flex-1 text-sm text-foreground" numberOfLines={1}>
-        {esquerda}
-      </Text>
+    <View className="flex-row flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <Text className="min-w-28 flex-1 text-sm text-foreground">{esquerda}</Text>
       {onGuide ? (
         <Pressable
           accessibilityRole="link"
           accessibilityLabel={`Guia da academia: ${esquerda.replace(/^\d+\. /, '')}`}
           onPress={onGuide}
-          hitSlop={8}
-          className="flex-row items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 active:opacity-80"
+          className="min-h-11 flex-row items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 active:opacity-80"
         >
           <BookOpen size={14} color={colors.primaryText} />
           <Text className="text-xs font-semibold text-primary">guia</Text>
@@ -241,6 +240,7 @@ export default function CommunityTemplateScreen() {
 
   // A ação principal logo depois da descrição, e não no fim de uma lista de
   // exercícios ou refeições que podia passar de uma tela.
+  const composition = planComposition(t);
   const meuPlano = adotadoAgora ?? t.adoptedPlanId;
   const acao = adotadoAgora ? (
     <View
@@ -312,23 +312,25 @@ export default function CommunityTemplateScreen() {
             <Text accessibilityRole="header" className="font-display text-2xl text-foreground">
               {t.title}
             </Text>
+            {composition ? (
+              <Text className="text-sm font-semibold text-foreground">{composition}</Text>
+            ) : null}
             <Text className="text-xs text-muted-foreground">
               {`Por ${authorWithRole(t.authorName, t.authorRole)}`}
             </Text>
           </View>
           {t.description ? <Text className="text-sm text-foreground">{t.description}</Text> : null}
           {acao}
-
           {t.kind === 'WORKOUT' ? (
             <View className="gap-2">
               <SectionTitle>Exercícios</SectionTitle>
-              <View className="overflow-hidden rounded-2xl border border-border bg-card">
+              <View className={`overflow-hidden ${surface.card}`}>
                 {t.exercises.map((e, i) => (
                   <View
                     key={i}
                     className={cn(i < t.exercises.length - 1 && 'border-b border-border')}
                   >
-                    <Linha
+                    <PlanRow
                       esquerda={`${i + 1}. ${e.name}`}
                       direita={`${e.targetSets} × ${e.targetReps || '—'}`}
                       onGuide={
@@ -364,7 +366,7 @@ export default function CommunityTemplateScreen() {
                 <View className="gap-2">
                   <SectionTitle>Refeições sugeridas</SectionTitle>
                   {t.meals.map((m, i) => (
-                    <View key={i} className="gap-1 rounded-2xl border border-border bg-card p-3">
+                    <View key={i} className={`gap-1 ${surface.card} p-3`}>
                       <View className="flex-row justify-between gap-3">
                         <Text className="flex-1 text-sm font-medium text-foreground">{m.name}</Text>
                         <Text className="text-sm text-muted-foreground">{`${m.kcal} kcal`}</Text>

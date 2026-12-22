@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -119,6 +120,10 @@ function Hero({ c }: { c: ChallengeDetail }) {
       : c.today && c.kind === 'STEPS'
         ? c.today.items.find((i) => i.item === 'steps')
         : null;
+  const percent =
+    progress && progress.value !== null && progress.goal
+      ? Math.min(100, (progress.value / progress.goal) * 100)
+      : null;
   return (
     <section
       aria-label="Sua posição"
@@ -136,12 +141,16 @@ function Hero({ c }: { c: ChallengeDetail }) {
           ))}
         </p>
       )}
-      {progress && progress.value !== null && progress.goal ? (
-        <div className="h-2 overflow-hidden rounded bg-black/20">
-          <div
-            className="h-full rounded bg-primary-foreground"
-            style={{ width: `${Math.min(100, (progress.value / progress.goal) * 100)}%` }}
-          />
+      {percent !== null ? (
+        <div
+          role="progressbar"
+          aria-label={title}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(percent)}
+          className="h-2 overflow-hidden rounded bg-black/20"
+        >
+          <div className="h-full rounded bg-primary-foreground" style={{ width: `${percent}%` }} />
         </div>
       ) : null}
       {m.pendingReview > 0 && (
@@ -169,7 +178,7 @@ function todayItemDetail(i: TodayItem): string {
 /** "Seus pontos de hoje" do desafio de pontos (Cm-17c). */
 function TodayPoints({ today, table }: { today: ChallengeToday; table: PointsTable }) {
   return (
-    <section aria-labelledby="pontos-hoje" className="rounded-card bg-card px-4 py-3.5">
+    <section aria-labelledby="pontos-hoje" className={`${surface.card} px-4 py-3.5`}>
       <div className="flex items-center justify-between pb-1.5">
         <h2 id="pontos-hoje" className="font-semibold">
           Seus pontos de hoje
@@ -499,7 +508,7 @@ export default function CommunityChallengePage() {
     onError: (err) => toast(apiErrorMessage(err, 'Não deu para sinalizar agora.')),
   });
 
-  if (query.isPending) return <Skeleton className="m-4 h-64 rounded-card bg-card" />;
+  if (query.isPending) return <Skeleton className={`m-4 h-64 ${surface.card}`} />;
   if (!query.data) {
     return (
       <div className="p-4">
@@ -547,7 +556,7 @@ export default function CommunityChallengePage() {
       {ended ? (
         <section aria-label="Resultado" className="space-y-3">
           {c.resultPending ? (
-            <p className="rounded-card bg-card p-4 text-sm">
+            <p className={`${surface.card} p-4 text-sm`}>
               Resultado depois da revisão da equipe: o pódio sai até 24 h depois do fim, quando a
               fila de revisão estiver vazia.
             </p>
@@ -563,7 +572,7 @@ export default function CommunityChallengePage() {
       ) : inside ? (
         <Hero c={c} />
       ) : (
-        <section className="space-y-2 rounded-card bg-card p-4">
+        <section className={`space-y-2 ${surface.card} p-4`}>
           <p className="flex items-center gap-3 font-semibold">
             <KindIcon kind={c.kind} />
             {`${KIND_INFO[c.kind].label}, ${challengePeriod(c)}`}
@@ -579,10 +588,28 @@ export default function CommunityChallengePage() {
       )}
 
       {privacy && !ended && (
-        <p className="flex items-start gap-2 rounded-[14px] bg-card px-3 py-2.5 text-xs text-muted-foreground">
+        <p className="flex items-start gap-2 rounded-field bg-muted px-3 py-3 text-xs text-muted-foreground">
           <Icon name="eye" size={16} className="mt-px" />
           {privacy}
         </p>
+      )}
+
+      {inside && c.status === 'running' && usesPhotoCheckin(c) && (
+        <p className={`flex items-start gap-3 ${surface.card} p-4 text-sm`}>
+          <Icon name="phone" size={20} className="shrink-0 text-primary-text" />
+          <span>
+            <span className="block font-semibold">Faça o check-in pelo app, com a câmera.</span>
+            <span className="block text-xs text-muted-foreground">
+              {`Liberado até ${c.rules.checkin?.windowHours ?? 2} h depois de um treino registrado de ${c.rules.checkin?.minWorkoutMinutes ?? 20} min ou mais. No navegador não dá para enviar foto.`}
+            </span>
+          </span>
+        </p>
+      )}
+
+      {!inside && !ended && (
+        <Button className="min-h-[52px] w-full" size="lg" onClick={() => setJoining(true)}>
+          Participar do desafio
+        </Button>
       )}
 
       <Tabs defaultValue={showActivity ? 'activity' : 'ranking'}>
@@ -596,7 +623,7 @@ export default function CommunityChallengePage() {
         {showActivity && (
           <TabsContent value="activity">
             {c.activity.length === 0 ? (
-              <p className="rounded-card bg-card p-4 text-sm text-muted-foreground">
+              <p className={`${surface.card} p-4 text-sm text-muted-foreground`}>
                 Nada ainda. Os dias que contam aparecem aqui.
               </p>
             ) : (
@@ -622,7 +649,7 @@ export default function CommunityChallengePage() {
           {c.leaderboard ? (
             <Leaderboard challenge={c} entries={c.leaderboard} />
           ) : (
-            <p className="rounded-card bg-card p-4 text-sm text-muted-foreground">
+            <p className={`${surface.card} p-4 text-sm text-muted-foreground`}>
               O ranking deste desafio aparece só para quem participa.
             </p>
           )}
@@ -633,18 +660,6 @@ export default function CommunityChallengePage() {
         </TabsContent>
       </Tabs>
 
-      {inside && c.status === 'running' && usesPhotoCheckin(c) && (
-        <p className="flex items-start gap-3 rounded-card bg-card p-4 text-sm">
-          <Icon name="phone" size={20} className="text-primary" />
-          <span>
-            <span className="block font-semibold">Faça o check-in pelo app, com a câmera.</span>
-            <span className="block text-xs text-muted-foreground">
-              {`Liberado até ${c.rules.checkin?.windowHours ?? 2} h depois de um treino registrado de ${c.rules.checkin?.minWorkoutMinutes ?? 20} min ou mais. No navegador não dá para enviar foto.`}
-            </span>
-          </span>
-        </p>
-      )}
-
       {ended && inside && (
         <Link
           href={ACHIEVEMENTS_HREF}
@@ -653,12 +668,6 @@ export default function CommunityChallengePage() {
           <Icon name="medal" size={16} />
           Ver nas conquistas
         </Link>
-      )}
-
-      {!inside && !ended && (
-        <Button className="w-full" size="lg" onClick={() => setJoining(true)}>
-          Participar do desafio
-        </Button>
       )}
 
       {inside && !ended && (

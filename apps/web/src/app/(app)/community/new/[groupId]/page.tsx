@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState, type RefObject } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -120,12 +121,14 @@ function BrandStep({ g }: { g: MyGroup }) {
                 aria-label={s.label}
                 onClick={() => setPicked(s.color)}
                 className={cn(
-                  'h-11 w-11 rounded-[14px] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-11 w-11 items-center justify-center rounded-[14px] transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                   on &&
                     'scale-105 shadow-[0_0_0_3px_hsl(var(--background)),0_0_0_5px_hsl(var(--foreground))]',
                 )}
-                style={{ background: s.color }}
-              />
+                style={{ background: s.color, color: choice.ink ?? undefined }}
+              >
+                {on && <Icon name="check" size={20} />}
+              </button>
             );
           })}
           <label
@@ -197,8 +200,8 @@ function Preview({ g }: { g: MyGroup }) {
   const avatarUp = useImageUpload(g.id, 'group_avatar', (v) => avatar.mutate(v.fileId));
 
   return (
-    <section aria-label="Prévia da comunidade" className="overflow-hidden rounded-card bg-card">
-      <div className="relative h-[120px]">
+    <section aria-label="Prévia da comunidade" className={`overflow-hidden ${surface.card}`}>
+      <div className="relative h-[96px]">
         {g.coverUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- URL assinada e curta
           <img src={g.coverUrl} alt="" className="h-full w-full object-cover" />
@@ -235,7 +238,7 @@ function Preview({ g }: { g: MyGroup }) {
           )}
         </button>
         <div className="min-w-0 flex-1 pt-9">
-          <b className="block truncate text-base">{g.name}</b>
+          <b className="block break-words text-base">{g.name}</b>
           <div aria-hidden className="mt-1 flex gap-4 text-[13.5px]">
             <span className="border-b-2 border-brand pb-1 font-semibold">Mural</span>
             <span className="pb-1 text-muted-foreground">Desafios</span>

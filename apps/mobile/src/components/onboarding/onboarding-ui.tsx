@@ -1,14 +1,14 @@
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
-import { PROGRESS_SEGMENTS } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import type { OnboardingPosition } from '@fatia/api-client';
+import { surface, type IconName } from '@fatia/design';
 import { Icon, Text, cn } from '@/components/ui';
 import { colors } from '@/theme/colors';
 
 /**
  * Peças das telas Onb-* no app, as mesmas do PWA
  * (`apps/web/src/components/onboarding/onboarding-ui.tsx`): o topo com voltar,
- * a barra de 9 traços e "Pular"; o cartão de escolha; o check; a chave; e os
+ * a barra de traços por etapa e "Pular"; o cartão de escolha; o check; a chave; e os
  * botões principal e fantasma.
  */
 
@@ -17,7 +17,7 @@ export function StepHeader({
   onBack,
   onSkip,
 }: {
-  segment: number;
+  segment: OnboardingPosition;
   onBack?: (() => void) | null;
   onSkip?: (() => void) | null;
 }) {
@@ -28,7 +28,7 @@ export function StepHeader({
           accessibilityRole="button"
           accessibilityLabel="Voltar"
           onPress={onBack}
-          className="h-11 w-11 items-center justify-center rounded-[14px] bg-card active:scale-95"
+          className="h-11 w-11 items-center justify-center rounded-full border border-border bg-card active:scale-95"
         >
           <Icon name="chevL" size={22} />
         </Pressable>
@@ -40,7 +40,7 @@ export function StepHeader({
         <Pressable
           accessibilityRole="button"
           onPress={onSkip}
-          className="h-[34px] justify-center rounded-[10px] px-3.5"
+          className="min-h-11 justify-center rounded-[10px] px-3.5"
         >
           <Text className="text-[13px] font-bold text-foreground">Pular</Text>
         </Pressable>
@@ -49,31 +49,53 @@ export function StepHeader({
   );
 }
 
-export function ProgressBar({ segment, onBrand = false }: { segment: number; onBrand?: boolean }) {
+export function ProgressBar({
+  segment,
+  onBrand = false,
+}: {
+  segment: OnboardingPosition;
+  onBrand?: boolean;
+}) {
   return (
     <View
+      accessible
       accessibilityRole="progressbar"
       accessibilityLabel="Progresso do cadastro"
-      accessibilityValue={{ min: 1, max: PROGRESS_SEGMENTS, now: segment + 1 }}
-      className="flex-1 flex-row gap-1.5"
+      accessibilityValue={{
+        min: 1,
+        max: segment.total,
+        now: segment.current,
+        text: `Etapa ${segment.current} de ${segment.total}`,
+      }}
+      className="min-w-0 flex-1 items-center gap-1.5"
     >
-      {Array.from({ length: PROGRESS_SEGMENTS }, (_, i) => (
-        <View
-          key={i}
-          className={cn(
-            'h-1 flex-1 rounded-[2px]',
-            onBrand
-              ? i === segment
-                ? 'bg-brand-foreground'
-                : 'bg-brand-foreground/30'
-              : i < segment
-                ? 'bg-primary'
-                : i === segment
-                  ? 'bg-foreground'
-                  : 'bg-surface-3',
-          )}
-        />
-      ))}
+      <Text
+        className={cn(
+          'text-xs font-semibold tabular-nums',
+          onBrand ? 'text-brand-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {segment.current} / {segment.total}
+      </Text>
+      <View className="w-full flex-row gap-1">
+        {Array.from({ length: segment.total }, (_, i) => (
+          <View
+            key={i}
+            className={cn(
+              'h-1 flex-1 rounded-[2px]',
+              onBrand
+                ? i + 1 === segment.current
+                  ? 'bg-brand-foreground'
+                  : 'bg-brand-foreground/30'
+                : i + 1 < segment.current
+                  ? 'bg-primary'
+                  : i + 1 === segment.current
+                    ? 'bg-foreground'
+                    : 'bg-surface-3',
+            )}
+          />
+        ))}
+      </View>
     </View>
   );
 }
@@ -99,7 +121,7 @@ export function PrimaryButton({
       disabled={off}
       onPress={onPress}
       className={cn(
-        'h-[52px] flex-row items-center justify-center gap-2 rounded-[16px] px-6 active:scale-[0.98]',
+        'min-h-[52px] py-2 flex-row items-center justify-center gap-2 rounded-[16px] px-6 active:scale-[0.98]',
         brand ? 'bg-brand' : 'bg-primary',
         off && 'opacity-40',
       )}
@@ -138,7 +160,7 @@ export function GhostButton({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        'h-[52px] items-center justify-center rounded-[16px]',
+        'min-h-[52px] py-2 items-center justify-center rounded-[16px]',
         disabled && 'opacity-40',
       )}
     >
@@ -211,9 +233,10 @@ export function Toggle({ on, dim = false }: { on: boolean; dim?: boolean }) {
 
 export function choiceCardClass(selected: boolean, tight = false) {
   return cn(
-    'w-full flex-row items-center gap-3.5 rounded-card bg-card',
-    tight ? 'px-[18px] py-4' : 'p-5',
-    selected && 'border-2 border-primary bg-primary/10',
+    surface.card,
+    'w-full flex-row items-center gap-3',
+    tight ? 'px-4 py-3' : 'p-4',
+    selected && 'border-primary border-t-primary bg-primary/10',
   );
 }
 
@@ -235,7 +258,7 @@ export function StepperButton({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        'h-10 w-10 items-center justify-center rounded-[14px] bg-muted',
+        'h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted',
         disabled && 'opacity-40',
       )}
     >

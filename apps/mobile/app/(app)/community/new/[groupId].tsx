@@ -1,3 +1,5 @@
+import { surface } from '@fatia/design';
+import { haptic } from '@/theme/haptics';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
@@ -125,9 +127,9 @@ function BrandStep({ g }: { g: MyGroup }) {
 
         <View
           accessibilityLabel="Prévia da comunidade"
-          className="overflow-hidden rounded-card bg-card"
+          className={`overflow-hidden ${surface.card}`}
         >
-          <View className="h-[120px]" style={{ backgroundColor: bg }}>
+          <View className="h-[96px]" style={{ backgroundColor: bg }}>
             {g.coverUrl ? (
               <Image
                 source={{ uri: g.coverUrl }}
@@ -155,10 +157,11 @@ function BrandStep({ g }: { g: MyGroup }) {
               )}
             </View>
             <View className="flex-1 pt-2">
-              <Text className="text-base font-bold text-foreground" numberOfLines={1}>
-                {g.name}
-              </Text>
-              <View className="mt-1 flex-row gap-4" importantForAccessibility="no-hide-descendants">
+              <Text className="text-base font-bold text-foreground">{g.name}</Text>
+              <View
+                className="mt-1 flex-row flex-wrap gap-x-4"
+                importantForAccessibility="no-hide-descendants"
+              >
                 <View className="border-b-2 pb-1" style={{ borderColor: bg }}>
                   <Text className="text-[13.5px] font-semibold text-foreground">Mural</Text>
                 </View>
@@ -183,10 +186,18 @@ function BrandStep({ g }: { g: MyGroup }) {
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
                   accessibilityLabel={s.label}
-                  onPress={() => setPicked(s.color)}
-                  className={cn('h-11 w-11 rounded-[14px]', on && 'border-[3px] border-foreground')}
+                  onPress={() => {
+                    if (!on) haptic('selection');
+                    setPicked(s.color);
+                  }}
+                  className={cn(
+                    'h-11 w-11 items-center justify-center rounded-[14px]',
+                    on && 'border-[3px] border-foreground',
+                  )}
                   style={{ backgroundColor: s.color }}
-                />
+                >
+                  {on ? <Icon name="check" size={20} color={ink} /> : null}
+                </Pressable>
               );
             })}
           </View>

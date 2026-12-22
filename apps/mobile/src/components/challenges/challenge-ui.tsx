@@ -1,4 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { PageLink, usePageLink } from '@/components/layout/page-focus';
+import { View, useWindowDimensions } from 'react-native';
 import {
   challengeStatusLabel,
   KIND_INFO,
@@ -114,6 +116,10 @@ export function ChallengeCard({
   onWatch?: (on: boolean) => void;
   watchPending?: boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 360;
+  const open = usePageLink(onOpen);
+  const checkIn = usePageLink(() => onCheckin?.());
   const s = participantSummary(c);
   const ended = c.status === 'ended';
   const checkin = listNeedsCheckin(c) && onCheckin;
@@ -122,42 +128,40 @@ export function ChallengeCard({
   if (ended) {
     const posicao = s?.rank ? ` · você ${s.rank}` : '';
     return (
-      <Pressable
-        accessibilityRole="button"
+      <PageLink
         accessibilityLabel={`${c.title}, encerrado${posicao}`}
         onPress={onOpen}
-        className="flex-row items-center gap-3 rounded-card bg-card p-4 active:opacity-80"
+        className={`flex-row items-center gap-3 ${surface.card} p-4 active:opacity-80`}
       >
         <KindIcon kind={c.kind} ended />
         <View className="min-w-0 flex-1">
-          <Text numberOfLines={1} className="font-sans-bold text-foreground">
-            {c.title}
-          </Text>
+          <Text className="font-sans-bold text-foreground">{c.title}</Text>
           <Text className="text-xs text-muted-foreground">{`${subtitle}${posicao}`}</Text>
         </View>
         <Icon name="chevR" size={18} color={colors.mutedForeground} />
-      </Pressable>
+      </PageLink>
     );
   }
 
   return (
     <View
       className={cn(
-        'gap-3 rounded-card bg-card p-4',
-        c.me && checkin && 'border-[1.5px] border-primary/45',
+        surface.card,
+        'gap-3 p-4',
+        c.me && checkin && 'border-primary/45 border-t-primary/60',
       )}
     >
-      <Pressable
-        accessibilityRole="button"
+      <PageLink
         accessibilityLabel={`Abrir ${c.title}`}
         onPress={onOpen}
-        className="flex-row items-center gap-3 active:opacity-80"
+        className={cn(
+          'min-h-11 gap-3 active:opacity-80',
+          narrow ? 'items-start' : 'flex-row items-center',
+        )}
       >
         <KindIcon kind={c.kind} />
-        <View className="min-w-0 flex-1">
-          <Text numberOfLines={2} className="font-sans-bold text-foreground">
-            {c.title}
-          </Text>
+        <View className={cn('min-w-0', !narrow && 'flex-1')}>
+          <Text className="font-sans-bold text-foreground">{c.title}</Text>
           <Text className="text-xs text-muted-foreground">{subtitle}</Text>
         </View>
         {s?.rank ? (
@@ -165,11 +169,11 @@ export function ChallengeCard({
         ) : !c.me ? (
           <ChallengeStatusBadge challenge={c} />
         ) : null}
-      </Pressable>
+      </PageLink>
 
       {s ? (
         <View className="gap-1.5">
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between gap-1">
             <Text className="text-sm text-foreground">{s.progress}</Text>
             {s.streak ? (
               <View className="flex-row items-center gap-1">
@@ -196,9 +200,14 @@ export function ChallengeCard({
               Passos digitados à mão não contam neste desafio.
             </Text>
           ) : null}
-          <View className="flex-row gap-2">
+          <View className={cn('gap-2', !narrow && 'flex-row')}>
             {onJoin ? (
-              <Button size="sm" variant="outline" className="flex-1" onPress={onJoin}>
+              <Button
+                size="sm"
+                variant="outline"
+                className={cn('min-h-11 py-2', !narrow && 'flex-1')}
+                onPress={onJoin}
+              >
                 Participar
               </Button>
             ) : null}
@@ -206,7 +215,7 @@ export function ChallengeCard({
               <Button
                 size="sm"
                 variant={c.watching ? 'outline' : 'secondary'}
-                className="flex-1"
+                className={cn('min-h-11 py-2', !narrow && 'flex-1')}
                 loading={watchPending}
                 accessibilityState={{ checked: c.watching }}
                 onPress={() => onWatch(!c.watching)}
@@ -223,12 +232,21 @@ export function ChallengeCard({
           <Text className="text-xs text-muted-foreground">
             Você não participa. Dá para ver o ranking e as regras antes de entrar.
           </Text>
-          <View className="flex-row gap-2">
-            <Button size="sm" variant="outline" className="flex-1" onPress={onOpen}>
+          <View className={cn('gap-2', !narrow && 'flex-row')}>
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn('min-h-11 py-2', !narrow && 'flex-1')}
+              {...open}
+            >
               Ver desafio
             </Button>
             {onJoin ? (
-              <Button size="sm" className="flex-1" onPress={onJoin}>
+              <Button
+                size="sm"
+                className={cn('min-h-11 py-2', !narrow && 'flex-1')}
+                onPress={onJoin}
+              >
                 Participar
               </Button>
             ) : null}
@@ -238,11 +256,16 @@ export function ChallengeCard({
 
       {checkin ? (
         <>
-          <View className="flex-row gap-2">
-            <Button size="sm" variant="outline" className="flex-1" onPress={onOpen}>
+          <View className={cn('gap-2', !narrow && 'flex-row')}>
+            <Button
+              size="sm"
+              variant="outline"
+              className={cn('min-h-11 py-2', !narrow && 'flex-1')}
+              {...open}
+            >
               Ver desafio
             </Button>
-            <Button size="sm" className="flex-1" onPress={onCheckin}>
+            <Button size="sm" className={cn('min-h-11 py-2', !narrow && 'flex-1')} {...checkIn}>
               <Icon name="camera" size={16} color={colors.primaryForeground} />
               <Text className="text-xs font-semibold text-primary-foreground">Fazer check-in</Text>
             </Button>

@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -21,7 +22,7 @@ import {
   EventCover,
   GoingSummary,
   InterestSheet,
-  VouButton,
+  InterestButton,
   agendaError,
   useInterest,
 } from '@/components/agenda/agenda-ui';
@@ -94,7 +95,7 @@ export default function AgendaOccurrencePage() {
     onError: (err) => toast(agendaError(err, 'Não deu para registrar agora.')),
   });
 
-  if (q.isPending) return <Skeleton className="m-4 h-72 rounded-card bg-card" />;
+  if (q.isPending) return <Skeleton className={`m-4 h-72 ${surface.card}`} />;
   if (q.isError) {
     return (
       <div className="p-4">
@@ -125,7 +126,7 @@ export default function AgendaOccurrencePage() {
       <EventCover
         coverUrl={o.coverUrl}
         online={o.online}
-        className="h-48 sm:mt-4 sm:rounded-card"
+        className={cn('sm:mt-4 sm:rounded-card', o.coverUrl ? 'h-40' : 'h-2')}
       />
 
       <div className="space-y-4 p-4">
@@ -200,6 +201,74 @@ export default function AgendaOccurrencePage() {
           )}
         </div>
 
+        <GoingSummary going={o.going} interested={o.interested} />
+
+        {estado === 'can_register' && (
+          <section
+            className={`space-y-3 ${surface.card} p-4 shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]`}
+          >
+            <p className="font-semibold">{o.interested ? 'Você marcou Vou. Foi?' : 'Você foi?'}</p>
+            <p className="text-sm text-muted-foreground">
+              Registramos como treino: {o.title} · {o.durationMin} min · aula em grupo.
+            </p>
+            <Button
+              className="min-h-[52px] w-full"
+              disabled={register.isPending}
+              onClick={() => register.mutate()}
+            >
+              Registrar a aula · {o.durationMin} min
+            </Button>
+          </section>
+        )}
+        {estado === 'registered' && (
+          <div className="flex items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5">
+            <Icon name="check" size={18} className="text-primary-text" />
+            <span className="flex-1 text-sm font-semibold">
+              Aula registrada · {o.durationMin} min
+            </span>
+            <Link
+              href={`/workout/history/${o.registeredSessionId}`}
+              className="text-sm font-bold text-primary-text"
+            >
+              Ver
+            </Link>
+          </div>
+        )}
+
+        {o.bookingUrl && !o.canceled && estado === 'before' && (
+          <a
+            href={o.bookingUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex min-h-16 items-center gap-3 ${surface.card} px-4 hover:bg-accent/40`}
+          >
+            <Icon name="link" size={18} className="text-muted-foreground" />
+            <span>
+              <span className="block font-semibold">Reservar no app da academia</span>
+              <span className="block text-xs text-muted-foreground">abre fora do Fatia</span>
+            </span>
+          </a>
+        )}
+
+        {!o.canceled && estado === 'before' && (
+          <div className="flex flex-wrap gap-2">
+            <InterestButton
+              size="lg"
+              occurrence={o}
+              pending={toggle.isPending}
+              onToggle={(on) => toggle.mutate({ id: o.id, on })}
+            />
+            <Button
+              variant="outline"
+              className="min-h-[52px] flex-[1_1_14rem] gap-2 rounded-field text-[15px]"
+              onClick={() => downloadIcs(o)}
+            >
+              <Icon name="cal" size={16} /> Adicionar ao calendário
+            </Button>
+          </div>
+        )}
+        {!o.canceled && <p className="text-xs text-faint">{INTEREST_DISCLAIMER}</p>}
+
         {!o.online && o.location && (
           <a
             href={mapHref(o.location)}
@@ -228,72 +297,6 @@ export default function AgendaOccurrencePage() {
             Entrar no evento online
           </a>
         )}
-
-        <GoingSummary going={o.going} interested={o.interested} />
-
-        {estado === 'can_register' && (
-          <section className="space-y-3 rounded-card bg-card p-4 shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]">
-            <p className="font-semibold">{o.interested ? 'Você marcou Vou. Foi?' : 'Você foi?'}</p>
-            <p className="text-sm text-muted-foreground">
-              Registramos como treino: {o.title} · {o.durationMin} min · aula em grupo.
-            </p>
-            <Button
-              className="h-[52px] w-full"
-              disabled={register.isPending}
-              onClick={() => register.mutate()}
-            >
-              Registrar a aula · {o.durationMin} min
-            </Button>
-          </section>
-        )}
-        {estado === 'registered' && (
-          <div className="flex items-center gap-3 rounded-card bg-primary-soft px-4 py-3.5">
-            <Icon name="check" size={18} className="text-primary-text" />
-            <span className="flex-1 text-sm font-semibold">
-              Aula registrada · {o.durationMin} min
-            </span>
-            <Link
-              href={`/workout/history/${o.registeredSessionId}`}
-              className="text-sm font-bold text-primary-text"
-            >
-              Ver
-            </Link>
-          </div>
-        )}
-
-        {o.bookingUrl && !o.canceled && estado === 'before' && (
-          <a
-            href={o.bookingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex min-h-16 items-center gap-3 rounded-card bg-card px-4 hover:bg-accent/40"
-          >
-            <Icon name="link" size={18} className="text-muted-foreground" />
-            <span>
-              <span className="block font-semibold">Reservar no app da academia</span>
-              <span className="block text-xs text-muted-foreground">abre fora do Fatia</span>
-            </span>
-          </a>
-        )}
-
-        {!o.canceled && estado === 'before' && (
-          <div className="flex gap-2">
-            <VouButton
-              size="lg"
-              occurrence={o}
-              pending={toggle.isPending}
-              onToggle={(on) => toggle.mutate({ id: o.id, on })}
-            />
-            <Button
-              variant="outline"
-              className="h-[52px] flex-1 gap-2 rounded-field text-[15px]"
-              onClick={() => downloadIcs(o)}
-            >
-              <Icon name="cal" size={16} /> Adicionar ao calendário
-            </Button>
-          </div>
-        )}
-        {!o.canceled && <p className="text-xs text-faint">{INTEREST_DISCLAIMER}</p>}
       </div>
 
       <InterestSheet

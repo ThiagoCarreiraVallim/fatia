@@ -33,6 +33,10 @@ export const ANNOUNCEMENT_SLOT_MINUTES = 15;
 
 export const FEED_FILTERS = ['all', 'team', 'content', 'members'] as const;
 export type FeedFilter = (typeof FEED_FILTERS)[number];
+export function feedFilterFrom(value: unknown): FeedFilter {
+  return FEED_FILTERS.find((filter) => filter === value) ?? 'all';
+}
+
 export const FEED_FILTER_LABEL: Record<FeedFilter, string> = {
   all: 'Tudo',
   team: 'Equipe',
@@ -525,6 +529,18 @@ export function pinHeadline(post: { title?: string | null; body: string }): stri
   if (post.title) return post.title;
   const primeira = post.body.split('\n').find((l) => l.trim()) ?? '';
   return markdownLitePlainText(primeira).trim() || 'Aviso';
+}
+
+// O resumo nunca recebe Markdown cortado. Ao expandir, renderizar o original.
+export function pinnedPreview(body: string): string | null {
+  const lines = body
+    .trim()
+    .split(/\r?\n/)
+    .filter((line) => line.trim());
+  const plain = Array.from(markdownLitePlainText(body).trim());
+  if (lines.length < 4 && plain.length <= 120) return null;
+  const first = lines.length >= 4 ? Array.from(markdownLitePlainText(lines[0]!).trim()) : plain;
+  return first.length ? first.slice(0, 100).join('').trimEnd() + '…' : null;
 }
 
 /** O selo do aviso fixado. */

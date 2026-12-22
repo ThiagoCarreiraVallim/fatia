@@ -1,14 +1,14 @@
 'use client';
 
 import type { CSSProperties, ReactNode } from 'react';
-import { PROGRESS_SEGMENTS } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import type { OnboardingPosition } from '@fatia/api-client';
+import { surface, type IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
 
 /**
  * Peças das telas Onb-* no vocabulário do canvas: o topo com voltar, a barra de
- * 9 traços e "Pular"; o cartão de escolha com check redondo; o stepper; a
+ * traços por etapa e "Pular"; o cartão de escolha com check redondo; o stepper; a
  * chave liga-desliga; e os botões `btn pri full` e `btn ghost full`.
  */
 
@@ -25,7 +25,7 @@ export function StepHeader({
   onBack,
   onSkip,
 }: {
-  segment: number;
+  segment: OnboardingPosition;
   onBack?: (() => void) | null;
   onSkip?: (() => void) | null;
 }) {
@@ -36,7 +36,7 @@ export function StepHeader({
           type="button"
           onClick={onBack}
           aria-label="Voltar"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] bg-card text-foreground transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-card text-foreground transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           <Icon name="chevL" size={22} />
         </button>
@@ -48,7 +48,7 @@ export function StepHeader({
         <button
           type="button"
           onClick={onSkip}
-          className="h-[34px] shrink-0 rounded-[10px] px-3.5 text-[13px] font-bold text-foreground transition-transform active:scale-95"
+          className="min-h-11 shrink-0 rounded-[10px] px-3.5 text-[13px] font-bold text-foreground transition-transform active:scale-95"
         >
           Pular
         </button>
@@ -57,34 +57,51 @@ export function StepHeader({
   );
 }
 
-export function ProgressBar({ segment, onBrand = false }: { segment: number; onBrand?: boolean }) {
+export function ProgressBar({
+  segment,
+  onBrand = false,
+}: {
+  segment: OnboardingPosition;
+  onBrand?: boolean;
+}) {
   return (
     <div
       role="progressbar"
       aria-label="Progresso do cadastro"
       aria-valuemin={1}
-      aria-valuemax={PROGRESS_SEGMENTS}
-      aria-valuenow={segment + 1}
-      aria-valuetext={`Etapa ${segment + 1} de ${PROGRESS_SEGMENTS}`}
-      className="flex flex-1 gap-1.5"
+      aria-valuemax={segment.total}
+      aria-valuenow={segment.current}
+      aria-valuetext={`Etapa ${segment.current} de ${segment.total}`}
+      className="flex min-w-0 flex-1 flex-col items-center gap-1.5"
     >
-      {Array.from({ length: PROGRESS_SEGMENTS }, (_, i) => (
-        <span
-          key={i}
-          className={cn(
-            'h-1 flex-1 rounded-[2px] transition-colors duration-base',
-            onBrand
-              ? i === segment
-                ? 'bg-brand-foreground'
-                : 'bg-brand-foreground/30'
-              : i < segment
-                ? 'bg-primary'
-                : i === segment
-                  ? 'bg-foreground'
-                  : 'bg-surface-3',
-          )}
-        />
-      ))}
+      <span
+        aria-hidden
+        className={cn(
+          'text-xs font-semibold tabular-nums',
+          onBrand ? 'text-brand-foreground' : 'text-muted-foreground',
+        )}
+      >
+        {segment.current} / {segment.total}
+      </span>
+      <span aria-hidden className="flex w-full gap-1">
+        {Array.from({ length: segment.total }, (_, i) => (
+          <span
+            key={i}
+            className={cn(
+              'h-1 flex-1 rounded-[2px] transition-colors duration-base',
+              onBrand
+                ? i + 1 === segment.current
+                  ? 'bg-brand-foreground'
+                  : 'bg-brand-foreground/30'
+                : i + 1 < segment.current
+                  ? 'bg-primary'
+                  : i + 1 === segment.current
+                    ? 'bg-foreground'
+                    : 'bg-surface-3',
+            )}
+          />
+        ))}
+      </span>
     </div>
   );
 }
@@ -126,7 +143,7 @@ export function PrimaryButton({
       aria-busy={pending || undefined}
       style={style}
       className={cn(
-        'flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-primary px-6 text-[15px] font-bold text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--primary)/0.6)] transition-[transform,opacity] active:scale-[0.98] disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-h-[52px] py-2 w-full items-center justify-center gap-2 rounded-[16px] bg-primary px-6 text-[15px] font-bold text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--primary)/0.6)] transition-[transform,opacity] active:scale-[0.98] disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
     >
@@ -153,7 +170,7 @@ export function GhostButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        '-mt-2 flex h-[52px] w-full items-center justify-center rounded-[16px] text-[15px] font-bold text-foreground transition-transform active:scale-[0.98] disabled:opacity-40',
+        '-mt-2 flex min-h-[52px] py-2 w-full items-center justify-center rounded-[16px] text-[15px] font-bold text-foreground transition-transform active:scale-[0.98] disabled:opacity-40',
         className,
       )}
     >
@@ -244,9 +261,10 @@ export function Toggle({ on, dim = false }: { on: boolean; dim?: boolean }) {
 /** Cartão de escolha: lima por dentro quando escolhido (Onb-04 e Onb-06). */
 export function choiceCardClass(selected: boolean, tight = false) {
   return cn(
-    'anim-up flex w-full items-center gap-3.5 rounded-card bg-card text-left transition-[box-shadow,background-color] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-    tight ? 'px-[18px] py-4' : 'p-5',
-    selected && 'bg-primary-soft shadow-[inset_0_0_0_2px_hsl(var(--primary))]',
+    surface.card,
+    'anim-up flex w-full items-center gap-3 text-left transition-[box-shadow,background-color] duration-fast focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+    tight ? 'px-4 py-3' : 'p-4',
+    selected && 'border-primary border-t-primary bg-primary-soft',
   );
 }
 
@@ -268,7 +286,7 @@ export function StepperButton({
       aria-label={label}
       onClick={onClick}
       disabled={disabled}
-      className="flex h-10 w-10 items-center justify-center rounded-[14px] bg-muted text-foreground transition-transform active:scale-95 disabled:opacity-40"
+      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-muted text-foreground transition-transform active:scale-95 disabled:opacity-40"
     >
       {kind === 'plus' ? (
         <Icon name="plus" size={16} />

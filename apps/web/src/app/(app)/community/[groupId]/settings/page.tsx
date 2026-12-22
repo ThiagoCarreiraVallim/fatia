@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { AgendaPreferencesSection } from '@/components/agenda/agenda-ui';
 import { useMemo, useState } from 'react';
 import Link from 'next/link';
@@ -93,7 +94,7 @@ function SharingSection({ g }: { g: MyGroup }) {
           A equipe da comunidade vê só o que estiver ligado aqui.
         </p>
       </div>
-      <ul className="divide-y divide-border overflow-hidden rounded-card bg-card">
+      <ul className={`divide-y divide-border overflow-hidden ${surface.card}`}>
         {SHARE_SCOPES.map((scope) => {
           const on = g.consentScopes.includes(scope);
           const lock = locked.includes(scope);
@@ -153,7 +154,7 @@ function TeamSection({ groupId }: { groupId: string }) {
     queryFn: () => groupsApi.team(groupId),
   });
   const now = useMemo(() => new Date(), []);
-  if (!team.data) return team.isPending ? <Skeleton className="h-40 rounded-card bg-card" /> : null;
+  if (!team.data) return team.isPending ? <Skeleton className={`h-40 ${surface.card}`} /> : null;
 
   const termo = q.trim().toLowerCase();
   const filtrada = termo
@@ -200,7 +201,7 @@ function TeamSection({ groupId }: { groupId: string }) {
             <span className="font-bold text-muted-foreground">{s.title}</span>
             <span className="tabular-nums text-muted-foreground">{s.total}</span>
           </div>
-          <ul className="divide-y divide-border overflow-hidden rounded-card bg-card">
+          <ul className={`divide-y divide-border overflow-hidden ${surface.card}`}>
             {s.members.map((m) => (
               <li
                 key={`${m.role}-${m.name}`}
@@ -208,7 +209,7 @@ function TeamSection({ groupId }: { groupId: string }) {
               >
                 <GroupAvatar name={m.name} url={null} size={36} className="rounded-full" />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-sm font-semibold">{m.name}</span>
+                  <span className="block break-words text-sm font-semibold">{m.name}</span>
                   <span className="block text-xs text-muted-foreground">
                     {m.sees.length > 0
                       ? `${teamRoleLabel(m.role).toLowerCase()} · vê ${consentSummary(m.sees).toLowerCase()}`
@@ -246,7 +247,7 @@ function TeamNotesSection({ groupId, now }: { groupId: string; now: Date }) {
   });
   if (!notes.data || notes.data.length === 0) return null;
   return (
-    <section aria-labelledby="anotacoes" className="space-y-2 rounded-card bg-card px-[18px] py-4">
+    <section aria-labelledby="anotacoes" className={`space-y-2 ${surface.card} px-[18px] py-4`}>
       <h2 id="anotacoes" className="eyebrow">
         Anotações da equipe
       </h2>
@@ -379,7 +380,7 @@ export default function CommunitySettingsPage() {
       {canOpenPanel(g) && (
         <Link
           href={panelHref(g.id)}
-          className="flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 hover:bg-accent/40"
+          className={`flex min-h-14 items-center gap-3 ${surface.card} px-4 hover:bg-accent/40`}
         >
           <LayoutDashboard size={18} className="text-primary" aria-hidden />
           <span className="flex-1 text-sm font-semibold">Abrir painel</span>
@@ -388,7 +389,7 @@ export default function CommunitySettingsPage() {
       )}
 
       {!active && (
-        <p className="rounded-2xl border border-subtle bg-card p-4 text-sm">
+        <p className={`${surface.card} p-4 text-sm`}>
           Seu pedido está aguardando o dono aprovar. O que você escolheu compartilhar (
           {consentSummary(g.consentScopes).toLowerCase()}) passa a valer quando você entrar.
         </p>
@@ -408,7 +409,7 @@ export default function CommunitySettingsPage() {
       {ativos > 0 && (
         <Link
           href={`/community/${g.id}/benefits`}
-          className="flex min-h-14 items-center gap-3 rounded-[18px] bg-card px-4 hover:bg-accent/40"
+          className={`flex min-h-14 items-center gap-3 ${surface.card} px-4 hover:bg-accent/40`}
         >
           <span className="flex size-9 items-center justify-center rounded-xl bg-brand text-brand-foreground">
             <Gift size={16} aria-hidden />
@@ -428,7 +429,7 @@ export default function CommunitySettingsPage() {
         <button
           type="button"
           onClick={() => setReviewing(true)}
-          className="flex min-h-14 w-full items-center gap-3 rounded-[18px] bg-card px-4 text-left hover:bg-accent/40"
+          className={`flex min-h-14 w-full items-center gap-3 ${surface.card} px-4 text-left hover:bg-accent/40`}
         >
           <span className="flex size-9 items-center justify-center rounded-xl bg-brand-soft text-brand">
             <BookOpen size={16} aria-hidden />

@@ -15,7 +15,7 @@ import {
   photoTestMealItems,
   photoTestSummary,
   previousOnboardingStep,
-  progressSegment,
+  onboardingProgress,
   remindersCta,
   resumeOnboardingStep,
   stepsLabel,
@@ -99,10 +99,13 @@ describe('as etapas de cada fluxo (Onb-Fluxos)', () => {
     // Sem páginas (ou sem convite), a etapa não existe.
     expect(onboardingSteps({ ...ctx, communityPages: false })).not.toContain('community');
     expect(onboardingSteps({ ...BASE, communityPages: true })).not.toContain('community');
-    // Dividem o primeiro traço da barra: as outras etapas não andam.
-    expect(progressSegment('community')).toBe(0);
-    expect(progressSegment('share')).toBe(1);
-    expect(progressSegment('objective')).toBe(2);
+    expect(onboardingProgress(ctx, 'community')).toEqual({ current: 2, total: 9 });
+    expect(onboardingProgress(ctx, 'share')).toEqual({ current: 3, total: 9 });
+    expect(onboardingProgress(ctx, 'objective')).toEqual({ current: 4, total: 9 });
+    expect(onboardingProgress({ ...ctx, invitePending: false }, 'objective', false, ctx)).toEqual({
+      current: 4,
+      total: 9,
+    });
   });
 
   it('sem convite: do login direto ao objetivo, e o código depois das notificações', () => {
@@ -150,13 +153,17 @@ describe('as etapas de cada fluxo (Onb-Fluxos)', () => {
     expect(resumeOnboardingStep({ ...BASE, inCommunity: true }, 'code')).toBeNull();
   });
 
-  it('a barra tem 9 traços, na posição da prancha', () => {
-    expect(progressSegment('welcome')).toBe(0);
-    expect(progressSegment('objective')).toBe(2);
-    expect(progressSegment('notifications')).toBe(7);
-    expect(progressSegment('health')).toBe(8);
-    expect(progressSegment('code')).toBe(8);
-    expect(progressSegment('ai')).toBe(8);
+  it('conta só as perguntas deste percurso, inclusive quando a pessoa refaz as metas', () => {
+    expect(onboardingProgress(BASE, 'objective')).toEqual({ current: 1, total: 7 });
+    expect(onboardingProgress({ ...BASE, inCommunity: true }, 'notifications')).toEqual({
+      current: 6,
+      total: 6,
+    });
+    expect(onboardingProgress(BASE, 'goals', true)).toEqual({ current: 4, total: 4 });
+    const full = { ...BASE, healthAvailable: true, aiVariant: 'trial' as const };
+    expect(onboardingProgress(full, 'health')).toEqual({ current: 7, total: 9 });
+    expect(onboardingProgress(full, 'code')).toEqual({ current: 8, total: 9 });
+    expect(onboardingProgress(full, 'ai')).toEqual({ current: 9, total: 9 });
   });
 });
 

@@ -1,11 +1,14 @@
-import { useEffect, useMemo, useState } from 'react';
+import { surface } from '@fatia/design';
+import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
-import { useLocalSearchParams } from 'expo-router';
+import { haptic } from '@/theme/haptics';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
   EVENTS_FILTER,
   INTEREST_DISCLAIMER,
   agendaEmptyState,
+  agendaSelection,
   communityAgendaApi,
   dayStrip,
   longDateLabel,
@@ -38,9 +41,13 @@ const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
  * hora (Cm-23e) e sem "Vou", que só vale com a API.
  */
 export default function CommunityAgendaScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId: string }>();
-  const [day, setDay] = useState(0);
-  const [modality, setModality] = useState<string | null>(null);
+  const {
+    groupId,
+    date: rawDate,
+    modality: rawModality,
+  } = useLocalSearchParams<{ groupId: string; date?: string; modality?: string }>();
+  const router = useRouter();
+
   const { toggle, sheet, closeSheet } = useInterest(groupId);
   const agenda = useQuery({
     queryKey: agendaKeys.week(groupId),
@@ -60,12 +67,18 @@ export default function CommunityAgendaScreen() {
 
   const body = () => {
     if (!view) return null;
+    const hasEvents = view.occurrences.some((o) => o.kind === 'event');
+    const filters = [...view.modalities, ...(hasEvents ? [EVENTS_FILTER] : [])];
+    const { day, modality } = agendaSelection(
+      days,
+      filters.length > 1 ? filters : [],
+      rawDate,
+      rawModality,
+    );
     const date = days[day]!.date;
-    const doDia = occurrencesOn(view.occurrences, date, null);
-    const filtradas = occurrencesOn(view.occurrences, date, modality);
-    const vazio = agendaEmptyState(view, doDia.length, filtradas.length, date, modality);
-    const temEvento = view.occurrences.some((o) => o.kind === 'event');
-    const filtros = ['Todas', ...view.modalities, ...(temEvento ? [EVENTS_FILTER] : [])];
+    const daily = occurrencesOn(view.occurrences, date, null);
+    const filtered = occurrencesOn(view.occurrences, date, modality);
+    const empty = agendaEmptyState(view, daily.length, filtered.length, date, modality);
     return (
       <>
         {view.hasAgenda ? (
@@ -79,25 +92,29 @@ export default function CommunityAgendaScreen() {
                 done: view.occurrences.some((o) => o.date === d.date && o.interested),
               }))}
               selected={day}
-              onSelect={setDay}
+              onSelect={(index) => router.setParams({ date: days[index]!.date })}
             />
-            {filtros.length > 2 ? (
+            {filters.length > 1 ? (
               <ScrollView
                 horizontal
                 showsHorizontalScrollIndicator={false}
                 className="-mx-5"
                 contentContainerClassName="gap-2 px-5"
               >
-                {filtros.map((m) => {
+                {['Todas', ...filters].map((m) => {
                   const on = modality === m || (m === 'Todas' && modality === null);
                   return (
                     <Pressable
                       key={m}
                       accessibilityRole="button"
                       accessibilityState={{ selected: on }}
-                      onPress={() => setModality(m === 'Todas' ? null : m)}
+                      onPress={() => {
+                        if (on) return;
+                        haptic('selection');
+                        router.setParams({ modality: m === 'Todas' ? '' : m });
+                      }}
                       className={cn(
-                        'min-h-10 items-center justify-center rounded-[14px] px-4',
+                        'min-h-11 items-center justify-center rounded-[14px] px-4',
                         on ? 'border-[1.5px] border-brand bg-brand/15' : 'bg-card',
                       )}
                     >
@@ -116,11 +133,11 @@ export default function CommunityAgendaScreen() {
             ) : null}
           </>
         ) : null}
-        {vazio ? (
-          <EmptyState title={vazio.title} description={vazio.description} />
+        {empty ? (
+          <EmptyState title={empty.title} description={empty.description} />
         ) : (
-          <View className="rounded-card bg-card px-4">
-            {filtradas.map((o, i) => (
+          <View className={`${surface.card} px-4`}>
+            {filtered.map((o, i) => (
               <OccurrenceRow
                 key={o.id}
                 first={i === 0}

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Pressable, TextInput, View } from 'react-native';
+import { Pressable, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import {
   cleanName,
@@ -16,7 +16,8 @@ import { CodeField, PasswordField } from './auth-fields';
 
 const APPLE_BUTTON = { background: '#e5e2e1', text: '#111111' } as const;
 
-export const AUTH_INPUT = 'h-[52px] rounded-field bg-card px-[18px] text-base text-foreground';
+export const AUTH_INPUT =
+  'min-h-[52px] rounded-field border border-border border-t-border-strong bg-card px-[18px] py-2 text-base text-foreground';
 
 const EMAIL = /^[^\s@]{1,64}@[^\s@]{1,190}\.[^\s@]{2,}$/;
 
@@ -217,6 +218,8 @@ function SocialButtons({
   disabled: boolean;
   onPress: (target: SocialTarget) => Promise<void>;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 310;
   // Sem conector no Logto, o botão some: nunca cai na tela de senha do Logto.
   if (targets.length === 0) return null;
   return (
@@ -226,14 +229,14 @@ function SocialButtons({
         <Text className="text-xs text-faint">ou</Text>
         <View className="h-px flex-1 bg-border" />
       </View>
-      <View className="flex-row gap-3">
+      <View className={stacked ? 'gap-3' : 'flex-row gap-3'}>
         {targets.includes('google') ? (
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Continuar com Google"
             disabled={disabled}
             onPress={() => void onPress('google')}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-lg bg-card"
+            className={`min-h-12 flex-row items-center justify-center gap-2 rounded-field border border-border bg-card py-2 ${stacked ? '' : 'flex-1'}`}
           >
             <GoogleIcon />
             <Text className="text-sm font-bold text-foreground">Google</Text>
@@ -247,7 +250,7 @@ function SocialButtons({
             onPress={() => void onPress('apple')}
             // O botão claro da prancha, igual nos dois temas (as cores da Apple).
             style={{ backgroundColor: APPLE_BUTTON.background }}
-            className="h-12 flex-1 flex-row items-center justify-center gap-2 rounded-lg"
+            className={`min-h-12 flex-row items-center justify-center gap-2 rounded-field py-2 ${stacked ? '' : 'flex-1'}`}
           >
             <AppleIcon color={APPLE_BUTTON.text} />
             <Text className="text-sm font-bold" style={{ color: APPLE_BUTTON.text }}>

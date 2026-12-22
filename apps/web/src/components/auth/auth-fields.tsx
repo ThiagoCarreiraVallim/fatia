@@ -6,7 +6,7 @@ import { cn } from '@/lib/utils';
 
 /** O campo das telas de conta (Onb-01a/01b): 52 px, fundo do cartão, anel no foco. */
 export const AUTH_INPUT =
-  'h-[52px] w-full rounded-field border-[1.5px] border-transparent bg-card px-[18px] text-base text-foreground outline-none placeholder:text-faint focus:border-primary focus:shadow-[0_0_0_4px_hsl(var(--primary-soft))]';
+  'min-h-[52px] w-full rounded-field border-[1.5px] border-border py-2 bg-card px-[18px] text-base text-foreground outline-none placeholder:text-faint focus:border-primary focus:shadow-[0_0_0_4px_hsl(var(--primary-soft))]';
 
 /**
  * Rótulo visível (Onb-01a, o convite) ou só o nome acessível com o placeholder

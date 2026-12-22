@@ -10,8 +10,11 @@ export function CreateSteps({ step }: { step: 1 | 2 }) {
       aria-valuemax={2}
       aria-valuenow={step}
       aria-valuetext={`Passo ${step} de 2`}
-      className="flex w-full gap-1.5"
+      className="flex w-full items-center gap-2"
     >
+      <span aria-hidden className="text-xs font-semibold text-muted-foreground">
+        {step} / 2
+      </span>
       {[1, 2].map((n) => (
         <span
           key={n}

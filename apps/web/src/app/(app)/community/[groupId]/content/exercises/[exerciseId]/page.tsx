@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useParams } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -220,9 +221,9 @@ function PlanPicker({
                   type="button"
                   disabled={jaTem || add.isPending}
                   onClick={() => add.mutate(p)}
-                  className="flex min-h-11 w-full items-center justify-between gap-3 rounded-2xl bg-card p-3 text-left text-sm font-semibold transition-colors hover:bg-surface-3 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className={`flex min-h-11 w-full items-center justify-between gap-3 ${surface.card} p-3 text-left text-sm font-semibold transition-colors hover:bg-surface-3 disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
                 >
-                  <span className="truncate">{p.name}</span>
+                  <span className="min-w-0 break-words">{p.name}</span>
                   {jaTem && (
                     <span className="flex shrink-0 items-center gap-1 text-xs font-normal text-muted-foreground">
                       <Check className="h-3.5 w-3.5" aria-hidden />

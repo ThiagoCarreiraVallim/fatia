@@ -1,4 +1,5 @@
-import { Linking, Pressable, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { Linking, Pressable, View, useWindowDimensions } from 'react-native';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
@@ -19,7 +20,7 @@ import {
   EventCover,
   GoingSummary,
   InterestSheet,
-  VouButton,
+  InterestButton,
   agendaError,
   agendaKeys,
   useInterest,
@@ -79,6 +80,8 @@ function InfoLine({ icon, children }: { icon: 'cal' | 'pin' | 'link'; children: 
  * calendário". Depois do fim, "Você foi?" e "Registrar a aula".
  */
 export default function AgendaOccurrenceScreen() {
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 370;
   const { groupId, occurrenceId: raw } = useLocalSearchParams<{
     groupId: string;
     occurrenceId: string;
@@ -137,7 +140,7 @@ export default function AgendaOccurrenceScreen() {
 
   return (
     <Screen onRefresh={() => void q.refetch()} refreshing={q.isRefetching}>
-      <EventCover coverUrl={o.coverUrl} online={o.online} height={180} />
+      <EventCover coverUrl={o.coverUrl} online={o.online} height={o.coverUrl ? 156 : 8} />
       <View className="gap-4 px-5 pb-8 pt-4">
         {o.canceled ? (
           <View
@@ -195,48 +198,16 @@ export default function AgendaOccurrenceScreen() {
               <View className="h-[22px] w-[22px] items-center justify-center rounded-full bg-protein/25">
                 <Text className="text-[9px] font-bold text-protein">{initials(o.hostName)}</Text>
               </View>
-              <Text className="text-[15px] text-foreground">com {o.hostName}</Text>
+              <Text className="shrink text-[15px] text-foreground">com {o.hostName}</Text>
             </View>
           ) : null}
         </View>
-
-        {!o.online && o.location ? (
-          <Pressable
-            accessibilityRole="link"
-            accessibilityLabel={`Ver ${o.location} no mapa`}
-            onPress={() => void Linking.openURL(mapHref(o.location!))}
-            className="h-28 items-center justify-center rounded-card border border-border bg-card"
-          >
-            <View className="flex-row items-center gap-1.5 rounded-pill bg-brand px-3 py-1.5">
-              <Icon name="pin" size={14} color={colors.brandForeground} />
-              <Text className="text-xs font-extrabold uppercase text-brand-foreground">
-                {o.location}
-              </Text>
-            </View>
-          </Pressable>
-        ) : null}
-
-        {o.description ? (
-          <Text className="text-[15px] text-muted-foreground">{o.description}</Text>
-        ) : null}
-
-        {o.online && o.onlineUrl && !o.canceled ? (
-          <Pressable
-            accessibilityRole="link"
-            onPress={() => void Linking.openURL(o.onlineUrl!)}
-            className="min-h-11 justify-center"
-          >
-            <Text className="text-sm font-semibold text-primary-text underline">
-              Entrar no evento online
-            </Text>
-          </Pressable>
-        ) : null}
 
         <GoingSummary going={o.going} interested={o.interested} />
 
         {estado === 'can_register' ? (
           <View
-            className="gap-3 rounded-card bg-card p-4"
+            className={`gap-3 ${surface.card} p-4`}
             style={{ borderWidth: 1.5, borderColor: colors.primary }}
           >
             <Text className="font-semibold text-foreground">
@@ -270,7 +241,7 @@ export default function AgendaOccurrenceScreen() {
           <Pressable
             accessibilityRole="link"
             onPress={() => void Linking.openURL(o.bookingUrl!)}
-            className="min-h-16 flex-row items-center gap-3 rounded-card bg-card px-4"
+            className={`min-h-16 flex-row items-center gap-3 ${surface.card} px-4`}
           >
             <Icon name="link" size={18} color={colors.mutedForeground} />
             <View>
@@ -281,8 +252,8 @@ export default function AgendaOccurrenceScreen() {
         ) : null}
 
         {!o.canceled && estado === 'before' ? (
-          <View className="flex-row gap-2">
-            <VouButton
+          <View className={cn('gap-2', !stacked && 'flex-row')}>
+            <InterestButton
               size="lg"
               occurrence={o}
               pending={toggle.isPending}
@@ -295,16 +266,51 @@ export default function AgendaOccurrenceScreen() {
                   if (!ok) toast.show({ message: 'Este aparelho não abre o calendário por aqui.' });
                 })
               }
-              className="h-[52px] flex-1 flex-row items-center justify-center gap-2 rounded-field border border-border"
+              className={cn(
+                'min-h-[52px] flex-row items-center justify-center gap-2 rounded-field border border-border px-3 py-2',
+                !stacked && 'flex-1',
+              )}
             >
               <Icon name="cal" size={16} color={colors.foreground} />
-              <Text className="text-[15px] font-semibold text-foreground">
+              <Text className="shrink text-center text-[15px] font-semibold text-foreground">
                 Adicionar ao calendário
               </Text>
             </Pressable>
           </View>
         ) : null}
         {!o.canceled ? <Text className="text-xs text-faint">{INTEREST_DISCLAIMER}</Text> : null}
+
+        {!o.online && o.location ? (
+          <Pressable
+            accessibilityRole="link"
+            accessibilityLabel={`Ver ${o.location} no mapa`}
+            onPress={() => void Linking.openURL(mapHref(o.location!))}
+            className="min-h-20 items-center justify-center rounded-card border border-border bg-card"
+          >
+            <View className="flex-row items-center gap-1.5 rounded-pill bg-brand px-3 py-1.5">
+              <Icon name="pin" size={14} color={colors.brandForeground} />
+              <Text className="text-xs font-extrabold uppercase text-brand-foreground">
+                {o.location}
+              </Text>
+            </View>
+          </Pressable>
+        ) : null}
+
+        {o.description ? (
+          <Text className="text-[15px] text-muted-foreground">{o.description}</Text>
+        ) : null}
+
+        {o.online && o.onlineUrl && !o.canceled ? (
+          <Pressable
+            accessibilityRole="link"
+            onPress={() => void Linking.openURL(o.onlineUrl!)}
+            className="min-h-11 justify-center"
+          >
+            <Text className="text-sm font-semibold text-primary-text underline">
+              Entrar no evento online
+            </Text>
+          </Pressable>
+        ) : null}
       </View>
       <InterestSheet
         key={sheet ? 'aberta' : 'fechada'}

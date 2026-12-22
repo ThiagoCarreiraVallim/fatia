@@ -14,7 +14,7 @@ import {
   groupsApi,
   isSectionHidden,
   panelHref,
-  type FeedFilter,
+  feedFilterFrom,
 } from '@fatia/api-client';
 import { CommunityTabs } from '@/components/community/community-tabs';
 import { ComposerEntry } from '@/components/feed/composer';
@@ -31,7 +31,10 @@ import { colors } from '@/theme/colors';
  * atrás da engrenagem, em `settings.tsx`; o painel da equipe, no ícone ao lado.
  */
 export default function CommunityFeedScreen() {
-  const { groupId } = useLocalSearchParams<{ groupId: string }>();
+  const { groupId, filter: rawFilter } = useLocalSearchParams<{
+    groupId: string;
+    filter?: string;
+  }>();
   const router = useRouter();
   const group = useQuery({
     queryKey: ['community', 'group', groupId],
@@ -44,11 +47,13 @@ export default function CommunityFeedScreen() {
   // Só visual: nada do que foi postado se perde.
   const muralEscondido = group.data ? isSectionHidden(group.data, 'FEED') : false;
   const qc = useQueryClient();
-  const [filtro, setFiltro] = useState<FeedFilter>('all');
+  const filter = feedFilterFrom(rawFilter);
   const feed = useInfiniteQuery({
-    queryKey: feedListKey(groupId, filtro),
-    queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filtro),
+    queryKey: feedListKey(groupId, filter),
+    queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
     initialPageParam: null as string | null,
+    // O cabeçalho e os filtros continuam montados. Só as linhas aguardam o pedido.
+    placeholderData: (previous, query) => (query?.queryKey[2] === groupId ? previous : undefined),
     getNextPageParam: (ultima) => ultima.nextCursor,
     enabled: ativo && !muralEscondido,
   });
@@ -76,11 +81,12 @@ export default function CommunityFeedScreen() {
     },
   });
   useEffect(() => {
-    if (!primeira || !muralVisivel || marcou.current || filtro !== 'all') return;
+    if (!primeira || !muralVisivel || feed.isPlaceholderData || marcou.current || filter !== 'all')
+      return;
     marcou.current = true;
     setNovos(primeira.unseen ?? 0);
     visto.mutate();
-  }, [primeira, muralVisivel, filtro, visto]);
+  }, [primeira, muralVisivel, filter, visto, feed.isPlaceholderData]);
 
   if (group.isError) {
     const sumiu = group.error instanceof ApiError && group.error.isNotFound;
@@ -176,7 +182,7 @@ export default function CommunityFeedScreen() {
               >
                 {pins.map((p) => (
                   <View key={p.id} className="w-[300px]">
-                    <PostCard groupId={groupId} post={p} />
+                    <PostCard groupId={groupId} post={p} compact />
                   </View>
                 ))}
               </ScrollView>
@@ -208,17 +214,21 @@ export default function CommunityFeedScreen() {
                 <Chip
                   key={f}
                   label={FEED_FILTER_LABEL[f]}
-                  selected={filtro === f}
-                  onPress={() => setFiltro(f)}
+                  selected={filter === f}
+                  onPress={() => {
+                    if (f !== filter) router.setParams({ filter: f });
+                  }}
                 />
               ))}
             </ScrollView>
-            {novos !== null && novos > 0 && filtro === 'all' ? (
+            {novos !== null && novos > 0 && filter === 'all' ? (
               <Text accessibilityRole="alert" className="text-xs font-semibold text-primary">
                 {`${novos === 1 ? '1 post novo' : `${novos} posts novos`} desde a sua última visita`}
               </Text>
             ) : null}
-            {posts.length === 0 && filtro !== 'all' ? (
+            {feed.isPlaceholderData ? (
+              <LoadingState label="Carregando o mural…" />
+            ) : posts.length === 0 && filter !== 'all' ? (
               <EmptyState title="Nada por aqui" description="Nenhum post deste tipo ainda." />
             ) : posts.length === 0 && pins.length === 0 ? (
               <EmptyState
@@ -232,7 +242,7 @@ export default function CommunityFeedScreen() {
             ) : (
               posts.map((p) => <PostCard key={p.id} groupId={groupId} post={p} />)
             )}
-            {feed.hasNextPage ? (
+            {!feed.isPlaceholderData && feed.hasNextPage ? (
               <Button
                 variant="outline"
                 loading={feed.isFetchingNextPage}

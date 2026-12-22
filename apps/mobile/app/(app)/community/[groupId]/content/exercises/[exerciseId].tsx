@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { ActivityIndicator, Image, Pressable, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
@@ -89,9 +90,7 @@ function PlanPickerDrawer({
                     jaTem && 'opacity-60',
                   )}
                 >
-                  <Text numberOfLines={1} className="flex-1 text-sm font-semibold text-foreground">
-                    {p.name}
-                  </Text>
+                  <Text className="flex-1 text-sm font-semibold text-foreground">{p.name}</Text>
                   {jaTem ? (
                     <View className="flex-row items-center gap-1">
                       <Check size={14} color={colors.mutedForeground} />
@@ -266,7 +265,7 @@ function GuideBody({ groupId, exerciseId }: { groupId: string; exerciseId: numbe
             </View>
           </View>
           {g.tips ? (
-            <View className="gap-1.5 rounded-2xl bg-card p-4">
+            <View className={`gap-2 ${surface.card} p-4`}>
               <View className="flex-row items-center gap-2">
                 <View className="h-7 w-7 items-center justify-center rounded-full bg-surface-3">
                   <Text className="text-[11px] font-sans-bold text-foreground">

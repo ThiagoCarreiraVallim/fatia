@@ -214,7 +214,7 @@ export function AccountForm({
         <div
           role="tablist"
           aria-label="Conta"
-          className="anim-up flex gap-1 rounded-[16px] bg-card p-1"
+          className="anim-up flex gap-1 rounded-field bg-muted p-1"
         >
           {(
             [
@@ -232,10 +232,12 @@ export function AccountForm({
                 setMessage(null);
               }}
               // O segmento da prancha (`.seg .on`): a aba ativa no tom de superfície
-              // mais alto, não invertida; 38 px de desenho e 44 de toque.
+              // mais alto, com 44 px ou mais quando a fonte cresce.
               className={cn(
-                'relative h-[38px] flex-1 rounded-[10px] text-sm font-semibold transition-colors duration-fast after:absolute after:-inset-x-0 after:-inset-y-[3px]',
-                mode === value ? 'bg-surface-3 text-foreground' : 'text-muted-foreground',
+                'min-h-11 min-w-0 flex-1 rounded-xl border border-transparent px-1 py-1 text-sm font-semibold transition-colors duration-fast',
+                mode === value
+                  ? 'border-border-strong bg-surface-3 text-foreground'
+                  : 'text-muted-foreground',
               )}
             >
               {label}
@@ -291,7 +293,7 @@ export function AccountForm({
         <Link
           href={forgotHref}
           prefetch={false}
-          className="self-center py-1 text-[13px] font-semibold text-muted-foreground underline underline-offset-4"
+          className="inline-flex min-h-11 items-center self-center py-1 text-[13px] font-semibold text-muted-foreground underline underline-offset-4"
         >
           Esqueci minha senha
         </Link>
@@ -303,13 +305,18 @@ export function AccountForm({
             ou
             <i aria-hidden className="h-px flex-1 bg-subtle" />
           </div>
-          <div className={cn('grid gap-3', socialTargets.length > 1 && 'grid-cols-2')}>
+          <div
+            className={cn(
+              'grid gap-3',
+              socialTargets.length > 1 && 'grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))]',
+            )}
+          >
             {socialTargets.includes('google') && socialHref('google') && (
               <Link
                 href={socialHref('google')!}
                 prefetch={false}
                 aria-label="Google"
-                className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-card text-sm font-bold"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-field py-2 bg-card text-sm font-bold"
               >
                 <GoogleIcon />
                 Google
@@ -320,7 +327,7 @@ export function AccountForm({
                 href={socialHref('apple')!}
                 prefetch={false}
                 aria-label="Apple"
-                className="flex h-12 items-center justify-center gap-2 rounded-[14px] bg-[#e5e2e1] text-sm font-bold text-[#111]"
+                className="flex min-h-12 items-center justify-center gap-2 rounded-field py-2 bg-[#e5e2e1] text-sm font-bold text-[#111]"
               >
                 <AppleIcon />
                 Apple

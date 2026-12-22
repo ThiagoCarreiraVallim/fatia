@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FeedPage, MyGroup, Post } from '@fatia/api-client';
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
+  ...(await import('./search-params')),
   useParams: () => ({ groupId: 'g1' }),
   usePathname: () => '/community/g1',
 }));
@@ -118,7 +119,32 @@ function renderPage(firstPage: FeedPage = pagina(), g: MyGroup = grupo()) {
 }
 
 describe('/community/[groupId] (o mural)', () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    history.replaceState(null, '', '/');
+    vi.clearAllMocks();
+  });
+  it('volta dos desafios ao filtro da equipe, sem perder a origem', async () => {
+    history.replaceState(null, '', '/community/g1?via=link#topo');
+    const { unmount } = renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Equipe' }));
+    unmount();
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Equipe' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(location.search).toContain('via=link');
+    expect(location.hash).toBe('#topo');
+    expect(feedApi.list).toHaveBeenLastCalledWith('g1', null, 'team');
+  });
+
+  it('o link da aba já aberta preserva o filtro ao ser acionado de novo', async () => {
+    history.replaceState(null, '', '/community/g1?filter=team');
+    renderPage();
+    const tab = await screen.findByRole('link', { name: 'Mural' });
+    expect(tab).toHaveAttribute('aria-current', 'page');
+    expect(tab).toHaveAttribute('href', '/community/g1?filter=team');
+  });
 
   it('a comunidade abre no mural, com o nome na barra e a engrenagem para o resto', async () => {
     renderPage();
@@ -425,6 +451,62 @@ describe('/community/[groupId] (o mural)', () => {
     await waitFor(() => expect(moderationApi.pin).toHaveBeenCalledWith('g1', 'p1', 7));
   });
 
+  it('encurta só o fixado extenso e mantém o texto completo acessível', async () => {
+    const body = '**Boas-vindas**\nRegras do grupo\n- Ajude os colegas\n- Respeite as diferenças';
+    renderPage(
+      pagina({ pins: [post({ id: 'pin', pinned: true, body })], posts: [post({ body })] }),
+    );
+    const pin = within(await screen.findByRole('region', { name: 'Avisos fixados' }));
+    expect(pin.queryByText('Respeite as diferenças')).not.toBeInTheDocument();
+    expect(screen.getByText('Respeite as diferenças')).toBeInTheDocument();
+    await userEvent.click(pin.getByRole('button', { name: 'Ver mais', expanded: false }));
+    expect(pin.getByText('Respeite as diferenças')).toBeInTheDocument();
+    await userEvent.click(pin.getByRole('button', { name: 'Mostrar menos', expanded: true }));
+    expect(pin.queryByText('Respeite as diferenças')).not.toBeInTheDocument();
+  });
+
+  it('protege a resposta ao recolher comentários, separa por post e limpa depois de enviar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(feedApi.get).mockResolvedValue({ ...post(), comments: [] });
+    vi.mocked(feedApi.comment).mockResolvedValue({} as never);
+    renderPage(pagina({ posts: [post(), post({ id: 'p2' })] }));
+    const [first, second] = await screen.findAllByRole('button', { name: 'Comentar' });
+    const input = () => screen.getByRole('textbox', { name: 'Escreva um comentário' });
+    await user.click(first!);
+    await user.type(input(), 'Valeu!');
+    await user.click(first!);
+    await user.click(second!);
+    expect(input()).toHaveValue('');
+    await user.click(second!);
+    await user.click(first!);
+    expect(input()).toHaveValue('Valeu!');
+    vi.mocked(feedApi.list).mockClear();
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() => expect(feedApi.list).toHaveBeenCalled());
+    await user.click(first!);
+    await user.click(first!);
+    expect(input()).toHaveValue('');
+  });
+
+  it('a resposta não enviada continua lá depois dos 5 minutos do cache padrão', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      vi.mocked(feedApi.get).mockResolvedValue({ ...post(), comments: [] });
+      renderPage();
+      const toggle = await screen.findByRole('button', { name: 'Comentar' });
+      const input = () => screen.getByRole('textbox', { name: 'Escreva um comentário' });
+      await user.click(toggle);
+      await user.type(input(), 'Valeu!');
+      await user.click(toggle);
+      await vi.advanceTimersByTimeAsync(6 * 60 * 1000);
+      await user.click(toggle);
+      expect(input()).toHaveValue('Valeu!');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('os avisos fixados ficam no carrossel do topo, com o prazo', async () => {
     renderPage(
       pagina({
@@ -447,6 +529,19 @@ describe('/community/[groupId] (o mural)', () => {
     expect(within(carrossel).getByText('Fixado até 20 nov')).toBeInTheDocument();
     expect(within(carrossel).getByText('Comunicado')).toBeInTheDocument();
     expect(within(carrossel).getByText('Comunidade')).toBeInTheDocument();
+  });
+
+  it('mantém o foco no filtro enquanto vêm os posts novos, sem mostrar os do filtro anterior', async () => {
+    renderPage();
+    await screen.findByRole('article', { name: 'Post de Bia' });
+    vi.mocked(feedApi.list).mockReturnValueOnce(new Promise<FeedPage>(() => {}));
+    const team = screen.getByRole('button', { name: 'Equipe' });
+    await userEvent.click(team);
+    await waitFor(() => expect(feedApi.list).toHaveBeenLastCalledWith('g1', null, 'team'));
+    expect(team).toHaveFocus();
+    expect(team).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('article', { name: 'Post de Bia' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Nada por aqui')).not.toBeInTheDocument();
   });
 
   it('filtros pedem à API e o vazio do filtro tem texto próprio', async () => {

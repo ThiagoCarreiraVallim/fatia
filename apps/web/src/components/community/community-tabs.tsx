@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { useLayoutEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { communityTabs, activeCommunityTab, forYouApi, groupsApi } from '@fatia/api-client';
@@ -12,7 +13,13 @@ import { communityKeys } from './query-keys';
  * do que falta), Agenda (#397, Cm-03), Desafios e Conteúdo. Mural, Agenda e
  * Desafios somem quando a comunidade os esconde (#413); só visual.
  */
-export function CommunityTabs({ groupId }: { groupId: string }) {
+export function CommunityTabs({
+  groupId,
+  currentSearch,
+}: {
+  groupId: string;
+  currentSearch?: string;
+}) {
   const pathname = usePathname() ?? '';
   const active = activeCommunityTab(pathname);
   const forYou = useQuery({
@@ -24,13 +31,21 @@ export function CommunityTabs({ groupId }: { groupId: string }) {
     queryFn: () => groupsApi.get(groupId),
   });
   const count = forYou.data?.count ?? 0;
+  const strip = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const list = strip.current;
+    const tab = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !tab) return;
+    const right = tab.getBoundingClientRect().right - list.getBoundingClientRect().right;
+    if (right > 0) list.scrollLeft += right + 16;
+  }, [active, count, group.data?.hiddenSections]);
   return (
-    <nav aria-label="Seções da comunidade" className="-mx-4 overflow-x-auto px-4">
+    <nav ref={strip} aria-label="Seções da comunidade" className="-mx-4 overflow-x-auto px-4">
       <ul className="flex min-w-max gap-1 border-b border-subtle">
         {communityTabs(groupId, group.data?.hiddenSections).map((t) => (
           <li key={t.tab}>
             <Link
-              href={t.href}
+              href={currentSearch && t.href === pathname ? `${t.href}?${currentSearch}` : t.href}
               aria-current={active === t.tab ? 'page' : undefined}
               className={cn(
                 'inline-flex min-h-[44px] items-center gap-1.5 border-b-2 px-3 text-sm',

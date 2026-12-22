@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { Dumbbell, Salad } from 'lucide-react';
 import { planTemplateSummary, type PlanTemplate } from '@fatia/api-client';
@@ -20,7 +21,7 @@ export function TemplateCard({
   return (
     <Link
       href={href}
-      className="flex min-h-11 items-center gap-3 rounded-2xl border border-subtle bg-card p-3 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className={`flex min-h-11 items-center gap-3 ${surface.card} p-3 transition-colors hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
     >
       {template.cover?.url ? (
         // eslint-disable-next-line @next/next/no-img-element -- URL assinada e curta
@@ -35,9 +36,11 @@ export function TemplateCard({
         </span>
       )}
       <span className="flex min-w-0 flex-1 flex-col gap-1">
-        <span className="block truncate text-sm font-semibold">{template.title}</span>
-        <span className="block text-xs text-muted-foreground">{planTemplateSummary(template)}</span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block break-words text-base font-semibold">{template.title}</span>
+        <span className="block text-[13px] text-muted-foreground">
+          {planTemplateSummary(template)}
+        </span>
+        <span className="block break-words text-[13px] text-muted-foreground">
           Por {template.authorName}
         </span>
         {/* Selo de contorno, embaixo: a pílula verde cheia ao lado do título

@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { replaceSelection } from '@/components/community/replace-selection';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutDashboard, MessagesSquare, Settings } from 'lucide-react';
 import {
@@ -12,7 +13,7 @@ import {
   FEED_FILTER_LABEL,
   FEED_FILTERS,
   feedApi,
-  type FeedFilter,
+  feedFilterFrom,
   groupsApi,
   isSectionHidden,
   panelHref,
@@ -53,11 +54,14 @@ export default function CommunityFeedPage() {
   const muralEscondido = group.data ? isSectionHidden(group.data, 'FEED') : false;
 
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<FeedFilter>('all');
+  const params = useSearchParams();
+  const filter = feedFilterFrom(params.get('filter'));
   const feed = useInfiniteQuery({
     queryKey: communityKeys.feedList(groupId, filter),
     queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
     initialPageParam: null as string | null,
+    // O cabeçalho e os filtros continuam montados. Só as linhas aguardam o pedido.
+    placeholderData: (previous, query) => (query?.queryKey[2] === groupId ? previous : undefined),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled: active && !muralEscondido,
   });
@@ -87,11 +91,12 @@ export default function CommunityFeedPage() {
     },
   });
   useEffect(() => {
-    if (!firstPage || !muralVisivel || marcou.current || filter !== 'all') return;
+    if (!firstPage || !muralVisivel || feed.isPlaceholderData || marcou.current || filter !== 'all')
+      return;
     marcou.current = true;
     setNovos(firstPage.unseen ?? 0);
     visto.mutate();
-  }, [firstPage, muralVisivel, filter, visto]);
+  }, [firstPage, muralVisivel, filter, visto, feed.isPlaceholderData]);
 
   if (group.isError) {
     const notFound = group.error instanceof ApiError && group.error.isNotFound;
@@ -157,7 +162,7 @@ export default function CommunityFeedPage() {
         </section>
       )}
 
-      {active && <CommunityTabs groupId={groupId} />}
+      {active && <CommunityTabs groupId={groupId} currentSearch={params.toString()} />}
 
       {active && muralEscondido && (
         <EmptyState
@@ -195,7 +200,7 @@ export default function CommunityFeedPage() {
               <ul className="flex snap-x snap-mandatory gap-3">
                 {pins.map((p) => (
                   <li key={p.id} className="w-[85%] max-w-md shrink-0 snap-start">
-                    <PostCard groupId={groupId} post={p} />
+                    <PostCard groupId={groupId} post={p} compact />
                   </li>
                 ))}
               </ul>
@@ -224,7 +229,11 @@ export default function CommunityFeedPage() {
             className="-mx-4 flex gap-2 overflow-x-auto px-4"
           >
             {FEED_FILTERS.map((f) => (
-              <Chip key={f} selected={filter === f} onClick={() => setFilter(f)}>
+              <Chip
+                key={f}
+                selected={filter === f}
+                onClick={() => replaceSelection('filter', f === 'all' ? null : f)}
+              >
                 {FEED_FILTER_LABEL[f]}
               </Chip>
             ))}
@@ -236,7 +245,9 @@ export default function CommunityFeedPage() {
             </p>
           )}
 
-          {posts.length === 0 && filter !== 'all' ? (
+          {feed.isPlaceholderData ? (
+            <Skeleton className="h-40 rounded-card bg-card" />
+          ) : posts.length === 0 && filter !== 'all' ? (
             <EmptyState
               icon={MessagesSquare}
               title="Nada por aqui"
@@ -262,7 +273,7 @@ export default function CommunityFeedPage() {
             </ul>
           )}
 
-          {feed.hasNextPage && (
+          {!feed.isPlaceholderData && feed.hasNextPage && (
             <Button
               variant="outline"
               className="w-full"

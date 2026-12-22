@@ -263,6 +263,16 @@ export function parseHeightCm(value: string): number | null {
   return cm >= HEIGHT_MIN_CM && cm <= HEIGHT_MAX_CM ? cm : null;
 }
 
+// Só anuncie o erro na digitação se nenhum sufixo puder completar o valor.
+export function heightInputHasError(value: string, editing: boolean): boolean {
+  if (parseHeightCm(value) !== null) return false;
+  const prefix = value.trim();
+  if (!editing || !/^\d{0,2}$/.test(prefix)) return true;
+  return (
+    Number(prefix.padEnd(3, '9')) < HEIGHT_MIN_CM || Number(prefix.padEnd(3, '0')) > HEIGHT_MAX_CM
+  );
+}
+
 export function stepHeight(cm: number, delta: number): number {
   return Math.min(HEIGHT_MAX_CM, Math.max(HEIGHT_MIN_CM, Math.round(cm) + delta));
 }

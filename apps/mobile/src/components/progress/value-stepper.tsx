@@ -20,6 +20,8 @@ export function ValueStepper({
   decimals,
   placeholder,
   invalid,
+  showError = invalid,
+  onFocusChange,
   adjust,
   invalidHint = 'Peso inválido',
   size = 'lg',
@@ -36,6 +38,8 @@ export function ValueStepper({
   /** `lg`: o número grande do G7. `sm`: o `.stepper` compacto do G10 (− 68 kg +). */
   size?: 'lg' | 'sm' | 'xl';
   invalid?: boolean;
+  showError?: boolean;
+  onFocusChange?: (focused: boolean) => void;
   invalidHint?: string;
   adjust?: (current: number, delta: number) => number;
 }) {
@@ -59,7 +63,9 @@ export function ValueStepper({
       accessibilityLabel={label}
       selectTextOnFocus={large}
       returnKeyType={large ? 'done' : undefined}
-      accessibilityHint={invalid ? invalidHint : undefined}
+      onFocus={() => onFocusChange?.(true)}
+      onBlur={() => onFocusChange?.(false)}
+      accessibilityHint={showError ? invalidHint : undefined}
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}

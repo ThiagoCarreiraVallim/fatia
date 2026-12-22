@@ -1,6 +1,9 @@
 import { useState, type ReactNode } from 'react';
+import { PageHeading } from '@/components/layout/page-focus';
+import { haptic } from '@/theme/haptics';
 import { Pressable, TextInput, View } from 'react-native';
 import {
+  type OnboardingPosition,
   AI_COMMUNITY_COPY,
   BODY_REASONS,
   BODY_STEPPERS,
@@ -67,7 +70,7 @@ import {
  */
 
 export interface StepNav {
-  segment: number;
+  segment: OnboardingPosition;
   onBack: (() => void) | null;
   onSkip?: (() => void) | null;
 }
@@ -111,7 +114,7 @@ export function WelcomeStep({
   team: TeamMember[];
   sponsored: boolean;
   activeChallenge: { title: string; participants: number } | null;
-  segment: number;
+  segment: OnboardingPosition;
   onContinue: () => void;
 }) {
   const highlights = welcomeHighlights({ groupName, sponsored, activeChallenge });
@@ -124,9 +127,9 @@ export function WelcomeStep({
         <Text className="font-display text-xl text-brand-foreground">{initialsOf(groupName)}</Text>
       </View>
       <View className="gap-1.5">
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           Bem-vinda à {groupName}
-        </Text>
+        </PageHeading>
         {team.length > 0 ? (
           <View className="flex-row items-center gap-2">
             <TeamStack team={team} max={3} />
@@ -195,9 +198,9 @@ export function ShareStep({
     <View className="flex-1 gap-3.5">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
       <View className="gap-1.5">
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           {SHARE_STEP_COPY.title}
-        </Text>
+        </PageHeading>
         {team.length > 0 ? (
           <View className="flex-row items-center gap-2">
             <TeamStack team={team} max={2} />
@@ -301,9 +304,9 @@ export function ObjectiveStep({
   return (
     <View className="flex-1 gap-3.5">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
-      <Text accessibilityRole="header" className="mt-4 font-display text-h1 text-foreground">
+      <PageHeading className="mt-4 font-display text-h1 text-foreground">
         Qual é o seu objetivo?
-      </Text>
+      </PageHeading>
       <View accessibilityRole="radiogroup" className="gap-3">
         {ONBOARDING_OBJECTIVES.map((o) => {
           const on = value === o.value;
@@ -312,7 +315,10 @@ export function ObjectiveStep({
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              onPress={() => onChange(o.value)}
+              onPress={() => {
+                if (!on) haptic('selection');
+                onChange(o.value);
+              }}
               className={choiceCardClass(on)}
             >
               <OnbChipIcon icon={o.icon} size={52} />
@@ -362,9 +368,7 @@ export function BodyStep({
     <View className="flex-1 gap-3">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
       <View className="mt-2 gap-1">
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
-          Sobre você
-        </Text>
+        <PageHeading className="font-display text-h1 text-foreground">Sobre você</PageHeading>
         <Text className="text-b2 text-muted-foreground">{BODY_REASONS.intro}</Text>
       </View>
       <View className="flex-row justify-between">
@@ -536,9 +540,9 @@ export function ActivityStep({
   return (
     <View className="flex-1 gap-3">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
-      <Text accessibilityRole="header" className="mt-2 font-display text-h1 text-foreground">
+      <PageHeading className="mt-2 font-display text-h1 text-foreground">
         Como é seu dia a dia?
-      </Text>
+      </PageHeading>
       <Text className="text-b2 text-muted-foreground">
         Conta treino e trabalho. Entra no cálculo do gasto.
       </Text>
@@ -550,7 +554,10 @@ export function ActivityStep({
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              onPress={() => onChange(o.value)}
+              onPress={() => {
+                if (!on) haptic('selection');
+                onChange(o.value);
+              }}
               className={choiceCardClass(on, true)}
             >
               <View className="h-6 w-9 flex-row items-end gap-[3px]">
@@ -623,9 +630,12 @@ export function GoalsStep({
     <View className="flex-1 gap-3">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
       <View className="mt-1.5 gap-1">
-        <Text className="text-b2 text-muted-foreground">Calorias por dia</Text>
-        <View className="flex-row items-center justify-between">
-          <View className="flex-row items-baseline gap-2" accessibilityLiveRegion="polite">
+        <PageHeading className="text-b2 text-muted-foreground">Calorias por dia</PageHeading>
+        <View className="flex-row flex-wrap items-center justify-between gap-2">
+          <View
+            className="flex-row flex-wrap items-baseline gap-2"
+            accessibilityLiveRegion="polite"
+          >
             <Text className="font-display text-d2 text-foreground">{kcalLabel(goals.kcalMin)}</Text>
             <Text className="text-h3 text-faint">–</Text>
             <Text className="font-display text-d2 text-foreground">{kcalLabel(goals.kcalMax)}</Text>
@@ -807,9 +817,9 @@ export function RemindersStep({
       <StepHeader segment={nav.segment} onBack={nav.onBack} onSkip={nav.onSkip} />
       <View className="mt-2 gap-3">
         <OnbChipIcon icon="clock" size={64} />
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           Um empurrãozinho na hora certa?
-        </Text>
+        </PageHeading>
       </View>
       <View className="gap-2">
         {options.map((o) => {
@@ -904,9 +914,9 @@ export function NotificationsStep({
           </View>
         ))}
       </View>
-      <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+      <PageHeading className="font-display text-h1 text-foreground">
         {NOTIFICATIONS_STEP_COPY.title}
-      </Text>
+      </PageHeading>
       <Text className="text-b2 text-muted-foreground">{NOTIFICATIONS_STEP_COPY.body}</Text>
       <Spacer />
       <PrimaryButton pending={pending} onPress={onEnable}>
@@ -938,9 +948,9 @@ export function HealthStep({
       <StepHeader segment={nav.segment} onBack={nav.onBack} onSkip={nav.onSkip} />
       <View className="mt-3 gap-3">
         <OnbChipIcon icon="heart" tone="pink" size={64} />
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           {HEALTH_STEP_COPY.title}
-        </Text>
+        </PageHeading>
         <Text className="text-b2 text-muted-foreground">{HEALTH_STEP_COPY.body}</Text>
       </View>
       <View className="flex-row items-center gap-3 rounded-card bg-card p-5">
@@ -982,9 +992,9 @@ export function CodeStep({
       <StepHeader segment={nav.segment} onBack={nav.onBack} onSkip={nav.onSkip} />
       <View className="mt-3 gap-3">
         <OnbChipIcon icon="users" tone="brand" size={64} />
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           {CODE_STEP_COPY.title}
-        </Text>
+        </PageHeading>
         <Text className="text-b2 text-muted-foreground">{CODE_STEP_COPY.body}</Text>
       </View>
       <TextInput
@@ -1056,9 +1066,9 @@ export function AiCommunityStep({
       <View className="mt-1 self-start rounded-full bg-brand/15 px-2.5 py-1">
         <Text className="text-[11px] font-bold text-brand">PRO · {groupName}</Text>
       </View>
-      <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+      <PageHeading className="font-display text-h1 text-foreground">
         Você tem a IA pela {groupName}
-      </Text>
+      </PageHeading>
       <View className="overflow-hidden rounded-card bg-card">
         <View className="h-[200px] items-center justify-center bg-surface-3">
           {phase === 'idle' ? <Text className="text-sm text-faint">foto do prato</Text> : null}
@@ -1153,9 +1163,9 @@ export function AiTrialStep({
         </View>
       </View>
       <View className="items-center gap-2">
-        <Text accessibilityRole="header" className="font-display text-h1 text-foreground">
+        <PageHeading className="font-display text-h1 text-foreground">
           7 dias de IA, grátis
-        </Text>
+        </PageHeading>
         <Text className="text-center text-b2 text-muted-foreground">
           Fotografe ou fale o que comeu e a IA monta a refeição.
         </Text>
