@@ -355,14 +355,14 @@ export default function OrgMembersPage() {
             <Search
               size={16}
               aria-hidden
-              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+              className="pointer-events-none absolute left-[12px] top-1/2 -translate-y-1/2 text-muted-foreground"
             />
             <Input
               value={busca}
               onChange={(e) => applyFilter({ busca: e.target.value })}
               placeholder="Filtrar por nome"
               type="search"
-              className="rounded-field bg-muted pl-9 md:h-11"
+              className="rounded-field bg-muted pl-[36px] md:h-11"
             />
           </label>
           <Button
@@ -372,7 +372,7 @@ export default function OrgMembersPage() {
             aria-expanded={filtersOpen}
             onClick={() => setFilters({ ...filters, filtersOpen: !filtersOpen })}
             className={cn(
-              'size-11 shrink-0 rounded-field p-0 md:hidden',
+              'size-[44px] shrink-0 rounded-field p-0 md:hidden',
               (filtersOpen || via) && 'border-primary bg-primary-soft text-primary',
             )}
           >
@@ -436,7 +436,7 @@ export default function OrgMembersPage() {
         ))}
         <Link
           href={panelHref(g.id, 'activation')}
-          className="flex min-h-11 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-semibold text-foreground hover:bg-muted/70"
+          className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-muted px-4 text-sm font-semibold text-foreground hover:bg-muted/70"
         >
           Convite pendente{' '}
           <span className="text-xs opacity-80">{contadores.data?.pendingInvites ?? 0}</span>
@@ -486,7 +486,7 @@ export default function OrgMembersPage() {
                 to: e.target.value === 'none' ? null : e.target.value,
               })
             }
-            className="h-11 rounded-xl border border-input bg-background px-3 text-sm"
+            className="h-11 max-w-full rounded-xl border border-input bg-background px-3 text-sm"
           >
             <option value="">Trocar responsável…</option>
             {acompanhantes.map((a) => (

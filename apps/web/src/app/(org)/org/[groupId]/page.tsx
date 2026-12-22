@@ -658,12 +658,12 @@ function RealOverviewPage() {
             aria-controls="overview-tab-needsYou"
             className={cn(
               surface.card,
-              'flex min-h-14 min-w-0 items-center gap-3 border-primary/40 bg-primary-soft px-4 py-3 text-left hover:bg-muted xl:col-start-1 xl:row-start-2',
+              'flex min-h-[56px] min-w-0 items-center gap-[10px] border-primary/40 bg-primary-soft px-[14px] py-[12px] text-left hover:bg-muted xl:col-start-1 xl:row-start-2',
             )}
           >
             <ClipboardCheck size={21} className="shrink-0 text-primary" aria-hidden />
             <span className="min-w-0 flex-1 break-words text-sm font-bold">Precisa de você</span>
-            <span className="rounded-full bg-primary px-2.5 py-0.5 text-sm font-bold tabular-nums text-primary-foreground">
+            <span className="rounded-full bg-primary px-[10px] py-0.5 text-sm font-bold tabular-nums text-primary-foreground">
               {v.items.needsYou.length}
             </span>
             <ArrowDown size={18} aria-hidden className="shrink-0" />
