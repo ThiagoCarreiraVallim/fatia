@@ -201,26 +201,33 @@ describe('isDismissSwipe', () => {
   });
 });
 
-it('leva o foco ao título da folha controlada e devolve ao botão que a abriu', async () => {
-  function Example() {
-    const [open, setOpen] = useState(false);
-    return (
-      <>
-        <button onClick={() => setOpen(true)}>Abrir água</button>
-        <Drawer open={open} onOpenChange={setOpen}>
-          <DrawerContent aria-describedby={undefined}>
-            <DrawerTitle>Água</DrawerTitle>
-            <DrawerClose>Pronto</DrawerClose>
-          </DrawerContent>
-        </Drawer>
-      </>
-    );
-  }
-  const user = userEvent.setup();
-  render(<Example />);
-  const opener = screen.getByRole('button', { name: 'Abrir água' });
-  await user.click(opener);
-  await waitFor(() => expect(screen.getByRole('heading', { name: 'Água' })).toHaveFocus());
-  await user.click(screen.getByRole('button', { name: 'Pronto' }));
-  await waitFor(() => expect(opener).toHaveFocus());
-});
+it.each([false, true])(
+  'devolve o foco ao abrir e fechar a folha controlada (busca automática: %s)',
+  async (search) => {
+    function Example() {
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <button onClick={() => setOpen(true)}>Abrir</button>
+          <Drawer open={open} onOpenChange={setOpen}>
+            <DrawerContent aria-describedby={undefined}>
+              <DrawerTitle>Adicionar</DrawerTitle>
+              {search && <input aria-label="Buscar alimento" autoFocus />}
+              <DrawerClose>Pronto</DrawerClose>
+            </DrawerContent>
+          </Drawer>
+        </>
+      );
+    }
+    const user = userEvent.setup();
+    render(<Example />);
+    const opener = screen.getByRole('button', { name: 'Abrir' });
+    await user.click(opener);
+    const target = search
+      ? screen.getByRole('textbox', { name: 'Buscar alimento' })
+      : screen.getByRole('heading', { name: 'Adicionar' });
+    await waitFor(() => expect(target).toHaveFocus());
+    await user.click(screen.getByRole('button', { name: 'Pronto' }));
+    await waitFor(() => expect(opener).toHaveFocus());
+  },
+);
