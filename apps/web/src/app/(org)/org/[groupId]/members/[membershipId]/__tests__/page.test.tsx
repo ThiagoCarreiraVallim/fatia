@@ -169,6 +169,7 @@ describe('painel › ficha da pessoa (Pn-05)', () => {
   it('restaura Planos ao voltar do editor da cópia e deixa uma visita nova em Resumo', async () => {
     const view = abrir();
     await userEvent.click(await screen.findByRole('button', { name: 'Gerenciar' }));
+    expect(screen.getByRole('tab', { name: /Planos/ })).toHaveFocus();
     const saved = history.state;
     view.rerender(<div>Editor</div>);
     history.replaceState(saved, '');
@@ -198,6 +199,17 @@ describe('painel › ficha da pessoa (Pn-05)', () => {
     await userEvent.click(corpo);
     expect(screen.getByText('Ana não compartilha Corpo')).toBeInTheDocument();
     expect(screen.queryByText(/kg/)).not.toBeInTheDocument();
+  });
+
+  it('permite consultar as permissões no resumo compacto sem abrir dados de saúde', async () => {
+    abrir();
+    const disclosure = await screen.findByText('O que a Ana compartilha com você');
+    const details = disclosure.closest('details');
+    expect(details).toBeInTheDocument();
+    expect(details).not.toHaveAttribute('open');
+    await userEvent.click(disclosure);
+    expect(details).toHaveAttribute('open');
+    expect(screen.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('resumo: só o que ela compartilha, próximos dias e anotações que ela vê', async () => {
