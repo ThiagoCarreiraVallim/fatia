@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useSearchParams } from 'next/navigation';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
@@ -10,6 +11,7 @@ import {
   chartSelection,
   STRENGTH_METRICS,
   chartCardView,
+  hasChartSeries,
   describeSeries,
   formatDecimal,
   progressApi,
@@ -108,6 +110,7 @@ export function ChartsScreen() {
     },
   }[kind];
 
+  const hasSeries = hasChartSeries(view);
   const from = shortDayOf(new Date(nowMs - days * 86_400_000).toISOString());
 
   return (
@@ -119,7 +122,7 @@ export function ChartsScreen() {
         onChange={(next) => chooseChart('days', next)}
       />
 
-      <div className="grid grid-cols-4 gap-1.5">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,4.65rem),1fr))] gap-1.5">
         {CHART_KINDS.map((k) => (
           <Chip
             key={k.value}
@@ -127,7 +130,7 @@ export function ChartsScreen() {
             // O `.chip.lime` da prancha: o tipo escolhido é o verde da marca.
             tone={kind === k.value ? 'primary' : 'default'}
             onClick={() => chooseChart('kind', k.value)}
-            className="justify-center gap-1 px-1.5"
+            className="min-h-11 flex-wrap justify-center gap-1 whitespace-normal px-1.5 py-1"
           >
             <Icon name={k.icon as 'scale'} size={16} />
             {k.label}
@@ -135,21 +138,23 @@ export function ChartsScreen() {
         ))}
       </div>
 
-      <section className="flex flex-col gap-2.5 rounded-card bg-card p-4" aria-label={view.label}>
-        <div className="flex items-center justify-between gap-2">
+      <section className={`flex flex-col gap-2.5 ${surface.card} p-4`} aria-label={view.label}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[15px] text-muted-foreground">{view.label}</span>
           {kind === 'strength' && (
             <Chip
-              className="h-8 text-[12px]"
+              className="h-auto min-h-11 max-w-full whitespace-normal text-[13px]"
               onClick={() => setPickerOpen(true)}
               aria-label={`Exercício: ${exercise?.name ?? 'escolher'}`}
             >
               <Icon name="search" size={16} />
-              <span className="max-w-[140px] truncate">{exercise?.name ?? 'Escolher'}</span>
+              <span className="min-w-0 [overflow-wrap:anywhere]">
+                {exercise?.name ?? 'Escolher'}
+              </span>
             </Chip>
           )}
         </div>
-        <div className="flex items-baseline gap-2">
+        <div className="flex flex-wrap items-baseline gap-2">
           <span className="font-display text-[32px] font-bold leading-none tracking-tight tabular-nums">
             {view.big}
           </span>
@@ -160,7 +165,7 @@ export function ChartsScreen() {
           <ErrorState message="Não deu para carregar o gráfico." onRetry={status.retry} />
         ) : status.loading ? (
           <Skeleton className="h-[150px] rounded-field" />
-        ) : view.bars ? (
+        ) : !hasSeries ? null : view.bars ? (
           <MiniBars
             values={view.bars}
             height={150}
@@ -179,10 +184,12 @@ export function ChartsScreen() {
             format: (v) => formatDecimal(v),
           })}
         </p>
-        <div className="flex justify-between text-[12px] text-muted-foreground">
-          <span>{from}</span>
-          <span>hoje</span>
-        </div>
+        {hasSeries && !status.error && (
+          <div className="flex justify-between text-[12px] text-muted-foreground">
+            <span>{from}</span>
+            <span>hoje</span>
+          </div>
+        )}
       </section>
 
       {kind === 'strength' && (
@@ -190,10 +197,10 @@ export function ChartsScreen() {
       )}
 
       {view.summary.length > 0 && (
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
           {view.summary.map((x) => (
-            <div key={x.label} className="flex flex-col gap-0.5 rounded-card bg-card px-3.5 py-3">
-              <b className="whitespace-nowrap text-[17px] tabular-nums">{x.value}</b>
+            <div key={x.label} className={`flex flex-col gap-0.5 ${surface.card} px-3.5 py-3`}>
+              <b className="[overflow-wrap:anywhere] text-[17px] tabular-nums">{x.value}</b>
               <span className="text-[12px] text-muted-foreground">{x.label}</span>
             </div>
           ))}
@@ -204,7 +211,7 @@ export function ChartsScreen() {
 
       {/* A prancha não tem o botão; sem ele, corrigir um peso daqui pedia voltar ao Hoje. */}
       {(kind === 'weight' || kind === 'steps') && (
-        <Button variant="outline" onClick={() => setLogOpen(true)}>
+        <Button variant={hasSeries ? 'outline' : 'default'} onClick={() => setLogOpen(true)}>
           {kind === 'weight' ? 'Registrar peso' : 'Registrar passos'}
         </Button>
       )}

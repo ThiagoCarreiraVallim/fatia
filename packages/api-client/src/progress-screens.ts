@@ -932,6 +932,10 @@ export interface ChartCardView {
   summary: ChartSummaryItem[];
 }
 
+export function hasChartSeries({ bars, line }: Pick<ChartCardView, 'bars' | 'line'>): boolean {
+  return bars !== null ? bars.length > 0 : (line?.length ?? 0) >= 2;
+}
+
 /** O cartão do G6 para o tipo escolhido, com o que já carregou. */
 export function chartCardView(
   kind: ChartKind,

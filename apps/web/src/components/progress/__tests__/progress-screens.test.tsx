@@ -333,6 +333,21 @@ describe('Recordes (Al-G5)', () => {
 });
 
 describe('Gráficos (Al-G6)', () => {
+  it('não sugere uma curva ou eixo sem histórico e permite registrar', async () => {
+    mockAll();
+    progressApi.weight.mockResolvedValue({
+      points: [],
+      weeklyAverages: [],
+      currentWeightKg: null,
+      totalDeltaKg: 0,
+    });
+    wrap(<ChartsScreen />);
+    const card = await screen.findByRole('region', { name: 'Peso' });
+    expect(await within(card).findByText('—')).toBeInTheDocument();
+    expect(within(card).queryByText('hoje')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Registrar peso' })).toBeEnabled();
+  });
+
   it('troca o tipo de gráfico e mostra o resumo e a nota de cada um', async () => {
     mockAll();
     const user = userEvent.setup();

@@ -2,10 +2,11 @@ import { useId, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Path, Stop } from 'react-native-svg';
 import { barHeights, linePath, type GoalBadgeTone } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/components/ui/utils';
+import { haptic } from '@/theme/haptics';
 import { colors } from '@/theme/colors';
 
 /**
@@ -111,7 +112,7 @@ export function ToneBadge({ tone, label }: { tone: GoalBadgeTone | 'bad'; label:
   return (
     <View
       className={cn(
-        'h-[22px] shrink-0 justify-center rounded-pill px-[9px]',
+        'min-h-[22px] max-w-full justify-center rounded-pill px-[9px]',
         tone === 'ok' && 'bg-primary/10',
         tone === 'warn' && 'bg-warning/10',
         tone === 'bad' && 'bg-danger/10',
@@ -189,9 +190,12 @@ export function IconChip({
       accessibilityRole="button"
       accessibilityLabel={label}
       accessibilityState={{ selected }}
-      onPress={onPress}
+      onPress={() => {
+        if (!selected) haptic('selection');
+        onPress();
+      }}
       className={cn(
-        'min-h-9 flex-row items-center justify-center gap-1 rounded-chip px-3',
+        'min-h-11 py-1 flex-row items-center justify-center gap-1 rounded-chip px-3',
         lime ? 'bg-primary' : selected ? 'bg-foreground' : 'bg-muted',
         className,
       )}
@@ -201,10 +205,9 @@ export function IconChip({
       ) : null}
       <Text
         className={cn(
-          'font-sans-semibold text-[13px]',
+          'shrink text-center font-sans-semibold text-[13px]',
           lime ? 'text-primary-foreground' : selected ? 'text-background' : 'text-muted-foreground',
         )}
-        numberOfLines={1}
       >
         {label}
       </Text>
@@ -214,5 +217,5 @@ export function IconChip({
 
 /** Cartão base das telas. */
 export function Panel({ children, className }: { children: ReactNode; className?: string }) {
-  return <View className={cn('gap-3 rounded-card bg-card p-4', className)}>{children}</View>;
+  return <View className={cn(surface.card, 'gap-3 p-4', className)}>{children}</View>;
 }

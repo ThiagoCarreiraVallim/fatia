@@ -22,6 +22,7 @@ import {
   averagePace,
   cardioSummary,
   chartCardView,
+  hasChartSeries,
   chartDestination,
   chartSelection,
   overviewRange,
@@ -715,4 +716,12 @@ describe('Continuidade entre Progresso e Gráficos', () => {
     expect(overviewRange('180')).toBe('30');
     expect(overviewRange('365')).toBe('365');
   });
+});
+
+it('exibe o eixo a partir de uma barra ou dois pontos reais', () => {
+  expect(hasChartSeries({ bars: null, line: [] })).toBe(false);
+  expect(hasChartSeries({ bars: null, line: [70] })).toBe(false);
+  expect(hasChartSeries({ bars: null, line: [70, 70] })).toBe(true);
+  expect(hasChartSeries({ bars: [], line: null })).toBe(false);
+  expect(hasChartSeries({ bars: [0], line: null })).toBe(true);
 });
