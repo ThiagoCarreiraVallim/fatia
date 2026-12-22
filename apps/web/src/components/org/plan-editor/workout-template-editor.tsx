@@ -315,7 +315,7 @@ export function WorkoutTemplateEditor({
                 value={form.level}
                 onValueChange={(v) => set('level', v as PlanLevel | 'none')}
               >
-                <SelectTrigger id={ids.level}>
+                <SelectTrigger id={ids.level} className="min-h-[44px]">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

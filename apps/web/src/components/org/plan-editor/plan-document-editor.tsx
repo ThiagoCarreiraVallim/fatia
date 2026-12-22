@@ -351,13 +351,20 @@ export function PlanDocumentEditor({
               type="button"
               variant={cardioOnly ? 'default' : 'outline'}
               size="sm"
+              className="min-h-[44px]"
               aria-pressed={cardioOnly}
               onClick={() => setCardioOnly((c) => !c)}
             >
               <HeartPulse aria-hidden />
               Cardio
             </Button>
-            <Button type="button" variant="outline" size="sm" onClick={addCircuit}>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="min-h-[44px]"
+              onClick={addCircuit}
+            >
               <Repeat aria-hidden />
               Circuito
             </Button>
@@ -479,11 +486,15 @@ function ExerciseRow({
           className="hidden shrink-0 cursor-grab text-faint sm:block"
         />
         <span className="min-w-0 flex-1 basis-40">
-          <span className="block truncate text-sm font-semibold text-foreground">{row.name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{exerciseLine(row)}</span>
+          <span className="block break-words text-sm font-semibold text-foreground md:truncate">
+            {row.name}
+          </span>
+          <span className="block break-words text-xs text-muted-foreground md:truncate">
+            {exerciseLine(row)}
+          </span>
         </span>
         {!row.isCardio && (
-          <span className="flex items-center gap-1">
+          <span className="flex max-w-full items-center gap-1">
             <NumField
               label={`Séries de ${row.name}`}
               hideLabel
@@ -491,7 +502,7 @@ function ExerciseRow({
               min={1}
               max={20}
               onChange={(v) => v !== undefined && onChange({ ...row, targetSets: v })}
-              className="w-14"
+              className="w-14 min-w-0"
             />
             <span aria-hidden className="text-xs text-muted-foreground">
               ×
@@ -504,7 +515,7 @@ function ExerciseRow({
               value={row.targetReps}
               maxLength={20}
               onChange={(e) => onChange({ ...row, targetReps: e.target.value })}
-              className="min-h-[44px] w-20"
+              className="min-h-[44px] w-20 min-w-0 px-[8px]"
             />
           </span>
         )}
@@ -545,7 +556,7 @@ function ExerciseRow({
             />
           </span>
         )}
-        <span className="flex items-center md:w-[176px] shrink-0 md:justify-end">
+        <span className="flex max-w-full flex-wrap items-center md:w-[176px] md:shrink-0 md:justify-end">
           <MoveButtons name={row.name} index={index} total={total} onMove={onMove} />
           <button
             type="button"
@@ -692,7 +703,7 @@ function CircuitExercise({
             value={row.targetReps}
             maxLength={20}
             onChange={(e) => onChange({ ...row, targetReps: e.target.value })}
-            className="min-h-[44px] w-20"
+            className="min-h-[44px] w-20 min-w-0 px-[8px]"
           />
         </>
       )}
