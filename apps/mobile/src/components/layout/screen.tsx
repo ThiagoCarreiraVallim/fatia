@@ -2,10 +2,12 @@ import { useState, type ReactNode, type Ref } from 'react';
 import { RefreshControl, type ScrollView, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useIsFocused } from 'expo-router';
+import { useKeyboardOverlap } from '@/chat/use-keyboard-overlap';
 import { PageFocus } from './page-focus';
 import { useTopBarHeight, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
-import { screenBottomPadding, footerExtraSpace } from './bottom-space';
+import { screenBottomPadding, footerExtraSpace, footerLift } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
 import { StatusBarScrim } from './status-bar-scrim-view';
 import { useAnyDrawerOpen } from '@/components/ui/drawer';
@@ -64,8 +66,12 @@ export function Screen({
   const chrome = useBottomChrome();
   const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
   const [footerHeight, setFooterHeight] = useState(0);
+  const focused = useIsFocused();
+  const { ref: viewport, overlap } = useKeyboardOverlap(Boolean(footer) && focused && !drawerOpen);
+  const lift = footerLift(overlap, insets.bottom, dock);
+  const footerBottom = insets.bottom + dockedActionBottom(dock) + lift;
   const paddingBottom = footer
-    ? insets.bottom + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
+    ? insets.bottom + lift + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
     : screenBottomPadding({
         safeBottom: insets.bottom,
         navVisible: chrome.visible,
@@ -82,7 +88,8 @@ export function Screen({
       onScroll={onScroll}
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
-      contentContainerStyle={{ paddingTop, paddingBottom }}
+      style={lift ? { marginBottom: footerBottom + footerHeight } : undefined}
+      contentContainerStyle={{ paddingTop, paddingBottom: lift ? 24 : paddingBottom }}
       keyboardShouldPersistTaps="handled"
       refreshControl={
         onRefresh ? (
@@ -107,6 +114,7 @@ export function Screen({
   return (
     <PageFocus covered={drawerOpen}>
       <View
+        ref={viewport}
         className="flex-1 bg-background"
         collapsable={false}
         pointerEvents={drawerOpen ? 'none' : 'auto'}
@@ -117,7 +125,7 @@ export function Screen({
         {footer ? (
           <View
             onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
-            style={{ bottom: insets.bottom + dockedActionBottom(dock) }}
+            style={{ bottom: footerBottom }}
             className="absolute inset-x-4 flex-row items-center gap-2"
           >
             {footer}

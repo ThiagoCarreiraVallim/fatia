@@ -50,6 +50,27 @@ beforeAll(() => {
 });
 
 describe('ConversationsDrawer (#384)', () => {
+  it('preserva o nome digitado ao voltar e só descarta após confirmar', async () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={client}>
+        <ConversationsDrawer aberta={undefined} />
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole('button', { name: 'Conversas' }));
+    await user.click(await screen.findByRole('button', { name: 'Renomear Meta de peso' }));
+    const input = screen.getByRole('textbox', { name: 'Novo nome da conversa' });
+    await user.clear(input);
+    await user.type(input, 'Minha meta');
+    await user.keyboard('{Escape}');
+    await user.click(await screen.findByRole('button', { name: 'Continuar editando' }));
+    expect(input).toHaveValue('Minha meta');
+    await user.click(await screen.findByRole('button', { name: 'Cancelar' }));
+    await user.click(await screen.findByRole('button', { name: 'Descartar' }));
+    expect(await screen.findByRole('button', { name: 'Renomear Meta de peso' })).toBeVisible();
+  });
+
   it('agrupa em Hoje, Esta semana e Antes, com a última fala embaixo do nome', async () => {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(

@@ -612,7 +612,7 @@ function Fontes({ artefato }: De<'sources'>) {
 }
 
 /** Apagar, sair ou autorizar: a IA explica e abre a tela certa (ela mesma nunca faz). */
-function SoNoApp({ artefato }: De<'app_only'>) {
+function AppOnlyCard({ artefato }: De<'app_only'>) {
   const catalogo = useCatalogoDasTools();
   const entrada = catalogo?.[artefato.tool];
   const link = appOnlyHref(entrada, artefato.params);
@@ -627,7 +627,7 @@ function SoNoApp({ artefato }: De<'app_only'>) {
           href={link}
           className={cn(
             inkButton,
-            'inline-flex items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-sm font-bold',
+            'inline-flex min-h-11 items-center justify-center gap-1.5 rounded-full px-4 py-2.5 text-center text-sm font-bold',
           )}
         >
           <ArrowUpRight className="size-4" aria-hidden />
@@ -783,7 +783,7 @@ function CardBody({ artefato }: { artefato: ChatArtifact }): ReactNode {
     case 'sources':
       return <Fontes artefato={artefato} />;
     case 'app_only':
-      return <SoNoApp artefato={artefato} />;
+      return <AppOnlyCard artefato={artefato} />;
     case 'saved':
       return <GravadoComDesfazer artefato={artefato} />;
   }
@@ -829,7 +829,10 @@ export function ChatArtifactCard({
   return (
     <figure
       aria-label={titulo}
-      className={cn(field, 'flex w-full flex-col gap-3 rounded-2xl px-3.5 py-3.5')}
+      className={cn(
+        field,
+        'flex w-full flex-col gap-3 rounded-card border border-border px-3.5 py-3.5',
+      )}
     >
       <figcaption className="flex items-center gap-3">
         <span
@@ -854,7 +857,7 @@ export function ChatArtifactCard({
             href={video}
             target="_blank"
             rel="noopener noreferrer"
-            className="shrink-0 text-xs font-semibold text-success hover:underline"
+            className="inline-flex min-h-11 shrink-0 items-center text-xs font-semibold text-success hover:underline"
           >
             Ver vídeo
           </a>

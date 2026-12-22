@@ -140,10 +140,11 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
         )}
         {/* Sem título na prancha (Al-G1): o h1 fica só para o leitor de tela. */}
         <h1
+          title={chat ? title : undefined}
           className={
             hideTitle
               ? 'sr-only'
-              : `${chat ? 'min-w-0 truncate' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
+              : `${chat ? 'min-w-0 line-clamp-2 break-words leading-5' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
           }
         >
           {title}

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ArrowDown, List, SquarePen } from 'lucide-react-native';
 import {
   AI_STATES_COPY,
@@ -23,6 +23,8 @@ import {
   type ChatThreadMessage,
   CHAT_CONTINUE_MESSAGE,
 } from '@fatia/api-client';
+import { usePageLink } from '@/components/layout/page-focus';
+import { useReducedMotion } from '@/theme/motion';
 import { Screen } from '@/components/layout/screen';
 import { TOP_BAR_ACTION } from '@/components/layout/top-bar';
 import { ErrorState, LoadingState, cn } from '@/components/ui';
@@ -33,6 +35,7 @@ import { PauseCard } from '@/components/chat/pause-card';
 import { ChatConsentSheet, QuickReplies, useChatUnlocked } from '@/components/chat/consent';
 import { CHAT_KEYS, useChatSession, useChatSnapshot } from '@/chat/chat-provider';
 import { useKeyboardOverlap } from '@/chat/use-keyboard-overlap';
+import { conversationHeading } from '@/chat/conversation-heading';
 import { createFollowEnd } from '@/chat/follow-end';
 import { colors } from '@/theme/colors';
 
@@ -92,6 +95,15 @@ function Conversation({ id }: { id: string | undefined }) {
   const nomeDoAgente = isNew ? (agenteDaNova?.name ?? null) : (agent?.name ?? null);
 
   const aberta = conversationId === id;
+  const queryClient = useQueryClient();
+  const loaded = aberta && !loading && !loadError;
+  const heading = conversationHeading(
+    id,
+    loaded
+      ? []
+      : queryClient.getQueriesData({ queryKey: CHAT_KEYS.conversations }).map(([, data]) => data),
+    loaded ? { isNew, title, agentName: nomeDoAgente } : null,
+  );
   const liberado = useChatUnlocked();
   const ultima = thread.messages.at(-1);
   const pensando =
@@ -104,11 +116,12 @@ function Conversation({ id }: { id: string | undefined }) {
 
   // Segue a resposta só de quem está no fim (#486): quem subiu para ler fica onde está, com o
   // botão "Ir para o fim". O teclado que abre também empurra para o fim, se a pessoa já estava lá.
+  const reducedMotion = useReducedMotion();
   const [seguir] = useState(createFollowEnd);
   const [longeDoFim, setLongeDoFim] = useState(false);
   const scrollToEnd = () => {
     seguir.appScroll();
-    requestAnimationFrame(() => lista.current?.scrollToEnd({ animated: true }));
+    requestAnimationFrame(() => lista.current?.scrollToEnd({ animated: !reducedMotion }));
   };
   const followIfAtEnd = () => {
     if (seguir.shouldAutoScroll) scrollToEnd();
@@ -130,21 +143,21 @@ function Conversation({ id }: { id: string | undefined }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `seguir` é estável (useState)
   }, [thread.interrupt, thread.error, tecladoCobre]);
 
-  const novaConversa = () => {
+  const startConversation = () => {
     const nova = sessao.startNew();
     router.replace(`/chat/${nova}`);
   };
 
   return (
     <Screen
-      title={nomeDoAgente ?? title ?? (isNew ? 'Nova conversa' : 'Conversa')}
+      title={heading}
       scroll={false}
       actions={
         <>
           <Pressable
             accessibilityRole="link"
             accessibilityLabel="Conversas"
-            onPress={() => router.push('/chat')}
+            {...usePageLink(() => router.push('/chat'))}
             className={TOP_BAR_ACTION}
           >
             <List size={20} color={colors.primaryText} />
@@ -152,7 +165,7 @@ function Conversation({ id }: { id: string | undefined }) {
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Nova conversa"
-            onPress={novaConversa}
+            {...usePageLink(startConversation)}
             className={TOP_BAR_ACTION}
           >
             <SquarePen size={20} color={colors.primaryText} />

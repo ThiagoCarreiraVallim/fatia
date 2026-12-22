@@ -10,6 +10,8 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type Dispatch,
+  type SetStateAction,
   type ReactNode,
 } from 'react';
 import Link from 'next/link';
@@ -38,6 +40,7 @@ import {
   type MealType,
 } from '@fatia/api-client';
 import { Icon } from '@/components/ui/icon';
+import { headerButtonClass } from './tab-header';
 import { FoodSearchDrawer } from '@/components/nutrition/food-search-drawer';
 import { LogWaterDrawer } from '@/components/progress/log-water-drawer';
 import { BodyLogSheet } from '@/components/progress/body-log-sheet';
@@ -109,6 +112,7 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   const [frozen, setFrozen] = useState(false);
   const [target, setTarget] = useState<Target | null>(null);
   const pushed = useRef(false);
+  const sheetTrigger = useRef<HTMLElement | null>(null);
   const originRef = useRef<{ scrollY: number; focus: HTMLElement | null }>({
     scrollY: 0,
     focus: null,
@@ -153,6 +157,8 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
    */
   const go = useCallback(
     (href: string) => {
+      // O destino assume a rolagem e o foco, mesmo durante a animação de saída.
+      originRef.current = { scrollY: 0, focus: null };
       setIsOpen(false);
       if (pushed.current) {
         pushed.current = false;
@@ -167,6 +173,9 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   /** Fecha e abre uma das folhas de registro, por cima da tela onde a pessoa estava. */
   const pick = useCallback(
     (next: Target) => {
+      // O atalho tocado some com o menu. A folha deve voltar ao botão que o abriu.
+      sheetTrigger.current = originRef.current.focus;
+      originRef.current.focus = null;
       close();
       setTarget(next);
     },
@@ -179,6 +188,21 @@ export function AiMenuProvider({ children }: { children: ReactNode }) {
   );
   const meal = typeof target === 'object' && target !== null ? target.meal : null;
   const closeTarget = () => setTarget(null);
+  useEffect(() => {
+    if (target || frozen || !sheetTrigger.current) return;
+    const frame = requestAnimationFrame(() => {
+      const trigger = sheetTrigger.current;
+      sheetTrigger.current = null;
+      const active = document.activeElement;
+      if (
+        trigger?.isConnected &&
+        (active === document.body || active?.closest('[data-state="closed"]'))
+      ) {
+        trigger.focus({ preventScroll: true });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [target, frozen]);
 
   return (
     <AiMenuContext.Provider value={value}>
@@ -256,6 +280,8 @@ export function AiMenuStage({
   const vp = useViewport(sideNav);
   const [revealed, setRevealed] = useState(false);
   const [typing, setTyping] = useState(false);
+  // O painel desmonta a cada saída. Conservar o texto só na memória deste layout.
+  const [draft, setDraft] = useState('');
   const inner = useRef<HTMLDivElement>(null);
   const reduced = prefersReducedMotion();
   // Fechar começa a volta no mesmo render; o resto zera quando a tela descongela.
@@ -382,6 +408,8 @@ export function AiMenuStage({
       )}
       {frozen && (
         <AiMenuPanel
+          draft={draft}
+          setDraft={setDraft}
           shown={shown}
           reduced={reduced}
           left={vp.left}
@@ -445,10 +473,12 @@ function NotchHandle({
 // O `b3` da prancha: 12 px em tx3, sem peso de título.
 const sectionLabel = 'px-2 font-sans text-xs font-normal tracking-normal text-faint';
 const roundIcon =
-  'flex h-12 w-12 items-center justify-center rounded-full shadow-[inset_0_0_0_1px_hsl(var(--border-strong))]';
+  'flex size-12 items-center justify-center rounded-full border border-border bg-card';
 
 /** O menu, atrás da tela que encolheu. */
 function AiMenuPanel({
+  draft,
+  setDraft,
   shown,
   reduced,
   left,
@@ -459,6 +489,8 @@ function AiMenuPanel({
   onKeyboard,
   transition,
 }: {
+  draft: string;
+  setDraft: Dispatch<SetStateAction<string>>;
   shown: boolean;
   reduced: boolean;
   left: number;
@@ -469,13 +501,12 @@ function AiMenuPanel({
   onKeyboard: (on: boolean) => void;
   transition: string;
 }) {
-  const { close, go, pick } = useContext(AiMenuContext);
+  const { isOpen, close, go, pick } = useContext(AiMenuContext);
   const qc = useQueryClient();
   const availability = useChatAvailability().data;
   const usable = aiUsable(availability);
   const locked = aiLocked(availability);
   const conversations = useDrawerConversations(usable);
-  const [draft, setDraft] = useState('');
   const [showManual, setShowManual] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const back = useRef<HTMLButtonElement>(null);
@@ -531,6 +562,7 @@ function AiMenuPanel({
     if (!message) return;
     const id = crypto.randomUUID();
     queueFirstMessage(id, message);
+    setDraft('');
     go(`/chat/${id}`);
   };
 
@@ -564,7 +596,7 @@ function AiMenuPanel({
               <Icon name={item.icon} size={16} />
             </span>
             {!iconOnly && (
-              <span aria-hidden className="text-[11px] text-faint">
+              <span aria-hidden className="text-center text-xs text-muted-foreground">
                 {item.label}
               </span>
             )}
@@ -578,7 +610,7 @@ function AiMenuPanel({
       type="button"
       aria-label="Conversas"
       onClick={() => go('/chat')}
-      className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-muted"
+      className={headerButtonClass()}
     >
       <Icon name="list" size={16} />
     </button>
@@ -590,7 +622,9 @@ function AiMenuPanel({
   return (
     <div
       role="dialog"
-      aria-modal="true"
+      aria-modal={isOpen || undefined}
+      aria-hidden={!isOpen || undefined}
+      inert={!isOpen || undefined}
       aria-labelledby="ai-menu-title"
       data-testid="ai-menu"
       style={{
@@ -615,7 +649,7 @@ function AiMenuPanel({
             type="button"
             aria-label={backLabel}
             onClick={close}
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            className={headerButtonClass()}
           >
             <Icon name="chevL" size={20} />
           </button>
@@ -665,8 +699,9 @@ function AiMenuPanel({
                 <h3 id="ai-menu-manual" className={sectionLabel}>
                   Registrar manual
                 </h3>
-                {/* Grade de 7 da prancha, com Hábito e Check-in (#390). */}
-                <ul className="grid grid-cols-7 gap-[3px]">{manualButtons(false)}</ul>
+                <ul className="grid grid-cols-[repeat(auto-fit,minmax(max(25%,4rem),1fr))] gap-y-3">
+                  {manualButtons(false)}
+                </ul>
                 {start.error && (
                   <p role="alert" className="px-2 text-sm text-danger">
                     Não deu para começar o treino. Tente de novo.
@@ -688,7 +723,7 @@ function AiMenuPanel({
                         <button
                           type="button"
                           onClick={() => go(`/chat/${c.id}`)}
-                          className="flex min-h-11 w-full items-center gap-3 rounded-xl px-1 text-left hover:bg-muted"
+                          className="flex min-h-12 w-full items-center gap-3 rounded-xl px-1 py-1 text-left hover:bg-muted"
                         >
                           {c.state === 'waiting' ? (
                             <span
@@ -701,7 +736,7 @@ function AiMenuPanel({
                               className="ai-fab-ring h-3 w-3 shrink-0 rounded-full border-2 border-surface-3 border-t-primary"
                             />
                           ) : null}
-                          <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+                          <span className="line-clamp-2 min-w-0 flex-1 break-words text-sm text-foreground">
                             {c.title ?? 'Conversa'}
                           </span>
                           <span
@@ -747,7 +782,7 @@ function AiMenuPanel({
                   </div>
                   {/* `card` (s2) sobre o fundo do menu, mais fundo que a tela: o
                       `muted` da folha antiga quase some no #0c0c0c e no claro. */}
-                  <div className="mx-4 flex flex-col gap-3 rounded-card bg-card p-3.5">
+                  <div className="mx-4 flex flex-col gap-3 rounded-card border border-border bg-card p-3.5">
                     <div className="flex items-center gap-3">
                       <span
                         aria-hidden
@@ -760,11 +795,11 @@ function AiMenuPanel({
                         <p className="text-[13px] text-muted-foreground">{AI_PRO_TEASER.body}</p>
                       </div>
                     </div>
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
                         onClick={() => go(cta.href)}
-                        className="anim-press min-h-11 flex-1 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground"
+                        className="anim-press min-h-11 grow basis-32 rounded-full bg-primary px-3 py-2 text-sm font-bold text-primary-foreground"
                       >
                         {cta.label}
                       </button>
@@ -774,7 +809,7 @@ function AiMenuPanel({
                           e.preventDefault();
                           go('/profile/connect');
                         }}
-                        className="flex min-h-11 flex-1 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border-strong))]"
+                        className="flex min-h-11 grow basis-36 items-center justify-center gap-2 rounded-full px-3 py-2 text-center text-sm font-semibold text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border-strong))]"
                       >
                         <Icon name="link" size={16} />
                         Minha IA (MCP)
@@ -789,7 +824,10 @@ function AiMenuPanel({
           {usable && (
             <div className="flex flex-col gap-3 pt-2">
               {keyboard && showManual && empty && (
-                <ul aria-label="Registrar manual" className="anim-pop flex justify-between px-4">
+                <ul
+                  aria-label="Registrar manual"
+                  className="anim-pop flex justify-between gap-1 overflow-x-auto px-4 [scrollbar-width:none]"
+                >
                   {manualButtons(true)}
                 </ul>
               )}

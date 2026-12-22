@@ -30,7 +30,16 @@ export function ChatConsentSheet({ error }: { error: ChatStreamError | null }) {
     if (recusado) void queryClient.invalidateQueries({ queryKey: AI_CONSENT_KEY });
   }, [recusado, queryClient]);
   if (!showChatConsent({ data, isPending })) return null;
-  return <AiConsentCard onDecline={() => router.back()} />;
+  return (
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      style={{ maxHeight: '55%' }}
+      className="grow-0"
+      keyboardShouldPersistTaps="handled"
+    >
+      <AiConsentCard onDecline={() => router.back()} />
+    </ScrollView>
+  );
 }
 
 /**
@@ -50,7 +59,7 @@ export function AiConsentCard({
   // Os nomes do provedor e do modelo vêm da API: sem eles, não há o que aceitar ainda.
   const corpo = data?.processor ? aiConsentBody('chat', data.processor) : null;
   return (
-    <View className="m-3 gap-3 rounded-3xl border border-border bg-card p-5 pb-8">
+    <View className="m-3 gap-2 rounded-card border border-border bg-card p-4">
       <Text accessibilityRole="header" className="text-base font-bold text-foreground">
         {textos.title}
       </Text>
@@ -66,7 +75,11 @@ export function AiConsentCard({
       ) : (
         <Text className="text-sm text-muted-foreground">Carregando o aviso…</Text>
       )}
-      <Pressable accessibilityRole="link" onPress={() => openLegal('/privacy')}>
+      <Pressable
+        className="min-h-11 justify-center"
+        accessibilityRole="link"
+        onPress={() => openLegal('/privacy')}
+      >
         <Text className="text-xs text-muted-foreground underline">{textos.link}</Text>
       </Pressable>
       {aceitar.isError ? (
@@ -75,15 +88,15 @@ export function AiConsentCard({
         </Text>
       ) : null}
       {/* Concordo e Agora não lado a lado (prancha IA-Estados, "Aceite"). */}
-      <View className="flex-row gap-2">
+      <View className="flex-row flex-wrap gap-2">
         <Button
-          className="flex-1"
+          className="grow basis-28"
           disabled={!corpo || aceitar.isPending}
           onPress={() => aceitar.mutate('chat', { onSuccess: () => onAccepted?.() })}
         >
           {textos.accept}
         </Button>
-        <Button variant="secondary" className="flex-1" onPress={onDecline}>
+        <Button variant="secondary" className="grow basis-28" onPress={onDecline}>
           {textos.decline}
         </Button>
       </View>
@@ -129,7 +142,7 @@ export function QuickReplies({
           key={texto}
           accessibilityRole="button"
           onPress={() => onSend(texto)}
-          className="min-h-[36px] justify-center rounded-full border border-border px-4"
+          className="min-h-[44px] justify-center rounded-full border border-border px-4"
         >
           <Text className="text-sm text-foreground">{texto}</Text>
         </Pressable>

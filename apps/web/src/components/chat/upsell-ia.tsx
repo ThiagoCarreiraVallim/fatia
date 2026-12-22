@@ -39,9 +39,9 @@ export function UpsellIA() {
   return (
     <section
       aria-labelledby="upsell-ia"
-      className="mx-5 my-auto space-y-5 rounded-2xl border border-subtle bg-card p-5"
+      className="mx-4 my-auto shrink-0 space-y-5 rounded-card border border-border bg-card p-5"
     >
-      <div className="flex justify-center gap-3">
+      <div className="flex flex-wrap justify-center gap-3">
         {FEATURES.map((x, i) => (
           <button
             key={x.label}
@@ -66,7 +66,7 @@ export function UpsellIA() {
       </div>
       <div className="flex items-center justify-center gap-2">
         <Badge variant="free">Free</Badge>
-        <span className="text-xs text-muted-foreground">Registro manual segue grátis</span>
+        <span className="min-w-0 text-xs text-muted-foreground">Registro manual segue grátis</span>
       </div>
       <div className="flex flex-col gap-2">
         <Button asChild size="xl">

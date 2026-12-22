@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screenBottomPadding, footerExtraSpace } from '../bottom-space';
+import { screenBottomPadding, footerExtraSpace, footerLift } from '../bottom-space';
 
 /**
  * O respiro embaixo das telas (#369): a barra flutua 22 px acima da área
@@ -27,5 +27,17 @@ describe('footerExtraSpace', () => {
     expect(footerExtraSpace(52)).toBe(0);
     expect(footerExtraSpace(52 + 8 + 44)).toBe(48);
     expect(footerExtraSpace(136)).toBe(80);
+  });
+});
+
+describe('footerLift', () => {
+  it('desconta as barras que já ficam atrás do teclado e mantém o mesmo respiro', () => {
+    expect(footerLift(320, 24, { navVisible: false, workoutBar: false })).toBe(296);
+    expect(footerLift(320, 24, { navVisible: true, workoutBar: false })).toBe(214);
+    expect(footerLift(320, 24, { navVisible: true, workoutBar: true })).toBe(148);
+  });
+  it('não desloca a ação sem teclado ou quando a janela já encolheu', () => {
+    expect(footerLift(0, 24, { navVisible: true, workoutBar: false })).toBe(0);
+    expect(footerLift(16, 24, { navVisible: false, workoutBar: false })).toBe(0);
   });
 });

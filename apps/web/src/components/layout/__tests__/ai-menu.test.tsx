@@ -27,8 +27,25 @@ vi.mock('@/components/progress/log-water-drawer', () => ({
   LogWaterDrawer: ({ open }: { open: boolean }) => (open ? <div data-testid="agua" /> : null),
 }));
 vi.mock('@/components/progress/body-log-sheet', () => ({
-  BodyLogSheet: ({ open, initialKind }: { open: boolean; initialKind: string }) =>
-    open ? <div data-testid={initialKind === 'steps' ? 'passos' : 'peso'} /> : null,
+  BodyLogSheet: ({
+    open,
+    initialKind,
+    onClose,
+  }: {
+    open: boolean;
+    initialKind: string;
+    onClose: () => void;
+  }) =>
+    open ? (
+      <button
+        type="button"
+        autoFocus
+        onClick={onClose}
+        data-testid={initialKind === 'steps' ? 'passos' : 'peso'}
+      >
+        Fechar registro
+      </button>
+    ) : null,
 }));
 
 vi.mock('@fatia/api-client', async () => {
@@ -141,6 +158,27 @@ describe('menu da IA', () => {
     expect(destinos()).toContain('/checkin');
   });
 
+  it('a conversa já recebe o foco enquanto o recuo termina, sem o menu roubar de volta', async () => {
+    const { menu } = await openDrawer();
+    fireEvent.click(within(menu).getByRole('button', { name: /Treino sem ombro/ }));
+    expect(document.querySelector('[aria-modal="true"]')).toBeNull();
+    const heading = screen.getByText('Tela atual');
+    heading.tabIndex = -1;
+    heading.focus();
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    expect(heading).toHaveFocus();
+  });
+
+  it('a folha manual mantém o foco até fechar e o devolve ao botão da IA', async () => {
+    const { user, menu } = await openDrawer();
+    await user.click(within(menu).getByRole('button', { name: 'Peso' }));
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    const close = screen.getByRole('button', { name: 'Fechar registro' });
+    expect(close).toHaveFocus();
+    await user.click(close);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Abrir a IA' })).toHaveFocus());
+  });
+
   it('cada registro manual abre a folha certa e fecha o menu', async () => {
     const { user, menu } = await openDrawer();
     await user.click(within(menu).getByRole('button', { name: 'Água' }));
@@ -213,6 +251,20 @@ describe('menu da IA', () => {
     expect(campo).toHaveValue('Bebi 500 ml de água');
   });
 
+  it('recupera o rascunho ao reabrir o menu e o limpa só ao enviar', async () => {
+    const { user, menu } = await openDrawer();
+    await user.type(await within(menu).findByRole('textbox'), 'Meu treino');
+    await user.keyboard('{Escape}');
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Abrir a IA' }));
+    const field = await screen.findByRole('textbox');
+    expect(field).toHaveValue('Meu treino');
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() => expect(field).not.toBeInTheDocument());
+    await user.click(screen.getByRole('button', { name: 'Abrir a IA' }));
+    expect(await screen.findByRole('textbox')).toHaveValue('');
+  });
+
   it('no Free: o registro igual, o bloco "Com a IA Pro" e nada de campo', async () => {
     availability.mockResolvedValue({
       available: true,
@@ -277,11 +329,13 @@ describe('menu da IA', () => {
   });
 
   it('tocar no notch volta para a tela, que ocupa a janela de novo', async () => {
-    const { user } = await openDrawer();
+    const { user, menu } = await openDrawer();
     await user.click(notch());
     expect(front()).toHaveAttribute('data-state', 'closed');
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(screen.queryByRole('dialog')).toBeNull();
     expect(front()).not.toHaveAttribute('aria-hidden');
+    // A saída do diálogo da árvore de acessibilidade antecede o fim da animação.
+    await waitFor(() => expect(menu).not.toBeInTheDocument());
     expect(front().style.position).toBe('');
     expect(screen.getByText('Tela atual')).toBeVisible();
   });

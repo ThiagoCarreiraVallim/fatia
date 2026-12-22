@@ -69,17 +69,17 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 <!-- prettier-ignore -->
 | Nº | Rota | App | Web | Prancha de referência | Observação |
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
-| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. |
+| 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. No menu de IA os sete rótulos ficam espremidos. Adotar as duas linhas de Al-H6c6 e o recuo de até 160 de Al-H6c5, sem os controles da demonstração. |
 | 002 | `/[slug]` | — | vista | — |  |
 | 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta |  |
 | 004 | `/assinar` | — | destino | Al-M2-Meu-plano | redireciona ao plano |
 | 005 | `/auth/callback` | destino | — | — | retorno para Hoje |
 | 006 | `/c/[token]` | vista | vista | Onb-01a-Conta-Convite |  |
 | 007 | `/cartaz/[token]` | — | vista | — |  |
-| 008 | `/chat` | vista | destino | Al-M6-Conversas | lista no app, nova conversa na web |
-| 009 | `/chat/[id]` | vista | vista | Al-M20-Chat-pilha | conversa e acesso limitado |
-| 010 | `/chat/memories` | vista | — | Al-M9-Memorias |  |
-| 011 | `/chat/settings` | vista | — | Al-M24-Config-IA |  |
+| 008 | `/chat` | vista | destino | Al-M6-Conversas | A oferta gratuita vem antes da busca, e o título corta no meio. De Al-M6 trazer a busca para junto do cabeçalho e agrupar as conversas por data, sem exigir assinatura para localizar o histórico. Na web a rota abre o chat e a lista fica na folha. |
+| 009 | `/chat/[id]` | vista | vista | Al-M20-Chat-pilha | Na web a oferta ocupa o lugar do histórico. No app a barra de consentimento disputa espaço com a conversa e o título some. De Al-M20 manter a pilha de mensagens e o cartão que leva ao registro, sem criar uma resposta, aceitar termos ou confirmar em nome da pessoa. |
+| 010 | `/chat/memories` | vista | — | Al-M9-Memorias | Na lista vazia é difícil distinguir a cota da memória ativa. De Al-M9 manter a barra, o contador e a ação por item, sem preencher o vazio com lembranças inventadas. A web usa uma folha. |
+| 011 | `/chat/settings` | vista | — | Al-M24-Config-IA | As permissões e seus valores competem pela largura. De Al-M24 manter os grupos e o que exige confirmação, deixando o valor quebrar abaixo em telas estreitas. Sem acrescentar um agente quando a conta só tem um. A web usa uma folha. |
 | 012 | `/checkin` | vista | vista | Al-S5-Checkin | câmera virtual no app |
 | 013 | `/checkin/[id]` | vista | vista | Al-S5-Checkin | QR ausente ou expirado |
 | 014 | `/community` | vista | vista | Cm-01-Comunidades |  |
@@ -99,7 +99,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 028 | `/community/[groupId]/settings` | vista | vista | Cm-04-Sobre |  |
 | 029 | `/community/new` | vista | vista | Onb-C1-Criar |  |
 | 030 | `/community/new/[groupId]` | vista | vista | Onb-C2-Marca |  |
-| 031 | `/connect` | — | vista | — | link inválido |
+| 031 | `/connect` | — | vista | — | O link expirado informa como obter outro e conserva o aviso de saúde quando aplicável. Sem prancha própria. Ok, sem mudança. Não reutilizar instruções de instalação em uma autorização expirada. |
 | 032 | `/demo/[token]` | vista | vista | Al-H1-Hoje | demonstração |
 | 033 | `/descadastro` | — | vista | — | link inválido |
 | 034 | `/design-system` | vista | vista | — | Amostras de botões e chaves com alturas inconsistentes. Uniformizar toque, borda e foco nos dois temas, sem imitar a baixa opacidade do vidro. |
@@ -170,9 +170,9 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 099 | `/privacy` | — | vista | — |  |
 | 100 | `/profile` | destino | destino | Al-V1-Voce | abre Você |
 | 101 | `/profile/appearance` | vista | vista | — | Só o tema é ajustável. Incluir preferência de vibração no app com a chave existente. Sem prancha direta nem controle inoperante na web. |
-| 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA |  |
+| 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA | O título e o primeiro botão estão visíveis, mas as opções se apertam quando cresce a fonte. De Al-V6 preservar a escolha do cliente antes da instrução e a ajuda recolhida. Não copiar uma URL estática nem sair do app automaticamente. |
 | 103 | `/profile/notifications` | vista | vista | Al-V4-Notificacoes |  |
-| 104 | `/profile/tokens` | — | destino | Al-V6-Conectar-IA | abre conexão |
+| 104 | `/profile/tokens` | — | destino | Al-V6-Conectar-IA | A rota antiga abre a mesma integração de 102. De Al-V6 aproveitar a mesma seleção por cliente no destino. Ok, sem mudança no redirecionamento e sem segunda página de tokens. |
 | 105 | `/progress` | vista | vista | Al-G1-Progresso |  |
 | 106 | `/progress/achievements` | vista | vista | Al-G11-Conquistas |  |
 | 107 | `/progress/assessments` | vista | vista | Al-G2-Avaliacoes |  |
@@ -263,9 +263,24 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Menu da IA → conversa → cartão → registro
 
-| Passo                             | Problema observado                                                              | Correção e verificação                                                                                              |
-| --------------------------------- | ------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Abrir o menu e entrar na conversa | Oferta, consentimento e ausência de provedor local limitam o teste de resposta. | Vídeo `menu`. Rever teclado, cartão existente e retorno na onda 4. Não atribuir uma geração ao agente sem provedor. |
+| Passo                                                      | Problema observado                                                                                        | Correção e verificação                                                                                                                                                                                                                                                                                                      |
+| ---------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Hoje → menu → Peso → voltar                                | Os sete nomes disputavam uma linha. Na web o foco ia para o corpo da página.                              | O recuo de até 160 px leva a duas linhas de atalhos, com quebra adicional em fonte ampliada. Em 320 e 390, Esc no menu e na folha de Peso devolveu o foco ao botão de registro. Vídeos `menu-free` da conta gratuita.                                                                                                       |
+| Escrever → recolher o teclado → abrir conversa             | No Android, ao voltar, os atalhos sumiam. Sair do menu perdia o texto.                                    | Com o teclado real, o campo permaneceu acessível. Ao recolher, os atalhos voltaram. O rascunho “Ola” continuou no menu ao retornar de Hábitos, sem ser enviado. A lista passa o título da conversa ao cabeçalho enquanto ela abre.                                                                                          |
+| Conversa → cartão → Hábitos → voltar                       | O cabeçalho truncava o assunto e o consentimento competia com o cartão.                                   | Duas linhas para o título, aceite com rolagem própria e cartão com destino. No app e na web, Hábitos abriu e Voltar recuperou o histórico. Na web, o foco voltou ao link Abrir Hábitos. A segunda volta chegou a Hoje. Vídeos `antes/{app,web}/video/ia`, `onda4/app/video/ia-final`, `ia-titulo` e `onda4/web/video/ia.m`. |
+| Conversas → renomear → cancelar → configurações → memórias | Ao pressionar Esc na web, o texto podia ser perdido. A capacidade das memórias se confundia com conteúdo. | Com edição pendente, Esc agora abre a confirmação. Continuar editando devolveu o foco ao campo com o rascunho. Só após descartar, a lista voltou. Configurações e memórias receberam foco no título. Vídeo web `ia-lista`.                                                                                                  |
+
+O histórico e o cartão foram preparados no banco local de teste. O cartão abria a tela onde a pessoa pode agir. Nenhum hábito foi removido, nenhum termo foi aceito e não houve geração pelo provedor. Os testes de foco web verificam o elemento ativo. A árvore de acessibilidade do Android não substitui uma sessão de TalkBack nem permite avaliar a intensidade física da vibração.
+
+### Teclado Android, conferência da onda 4
+
+| Passo                               | Problema observado                                                                        | Correção e verificação                                                                                                                                     |
+| ----------------------------------- | ----------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Novo circuito → nome e busca        | Salvar e Começar agora ficavam sob o teclado ao editar o nome.                            | O rodapé sobe o necessário para liberar as duas ações, descontando a barra inferior. A busca manteve o topo abaixo do relógio.                             |
+| Plano → editar exercício → descanso | O botão Salvar estava visível, porém cobria o campo ativo.                                | A lista revela o campo quando a folha encolhe, sem animar a cada quadro. O cursor e Salvar ficaram visíveis juntos.                                        |
+| Gráficos → peso e Avaliações → nova | O histórico deslocava o botão Salvar da medida. Salvar avaliação ficava atrás do teclado. | Uma única área de rolagem até o rodapé da folha e ajuste da altura ocupada na tela de avaliação. O teclado decimal deixou as duas ações e o topo visíveis. |
+
+Comparar `teclado-treino`, `teclado-medida` e `teclado-avaliacao` com `teclado-final` em `onda4/app/video`. Todos com Gboard no Expo Go e sem teclado de teste.
 
 ### Você → itens de perfil e conta
 
@@ -275,17 +290,18 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Textos para aprovação
 
-| Onde               | Situação                                                                    | Proposta                                                                                                  |
-| ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| Aparência no app   | Preferência nova de retorno tátil                                           | “Vibração ao interagir”                                                                                   |
-| Folhas no app      | Acessibilidade do fundo tocável                                             | “Fechar” e “Fecha a folha e volta à tela anterior.”                                                       |
-| Hoje e água        | Atalhos novos reaproveitam os nomes existentes                              | “Para fazer” com quantidade e “Desfazer”                                                                  |
-| Peso em Hoje       | Campo e validação reutilizados de Progresso                                 | “Peso (kg)”, “Peso inválido” e “Salvar” enquanto o valor está inválido                                    |
-| Treino             | Alternativa ao gesto nos carrosséis e identificação da duração do descanso  | “Anterior”, “Próximo”, “{posição} de {total}” e “Descanso”, com valor em segundos                         |
-| Novo plano         | Confirmação reutilizada da folha                                            | “Descartar alterações?”, “O que você mudou aqui ainda não foi salvo.”, “Continuar editando” e “Descartar” |
-| Treino concluído   | A contração resultou em “Perguntas da Bruno” e “Só a Bruno vê as respostas” | “Perguntas de {nome}” e “Só {nome} vê as respostas”                                                       |
-| Leitura do resumo  | O leitor anuncia “1 séries” no total por músculo                            | “1 série” quando o total for um                                                                           |
-| Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno”          | “Solicitação de {nome}”                                                                                   |
-| Sugestão de hábito | A contração resultou em “Da Bruno”                                          | “De {nome}”                                                                                               |
+| Onde               | Situação                                                                                     | Proposta                                                                                                                                                      |
+| ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Aparência no app   | Preferência nova de retorno tátil                                                            | “Vibração ao interagir”                                                                                                                                       |
+| Folhas no app      | Acessibilidade do fundo tocável                                                              | “Fechar” e “Fecha a folha e volta à tela anterior.”                                                                                                           |
+| Hoje e água        | Atalhos novos reaproveitam os nomes existentes                                               | “Para fazer” com quantidade e “Desfazer”                                                                                                                      |
+| Peso em Hoje       | Campo e validação reutilizados de Progresso                                                  | “Peso (kg)”, “Peso inválido” e “Salvar” enquanto o valor está inválido                                                                                        |
+| Treino             | Alternativa ao gesto nos carrosséis e identificação da duração do descanso                   | “Anterior”, “Próximo”, “{posição} de {total}” e “Descanso”, com valor em segundos                                                                             |
+| Novo plano         | Confirmação reutilizada da folha                                                             | “Descartar alterações?”, “O que você mudou aqui ainda não foi salvo.”, “Continuar editando” e “Descartar”                                                     |
+| Conversas          | A edição reaproveita rótulos existentes da web e a confirmação de descarte nos dois clientes | “Novo nome da conversa”, “Salvar nome”, “Cancelar”, “Descartar alterações?”, “O que você mudou aqui ainda não foi salvo.”, “Continuar editando” e “Descartar” |
+| Treino concluído   | A contração resultou em “Perguntas da Bruno” e “Só a Bruno vê as respostas”                  | “Perguntas de {nome}” e “Só {nome} vê as respostas”                                                                                                           |
+| Leitura do resumo  | O leitor anuncia “1 séries” no total por músculo                                             | “1 série” quando o total for um                                                                                                                               |
+| Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno”                           | “Solicitação de {nome}”                                                                                                                                       |
+| Sugestão de hábito | A contração resultou em “Da Bruno”                                                           | “De {nome}”                                                                                                                                                   |
 
-Os seis primeiros itens identificam componentes novos ou reutilizados. As propostas de revisão de texto das últimas quatro linhas aguardam aprovação e não foram aplicadas.
+Os sete primeiros itens identificam componentes novos ou reutilizados. As propostas de revisão de texto das últimas quatro linhas aguardam aprovação e não foram aplicadas.
