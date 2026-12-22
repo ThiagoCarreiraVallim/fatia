@@ -1,3 +1,6 @@
+import { surface } from '@fatia/design';
+import { usePageDiscard } from '@/components/ui/use-page-discard';
+import { haptic } from '@/theme/haptics';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -46,7 +49,7 @@ const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] ?? 'A eq
 export function AssessmentFormScreen({ request }: { request?: AssessmentRequest }) {
   const router = useRouter();
   const qc = useQueryClient();
-  const today = todayLocal();
+  const [today] = useState(todayLocal);
   const [form, setForm] = useState<FormValues>({});
   const [custom, setCustom] = useState<Record<string, string>>({});
   const [takenOn, setTakenOn] = useState(today);
@@ -66,12 +69,18 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
   const hasErrors = Object.keys(errors).length > 0;
   const who = request ? firstName(request.requestedByName) : null;
 
+  const dirty =
+    takenOn !== today ||
+    notes !== '' ||
+    Object.values(form).some(Boolean) ||
+    Object.values(custom).some(Boolean);
   const save = useMutation({
     mutationFn: () => {
       const body = { ...input, takenOn, notes: notes.trim() || undefined };
       return request ? assessmentsApi.submit(request.id, body) : assessmentsApi.create(body);
     },
     onSuccess: async (a) => {
+      haptic('success');
       await qc.invalidateQueries({ queryKey: assessmentKeys.all });
       await qc.invalidateQueries({ queryKey: ['progress'] });
       await qc.invalidateQueries({ queryKey: ['dashboard'] });
@@ -79,13 +88,17 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
     },
   });
 
+  const { back } = usePageDiscard(
+    dirty && !save.isPending && !save.isSuccess,
+    '/progress/assessments',
+  );
   const section = (s: AssessmentSection) => {
     const isOpen = open === s;
     const done = filled.includes(s);
     return (
       <View
         key={s}
-        className="rounded-card bg-card"
+        className={`${surface.card}`}
         style={isOpen ? { borderWidth: 1.5, borderColor: colors.borderStrong } : undefined}
       >
         <Pressable
@@ -104,20 +117,18 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
           </View>
           <View className="min-w-0 flex-1">
             <Text className="font-sans-bold text-[15px] text-foreground">{SECTION_LABEL[s]}</Text>
-            <Text numberOfLines={1} className="text-[13px] text-muted-foreground">
-              {sectionSummary(s, form)}
-            </Text>
+            <Text className="text-[13px] text-muted-foreground">{sectionSummary(s, form)}</Text>
           </View>
           <View style={isOpen ? { transform: [{ rotate: '180deg' }] } : undefined}>
             <Icon name="chevD" size={18} color={colors.mutedForeground} />
           </View>
         </Pressable>
         {isOpen ? (
-          <View className="flex-row flex-wrap justify-between gap-y-3 px-4 pb-4">
+          <View className="flex-row flex-wrap justify-between gap-3 px-4 pb-4">
             {ASSESSMENT_INPUT_FIELDS.filter((f) => f.section === s).map((f) => {
               const err = touched[f.key] || tried ? measureError(f, form[f.key]) : null;
               return (
-                <View key={f.key} className="w-[48%] gap-2">
+                <View key={f.key} className="min-w-[120px] grow basis-[46%] gap-2">
                   <Text className="text-[13px] font-semibold text-muted-foreground">
                     {`${f.label} (${f.unit})`}
                   </Text>
@@ -167,7 +178,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
         placeholder={p.unit}
         value={p.value}
         onChangeText={p.onChange}
-        className="h-11 w-24 rounded-field border-0 bg-muted text-center text-base"
+        className="min-h-11 w-24 rounded-field border-0 bg-muted text-center text-base"
       />
     </View>
   );
@@ -181,11 +192,12 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
 
   const submit = () => {
     setTried(true);
-    if (!hasErrors && !empty) save.mutate();
+    if (!hasErrors && !empty && !save.isPending) save.mutate();
   };
 
   return (
     <Screen
+      onBack={back}
       title={request ? request.title : undefined}
       actions={
         <Text
@@ -196,7 +208,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
         </Text>
       }
       footer={
-        <Button size="xl" loading={save.isPending} onPress={submit}>
+        <Button size="xl" className="flex-1" loading={save.isPending} onPress={submit}>
           {request ? `Enviar para a ${who}` : 'Salvar avaliação'}
         </Button>
       }
@@ -223,7 +235,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
               className="gap-2 rounded-card p-4"
               style={{ borderWidth: 1.5, borderColor: colors.warning }}
             >
-              <View className="flex-row items-center justify-between pb-1">
+              <View className="flex-row flex-wrap items-center justify-between gap-1 pb-1">
                 <Text className="font-sans-bold text-[15px] text-foreground">{`Pedidas pela ${who}`}</Text>
                 <Text className="font-sans-semibold text-[13px] text-muted-foreground">
                   {`${progress!.done}/${progress!.total}`}
@@ -269,7 +281,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
           </>
         )}
 
-        <View className="gap-3 rounded-card bg-card p-4">
+        <View className={`gap-3 ${surface.card} p-4`}>
           <SeletorDeDia dia={takenOn} hoje={today} onChange={setTakenOn} />
           <View className="gap-1.5">
             <Text className="text-sm font-medium text-foreground">Observações</Text>

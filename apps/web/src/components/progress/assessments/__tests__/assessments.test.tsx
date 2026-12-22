@@ -48,7 +48,7 @@ function wrap(node: ReactNode) {
 const vazio = Object.fromEntries(
   ASSESSMENT_FIELDS.map((f) => [f.key, null]),
 ) as Assessment['values'];
-const avaliacao = (over: Partial<Assessment>): Assessment => ({
+const assessment = (over: Partial<Assessment>): Assessment => ({
   id: 'a1',
   takenOn: '2026-10-12',
   confirmed: true,
@@ -86,14 +86,14 @@ describe('Avaliações (Al-G2)', () => {
     api.requests.mockResolvedValue([pedido]);
     api.list.mockResolvedValue({
       assessments: [
-        avaliacao({
+        assessment({
           id: 'out',
           author: 'team',
           authorName: 'Helena Prado',
           values: { ...vazio, weightKg: 70.6, waistCm: 78 },
           bodyFatPercent: 22,
         }),
-        avaliacao({ id: 'set', takenOn: '2026-09-12', values: { ...vazio, weightKg: 71.8 } }),
+        assessment({ id: 'set', takenOn: '2026-09-12', values: { ...vazio, weightKg: 71.8 } }),
       ],
       toConfirm: [],
     });
@@ -119,8 +119,24 @@ describe('Avaliações (Al-G2)', () => {
 });
 
 describe('Nova avaliação (Al-G3)', () => {
+  it('protege inclusive um valor incompleto e volta a editar sem perder o rascunho', async () => {
+    const user = userEvent.setup();
+    wrap(
+      <>
+        <a href="/progress/assessments">Voltar à lista</a>
+        <AssessmentForm />
+      </>,
+    );
+    await user.type(screen.getByLabelText('Peso'), '7');
+    await user.click(screen.getByRole('link', { name: 'Voltar à lista' }));
+    expect(await screen.findByText('Descartar alterações?')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: 'Continuar editando' }));
+    expect(screen.getByLabelText('Peso')).toHaveValue('7');
+    expect(api.create).not.toHaveBeenCalled();
+  });
+
   it('campos digitáveis, contador N/5 e só o preenchido vai no POST', async () => {
-    api.create.mockResolvedValue(avaliacao({ id: 'nova' }));
+    api.create.mockResolvedValue(assessment({ id: 'nova' }));
     const user = userEvent.setup();
     wrap(<AssessmentForm />);
 
@@ -149,7 +165,7 @@ describe('Nova avaliação (Al-G3)', () => {
 
 describe('Avaliação pedida (Al-G3b)', () => {
   it('"Ela vê só o que você enviar", o bloco pedido com os testes e a métrica, e "Enviar para a Helena"', async () => {
-    api.submit.mockResolvedValue(avaliacao({ id: 'feita' }));
+    api.submit.mockResolvedValue(assessment({ id: 'feita' }));
     const user = userEvent.setup();
     wrap(<AssessmentForm request={pedido} />);
 
@@ -157,12 +173,12 @@ describe('Avaliação pedida (Al-G3b)', () => {
     expect(screen.getByText(/Ela vê só o que você enviar aqui/)).toBeInTheDocument();
     expect(screen.getByText('Pedidas pela Helena')).toBeInTheDocument();
     // Básico, os três testes em linha e a métrica própria.
-    const bloco = () => screen.getByText('Pedidas pela Helena').parentElement!;
-    expect(within(bloco()).getByText('0/5')).toBeInTheDocument();
+    const block = () => screen.getByText('Pedidas pela Helena').parentElement!;
+    expect(within(block()).getByText('0/5')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Peso'), '70,2');
     await user.type(screen.getByLabelText('Circunferência do tórax'), '92');
     await user.type(screen.getByLabelText('Salto vertical'), '31');
-    expect(within(bloco()).getByText('3/5')).toBeInTheDocument();
+    expect(within(block()).getByText('3/5')).toBeInTheDocument();
     expect(screen.getByText('melhor de 3 tentativas')).toBeInTheDocument();
     expect(
       screen.getByText('Também pode enviar o resto, se quiser. Tudo opcional.'),
@@ -184,8 +200,8 @@ describe('Comparar (Al-G4)', () => {
   it('a data A nos chips (B é a mais recente), a diferença e o PDF por link', async () => {
     api.list.mockResolvedValue({
       assessments: [
-        avaliacao({ id: 'nov', takenOn: '2026-11-11', values: { ...vazio, weightKg: 70.2 } }),
-        avaliacao({ id: 'set', takenOn: '2026-09-12', values: { ...vazio, weightKg: 71.8 } }),
+        assessment({ id: 'nov', takenOn: '2026-11-11', values: { ...vazio, weightKg: 70.2 } }),
+        assessment({ id: 'set', takenOn: '2026-09-12', values: { ...vazio, weightKg: 71.8 } }),
       ],
       toConfirm: [],
     });
@@ -212,6 +228,12 @@ describe('Comparar (Al-G4)', () => {
 
     expect(await screen.findByText('−1,6')).toBeInTheDocument();
     expect(api.compare).toHaveBeenCalledWith('set', 'nov');
+    expect(screen.getByText('12 set')).toBeVisible();
+    expect(screen.getByText('11 nov')).toBeVisible();
+    expect(screen.getByRole('button', { name: /Peso.*71,8.*70,2.*−1,6/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
     expect(screen.getByRole('radio', { name: /12 set → 11 nov/ })).toHaveAttribute(
       'aria-checked',
       'true',

@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useMemo, useState } from 'react';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import {
@@ -7,7 +8,6 @@ import {
   assessmentKeys,
   assessmentsApi,
   compareDiffShort,
-  compareDiffTone,
   formatMeasure,
   measureSeries,
   type Assessment,
@@ -105,7 +105,7 @@ export function CompareScreen() {
               aria-checked={on}
               onClick={() => setFromId(x.id)}
               className={cn(
-                'flex h-11 shrink-0 items-center gap-1.5 rounded-chip px-3.5 text-[15px] font-semibold',
+                'flex min-h-11 py-1 shrink-0 items-center gap-1.5 rounded-chip px-3.5 text-[15px] font-semibold',
                 on ? 'bg-primary text-primary-foreground' : 'bg-card text-muted-foreground',
               )}
             >
@@ -142,12 +142,6 @@ export function CompareScreen() {
   );
 }
 
-const PILL: Record<'ok' | 'warn' | 'neutral', string> = {
-  ok: 'bg-[hsl(var(--success)/0.15)] text-success',
-  warn: 'bg-[hsl(var(--warning)/0.15)] text-warning',
-  neutral: 'bg-muted text-muted-foreground',
-};
-
 /** A tabela da comparação e o gráfico da medida tocada (Al-G4 e a ficha, Pn-05b). */
 export function CompareTable({ cmp, items }: { cmp: AssessmentComparison; items: Assessment[] }) {
   const [key, setKey] = useState<string | null>(null);
@@ -162,42 +156,44 @@ export function CompareTable({ cmp, items }: { cmp: AssessmentComparison; items:
   }
   return (
     <>
-      <section className="overflow-hidden rounded-card bg-card">
+      <section className={`overflow-hidden ${surface.card}`}>
+        <div className="grid grid-cols-3 gap-2 px-4 py-3 text-[13px] font-semibold text-muted-foreground">
+          <span>{assessmentDay(cmp.a.takenOn)}</span>
+          <span>{assessmentDay(cmp.b.takenOn)}</span>
+          <span>Variação</span>
+        </div>
         <ul aria-label={`${assessmentDay(cmp.a.takenOn)} e ${assessmentDay(cmp.b.takenOn)}`}>
           {cmp.rows.map((r) => {
-            const tone = compareDiffTone(r);
             return (
-              <li key={r.key} className="border-b border-border last:border-0">
+              <li key={r.key} className="border-t border-border">
                 <button
                   type="button"
                   onClick={() => setKey(r.key)}
                   aria-pressed={current?.key === r.key}
-                  aria-label={`${r.label}: ${r.a === null ? 'sem' : formatMeasure(r.a)} para ${r.b === null ? 'sem' : formatMeasure(r.b)} ${r.unit}`}
+                  aria-label={`${r.label}: ${r.a === null ? 'sem' : formatMeasure(r.a)} para ${r.b === null ? 'sem' : formatMeasure(r.b)} ${r.unit}, ${compareDiffShort(r)}`}
                   className={cn(
-                    'flex min-h-[60px] w-full items-center gap-3 px-4 text-left',
+                    'grid w-full grid-cols-3 items-baseline gap-x-2 gap-y-1.5 px-4 py-3 text-left tabular-nums [overflow-wrap:anywhere]',
                     current?.key === r.key && 'bg-muted',
                   )}
                 >
-                  <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
-                    {r.label}
-                    <span className="ml-1 text-[12px] font-normal text-muted-foreground">
-                      {r.unit}
+                  <span className="col-span-3 flex items-center justify-between gap-2">
+                    <span className="text-[15px] font-semibold">
+                      {r.label}
+                      <span className="ml-1 text-[13px] font-normal text-muted-foreground">
+                        {r.unit}
+                      </span>
                     </span>
+                    {current?.key === r.key && (
+                      <Icon name="check" size={16} className="shrink-0 text-primary-text" />
+                    )}
                   </span>
-                  <span className="w-12 text-right text-[13px] tabular-nums text-muted-foreground">
+                  <span className="text-[15px] text-muted-foreground">
                     {r.a === null ? '—' : formatMeasure(r.a)}
                   </span>
-                  <span className="w-14 text-right text-[16px] font-bold tabular-nums">
+                  <span className="text-[16px] font-bold">
                     {r.b === null ? '—' : formatMeasure(r.b)}
                   </span>
-                  <span
-                    className={cn(
-                      'w-16 rounded-pill py-1 text-center text-[13px] font-bold tabular-nums',
-                      PILL[tone],
-                    )}
-                  >
-                    {compareDiffShort(r)}
-                  </span>
+                  <span className="text-[15px] font-semibold">{compareDiffShort(r)}</span>
                 </button>
               </li>
             );
@@ -205,8 +201,8 @@ export function CompareTable({ cmp, items }: { cmp: AssessmentComparison; items:
         </ul>
       </section>
       {current && (
-        <section className="rounded-card bg-card p-4">
-          <div className="flex items-baseline justify-between">
+        <section className={`${surface.card} p-4`}>
+          <div className="flex flex-wrap items-baseline justify-between">
             <h2 className="font-bold">{`${current.label} · ${current.unit}`}</h2>
             <span className="text-[13px] text-muted-foreground">
               {`${series.length} ${series.length === 1 ? 'avaliação' : 'avaliações'}`}
