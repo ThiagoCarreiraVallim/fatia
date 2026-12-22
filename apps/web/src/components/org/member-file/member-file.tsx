@@ -17,6 +17,7 @@ import {
   type ShareScope,
 } from '@fatia/api-client';
 import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { usePanelVisit } from '@/components/org/panel-visit';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { ScopeReading } from '@/components/sharing/member-reading';
@@ -93,7 +94,8 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
   // "Ver resultado" da tabela de avaliações (Pn-17, #383) abre direto em Corpo.
   const params = useSearchParams();
   const resposta = params.get('resposta');
-  const [tab, setTab] = useState<FileTabKey>(
+  const [tab, setTab] = usePanelVisit<FileTabKey>(
+    `file:${membershipId}`,
     resposta ? 'plans' : params.get('tab') === 'body' ? 'body' : 'summary',
   );
   const [inlineAdd, setInlineAdd] = useState(false);

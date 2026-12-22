@@ -1,5 +1,6 @@
 'use client';
 
+import { PanelVisitProvider } from './panel-visit';
 import Link from 'next/link';
 import { useParams, usePathname, useRouter } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -210,7 +211,9 @@ export function OrgShell({ children }: { children: ReactNode }) {
   return (
     <OrgGroupContext.Provider value={group.data}>
       <SidePanelProvider>
-        <PanelFrame g={group.data}>{children}</PanelFrame>
+        <PanelVisitProvider key={group.data.membershipId}>
+          <PanelFrame g={group.data}>{children}</PanelFrame>
+        </PanelVisitProvider>
       </SidePanelProvider>
     </OrgGroupContext.Provider>
   );

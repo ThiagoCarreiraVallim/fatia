@@ -107,6 +107,28 @@ describe('painel › membros (Pn-04)', () => {
     expect(screen.getByLabelText('Buscar por nome')).toHaveValue('Die');
   });
 
+  it('restaura os filtros da visita, sem nome na URL, no histórico ou numa nova visita', async () => {
+    const view = abrir();
+    await screen.findByText('Diego');
+    await userEvent.click(screen.getByRole('button', { name: /Sem acompanhamento/ }));
+    await userEvent.type(screen.getByLabelText('Buscar por nome'), 'Die');
+    const saved = history.state;
+    expect(location.href).not.toContain('Die');
+    expect(JSON.stringify(saved)).not.toContain('Die');
+    view.rerender(<div>Ficha</div>);
+    history.replaceState(saved, '');
+    view.rerender(<OrgMembersPage />);
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('Die');
+    expect(screen.getByRole('button', { name: /Sem acompanhamento/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    view.rerender(<div>Início</div>);
+    history.replaceState(null, '');
+    view.rerender(<OrgMembersPage />);
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('');
+  });
+
   it('pede a lista com quem saiu; abas com contagem; "Todos" esconde quem saiu', async () => {
     abrir();
     await screen.findByText('Carla');

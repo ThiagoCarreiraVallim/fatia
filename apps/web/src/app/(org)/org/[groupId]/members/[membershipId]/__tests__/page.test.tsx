@@ -166,6 +166,26 @@ function abrir(f: MemberFile = ficha()) {
 describe('painel › ficha da pessoa (Pn-05)', () => {
   afterEach(() => vi.clearAllMocks());
 
+  it('restaura Planos ao voltar do editor da cópia e deixa uma visita nova em Resumo', async () => {
+    const view = abrir();
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerenciar' }));
+    const saved = history.state;
+    view.rerender(<div>Editor</div>);
+    history.replaceState(saved, '');
+    view.rerender(<OrgMemberPage />);
+    expect(await screen.findByRole('tab', { name: /Planos/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    view.rerender(<div>Início</div>);
+    history.replaceState(null, '');
+    view.rerender(<OrgMemberPage />);
+    expect(await screen.findByRole('tab', { name: 'Resumo' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   it('cabeçalho, abas com cadeado e o cadeado sem número', async () => {
     abrir();
     expect(await screen.findByRole('heading', { name: 'Ana Dias' })).toBeInTheDocument();

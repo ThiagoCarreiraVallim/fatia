@@ -37,6 +37,7 @@ import {
   type MemberTab,
   type PanelMember,
 } from '@fatia/api-client';
+import { usePanelVisit } from '@/components/org/panel-visit';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
 import { headerButtonClass } from '@/components/layout/tab-header';
@@ -176,12 +177,15 @@ export default function OrgMembersPage() {
   const params = useSearchParams();
   const inicial = params.get('filtro');
   // "Distribuir" da tela Equipe (#404): só quem esta pessoa acompanha.
-  const [responsavel, setResponsavel] = useState<string | null>(params.get('responsavel'));
-  const [aba, setAba] = useState<MemberTab>(inicial === 'pending' ? 'pending' : 'all');
-  const [busca, setBusca] = useState('');
-  const [via, setVia] = useState('');
-  const [pagina, setPagina] = useState(1);
-  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [filters, setFilters] = usePanelVisit('members', {
+    responsavel: params.get('responsavel'),
+    aba: (inicial === 'pending' ? 'pending' : 'all') as MemberTab,
+    busca: '',
+    via: '',
+    pagina: 1,
+    filtersOpen: false,
+  });
+  const { responsavel, aba, busca, via, pagina, filtersOpen } = filters;
   const [sel, setSel] = useState<string[]>([]);
   const [cols, setCols] = useState<Coluna[]>(() => readCols(g.id));
   const [recusando, setRecusando] = useState<PanelMember | null>(null);
@@ -221,9 +225,8 @@ export default function OrgMembersPage() {
     setCols(c);
     writeCols(g.id, c);
   };
-  const applyFilter = (f: () => void) => {
-    f();
-    setPagina(1);
+  const applyFilter = (change: Partial<typeof filters>) => {
+    setFilters({ ...filters, ...change, pagina: 1 });
     setSel([]);
   };
 
@@ -356,7 +359,7 @@ export default function OrgMembersPage() {
             />
             <Input
               value={busca}
-              onChange={(e) => applyFilter(() => setBusca(e.target.value))}
+              onChange={(e) => applyFilter({ busca: e.target.value })}
               placeholder="Filtrar por nome"
               type="search"
               className="rounded-field bg-muted pl-9 md:h-11"
@@ -367,7 +370,7 @@ export default function OrgMembersPage() {
             aria-label="Filtros e resumo"
             aria-controls="member-filters"
             aria-expanded={filtersOpen}
-            onClick={() => setFiltersOpen(!filtersOpen)}
+            onClick={() => setFilters({ ...filters, filtersOpen: !filtersOpen })}
             className={cn(
               'size-11 shrink-0 rounded-field p-0 md:hidden',
               (filtersOpen || via) && 'border-primary bg-primary-soft text-primary',
@@ -399,7 +402,7 @@ export default function OrgMembersPage() {
           <select
             aria-label="Entrou por"
             value={via}
-            onChange={(e) => applyFilter(() => setVia(e.target.value))}
+            onChange={(e) => applyFilter({ via: e.target.value })}
             className="h-11 min-w-0 max-w-full rounded-xl border border-input bg-background px-3 text-sm"
           >
             <option value="">Entrou por: todas</option>
@@ -422,7 +425,7 @@ export default function OrgMembersPage() {
             key={t.tab}
             type="button"
             aria-pressed={aba === t.tab}
-            onClick={() => applyFilter(() => setAba(t.tab))}
+            onClick={() => applyFilter({ aba: t.tab })}
             className={cn(
               'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold',
               aba === t.tab ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
@@ -445,7 +448,7 @@ export default function OrgMembersPage() {
           variant="outline"
           size="sm"
           className="h-auto min-h-11 max-w-full whitespace-normal md:hidden"
-          onClick={() => applyFilter(() => setVia(''))}
+          onClick={() => applyFilter({ via: '' })}
           aria-label={`Limpar filtro de origem, ${via}`}
         >
           <span className="break-words">Entrou por: {via}</span>
@@ -457,7 +460,7 @@ export default function OrgMembersPage() {
           <span>
             Acompanhados por <b>{nomeResponsavel ?? 'esta pessoa'}</b>
           </span>
-          <Button size="sm" variant="ghost" onClick={() => setResponsavel(null)}>
+          <Button size="sm" variant="ghost" onClick={() => applyFilter({ responsavel: null })}>
             Ver todos
           </Button>
         </div>
@@ -728,7 +731,7 @@ export default function OrgMembersPage() {
             size="sm"
             variant="outline"
             disabled={pg.page <= 1}
-            onClick={() => setPagina(pg.page - 1)}
+            onClick={() => setFilters({ ...filters, pagina: pg.page - 1 })}
           >
             Anterior
           </Button>
@@ -736,7 +739,7 @@ export default function OrgMembersPage() {
             size="sm"
             variant="outline"
             disabled={pg.page >= pg.pages}
-            onClick={() => setPagina(pg.page + 1)}
+            onClick={() => setFilters({ ...filters, pagina: pg.page + 1 })}
           >
             Próxima
           </Button>
