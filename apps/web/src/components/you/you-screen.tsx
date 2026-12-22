@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   activeRemindersLabel,
   billingApi,
@@ -93,7 +93,7 @@ export function YouScreen() {
       return (
         <span
           aria-label={`${unread} não lidas`}
-          className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
+          className="inline-flex min-h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5 text-xs font-bold text-primary-foreground"
         >
           {unread}
         </span>
@@ -160,7 +160,7 @@ export function YouScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-6 px-6 pb-6 pt-6">
+    <div className="flex flex-col gap-5 px-4 pb-6 pt-6">
       <header className="flex items-center gap-4">
         <Link
           href="/you/edit"
@@ -173,17 +173,25 @@ export function YouScreen() {
           </span>
         </Link>
         <div className="flex min-w-0 flex-1 flex-col gap-1">
-          <h1 className="truncate font-display text-h2 text-foreground">{user?.name ?? ''}</h1>
-          {user && <p className="truncate text-xs text-faint">{youHeaderLine(user)}</p>}
-          <div className="flex items-center gap-2">
+          <h1 className="[overflow-wrap:anywhere] font-display text-h2 text-foreground">
+            {user?.name ?? ''}
+          </h1>
+          {user && (
+            <p className="[overflow-wrap:anywhere] text-xs text-faint">{youHeaderLine(user)}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
             {showPlan && badge && (
-              <Link href="/plan" aria-label={`Meu plano: ${badge.label}`}>
+              <Link
+                className="inline-flex min-h-11 items-center"
+                href="/plan"
+                aria-label={`Meu plano: ${badge.label}`}
+              >
                 <Badge variant={BADGE_VARIANT[badge.tone]}>{badge.label}</Badge>
               </Link>
             )}
             <Link
               href="/you/edit"
-              className="-my-3 py-3 text-xs font-bold text-primary hover:underline"
+              className="inline-flex min-h-11 items-center text-[13px] font-bold text-primary-text hover:underline"
             >
               Editar perfil
             </Link>
@@ -191,17 +199,17 @@ export function YouScreen() {
         </div>
       </header>
 
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.625rem),1fr))] gap-3">
         {/* Abre o registrar peso (Al-G7), como na prancha Al-V1. */}
         <button
           type="button"
           onClick={() => setWeightOpen(true)}
-          className="flex flex-col gap-2 rounded-card bg-card px-[18px] py-4 text-left"
+          className={`flex flex-col gap-2 ${surface.card} px-4 py-4 text-left`}
         >
           <span className="text-xs text-faint">Peso atual</span>
           <span className="font-display text-[24px] font-bold leading-[1.1] tracking-[-0.02em] tabular-nums text-foreground">
             {weightText(today.data?.weight.latest?.weightKg)}
-            <span className="ms-[3px] text-[10px] font-semibold tracking-normal text-muted-foreground">
+            <span className="ms-[3px] text-[13px] font-semibold tracking-normal text-muted-foreground">
               kg
             </span>
           </span>
@@ -209,15 +217,15 @@ export function YouScreen() {
         <button
           type="button"
           onClick={() => setHeightOpen(true)}
-          className="flex flex-col gap-2 rounded-card bg-card px-[18px] py-4 text-left"
+          className={`flex flex-col gap-2 ${surface.card} px-4 py-4 text-left`}
         >
-          <span className="flex w-full items-center justify-between text-xs text-faint">
+          <span className="flex w-full flex-wrap items-center justify-between text-xs text-faint">
             Estatura
             <Icon name="edit" size={16} className="text-muted-foreground" />
           </span>
           <span className="font-display text-[24px] font-bold leading-[1.1] tracking-[-0.02em] tabular-nums text-foreground">
             {user?.heightCm ? Math.round(user.heightCm) : '—'}
-            <span className="ms-[3px] text-[10px] font-semibold tracking-normal text-muted-foreground">
+            <span className="ms-[3px] text-[13px] font-semibold tracking-normal text-muted-foreground">
               cm
             </span>
           </span>
@@ -234,7 +242,7 @@ export function YouScreen() {
       <SignOutButton />
       <Link
         href="/you/delete"
-        className="self-center px-3 py-1 text-[13px] text-faint underline underline-offset-[3px]"
+        className="inline-flex min-h-11 items-center self-center px-3 py-1 text-[13px] text-faint underline underline-offset-[3px]"
       >
         Apagar minha conta
       </Link>

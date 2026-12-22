@@ -1,9 +1,9 @@
-import { PageHeading } from '@/components/layout/page-focus';
+import { PageHeading, PageLink } from '@/components/layout/page-focus';
 import { useCallback, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   activeRemindersLabel,
   billingApi,
@@ -141,7 +141,7 @@ export default function YouScreen() {
     if (item.key === 'plan' && badge) return badge.label;
     if (item.key === 'news' && unread > 0) {
       return (
-        <View className="h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5">
+        <View className="min-h-[22px] min-w-[22px] items-center justify-center rounded-full bg-primary px-1.5">
           <Text className="font-sans-bold text-xs text-primary-foreground">{unread}</Text>
         </View>
       );
@@ -209,10 +209,9 @@ export default function YouScreen() {
   return (
     <>
       <Screen onRefresh={handleRefresh} refreshing={refreshing}>
-        <View className="gap-6 px-6 pb-6 pt-2">
+        <View className="gap-5 px-4 pb-6 pt-2">
           <View className="flex-row items-center gap-4">
-            <Pressable
-              accessibilityRole="link"
+            <PageLink
               accessibilityLabel="Editar perfil e foto"
               onPress={() => router.push('/you/edit')}
             >
@@ -220,9 +219,9 @@ export default function YouScreen() {
               <View className="absolute -bottom-0.5 -right-0.5 h-7 w-7 items-center justify-center rounded-full border-[3px] border-background bg-primary">
                 <Icon name="camera" size={14} color={colors.primaryForeground} />
               </View>
-            </Pressable>
+            </PageLink>
             <View className="flex-1 gap-1">
-              <PageHeading numberOfLines={1} className="font-display text-h2 text-foreground">
+              <PageHeading className="font-display text-h2 text-foreground">
                 {user?.name ?? ''}
               </PageHeading>
               {!user && me.isLoading ? (
@@ -231,46 +230,41 @@ export default function YouScreen() {
                   <Skeleton height={12} width="45%" />
                 </SkeletonGroup>
               ) : null}
-              {user ? (
-                <Text numberOfLines={1} className="text-xs text-faint">
-                  {youHeaderLine(user)}
-                </Text>
-              ) : null}
-              <View className="flex-row items-center gap-2">
+              {user ? <Text className="text-xs text-faint">{youHeaderLine(user)}</Text> : null}
+              <View className="flex-row flex-wrap items-center gap-2">
                 {showPlan && badge ? (
-                  <Pressable
-                    accessibilityRole="link"
+                  <PageLink
+                    className="min-h-11 justify-center"
                     accessibilityLabel={`Meu plano: ${badge.label}`}
                     onPress={() => router.push('/plan')}
                   >
                     <Badge variant={BADGE_VARIANT[badge.tone]}>{badge.label}</Badge>
-                  </Pressable>
+                  </PageLink>
                 ) : null}
-                <Pressable
-                  accessibilityRole="link"
-                  hitSlop={12}
+                <PageLink
+                  className="min-h-11 justify-center"
                   onPress={() => router.push('/you/edit')}
                 >
                   <Text className="font-sans-bold text-xs text-primary-text">Editar perfil</Text>
-                </Pressable>
+                </PageLink>
               </View>
             </View>
           </View>
 
-          <View className="flex-row gap-3">
+          <View className="flex-row flex-wrap gap-3">
             <Pressable
               accessibilityRole="button"
               accessibilityLabel={`Peso atual: ${weightText(today.data?.weight.latest?.weightKg)} kg. Registrar peso`}
               // Abre o registrar peso (Al-G7), como na prancha Al-V1.
               onPress={() => setWeightOpen(true)}
-              className="flex-1 basis-0 gap-2 rounded-card bg-card px-[18px] py-4 active:opacity-80"
+              className={`grow basis-[138px] gap-2 ${surface.card} px-4 py-4 active:opacity-80`}
             >
               <Text className="text-xs text-faint">Peso atual</Text>
-              <View className="flex-row items-baseline">
+              <View className="flex-row flex-wrap items-baseline">
                 <Text className="font-display text-[24px] leading-[28px] tracking-[-0.48px] text-foreground">
                   {weightText(today.data?.weight.latest?.weightKg)}
                 </Text>
-                <Text className="ml-[3px] font-sans-semibold text-[10px] text-muted-foreground">
+                <Text className="ml-[3px] font-sans-semibold text-[13px] text-muted-foreground">
                   kg
                 </Text>
               </View>
@@ -279,17 +273,17 @@ export default function YouScreen() {
               accessibilityRole="button"
               accessibilityLabel={`Estatura: ${user?.heightCm ? Math.round(user.heightCm) : 'sem valor'} cm. Editar`}
               onPress={() => setHeightOpen(true)}
-              className="flex-1 basis-0 gap-2 rounded-card bg-card px-[18px] py-4 active:opacity-80"
+              className={`grow basis-[138px] gap-2 ${surface.card} px-4 py-4 active:opacity-80`}
             >
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row flex-wrap items-center justify-between">
                 <Text className="text-xs text-faint">Estatura</Text>
                 <Icon name="edit" size={16} color={colors.mutedForeground} />
               </View>
-              <View className="flex-row items-baseline">
+              <View className="flex-row flex-wrap items-baseline">
                 <Text className="font-display text-[24px] leading-[28px] tracking-[-0.48px] text-foreground">
                   {user?.heightCm ? Math.round(user.heightCm) : '—'}
                 </Text>
-                <Text className="ml-[3px] font-sans-semibold text-[10px] text-muted-foreground">
+                <Text className="ml-[3px] font-sans-semibold text-[13px] text-muted-foreground">
                   cm
                 </Text>
               </View>
@@ -305,22 +299,21 @@ export default function YouScreen() {
           <Button variant="outline" size="xl" className="w-full" onPress={confirmSignOut}>
             Sair da conta
           </Button>
-          <Pressable
-            accessibilityRole="link"
+          <PageLink
             onPress={() => router.push('/you/delete')}
-            className="self-center px-3 py-1"
+            className="min-h-11 justify-center self-center px-3 py-1"
           >
             <Text className="text-[13px] text-faint underline">Apagar minha conta</Text>
-          </Pressable>
+          </PageLink>
           {/* Fora da prancha, mas a App Store pede a política de privacidade
               alcançável de dentro do app (diretriz 5.1.1). */}
-          <View className="flex-row justify-center gap-4">
-            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => openLegal('/privacy')}>
+          <View className="flex-row flex-wrap justify-center gap-4">
+            <PageLink className="min-h-11 justify-center" onPress={() => openLegal('/privacy')}>
               <Text className="text-[13px] text-faint">Privacidade</Text>
-            </Pressable>
-            <Pressable accessibilityRole="link" hitSlop={8} onPress={() => openLegal('/terms')}>
+            </PageLink>
+            <PageLink className="min-h-11 justify-center" onPress={() => openLegal('/terms')}>
               <Text className="text-[13px] text-faint">Termos</Text>
-            </Pressable>
+            </PageLink>
           </View>
         </View>
       </Screen>

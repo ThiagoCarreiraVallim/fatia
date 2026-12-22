@@ -4,12 +4,13 @@ import { surface } from '@fatia/design';
 
 import Link from 'next/link';
 import type { IconName } from '@fatia/design';
+import { ChipIcon } from '@/components/today/parts';
 import { Icon } from '@/components/ui/icon';
 import { cn } from '@/lib/utils';
 
 /**
  * As listas de Você (prancha Al-V1): título pequeno em caixa alta e um cartão
- * com linhas de 52 px — ícone apagado, rótulo, detalhe à direita e a seta.
+ * com linhas de 52 px — ícone apagado, rótulo, detalhe abaixo do nome e a seta.
  */
 export function YouSection({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -21,25 +22,32 @@ export function YouSection({ title, children }: { title: string; children: React
 }
 
 const rowClass =
-  'flex min-h-[52px] w-full items-center gap-3.5 px-[18px] py-3.5 text-left transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60';
+  'flex min-h-[52px] w-full items-center gap-3 px-3.5 py-3 text-left transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring disabled:opacity-60';
 
 function RowBody({
   icon,
   label,
   subtitle,
+  detail,
   trailing,
 }: {
   icon: IconName;
   label: string;
   subtitle?: string;
+  detail?: string;
   trailing?: React.ReactNode;
 }) {
   return (
     <>
-      <Icon name={icon} size={20} className="shrink-0 text-muted-foreground" />
+      <ChipIcon icon={icon} tone="neutral" size={34} />
       <span className="min-w-0 flex-1">
         <span className="block text-[15px] font-semibold text-foreground">{label}</span>
         {subtitle && <span className="block text-b2 text-muted-foreground">{subtitle}</span>}
+        {detail && (
+          <span className="block text-[13px] text-muted-foreground [overflow-wrap:anywhere]">
+            {detail}
+          </span>
+        )}
       </span>
       {trailing}
     </>
@@ -59,7 +67,7 @@ export function YouLinkRow({
   icon: IconName;
   label: string;
   subtitle?: string;
-  /** À direita, antes da seta: texto ou selo. */
+  /** Texto abaixo do nome ou selo antes da seta. */
   detail?: React.ReactNode;
   prefetch?: boolean;
 }) {
@@ -70,13 +78,10 @@ export function YouLinkRow({
           icon={icon}
           label={label}
           subtitle={subtitle}
+          detail={typeof detail === 'string' ? detail : undefined}
           trailing={
             <>
-              {typeof detail === 'string' ? (
-                <span className="shrink-0 text-xs text-faint">{detail}</span>
-              ) : (
-                detail
-              )}
+              {typeof detail !== 'string' ? detail : null}
               <Icon name="chevR" size={20} className="shrink-0 text-faint" />
             </>
           }
