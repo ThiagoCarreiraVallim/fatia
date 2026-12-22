@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useEffect, useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { haptic } from '@/theme/haptics';
@@ -135,7 +136,7 @@ export default function CommunityAgendaScreen() {
         {empty ? (
           <EmptyState title={empty.title} description={empty.description} />
         ) : (
-          <View className="rounded-card bg-card px-4">
+          <View className={`${surface.card} px-4`}>
             {filtered.map((o, i) => (
               <OccurrenceRow
                 key={o.id}

@@ -1,5 +1,8 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
-import { Image, Pressable, View } from 'react-native';
+import { PageLink } from '@/components/layout/page-focus';
+import { haptic } from '@/theme/haptics';
+import { Image, Pressable, View, useWindowDimensions } from 'react-native';
 import { useRouter, type Href } from 'expo-router';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -121,6 +124,7 @@ export function useInterest(groupId: string) {
         : communityAgendaApi.clearInterest(groupId, id),
     onSuccess: (r, { id }) => {
       patchCaches(qc, groupId, id, r);
+      haptic('confirmation');
       void qc.invalidateQueries({ queryKey: agendaKeys.today });
       if (r.showSheet) setSheet(r.preferences);
       else
@@ -138,7 +142,7 @@ export function useInterest(groupId: string) {
   return { toggle, sheet, closeSheet: () => setSheet(null) };
 }
 
-export function VouButton({
+export function InterestButton({
   occurrence,
   pending,
   onToggle,
@@ -159,11 +163,12 @@ export function VouButton({
         on ? `Desmarcar Vou em ${occurrence.title}` : `Vou em ${occurrence.title}`
       }
       disabled={pending}
-      hitSlop={6}
       onPress={() => onToggle(!on)}
       className={cn(
         'flex-row items-center justify-center gap-1.5',
-        size === 'lg' ? 'h-[52px] rounded-field px-6' : 'h-9 min-w-[72px] rounded-chip px-3.5',
+        size === 'lg'
+          ? 'min-h-[52px] rounded-field px-6'
+          : 'min-h-11 min-w-[72px] rounded-chip px-3.5',
         on ? 'bg-brand' : 'bg-card',
         pending && 'opacity-60',
       )}
@@ -287,28 +292,35 @@ export function OccurrenceRow({
   offline?: boolean;
 }) {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stacked = width / fontScale < 340;
   const hint = deviceTimeHint(o.startsAt, timezone);
-  const passou = new Date(o.endsAt) <= new Date();
+  const ended = new Date(o.endsAt) <= new Date();
   return (
     <View
       className={cn(
-        'flex-row items-center gap-3 py-3',
+        'gap-3 py-3',
+        stacked ? 'items-start' : 'flex-row items-center',
         !first && 'border-t border-border',
         o.canceled && 'opacity-80',
       )}
     >
-      <Pressable
-        accessibilityRole="link"
+      <PageLink
         accessibilityLabel={`${o.title}, ${formatMinute(o.startMinute)}, ${o.durationMin} minutos${
           o.canceled ? ', cancelada' : ''
         }`}
         onPress={() => router.push(agendaHref(groupId, o.id) as Href)}
-        className="min-w-0 flex-1 flex-row gap-3"
+        className={cn('min-w-0 min-h-11 gap-3', stacked ? 'w-full' : 'flex-1 flex-row')}
       >
-        <View className="w-14 justify-between">
+        <View
+          className={cn(
+            'shrink-0',
+            stacked ? 'flex-row flex-wrap items-center gap-3' : 'min-w-16 justify-between',
+          )}
+        >
           <Text
             className={cn(
-              'font-display text-[17px]',
+              'font-display text-[17px] tabular-nums',
               o.canceled ? 'text-faint line-through' : 'text-foreground',
             )}
           >
@@ -316,10 +328,9 @@ export function OccurrenceRow({
           </Text>
           <Text className="text-xs text-faint">{o.durationMin} min</Text>
         </View>
-        <View className={cn('w-[3px] rounded-full', TONE_BG[tone])} />
-        <View className="min-w-0 flex-1">
+        <View className={cn('rounded-full', stacked ? 'h-[3px] w-10' : 'w-[3px]', TONE_BG[tone])} />
+        <View className={cn('min-w-0', !stacked && 'flex-1')}>
           <Text
-            numberOfLines={1}
             className={cn(
               'font-semibold',
               o.canceled ? 'text-faint line-through' : 'text-foreground',
@@ -334,12 +345,12 @@ export function OccurrenceRow({
           </Text>
           {hint && !o.canceled ? <Text className="text-[11px] text-faint">{hint}</Text> : null}
         </View>
-      </Pressable>
+      </PageLink>
       {o.canceled ? (
         <View className="rounded-pill bg-danger/15 px-2.5 py-1">
           <Text className="text-[11px] font-bold uppercase text-danger">Cancelada</Text>
         </View>
-      ) : passou || offline ? (
+      ) : ended || offline ? (
         o.interested ? (
           <View className="rounded-pill bg-brand/20 px-2.5 py-1">
             <Text className="text-[11px] font-extrabold uppercase text-brand">Vou</Text>
@@ -351,10 +362,9 @@ export function OccurrenceRow({
           accessibilityState={{ selected: o.interested, disabled: pending }}
           accessibilityLabel={o.interested ? `Desmarcar Vou em ${o.title}` : `Vou em ${o.title}`}
           disabled={pending}
-          hitSlop={8}
           onPress={() => onToggle(!o.interested)}
           className={cn(
-            'h-8 items-center justify-center rounded-pill px-3',
+            'min-h-11 min-w-16 items-center justify-center rounded-pill px-3',
             o.interested ? 'bg-brand' : 'border-[1.5px] border-border',
             pending && 'opacity-60',
           )}
@@ -420,14 +430,14 @@ export function UpcomingEventCard({
   event: AgendaOccurrence;
 }) {
   const router = useRouter();
+  const { fontScale } = useWindowDimensions();
   return (
-    <Pressable
-      accessibilityRole="link"
+    <PageLink
       accessibilityLabel={`${e.title}, ${upcomingEventLine(e)}`}
       onPress={() => router.push(agendaHref(groupId, e.id) as Href)}
-      className="w-[236px] overflow-hidden rounded-card bg-card"
+      className={`w-[248px] overflow-hidden ${surface.card}`}
     >
-      <EventCover coverUrl={null} online={e.online} height={96}>
+      <EventCover coverUrl={null} online={e.online} height={fontScale > 1.25 ? 116 : 76}>
         <View className="absolute bottom-2.5 left-3 rounded-pill bg-black/45 px-2.5 py-1">
           <Text className="text-[11px] font-extrabold uppercase text-white">
             {e.online ? 'Online' : 'Presencial'}
@@ -440,13 +450,11 @@ export function UpcomingEventCard({
         ) : null}
       </EventCover>
       <View className="px-3.5 py-3">
-        <Text numberOfLines={1} className="font-semibold text-foreground">
-          {e.title}
-        </Text>
-        <Text numberOfLines={1} className="text-xs text-muted-foreground">
+        <Text className="font-semibold text-foreground">{e.title}</Text>
+        <Text className="text-xs text-muted-foreground">
           {e.canceled ? 'Cancelado' : upcomingEventLine(e)}
         </Text>
       </View>
-    </Pressable>
+    </PageLink>
   );
 }

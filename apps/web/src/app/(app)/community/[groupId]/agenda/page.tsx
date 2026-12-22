@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useMemo } from 'react';
 import { replaceSelection } from '@/components/community/replace-selection';
 import { useParams, useSearchParams } from 'next/navigation';
@@ -63,7 +64,7 @@ export default function CommunityAgendaPage() {
       <div className="space-y-4 p-4">
         <CommunityTabs groupId={groupId} />
         <Skeleton className="h-16 rounded-field bg-card" />
-        <Skeleton className="h-40 rounded-card bg-card" />
+        <Skeleton className={`h-40 ${surface.card}`} />
       </div>
     );
   }
@@ -161,7 +162,7 @@ export default function CommunityAgendaPage() {
         {empty ? (
           <EmptyState icon={CalendarDays} title={empty.title} description={empty.description} />
         ) : (
-          <ul className="rounded-card bg-card px-4">
+          <ul className={`${surface.card} px-4`}>
             {filtered.map((o, i) => (
               <OccurrenceRow
                 key={o.id}

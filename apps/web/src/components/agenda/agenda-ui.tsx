@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -135,7 +136,7 @@ export function useInterest(groupId: string) {
 }
 
 /** O botão "Vou" das listas e do detalhe. */
-export function VouButton({
+export function InterestButton({
   occurrence,
   pending,
   onToggle,
@@ -158,8 +159,8 @@ export function VouButton({
       className={cn(
         'anim-press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-chip font-bold transition-colors duration-fast disabled:opacity-60',
         size === 'lg'
-          ? 'h-[52px] rounded-field px-6 text-[15px]'
-          : 'h-9 min-w-[72px] px-3.5 text-sm',
+          ? 'min-h-[52px] rounded-field px-6 text-[15px]'
+          : 'min-h-11 min-w-[72px] px-3.5 text-sm',
         on ? 'bg-brand text-brand-foreground' : 'bg-card text-foreground hover:bg-accent/40',
       )}
     >
@@ -328,17 +329,20 @@ export function OccurrenceRow({
   first?: boolean;
 }) {
   const hint = deviceTimeHint(o.startsAt, timezone);
-  const passou = new Date(o.endsAt) <= new Date();
+  const ended = new Date(o.endsAt) <= new Date();
   return (
     <li
       className={cn(
-        'flex items-center gap-3 py-3',
+        'flex flex-wrap items-center gap-3 py-3',
         !first && 'shadow-[inset_0_1px_0_hsl(var(--border))]',
         o.canceled && 'opacity-80',
       )}
     >
-      <Link href={agendaHref(groupId, o.id)} className="flex min-w-0 flex-1 items-stretch gap-3">
-        <span className="flex w-14 shrink-0 flex-col justify-between">
+      <Link
+        href={agendaHref(groupId, o.id)}
+        className="flex min-h-11 min-w-0 flex-[1_1_13rem] flex-wrap items-stretch gap-3"
+      >
+        <span className="flex min-w-16 shrink-0 flex-col justify-between whitespace-nowrap tabular-nums">
           <span
             className={cn(
               'block font-display text-[17px] font-bold',
@@ -350,9 +354,12 @@ export function OccurrenceRow({
           <span className="block text-xs text-faint">{o.durationMin} min</span>
         </span>
         <span aria-hidden className={cn('w-[3px] shrink-0 rounded-full', TONE_BAR[tone])} />
-        <span className="min-w-0 flex-1 py-0.5">
+        <span className="min-w-0 flex-[1_1_7rem] py-0.5 [overflow-wrap:anywhere]">
           <span
-            className={cn('block truncate font-semibold', o.canceled && 'text-faint line-through')}
+            className={cn(
+              'block break-words font-semibold',
+              o.canceled && 'text-faint line-through',
+            )}
           >
             {o.title}
           </span>
@@ -368,7 +375,7 @@ export function OccurrenceRow({
         <span className="shrink-0 rounded-pill bg-[hsl(var(--danger)/0.14)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide text-danger">
           Cancelada
         </span>
-      ) : passou ? (
+      ) : ended ? (
         o.interested ? (
           <span className="shrink-0 rounded-pill bg-brand-soft px-2.5 py-1 text-[11px] font-extrabold uppercase text-brand">
             Vou
@@ -382,7 +389,7 @@ export function OccurrenceRow({
           disabled={pending}
           onClick={() => onToggle(!o.interested)}
           className={cn(
-            'anim-press relative h-8 shrink-0 rounded-pill px-3 text-[12px] font-extrabold uppercase tracking-wide after:absolute after:-inset-1.5 disabled:opacity-60',
+            'anim-press min-h-11 min-w-16 shrink-0 rounded-pill px-3 text-[12px] font-extrabold uppercase tracking-wide disabled:opacity-60',
             o.interested
               ? 'bg-brand text-brand-foreground'
               : 'text-muted-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--border))] hover:text-foreground',
@@ -440,9 +447,9 @@ export function UpcomingEventCard({
   return (
     <Link
       href={agendaHref(groupId, e.id)}
-      className="block w-[236px] shrink-0 snap-start overflow-hidden rounded-card bg-card hover:bg-accent/40"
+      className={`block w-[248px] max-w-full shrink-0 snap-start overflow-hidden ${surface.card} hover:bg-accent/40`}
     >
-      <EventCover coverUrl={null} online={e.online} className="h-24">
+      <EventCover coverUrl={null} online={e.online} className="h-20">
         <span className="absolute bottom-2.5 left-3 rounded-pill bg-black/45 px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white">
           {e.online ? 'Online' : 'Presencial'}
         </span>
@@ -453,10 +460,10 @@ export function UpcomingEventCard({
         )}
       </EventCover>
       <span className="block px-3.5 py-3">
-        <span className={cn('block truncate font-semibold', e.canceled && 'line-through')}>
+        <span className={cn('block break-words font-semibold', e.canceled && 'line-through')}>
           {e.title}
         </span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block text-xs text-muted-foreground">
           {e.canceled ? 'Cancelado' : upcomingEventLine(e)}
         </span>
       </span>
