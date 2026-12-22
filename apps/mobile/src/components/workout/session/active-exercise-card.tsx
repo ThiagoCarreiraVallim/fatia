@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { AccessibilityInfo, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { Check, Trophy } from 'lucide-react-native';
 import {
   feelingToRpe,
@@ -171,9 +171,10 @@ export function ActiveExerciseCard({
         rpe: feeling != null ? feelingToRpe(feeling) : undefined,
         clientKey: key,
       }),
+    onError: () => haptic('error'),
     onSuccess: () => {
       clientKey.current = null;
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       const completed = group.targetSets ? doneSets + 1 >= group.targetSets : false;
       AccessibilityInfo.announceForAccessibility(
         `Série ${doneSets + 1} de ${targetSets} registrada. Descanso iniciado.`,
@@ -190,7 +191,6 @@ export function ActiveExerciseCard({
 
   function conclude() {
     if (logSet.isPending) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     clientKey.current ??= newSetClientKey();
     logSet.mutate(clientKey.current);
   }

@@ -1,3 +1,5 @@
+import { surface } from '@fatia/design';
+import { DayMark } from '@/components/ui/day-mark';
 import { useState } from 'react';
 import { Pressable, ScrollView, useWindowDimensions, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -35,7 +37,6 @@ import { mondayOf } from '@/components/ui/week-pager-math';
 import { useToday } from '@/components/layout/use-today';
 import { colors } from '@/theme/colors';
 import { HeaderButton, TabHeader } from '@/components/layout/tab-header';
-import { cn } from '@/components/ui/utils';
 
 /**
  * A aba Treino do redesign (prancha `Al-T1-Treino`, #377): a semana, os cards,
@@ -140,7 +141,7 @@ function WeekChips({
   const router = useRouter();
   const chips = weekChips(useTrainingWeek(monday, current, today));
   return (
-    <View className="flex-row justify-between gap-1.5">
+    <View className="flex-row justify-between">
       {chips.map((chip) => {
         const target =
           chip.state === 'active' && activeSessionId
@@ -148,7 +149,6 @@ function WeekChips({
             : chip.state === 'trained'
               ? '/workout/history'
               : null;
-        const outlined = !chip.today && chip.state !== 'rest';
         return (
           <Pressable
             key={chip.date}
@@ -156,30 +156,14 @@ function WeekChips({
             accessibilityLabel={chip.label}
             disabled={!target}
             onPress={() => target && router.push(target as never)}
-            className={cn(
-              'h-16 flex-1 items-center justify-center gap-0.5 rounded-field',
-              chip.today ? 'bg-primary' : 'bg-muted',
-            )}
-            style={
-              outlined ? { borderWidth: 1.5, borderColor: `${colors.primaryText}80` } : undefined
-            }
+            className="min-h-[60px] flex-1 items-center justify-center gap-[5px] rounded-full active:opacity-70"
           >
-            <Text
-              className={cn(
-                'font-sans-semibold text-xs',
-                chip.today ? 'text-primary-foreground' : 'text-faint',
-              )}
-            >
-              {chip.letter}
-            </Text>
-            <Text
-              className={cn(
-                'font-display-semibold text-base',
-                chip.today ? 'text-primary-foreground' : 'text-foreground',
-              )}
-            >
-              {chip.day}
-            </Text>
+            <DayMark
+              weekday={chip.letter}
+              day={chip.day}
+              selected={chip.today}
+              done={chip.state !== 'rest'}
+            />
           </Pressable>
         );
       })}
@@ -213,7 +197,7 @@ function PlanCard({ plan, width }: { plan: WorkoutPlan; width: number }) {
       accessibilityLabel={`${plan.name}, ${info}`}
       onPress={() => router.push(`/workout/plans/${plan.id}`)}
       style={{ width }}
-      className="gap-2.5 rounded-card bg-card p-4 active:opacity-80"
+      className={`gap-2.5 ${surface.card} p-4 active:opacity-80`}
     >
       <View className="flex-row items-center justify-between gap-2">
         <Text numberOfLines={1} className="flex-1 font-sans-bold text-[17px] text-foreground">
@@ -261,19 +245,17 @@ function NewPlanCard({ width }: { width: number }) {
   );
 }
 
-/** Um jeito de começar (prancha Al-T1): ícone num quadrado de cor, nome e dica. */
+/** Um jeito de começar (prancha Al-T1): ícone num fundo neutro, nome e dica. */
 function WayCard({
   title,
   subtitle,
   icon: Icon,
-  tone,
   disabled,
   onPress,
 }: {
   title: string;
   subtitle: string;
   icon: typeof Plus;
-  tone: string;
   disabled?: boolean;
   onPress: () => void;
 }) {
@@ -284,14 +266,11 @@ function WayCard({
       accessibilityState={{ disabled: Boolean(disabled) }}
       disabled={disabled}
       onPress={onPress}
-      className="min-w-0 flex-1 flex-row items-center gap-2.5 rounded-[18px] bg-card p-3 active:opacity-80"
+      className={`min-w-0 flex-1 flex-row items-center gap-2.5 ${surface.card} p-3 active:opacity-80`}
       style={disabled ? { opacity: 0.6 } : undefined}
     >
-      <View
-        className="h-9 w-9 items-center justify-center rounded-xl"
-        style={{ backgroundColor: `${tone}29` }}
-      >
-        <Icon size={16} color={tone} />
+      <View className={`h-[36px] w-[36px] items-center justify-center ${surface.icon}`}>
+        <Icon size={16} color={colors.foreground} />
       </View>
       <View className="min-w-0 flex-1">
         <Text className="font-sans-bold text-sm text-foreground">{title}</Text>
@@ -329,7 +308,7 @@ function BlockRow() {
         accessibilityState={{ expanded: open }}
         accessibilityLabel={row ? `${row.title}, ${row.detail}` : 'Periodização em blocos'}
         onPress={() => setOpen((v) => !v)}
-        className="flex-row items-center gap-3 rounded-card bg-card px-4 py-3.5 active:opacity-80"
+        className={`flex-row items-center gap-3 ${surface.card} px-4 py-3.5 active:opacity-80`}
       >
         <View className="min-w-0 flex-1">
           <Text className="font-sans-bold text-sm text-foreground">
@@ -432,7 +411,7 @@ export default function WorkoutScreen() {
       }}
     >
       <View className="gap-6 px-5 pb-4 pt-2">
-        <TabHeader title="Treino">
+        <TabHeader title="Treino" icon="dumbbell">
           <HeaderButton label="Agenda" onPress={() => router.push('/workout/agenda' as Href)}>
             <CalendarDays size={20} color={colors.foreground} />
           </HeaderButton>
@@ -454,7 +433,7 @@ export default function WorkoutScreen() {
               accessibilityRole="link"
               accessibilityLabel={`${banner.title}. ${banner.sub}`}
               onPress={() => router.push(offer.href as Href)}
-              className="flex-row items-center gap-3 rounded-card bg-card px-3.5 py-3 active:opacity-80"
+              className={`flex-row items-center gap-3 ${surface.card} px-3.5 py-3 active:opacity-80`}
               style={{ borderWidth: 1, borderColor: `${colors.water}59` }}
             >
               <View
@@ -543,14 +522,12 @@ export default function WorkoutScreen() {
               title="Livre"
               subtitle="monte na hora"
               icon={Zap}
-              tone={colors.primaryText}
               onPress={() => router.push('/workout/free' as Href)}
             />
             <WayCard
               title="Só cardio"
               subtitle="esteira, bike…"
               icon={Heart}
-              tone={colors.danger}
               onPress={() => router.push('/workout/free?add=cardio' as Href)}
             />
           </View>
@@ -560,7 +537,6 @@ export default function WorkoutScreen() {
               title="Circuito"
               subtitle="AMRAP, EMOM"
               icon={Timer}
-              tone={colors.warning}
               onPress={() =>
                 router.push(
                   (plans.data?.some((p) => p.kind === 'CIRCUIT')

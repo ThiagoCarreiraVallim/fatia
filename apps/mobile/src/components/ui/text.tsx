@@ -1,4 +1,4 @@
-import { createContext, useContext, type ComponentProps } from 'react';
+import { createContext, useContext, type ComponentPropsWithRef } from 'react';
 import { Text as NativeText } from 'react-native';
 import { cn } from './utils';
 
@@ -22,7 +22,7 @@ import { cn } from './utils';
  */
 const InsideText = createContext(false);
 
-export type TextProps = ComponentProps<typeof NativeText> & { className?: string };
+export type TextProps = ComponentPropsWithRef<typeof NativeText> & { className?: string };
 
 export function Text({ className, ...props }: TextProps) {
   const nested = useContext(InsideText);

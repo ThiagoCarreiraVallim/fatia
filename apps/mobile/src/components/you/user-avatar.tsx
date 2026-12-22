@@ -27,6 +27,10 @@ export function UserAvatar({
   return (
     <View style={style} className="items-center justify-center bg-brand" accessible={false}>
       <Text
+        accessible={false}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={1.2}
         style={{ fontSize: Math.round(size * 0.34) }}
         className="font-display text-brand-foreground"
       >

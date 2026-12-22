@@ -33,6 +33,6 @@ export function toastDuration(hasAction: boolean): number {
 }
 
 /** Botão pressionado encolhe para .97 (o `.anim-press` da web). */
-export function pressScale(pressed: boolean): number {
-  return pressed ? 0.97 : 1;
+export function pressScale(pressed: boolean, reducedMotion = false): number {
+  return pressed && !reducedMotion ? 0.97 : 1;
 }

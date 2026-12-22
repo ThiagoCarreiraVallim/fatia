@@ -54,7 +54,7 @@ describe('fontes no app', () => {
 
   it('o título da barra de topo sai em Sora 600 (h3 17/600)', () => {
     const src = readFileSync(path.join(ROOT, 'src/components/layout/top-bar.tsx'), 'utf8');
-    const title = src.match(/accessibilityRole="header"[\s\S]*?className="([^"]+)"/)?.[1] ?? '';
+    const title = src.match(/<PageHeading[\s\S]*?className="([^"]+)"/)?.[1] ?? '';
     expect(title.split(' ')).toContain('font-display-semibold');
     expect(title.split(' ')).not.toContain('font-semibold');
   });

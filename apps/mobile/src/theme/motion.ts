@@ -7,7 +7,6 @@ import {
   withTiming,
   type WithTimingConfig,
 } from 'react-native-reanimated';
-import * as Haptics from 'expo-haptics';
 import { LIST_RISE_PX, easing } from '@fatia/design';
 import { motionTiming, type MotionKind } from './motion-values';
 
@@ -59,11 +58,6 @@ export function listEntering(index: number) {
     .delay(delay)
     .easing(dsEase)
     .reduceMotion(ReduceMotion.System);
-}
-
-/** Vibração leve do check e da conquista (o canvas pede "vibração leve no app"). */
-export function lightHaptic(): void {
-  void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => undefined);
 }
 
 export { useReducedMotion };

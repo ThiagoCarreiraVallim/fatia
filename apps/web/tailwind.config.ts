@@ -6,6 +6,7 @@ const config: Config = {
   // `data-theme` no <html>; ver src/lib/theme-script.ts).
   darkMode: ['selector', '[data-theme="dark"]'],
   content: [
+    '../../packages/design/src/surfaces.ts',
     './src/pages/**/*.{js,ts,jsx,tsx,mdx}',
     './src/components/**/*.{js,ts,jsx,tsx,mdx}',
     './src/app/**/*.{js,ts,jsx,tsx,mdx}',

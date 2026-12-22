@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+
 import Link from 'next/link';
 import { Play, Repeat } from 'lucide-react';
 import { useQuery } from '@tanstack/react-query';
@@ -69,7 +71,7 @@ export function BodyToneLegend() {
   );
 }
 
-const card = 'flex h-full flex-col gap-3.5 rounded-3xl bg-card p-[18px]';
+const card = `flex h-full flex-col gap-3.5 ${surface.card} p-[18px]`;
 const eyebrow = 'text-[13px] font-bold text-muted-foreground';
 const primaryBtn =
   'anim-press flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-primary px-3 text-sm font-extrabold text-primary-foreground disabled:opacity-60';

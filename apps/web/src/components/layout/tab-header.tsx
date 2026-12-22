@@ -1,16 +1,18 @@
+import { surface, type IconName } from '@fatia/design';
+import { Icon } from '@/components/ui/icon';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /**
- * Botão-ícone do topo, como o `.ib` do canvas: 44 × 44, quadrado de cantos
- * 14 px em `--s1` (`bg-card`), ícone na cor do texto. `lime` é o de criar
+ * Botão-ícone do topo, como o `.ib` do canvas: 44 × 44, redondo em `--s1` (`bg-card`), ícone na cor do texto. `lime` é o de criar
  * (fundo verde, tinta escura); `ghost` fica sem fundo.
  */
 export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'default') {
   return cn(
-    'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-[14px] transition-[transform,background-color] duration-200 active:scale-[0.92] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transition-none',
+    surface.headerButton,
+    'inline-flex transition-[transform,background-color] duration-fast active:scale-[0.97] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40 motion-reduce:transition-none',
     variant === 'lime' && 'bg-primary text-primary-foreground hover:bg-primary/90',
-    variant === 'default' && 'bg-card text-foreground hover:bg-muted',
+    variant === 'default' && cn(surface.edge, 'bg-card text-foreground hover:bg-muted'),
     variant === 'ghost' && 'text-foreground hover:bg-card',
   );
 }
@@ -31,18 +33,23 @@ export function headerButtonClass(variant: 'default' | 'lime' | 'ghost' = 'defau
  * ```
  */
 export function TabHeader({
+  icon,
   title,
   children,
   className,
 }: {
   title: ReactNode;
+  icon?: IconName;
   /** Os botões da direita; use `headerButtonClass()` em cada um. */
   children?: ReactNode;
   className?: string;
 }) {
   return (
-    <header className={cn('flex min-h-11 items-center justify-between gap-3', className)}>
-      <h1 className="min-w-0 truncate font-display text-h1 text-foreground">{title}</h1>
+    <header className={cn('flex min-h-11 flex-wrap items-center justify-between gap-3', className)}>
+      <h1 className="flex min-w-0 items-center gap-2 [overflow-wrap:anywhere] font-display text-h1 text-foreground">
+        {icon && <Icon name={icon} size={22} className="shrink-0 text-primary" />}
+        {title}
+      </h1>
       {children ? <div className="flex shrink-0 items-center gap-2">{children}</div> : null}
     </header>
   );

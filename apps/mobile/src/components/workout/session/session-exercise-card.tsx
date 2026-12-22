@@ -1,6 +1,6 @@
 import { Pressable, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import * as Haptics from 'expo-haptics';
+import { haptic } from '@/theme/haptics';
 import { ChevronDown, ChevronUp, Pencil, Plus } from 'lucide-react-native';
 import {
   invalidateSessionLists,
@@ -46,7 +46,7 @@ export function useSessionExerciseActions(
       return workoutApi.logSet(session.id, body);
     },
     onSuccess: () => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      haptic('confirmation');
       toast.show({ message: 'Série adicionada' });
       void qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       void qc.invalidateQueries({ queryKey: ['workout', 'session', session.id] });

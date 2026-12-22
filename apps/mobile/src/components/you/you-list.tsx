@@ -1,3 +1,6 @@
+import { surface } from '@fatia/design';
+import { usePageLink } from '@/components/layout/page-focus';
+import { SwitchTrack } from '@/components/ui/selection';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { IconName } from '@fatia/design';
@@ -21,7 +24,7 @@ export function YouSection({ title, children }: { title: string; children: React
       >
         {title}
       </Text>
-      <View className="overflow-hidden rounded-card bg-card">
+      <View className={`overflow-hidden ${surface.card}`}>
         {rows.map((row, i) => (
           <Fragment key={i}>
             {i > 0 ? <View className="h-px bg-border" /> : null}
@@ -56,6 +59,7 @@ export function YouRow({
   onPress: () => void;
   accessibilityLabel?: string;
 }) {
+  const link = usePageLink(onPress);
   return (
     <Pressable
       accessibilityRole={kind === 'toggle' ? 'switch' : kind === 'link' ? 'link' : 'button'}
@@ -63,7 +67,7 @@ export function YouRow({
       accessibilityHint={subtitle}
       accessibilityState={kind === 'toggle' ? { checked: !!on, disabled } : { disabled }}
       disabled={disabled}
-      onPress={onPress}
+      {...(kind === 'toggle' ? { onPress } : link)}
       className={cn(
         'min-h-[52px] flex-row items-center gap-3.5 px-[18px] py-3.5 active:bg-surface-3',
         disabled && 'opacity-60',
@@ -83,19 +87,5 @@ export function YouRow({
 
 /** O trilho do interruptor, só desenho: a linha inteira é o toque. */
 export function ToggleTrack({ on }: { on: boolean }) {
-  return (
-    <View
-      className={cn(
-        'h-7 w-12 justify-center rounded-pill px-[3px]',
-        on ? 'bg-primary' : 'bg-surface-3',
-      )}
-    >
-      <View
-        className={cn(
-          'h-[22px] w-[22px] rounded-pill',
-          on ? 'self-end bg-primary-foreground' : 'self-start bg-white',
-        )}
-      />
-    </View>
-  );
+  return <SwitchTrack checked={on} />;
 }
