@@ -7,6 +7,7 @@ import { useRouter } from 'expo-router';
 import { haptic } from '@/theme/haptics';
 import { Check, Share2, Trophy } from 'lucide-react-native';
 import {
+  setsCountLabel,
   invalidateSessionLists,
   appendNoteShortcut,
   buildExerciseGroups,
@@ -241,7 +242,7 @@ function Summary({
                 <View
                   key={g.group}
                   accessible
-                  accessibilityLabel={`${muscleGroupLabel(g.group)}: ${g.sets} séries`}
+                  accessibilityLabel={`${muscleGroupLabel(g.group)}: ${setsCountLabel(g.sets)}`}
                   className="gap-1"
                 >
                   <View className="flex-row flex-wrap justify-between gap-x-2">
@@ -273,7 +274,7 @@ function Summary({
             <View key={e.exerciseId} className="gap-2 rounded-2xl bg-card px-4 py-3">
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={`${e.exerciseName}, ${e.sets} séries, melhor ${formatBestSet(e.best, units.loadUnit)}${e.isRecord ? ', recorde' : ''}. Tocar para corrigir as séries`}
+                accessibilityLabel={`${e.exerciseName}, ${setsCountLabel(e.sets)}, melhor ${formatBestSet(e.best, units.loadUnit)}${e.isRecord ? ', recorde' : ''}. Tocar para corrigir as séries`}
                 accessibilityState={{ expanded: open }}
                 onPress={() => {
                   setEditing(null);

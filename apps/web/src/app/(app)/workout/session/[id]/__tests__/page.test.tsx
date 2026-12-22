@@ -267,7 +267,7 @@ describe('Treino feito! (#377)', () => {
     const user = userEvent.setup();
     renderPage(client);
 
-    const card = await screen.findByRole('region', { name: 'Perguntas da Helena' });
+    const card = await screen.findByRole('region', { name: 'Perguntas de Helena' });
     await user.click(within(card).getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(saveCheckin).toHaveBeenCalled());
     await waitFor(() =>
@@ -303,8 +303,8 @@ describe('Treino feito! (#377)', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const card = await screen.findByRole('region', { name: 'Perguntas da Helena' });
-    expect(within(card).getByText('Só a Helena vê as respostas')).toBeInTheDocument();
+    const card = await screen.findByRole('region', { name: 'Perguntas de Helena' });
+    expect(within(card).getByText('Só Helena vê as respostas')).toBeInTheDocument();
     await user.click(
       within(within(card).getByRole('radiogroup', { name: 'Cansaço depois do treino' })).getByRole(
         'radio',
@@ -338,7 +338,7 @@ describe('Treino feito! (#377)', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const card = await screen.findByRole('region', { name: 'Perguntas da Helena' });
+    const card = await screen.findByRole('region', { name: 'Perguntas de Helena' });
     await user.click(within(card).getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(saveCheckin).toHaveBeenCalledWith('sessao-1', { skipped: true }));
     expect(
@@ -366,7 +366,7 @@ describe('Treino feito! (#377)', () => {
     );
     renderPage();
     await screen.findByRole('heading', { name: 'Treino feito!' });
-    expect(screen.queryByRole('region', { name: 'Perguntas da Helena' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Perguntas de Helena' })).toBeNull();
   });
 
   it('as respostas enviadas ficam com o aviso, mesmo depois do resumo recarregar', async () => {
@@ -398,7 +398,7 @@ describe('Treino feito! (#377)', () => {
     const user = userEvent.setup();
     renderPage();
 
-    const card = await screen.findByRole('region', { name: 'Perguntas da Helena' });
+    const card = await screen.findByRole('region', { name: 'Perguntas de Helena' });
     await user.click(within(card).getByRole('button', { name: 'Pular' }));
     await waitFor(() => expect(getSessionSummary).toHaveBeenCalledTimes(2));
     expect(
@@ -416,7 +416,7 @@ describe('Treino feito! (#377)', () => {
     renderPage();
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/workout'));
     expect(screen.queryByRole('heading', { name: 'Treino feito!' })).toBeNull();
-    expect(screen.queryByRole('region', { name: 'Perguntas da Helena' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Perguntas de Helena' })).toBeNull();
   });
 
   it('desmarcar a sensação apaga a sensação gravada', async () => {

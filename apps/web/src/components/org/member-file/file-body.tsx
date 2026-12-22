@@ -279,7 +279,7 @@ function SharedBody({
     const a = byId.get(id);
     if (!a) return '';
     const who = a.requestedByName
-      ? `pedida pela ${first(a.requestedByName)}`
+      ? `Solicitação de ${first(a.requestedByName)}`
       : a.author === 'self'
         ? `pela ${firstName}`
         : first(a.authorName);

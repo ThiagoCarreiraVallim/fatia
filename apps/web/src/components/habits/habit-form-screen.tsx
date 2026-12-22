@@ -225,7 +225,7 @@ function HabitForm({
           >
             {initials(habit.from.name)}
           </span>
-          Da {firstName(habit.from.name)} · você pode ajustar ou recusar
+          De {firstName(habit.from.name)} · você pode ajustar ou recusar
         </p>
       )}
 

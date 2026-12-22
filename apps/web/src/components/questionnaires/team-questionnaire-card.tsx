@@ -16,7 +16,7 @@ import { QuestionField } from './question-field';
 
 /**
  * O questionário que a equipe ligou ao plano, no fim do treino (#391, Al-T5b):
- * "Perguntas da Helena", todas na mesma folha, "Pular" sempre à mão. Leva menos
+ * "Perguntas de Helena", todas na mesma folha, "Pular" sempre à mão. Leva menos
  * de 10 s: as perguntas são curtas e opcionais, salvo o que a equipe marcou.
  */
 export function TeamQuestionnaireCard({

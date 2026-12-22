@@ -668,7 +668,7 @@ function planOfferTodo(offer: PendingOfferRow): TodoItem {
   };
 }
 
-/** "Avaliação de novembro · pedida pela Helena · até 15 nov" (#383). Abre Al-G3b. */
+/** "Avaliação de novembro · Solicitação de Helena · até 15 nov" (#383). Abre Al-G3b. */
 function assessmentRequestTodo(r: {
   id: string;
   dueOn: string;
@@ -678,7 +678,7 @@ function assessmentRequestTodo(r: {
     kind: 'assessment',
     id: r.id,
     title: requestTitle(r.dueOn),
-    subtitle: `pedida pela ${firstNameOf(r.requestedBy?.name)} · até ${shortDay(r.dueOn)}`,
+    subtitle: `${r.requestedBy ? `Solicitação de ${firstNameOf(r.requestedBy.name)}` : 'Solicitação da equipe'} · até ${shortDay(r.dueOn)}`,
     href: `/progress/assessments/requests/${r.id}`,
   };
 }

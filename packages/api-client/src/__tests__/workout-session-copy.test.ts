@@ -213,9 +213,9 @@ describe('Treino feito', () => {
   });
 
   it('as perguntas dizem quem lê as respostas', () => {
-    expect(questionsTitle(['Helena Prado'])).toBe('Perguntas da Helena');
+    expect(questionsTitle(['Helena Prado'])).toBe('Perguntas de Helena');
     expect(questionsTitle(['Helena Prado', 'Rui Lima'])).toBe('Perguntas da equipe');
-    expect(questionsAudience(['Helena Prado'])).toBe('Só a Helena vê as respostas');
+    expect(questionsAudience(['Helena Prado'])).toBe('Só Helena vê as respostas');
     expect(questionsAudience(['Helena Prado', 'Rui Lima'])).toBe(
       'Só Helena e Rui veem as respostas',
     );

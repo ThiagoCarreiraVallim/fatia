@@ -67,7 +67,7 @@ export interface HabitView {
   /** "Todo dia", "Seg, qua e sex", "3x por semana". */
   frequencyLabel: string;
   libraryKey: string | null;
-  /** Quem da equipe mandou (Al-S2d): "Da Helena". Nulo no hábito próprio. */
+  /** Quem da equipe mandou (Al-S2d): "De Helena". Nulo no hábito próprio. */
   from: { name: string; community: string | null } | null;
   /** O lembrete do hábito (o sino da lista). */
   reminder: { id: string; time: string; enabled: boolean } | null;

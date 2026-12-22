@@ -25,7 +25,7 @@ export interface Habit {
   targetLabel: string | null;
   frequencyLabel: string;
   libraryKey: string | null;
-  /** Quem da equipe mandou: "Da Helena". */
+  /** Quem da equipe mandou: "De Helena". */
   from: { name: string; community: string | null } | null;
   reminder: { id: string; time: string; enabled: boolean } | null;
   suggestedReminderTime: string | null;
@@ -162,11 +162,11 @@ export function habitWeekLabel(h: Pick<Habit, 'week'>): string {
   return `${h.week.done} de ${h.week.goal} na semana`;
 }
 
-/** "Da Helena · Academia Demo". */
+/** "De Helena · Academia Demo". */
 export function habitFromLabel(h: Pick<Habit, 'from'>): string | null {
   if (!h.from) return null;
   const first = h.from.name.trim().split(/\s+/)[0] ?? h.from.name;
-  return h.from.community ? `Da ${first} · ${h.from.community}` : `Da ${first}`;
+  return h.from.community ? `De ${first} · ${h.from.community}` : `De ${first}`;
 }
 
 /** O que falta para salvar, ou nulo. A API diz o resto. */

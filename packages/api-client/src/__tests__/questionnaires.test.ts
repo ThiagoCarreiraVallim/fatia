@@ -219,7 +219,7 @@ describe('o painel (Pn-29 e Pn-29b)', () => {
 describe('o fim do treino (Al-T5b)', () => {
   const pos = { askedBy: 'Helena Prado', visibleToAuthorOnly: true, planTitle: 'Inferior v2' };
   it('título, quem vê e a resposta depois de enviar ou pular', () => {
-    expect(postWorkoutTitle(pos)).toBe('Perguntas da Helena');
+    expect(postWorkoutTitle(pos)).toBe('Perguntas de Helena');
     expect(postWorkoutAudience(pos)).toBe(
       'Só Helena vê as respostas · depois de cada treino do Inferior v2',
     );

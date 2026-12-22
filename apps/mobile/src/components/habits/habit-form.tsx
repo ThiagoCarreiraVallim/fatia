@@ -204,7 +204,7 @@ export function HabitForm({
               </Text>
             </View>
             <Text className="flex-1 text-b2 text-foreground">
-              Da {from.name.trim().split(/\s+/)[0]} · você pode ajustar ou recusar
+              De {from.name.trim().split(/\s+/)[0]} · você pode ajustar ou recusar
             </Text>
           </View>
         ) : null}

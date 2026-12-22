@@ -480,13 +480,13 @@ export function parseOfflineDrafts(raw: string | null): Record<string, OfflineQu
 
 // ---------------------------------------------------------------- pós-treino
 
-/** "Perguntas da Helena" (Al-T5b). */
+/** "Perguntas de Helena" (Al-T5b). */
 export function postWorkoutTitle(q: Pick<PostWorkoutQuestionnaire, 'askedBy'>): string {
   const quem = firstName(q.askedBy);
-  return quem ? `Perguntas da ${quem}` : 'Perguntas da equipe';
+  return quem ? `Perguntas de ${quem}` : 'Perguntas da equipe';
 }
 
-/** "Só a Helena vê as respostas · depois de cada treino do Inferior v2". */
+/** "Só Helena vê as respostas · depois de cada treino do Inferior v2". */
 export function postWorkoutAudience(
   q: Pick<PostWorkoutQuestionnaire, 'askedBy' | 'visibleToAuthorOnly' | 'planTitle'>,
 ): string {

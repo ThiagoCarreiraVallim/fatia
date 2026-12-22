@@ -145,7 +145,7 @@ describe('hábitos na web (#390, Al-S2)', () => {
     renderIt(<HabitsScreen />);
 
     expect(
-      await screen.findByText('Da Helena · Academia Demo · você pode ajustar ou recusar'),
+      await screen.findByText('De Helena · Academia Demo · você pode ajustar ou recusar'),
     ).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Ajustar' })).toHaveAttribute(
       'href',

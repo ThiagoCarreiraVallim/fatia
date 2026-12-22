@@ -17,6 +17,7 @@ import {
   MUSCLE_TONE_LEGEND,
   restedHeadline,
   weeklySetsBars,
+  setsCountLabel,
   weeklySetsOverview,
   workoutApi,
   type MuscleTone,
@@ -208,7 +209,7 @@ function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSummary }) {
   const overview = weeklySetsOverview(summary);
   const bars = weeklySetsBars(summary);
   const figureLabel = overview.top.length
-    ? `Mais treinados: ${overview.top.map((t) => `${t.label}, ${t.sets} séries`).join('; ')}. ${overview.forgottenText}.`
+    ? `Mais treinados: ${overview.top.map((t) => `${t.label}, ${setsCountLabel(t.sets)}`).join('; ')}. ${overview.forgottenText}.`
     : overview.forgottenText;
   return (
     <Card label="Séries por músculo na semana">
