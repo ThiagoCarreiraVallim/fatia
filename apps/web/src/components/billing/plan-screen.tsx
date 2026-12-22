@@ -154,12 +154,12 @@ export function PlanScreen() {
         <b className="font-semibold text-foreground/80">Livre em qualquer plano:</b> registro
         manual, metas e conquistas, sua própria IA pelo MCP, exportar e apagar seus dados.
       </p>
-      <p className="flex gap-2 px-1 text-xs text-muted-foreground">
-        <Link href="/terms" className="underline">
+      <p className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+        <Link href="/terms" className="inline-flex min-h-11 items-center underline">
           Termos de uso
         </Link>
         <span aria-hidden>·</span>
-        <Link href="/privacy" className="underline">
+        <Link href="/privacy" className="inline-flex min-h-11 items-center underline">
           Privacidade
         </Link>
       </p>
@@ -542,11 +542,11 @@ function Assinar({
         </Button>
         <p className="text-xs text-muted-foreground">
           {webTermsText(offer.trialDays)} Veja os{' '}
-          <Link href="/terms" className="underline">
+          <Link href="/terms" className="inline-flex min-h-11 items-center underline">
             Termos de uso
           </Link>{' '}
           e a{' '}
-          <Link href="/privacy" className="underline">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center underline">
             Privacidade
           </Link>
           .

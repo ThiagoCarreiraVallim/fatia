@@ -296,7 +296,9 @@ function EditProfileForm({ me }: { me: MeUser }) {
 
       <div className="flex flex-col gap-2">
         <span className={labelClass}>E-mail</span>
-        <div className={`${fieldClass} flex h-[52px] items-center text-muted-foreground`}>
+        <div
+          className={`${fieldClass} flex min-h-[52px] items-center text-muted-foreground [overflow-wrap:anywhere]`}
+        >
           {me.email}
         </div>
         <span className={hintClass}>Para trocar o e-mail, fale com o suporte.</span>
