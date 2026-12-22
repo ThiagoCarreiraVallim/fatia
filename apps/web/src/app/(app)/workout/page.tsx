@@ -249,6 +249,7 @@ function ActiveSession({ session }: { session: WorkoutSession }) {
 
   return (
     <div ref={topRef} className="scroll-mt-20 space-y-4 px-5 pt-4 pb-4">
+      <h1 className="sr-only">Treino em andamento</h1>
       <SessionHeader
         startedAt={session.startedAt}
         onFinish={() => setFinishOpen(true)}
