@@ -1,4 +1,7 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
+import { haptic } from '@/theme/haptics';
+import { usePageLink } from '@/components/layout/page-focus';
 import { Image, Pressable, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -71,7 +74,7 @@ function TabBar({
   onChange: (t: Tab) => void;
 }) {
   return (
-    <View accessibilityRole="tablist" className="flex-row gap-5 border-b border-border">
+    <View accessibilityRole="tablist" className="flex-row flex-wrap gap-x-4 border-b border-border">
       {tabs.map((t) => {
         const on = t.value === value;
         return (
@@ -79,7 +82,12 @@ function TabBar({
             key={t.value}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            onPress={() => onChange(t.value)}
+            onPress={() => {
+              if (!on) {
+                haptic('selection');
+                onChange(t.value);
+              }
+            }}
             className={cn(
               'min-h-[44px] justify-center border-b-2',
               on ? 'border-primary' : 'border-transparent',
@@ -162,7 +170,7 @@ function ActivityCard({
         </View>
       ) : null}
 
-      <View className="flex-row items-center gap-3 rounded-[14px] bg-muted p-3">
+      <View className={`flex-row items-center gap-3 ${surface.icon} p-3`}>
         <Icon name={icon} size={18} color={colors.mutedForeground} />
         <View className="min-w-0 flex-1">
           <Text className="font-sans-bold text-sm text-foreground">{text.title}</Text>
@@ -220,6 +228,24 @@ export default function CommunityChallengeScreen() {
   return <ChallengeScreen key={challengeId} />;
 }
 
+function DailyAction({
+  cta,
+  onPress,
+}: {
+  cta: NonNullable<ReturnType<typeof challengeCta>>;
+  onPress: () => void;
+}) {
+  const link = usePageLink(onPress);
+  return (
+    <Button className="min-h-14 flex-1 rounded-pill py-3" {...link}>
+      <Icon name={cta.icon} size={16} color={colors.primaryForeground} />
+      <Text className="shrink text-center font-sans-bold text-[15px] text-primary-foreground">
+        {cta.label}
+      </Text>
+    </Button>
+  );
+}
+
 function ChallengeScreen() {
   const confirm = useConfirm();
   const router = useRouter();
@@ -268,6 +294,7 @@ function ChallengeScreen() {
   const watch = useMutation({
     mutationFn: (on: boolean) => challengesApi.watch(groupId, challengeId, on),
     onSuccess: ({ watching }) => {
+      haptic('confirmation');
       qc.setQueryData<ChallengeDetail>(key, (old) => (old ? { ...old, watching } : old));
       refreshList();
       toast.show({
@@ -348,14 +375,11 @@ function ChallengeScreen() {
 
   const footer = ended ? undefined : inside ? (
     cta ? (
-      <Button className="h-14 flex-1 rounded-pill" onPress={() => act(cta.action)}>
-        <Icon name={cta.icon} size={16} color={colors.primaryForeground} />
-        <Text className="font-sans-bold text-[15px] text-primary-foreground">{cta.label}</Text>
-      </Button>
+      <DailyAction cta={cta} onPress={() => act(cta.action)} />
     ) : undefined
   ) : (
-    <Button className="h-14 flex-1 rounded-pill" onPress={() => setJoining(true)}>
-      <Text className="font-sans-bold text-[15px] text-primary-foreground">
+    <Button className="min-h-14 flex-1 rounded-pill py-3" onPress={() => setJoining(true)}>
+      <Text className="shrink text-center font-sans-bold text-[15px] text-primary-foreground">
         Participar do desafio
       </Text>
     </Button>
@@ -387,14 +411,14 @@ function ChallengeScreen() {
             <View className="gap-2.5 rounded-card bg-primary p-[18px]">
               <View className="flex-row items-center gap-3">
                 <View className="flex-1">
-                  <Text className="font-sans-bold text-xs uppercase text-primary-foreground/70">
+                  <Text className="font-sans-bold text-xs uppercase text-primary-foreground">
                     {`Você, como ${c.me.displayName}`}
                   </Text>
                   <Text className="font-display text-h2 text-primary-foreground">
                     {heroTitle(c)}
                   </Text>
                   {heroSubtitle(c) ? (
-                    <Text className="font-sans-semibold text-[13px] text-primary-foreground/80">
+                    <Text className="font-sans-semibold text-[13px] text-primary-foreground">
                       {heroSubtitle(c)}
                     </Text>
                   ) : null}
@@ -402,7 +426,13 @@ function ChallengeScreen() {
                 <Icon name={KIND_INFO[c.kind].icon} size={32} color={colors.primaryForeground} />
               </View>
               {pct !== null && c.status === 'running' ? (
-                <View className="h-2 overflow-hidden rounded bg-black/20">
+                <View
+                  accessible
+                  accessibilityRole="progressbar"
+                  accessibilityLabel={heroTitle(c)}
+                  accessibilityValue={{ min: 0, max: 100, now: Math.round(pct * 100) }}
+                  className="h-2 overflow-hidden rounded bg-black/20"
+                >
                   <View
                     className="h-full rounded bg-primary-foreground"
                     style={{ width: `${pct * 100}%` }}
@@ -410,7 +440,7 @@ function ChallengeScreen() {
                 </View>
               ) : null}
               {c.me.pendingReview > 0 ? (
-                <Text className="text-xs text-primary-foreground/80">
+                <Text className="text-xs text-primary-foreground">
                   {c.me.pendingReview === 1
                     ? '1 item seu está em revisão pela equipe.'
                     : `${c.me.pendingReview} itens seus estão em revisão pela equipe.`}
@@ -420,7 +450,7 @@ function ChallengeScreen() {
           ) : null}
 
           {c.kind === 'POINTS' && c.today ? (
-            <View className="gap-1 rounded-card bg-card px-4 py-3.5">
+            <View className={`gap-1 ${surface.card} px-4 py-3.5`}>
               <View className="flex-row items-center justify-between pb-1.5">
                 <Text className="font-sans-bold text-[15px] text-foreground">
                   Seus pontos de hoje
@@ -470,7 +500,7 @@ function ChallengeScreen() {
           ) : null}
 
           {!inside && !ended ? (
-            <View className="gap-2 rounded-card bg-card p-4">
+            <View className={`gap-2 ${surface.card} p-4`}>
               <Text className="font-sans-bold text-foreground">
                 {`${KIND_INFO[c.kind].label}, ${challengePeriod(c)}`}
               </Text>
@@ -491,7 +521,7 @@ function ChallengeScreen() {
           ) : null}
 
           {privacy && !ended ? (
-            <View className="flex-row items-start gap-2 rounded-[14px] bg-card px-3 py-2.5">
+            <View className="flex-row items-start gap-2 rounded-field bg-muted px-3 py-3">
               <Icon name="eye" size={16} color={colors.mutedForeground} />
               <Text className="flex-1 text-xs text-muted-foreground">{privacy}</Text>
             </View>
@@ -573,7 +603,7 @@ function ChallengeScreen() {
               ) : null}
 
               {current === 'rules' ? (
-                <View className="overflow-hidden rounded-card bg-card">
+                <View className={`overflow-hidden ${surface.card}`}>
                   {challengeRules(c).map((r, i) => (
                     <View
                       key={r.title}

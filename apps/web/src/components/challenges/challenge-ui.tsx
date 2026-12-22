@@ -19,7 +19,7 @@ import {
   type PointItem,
 } from '@fatia/api-client';
 import { Badge } from '@/components/ui/badge';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
@@ -150,7 +150,7 @@ function CardHead({ c }: { c: Challenge }) {
     <span className="flex items-center gap-3">
       <KindIcon kind={c.kind} />
       <span className="min-w-0 flex-1">
-        <span className="block font-semibold">{c.title}</span>
+        <span className="block break-words font-semibold">{c.title}</span>
         <span className="block text-xs text-muted-foreground">
           {[kindShortLabel(c), challengePeriod(c), peopleLabel(c.participants)].join(' · ')}
         </span>
@@ -171,7 +171,7 @@ function MyProgress({ c }: { c: Challenge }) {
   );
   if (!countsDays(c)) {
     return (
-      <span className="flex items-center justify-between gap-2">
+      <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">{challengeScoreLabel(c, c.me.score)}</span>
         {streak}
       </span>
@@ -180,7 +180,7 @@ function MyProgress({ c }: { c: Challenge }) {
   const days = `${c.me.score} de ${c.totalDays} dias`;
   return (
     <span className="block space-y-1.5">
-      <span className="flex items-center justify-between gap-2">
+      <span className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm font-medium">{days}</span>
         {streak}
       </span>
@@ -208,7 +208,7 @@ export function ChallengeCard({
     return (
       <Link
         href={href}
-        className="flex items-center gap-3 rounded-card bg-card p-4 hover:bg-accent/40"
+        className={`flex items-center gap-3 ${surface.card} p-4 hover:bg-accent/40`}
       >
         <span
           aria-hidden
@@ -217,7 +217,7 @@ export function ChallengeCard({
           <Icon name="medal" size={20} />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-semibold">{c.title}</span>
+          <span className="block break-words font-semibold">{c.title}</span>
           <span className="block text-xs text-muted-foreground">
             {[
               kindShortLabel(c),
@@ -238,7 +238,7 @@ export function ChallengeCard({
     return (
       <Link
         href={href}
-        className="block space-y-3 rounded-card bg-card p-4 shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.35)] hover:bg-accent/40"
+        className={`block space-y-3 ${surface.card} p-4 shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.35)] hover:bg-accent/40`}
       >
         <CardHead c={c} />
         {c.status === 'upcoming' ? (
@@ -261,7 +261,7 @@ export function ChallengeCard({
 
   if (c.status === 'upcoming') {
     return (
-      <div className="space-y-3 rounded-card bg-card p-4">
+      <div className={`space-y-3 ${surface.card} p-4`}>
         <Link href={href} className="block hover:opacity-90">
           <CardHead c={c} />
         </Link>
@@ -286,14 +286,14 @@ export function ChallengeCard({
   }
 
   return (
-    <div className="space-y-3 rounded-card bg-card p-4">
+    <div className={`space-y-3 ${surface.card} p-4`}>
       <CardHead c={c} />
       <p className="text-xs text-muted-foreground">
         Você não participa. Dá para ver o ranking e as regras antes de entrar.
       </p>
       <Link
         href={href}
-        className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-field bg-muted text-sm font-semibold hover:bg-accent"
+        className="inline-flex min-h-11 w-full items-center justify-center gap-2 rounded-field bg-muted text-sm font-semibold hover:bg-accent"
       >
         <Icon name="eye" size={16} />
         Ver desafio
@@ -328,9 +328,7 @@ export function Leaderboard({
   const ranked = challenge.status !== 'upcoming';
   if (entries.length === 0) {
     return (
-      <p className="rounded-card bg-card p-4 text-sm text-muted-foreground">
-        Ninguém entrou ainda.
-      </p>
+      <p className={`${surface.card} p-4 text-sm text-muted-foreground`}>Ninguém entrou ainda.</p>
     );
   }
   return (
@@ -671,7 +669,7 @@ export function challengeRuleRows(c: Pick<Challenge, 'kind' | 'metric' | 'rules'
 
 export function RuleList({ rows, label }: { rows: RuleRow[]; label: string }) {
   return (
-    <ul aria-label={label} className="divide-y divide-subtle overflow-hidden rounded-card bg-card">
+    <ul aria-label={label} className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>
       {rows.map((r) => (
         <li key={r.title} className="flex items-start gap-3 px-4 py-3.5">
           <Icon name={r.icon} size={18} className="mt-0.5 text-muted-foreground" />
