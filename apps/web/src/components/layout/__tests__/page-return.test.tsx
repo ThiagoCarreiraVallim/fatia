@@ -112,14 +112,21 @@ it('não deixa o segundo toque no mesmo lugar acionar o conteúdo que acaba de e
   expect(click).toHaveBeenCalledTimes(1);
 });
 
-it('volta à linha Conversas mesmo quando o servidor já criou o endereço da conversa', async () => {
-  history.replaceState(null, '', '/you');
-  const view = render(<Page />);
-  fireEvent.click(screen.getByRole('link', { name: 'Conversas' }));
-  history.pushState(null, '', '/chat/1816656d-961c-4cf7-8d9f-fe74507c3408');
-  view.rerender(<Page />);
-  history.replaceState(null, '', '/you');
-  window.dispatchEvent(new PopStateEvent('popstate'));
-  view.rerender(<Page />);
-  await waitFor(() => expect(screen.getByRole('link', { name: 'Conversas' })).toHaveFocus());
-});
+it.each([false, true])(
+  'volta à linha Conversas com passagem por /chat = %s',
+  async (intermediate) => {
+    history.replaceState(null, '', '/you');
+    const view = render(<Page />);
+    fireEvent.click(screen.getByRole('link', { name: 'Conversas' }));
+    if (intermediate) {
+      history.pushState(null, '', '/chat');
+      view.rerender(<Page />);
+      history.replaceState(null, '', '/chat/1816656d-961c-4cf7-8d9f-fe74507c3408');
+    } else history.pushState(null, '', '/chat/1816656d-961c-4cf7-8d9f-fe74507c3408');
+    view.rerender(<Page />);
+    history.replaceState(null, '', '/you');
+    window.dispatchEvent(new PopStateEvent('popstate'));
+    view.rerender(<Page />);
+    await waitFor(() => expect(screen.getByRole('link', { name: 'Conversas' })).toHaveFocus());
+  },
+);
