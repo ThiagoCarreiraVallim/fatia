@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   IDEA_MAX,
   ideasApi,
@@ -72,7 +72,7 @@ export function NewsScreen() {
   };
 
   return (
-    <div className="flex flex-col gap-3.5 px-6 pb-8 pt-4">
+    <div className="flex flex-col gap-3.5 px-4 pb-8 pt-4">
       {offline && (
         <div
           role="status"
@@ -96,7 +96,7 @@ export function NewsScreen() {
       {news.isPending && <Skeleton className="h-[320px] rounded-card" />}
 
       {news.isError && !offline && (
-        <div className="flex flex-col items-start gap-2 rounded-card bg-card p-4">
+        <div className={`flex flex-col items-start gap-2 ${surface.card} p-4`}>
           <b className="text-foreground">Não deu para carregar as novidades.</b>
           <Button size="xs" variant="secondary" onClick={() => void retry()}>
             Tentar de novo
@@ -106,14 +106,14 @@ export function NewsScreen() {
 
       {feed && (
         <>
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between">
             <span className="text-[13px] text-muted-foreground" aria-live="polite">
               {newsCountLabel(feed.unreadCount, offline ? cached?.savedAt : null)}
             </span>
             {!offline && feed.unreadCount > 0 && (
               <button
                 type="button"
-                className="min-h-11 px-1 text-[13px] font-bold text-primary"
+                className="min-h-11 px-1 text-[13px] font-bold text-primary-text"
                 disabled={markRead.isPending}
                 onClick={() => markRead.mutate(undefined)}
               >
@@ -121,7 +121,7 @@ export function NewsScreen() {
               </button>
             )}
           </div>
-          <ul className="divide-y divide-subtle overflow-hidden rounded-card bg-card">
+          <ul className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>
             {feed.items.map((item) => (
               <NewsRow
                 key={item.id}
@@ -140,7 +140,7 @@ export function NewsScreen() {
         onClick={() => setIdeaOpen(true)}
         className="flex items-center gap-3 rounded-card bg-muted p-4 text-left"
       >
-        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-primary/15 text-primary">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-[12px] bg-primary/15 text-primary-text">
           <Icon name="spark" size={16} />
         </span>
         <span className="min-w-0 flex-1">

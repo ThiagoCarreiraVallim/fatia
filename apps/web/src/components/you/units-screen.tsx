@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -76,15 +77,15 @@ export function UnitsScreen() {
         />
       </div>
 
-      <section aria-label="Prévia" className="flex flex-col gap-2.5 rounded-card bg-card p-4">
+      <section aria-label="Prévia" className={`flex flex-col gap-2.5 ${surface.card} p-4`}>
         <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-muted-foreground">
           Prévia
         </span>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[15px] text-muted-foreground">Supino reto · recorde</span>
           <b className="tabular-nums text-foreground">{preview.bench}</b>
         </div>
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <span className="text-[15px] text-muted-foreground">Corrida de domingo</span>
           <b className="tabular-nums text-foreground">{preview.run}</b>
         </div>

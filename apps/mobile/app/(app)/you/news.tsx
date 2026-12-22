@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   IDEA_MAX,
   ideasApi,
@@ -89,7 +89,7 @@ export default function NewsScreen() {
   return (
     <>
       <Screen>
-        <View className="gap-3.5 px-6 pb-8 pt-2">
+        <View className="gap-3.5 px-4 pb-8 pt-2">
           {offline ? (
             <View
               accessibilityLiveRegion="polite"
@@ -113,7 +113,7 @@ export default function NewsScreen() {
           {news.isPending ? <LoadingState /> : null}
 
           {news.isError && !offline ? (
-            <View className="items-start gap-2 rounded-card bg-card p-4">
+            <View className={`items-start gap-2 ${surface.card} p-4`}>
               <Text className="font-sans-bold text-foreground">
                 Não deu para carregar as novidades.
               </Text>
@@ -125,7 +125,7 @@ export default function NewsScreen() {
 
           {feed ? (
             <>
-              <View className="flex-row items-center justify-between">
+              <View className="flex-row flex-wrap items-center justify-between">
                 <Text className="text-[13px] text-muted-foreground">
                   {newsCountLabel(feed.unreadCount, offline ? cached?.savedAt : null)}
                 </Text>
@@ -142,7 +142,7 @@ export default function NewsScreen() {
                   </Pressable>
                 ) : null}
               </View>
-              <View className="overflow-hidden rounded-card bg-card">
+              <View className={`overflow-hidden ${surface.card}`}>
                 {feed.items.map((item, i) => (
                   <View key={item.id}>
                     {i > 0 ? <View className="h-px bg-border" /> : null}

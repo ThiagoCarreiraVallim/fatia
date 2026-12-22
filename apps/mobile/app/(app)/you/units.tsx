@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -90,15 +91,15 @@ export default function UnitsScreen() {
           />
         </View>
 
-        <View className="gap-2.5 rounded-card bg-card p-4">
+        <View className={`gap-2.5 ${surface.card} p-4`}>
           <Text className="font-sans-bold text-[11px] uppercase tracking-widest text-muted-foreground">
             Prévia
           </Text>
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between">
             <Text className="text-[15px] text-muted-foreground">Supino reto · recorde</Text>
             <Text className="font-sans-bold text-foreground">{preview.bench}</Text>
           </View>
-          <View className="flex-row items-center justify-between">
+          <View className="flex-row flex-wrap items-center justify-between">
             <Text className="text-[15px] text-muted-foreground">Corrida de domingo</Text>
             <Text className="font-sans-bold text-foreground">{preview.run}</Text>
           </View>

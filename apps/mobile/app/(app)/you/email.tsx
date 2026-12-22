@@ -67,11 +67,8 @@ export default function ChangeEmailScreen() {
     });
 
   return (
-    <Screen>
+    <Screen title="Trocar e-mail">
       <View className="gap-4 px-6 pb-8 pt-2">
-        <Text accessibilityRole="header" className="font-display text-[28px] text-foreground">
-          Trocar e-mail
-        </Text>
         {step === 'form' ? (
           <>
             <Text className="text-[15px] text-muted-foreground">
@@ -86,7 +83,7 @@ export default function ChangeEmailScreen() {
               autoCorrect={false}
               value={email}
               onChangeText={setEmail}
-              className="h-[52px] rounded-field bg-card px-[18px] text-base"
+              className="min-h-[52px] rounded-field bg-card px-[18px] text-base"
             />
             <PasswordField
               label="Senha atual"
