@@ -83,6 +83,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -269,7 +270,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  const muda = (p: NavPrefs) => {
+  const setPreferences = (p: NavPrefs) => {
     setPrefs(p);
     writeNavPrefs(g.membershipId, p);
   };
@@ -281,7 +282,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
         <Sidebar
           g={g}
           prefs={painel.content ? { ...prefs, collapsed: true } : prefs}
-          onPrefs={muda}
+          onPrefs={setPreferences}
           counts={counts.data}
           active={active}
         />
@@ -290,18 +291,18 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
 
         <div className="min-w-0 flex-1 md:flex md:p-2 md:pl-0">
           <main className="flex min-w-0 flex-1 flex-col md:overflow-hidden md:rounded-2xl md:bg-background md:shadow-[0_0_0_1px_hsl(var(--border))]">
-            <header className="hidden h-[52px] shrink-0 items-center gap-2.5 border-b border-border pl-3 pr-4 md:flex">
+            <header className="hidden min-h-[56px] shrink-0 items-center gap-2.5 border-b border-border pl-3 pr-4 md:flex">
               <button
                 type="button"
                 onClick={() => {
                   // Com o painel lateral aberto o menu está encolhido só por ele: abrir
                   // o menu fecha o painel, e a preferência fica como estava.
                   if (painel.content) return painel.close();
-                  muda({ ...prefs, collapsed: !prefs.collapsed });
+                  setPreferences({ ...prefs, collapsed: !prefs.collapsed });
                 }}
                 aria-label={prefs.collapsed || painel.content ? 'Abrir menu' : 'Recolher menu'}
                 aria-pressed={prefs.collapsed || Boolean(painel.content)}
-                className="flex h-9 w-9 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                className="flex size-[44px] items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <PanelLeft aria-hidden className="h-4 w-4" />
               </button>
@@ -312,7 +313,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
                 type="button"
                 onClick={() => setBusca(true)}
                 className={cn(
-                  'hidden h-9 w-60 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
+                  'hidden min-h-[44px] w-60 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
                   // Com o painel lateral aberto fica só o ícone (Pn-01b).
                   painel.content ? 'xl:hidden' : 'xl:flex',
                 )}
@@ -328,7 +329,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
                 onClick={() => setBusca(true)}
                 aria-label="Buscar (⌘K)"
                 className={cn(
-                  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
+                  'flex size-[44px] shrink-0 items-center justify-center rounded-lg text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:text-foreground',
                   !painel.content && 'xl:hidden',
                 )}
               >
@@ -339,7 +340,7 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
                 role="group"
                 aria-label="Ações da página"
                 className={cn(
-                  'flex shrink-0 items-center gap-2 empty:hidden',
+                  'flex min-w-0 flex-wrap items-center justify-end gap-2 py-1.5 empty:hidden [&>a]:min-h-[44px] [&>button]:min-h-[44px]',
                   // Com o painel lateral aberto abaixo do xl, a página fica com ~510 px e
                   // os botões passavam da borda (cortados). O painel é a tarefa da vez;
                   // fechando, as ações voltam (#535).
@@ -402,7 +403,7 @@ function Breadcrumb({ g, pathname }: { g: MyGroup; pathname: string }) {
   );
 }
 
-function Contador({
+function NavCount({
   n,
   className,
   lime,
@@ -425,10 +426,10 @@ function Contador({
   );
 }
 
-function ItemMenu({
+function NavItem({
   href,
   label,
-  icon: Icone,
+  icon: Icon,
   count,
   current,
   collapsed,
@@ -450,16 +451,16 @@ function ItemMenu({
       aria-label={collapsed ? (count ? `${label}, ${count}` : label) : undefined}
       aria-current={current ? 'page' : undefined}
       className={cn(
-        'relative flex h-[30px] shrink-0 items-center gap-2.5 rounded-lg text-[13.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        collapsed ? 'w-10 justify-center' : 'px-2.5',
+        'relative flex min-h-[44px] shrink-0 items-center gap-2.5 rounded-lg text-[13.5px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        collapsed ? 'w-[44px] justify-center' : 'px-2.5',
         current
           ? 'bg-muted text-foreground'
           : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
       )}
     >
-      <Icone aria-hidden className={cn('h-4 w-4 shrink-0', current && 'text-primary-text')} />
+      <Icon aria-hidden className={cn('h-4 w-4 shrink-0', current && 'text-primary-text')} />
       {!collapsed && <span className="truncate">{label}</span>}
-      {!collapsed && <Contador n={count ?? null} lime={lime} />}
+      {!collapsed && <NavCount n={count ?? null} lime={lime} />}
       {collapsed && count ? (
         <span aria-hidden className="absolute right-1 top-1 h-1.5 w-1.5 rounded-full bg-primary" />
       ) : null}
@@ -485,7 +486,7 @@ function Sidebar({
   const recolhido = prefs.collapsed;
   const novidades = usePanelNewsUnread();
   // Acordeão (#532): abrir um grupo fecha os outros; o aberto fecha de novo.
-  const alterna = (key: string) =>
+  const toggleGroup = (key: string) =>
     onPrefs({ ...prefs, openGroup: prefs.openGroup === key ? null : key });
   const rolagem = useRef<HTMLDivElement>(null);
   const bordas = useScrollEdges(rolagem);
@@ -504,7 +505,7 @@ function Sidebar({
     <aside
       aria-label="Menu do painel"
       className={cn(
-        'hidden shrink-0 flex-col gap-0.5 overflow-hidden px-2 py-2.5 transition-[width] duration-300 md:flex',
+        'hidden shrink-0 flex-col gap-0.5 overflow-hidden px-2 py-2.5 transition-[width] duration-base motion-reduce:transition-none md:flex',
         recolhido ? 'w-14 items-center' : 'w-[248px]',
       )}
     >
@@ -543,21 +544,24 @@ function Sidebar({
                   ) : (
                     <button
                       type="button"
-                      onClick={() => alterna(grupo.key)}
+                      onClick={() => toggleGroup(grupo.key)}
                       aria-expanded={!fechado}
-                      className="mt-2 flex h-7 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="mt-1 flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <span className="flex-1 text-left">{grupo.label}</span>
-                      {fechado && <Contador n={grupo.count} />}
+                      {fechado && <NavCount n={grupo.count} />}
                       <ChevronDown
                         aria-hidden
-                        className={cn('h-3.5 w-3.5 transition-transform', fechado && '-rotate-90')}
+                        className={cn(
+                          'h-3.5 w-3.5 transition-transform duration-base motion-reduce:transition-none',
+                          fechado && '-rotate-90',
+                        )}
                       />
                     </button>
                   )}
                   {!fechado &&
                     grupo.items.map((it) => (
-                      <ItemMenu
+                      <NavItem
                         key={it.section}
                         href={panelHref(g.id, it.section)}
                         label={it.label}
@@ -589,7 +593,7 @@ function Sidebar({
       </div>
 
       {panelFooterSections(g).map((s) => (
-        <ItemMenu
+        <NavItem
           key={s}
           href={panelHref(g.id, s)}
           label={panelFooterLabel(s, labelOpts)}
@@ -600,7 +604,7 @@ function Sidebar({
           collapsed={recolhido}
         />
       ))}
-      <ItemMenu
+      <NavItem
         href={`/community/${g.id}`}
         label="Ver como membro"
         icon={Eye}
@@ -736,6 +740,24 @@ function MobileNav({
   onSearch: () => void;
 }) {
   const labelOpts = usePanelLabelOptions(g);
+  const strip = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const list = strip.current;
+    const item = list?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!list || !item) return;
+    const reveal = () => {
+      const bounds = list.getBoundingClientRect();
+      const tab = item.getBoundingClientRect();
+      if (tab.left < bounds.left) list.scrollLeft -= bounds.left - tab.left + 8;
+      else if (tab.right > bounds.right) list.scrollLeft += tab.right - bounds.right + 8;
+    };
+    reveal();
+    if (typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(reveal);
+    observer.observe(item);
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [active, counts]);
   const itens = [
     ...panelNav(g.role, counts).flatMap((grupo) => grupo.items),
     ...panelFooterSections(g).map((s) => ({
@@ -745,25 +767,27 @@ function MobileNav({
     })),
   ];
   return (
-    <div className="sticky top-14 z-30 -mt-px border-b border-subtle bg-background/95 backdrop-blur md:hidden">
-      <div className="px-3 pt-2">
-        <button
-          type="button"
-          onClick={onSearch}
-          className="flex h-10 w-full items-center gap-2 rounded-xl bg-muted px-3 text-sm text-muted-foreground"
-        >
-          <Search aria-hidden className="h-4 w-4" />
-          Buscar membro ou tela
-        </button>
-      </div>
-      <nav aria-label="Seções do painel" className="flex gap-1 overflow-x-auto px-3 py-2">
+    <div className="sticky top-14 z-30 -mt-px flex min-w-0 items-center gap-1.5 border-b border-subtle bg-background pl-3 md:hidden">
+      <button
+        type="button"
+        onClick={onSearch}
+        aria-label="Buscar membro ou tela"
+        className="flex size-[44px] shrink-0 items-center justify-center rounded-full border border-border-strong bg-card text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <Search aria-hidden size={19} />
+      </button>
+      <nav
+        ref={strip}
+        aria-label="Seções do painel"
+        className="flex min-w-0 gap-1.5 overflow-x-auto py-2 pl-1 pr-3"
+      >
         {itens.map((s) => (
           <Link
             key={s.section}
             href={panelHref(g.id, s.section)}
             aria-current={s.section === active ? 'page' : undefined}
             className={cn(
-              'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-4 text-sm font-semibold',
+              'flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-3 py-2 text-sm font-semibold',
               s.section === active
                 ? 'bg-primary text-primary-foreground'
                 : 'bg-muted text-foreground',

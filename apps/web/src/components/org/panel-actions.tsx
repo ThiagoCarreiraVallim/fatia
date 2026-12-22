@@ -38,7 +38,10 @@ export function PanelActions({
       <>
         <TopBarActions>{mobile}</TopBarActions>
         {mobileRow && (
-          <div data-panel-actions className="flex flex-nowrap items-center gap-2">
+          <div
+            data-panel-actions
+            className="flex min-w-0 max-w-full flex-nowrap items-stretch gap-2 [&>*]:min-h-[44px] [&>*]:min-w-0 [&>*]:flex-wrap [&>*]:whitespace-normal [&>*]:px-2 [&>*]:py-2"
+          >
             {mobileRow}
           </div>
         )}
@@ -46,7 +49,10 @@ export function PanelActions({
     );
   }
   return (
-    <div data-panel-actions className="flex flex-wrap items-center gap-2">
+    <div
+      data-panel-actions
+      className="flex min-w-0 max-w-full flex-wrap items-center gap-2 [&>*]:min-h-[44px] [&>*]:min-w-0"
+    >
       {children}
     </div>
   );
