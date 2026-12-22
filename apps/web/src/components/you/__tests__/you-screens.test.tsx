@@ -153,6 +153,23 @@ describe('Você (Al-V1)', () => {
     expect(field).toHaveValue('168');
     await user.clear(field);
     expect(save).toBeDisabled();
+    for (const digit of ['1', '7']) {
+      await user.type(field, digit);
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+      expect(field).not.toHaveAttribute('aria-invalid', 'true');
+      expect(save).toBeDisabled();
+      expect(screen.getByRole('button', { name: 'Mais 1 cm' })).toBeDisabled();
+    }
+    await user.click(screen.getByRole('heading', { name: 'Estatura' }));
+    expect(screen.getByRole('alert')).toHaveTextContent('Entre 100 e 250 cm.');
+    await user.click(field);
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await user.clear(field);
+    await user.type(field, '175');
+    expect(save).toBeEnabled();
+    await user.type(field, '0', { skipClick: true });
+    expect(screen.getByRole('alert')).toHaveTextContent('Entre 100 e 250 cm.');
+    await user.clear(field);
     await user.type(field, '251');
     expect(save).toBeDisabled();
     await user.clear(field);

@@ -26,6 +26,8 @@ export const ValueStepper = forwardRef<
      */
     size?: 'lg' | 'sm' | 'xl';
     invalid?: boolean;
+    showError?: boolean;
+    onFocusChange?: (focused: boolean) => void;
     adjust?: (current: number, delta: number) => number;
   }
 >(function ValueStepper(
@@ -40,6 +42,8 @@ export const ValueStepper = forwardRef<
     decimals,
     placeholder,
     invalid,
+    showError = invalid,
+    onFocusChange,
     adjust,
     size = 'lg',
   },
@@ -67,10 +71,14 @@ export const ValueStepper = forwardRef<
       id={id}
       ref={ref}
       type={large ? 'text' : 'number'}
-      aria-invalid={invalid}
+      aria-invalid={showError}
       autoComplete={large ? 'off' : undefined}
-      aria-describedby={invalid ? `${id}-error` : undefined}
-      onFocus={large ? (event) => event.currentTarget.select() : undefined}
+      aria-describedby={showError ? `${id}-error` : undefined}
+      onFocus={(event) => {
+        if (large) event.currentTarget.select();
+        onFocusChange?.(true);
+      }}
+      onBlur={() => onFocusChange?.(false)}
       inputMode={decimals ? 'decimal' : 'numeric'}
       step={large ? undefined : decimals ? String(1 / 10 ** decimals) : '1'}
       value={value}

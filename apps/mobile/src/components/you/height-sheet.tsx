@@ -4,6 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
   HEIGHT_MAX_CM,
   HEIGHT_MIN_CM,
+  heightInputHasError,
   parseHeightCm,
   stepHeight,
   usersApi,
@@ -31,9 +32,14 @@ export function HeightSheet({
   const base = Math.round(heightCm ?? START_CM);
   const [draft, setDraft] = useState<string | null>(null);
   const input = draft ?? String(base);
+  const [editing, setEditing] = useState(false);
   const value = parseHeightCm(input);
+  const showError = heightInputHasError(input, editing);
   function close(next: boolean) {
-    if (!next) setDraft(null);
+    if (!next) {
+      setDraft(null);
+      setEditing(false);
+    }
     onOpenChange(next);
   }
 
@@ -72,9 +78,11 @@ export function HeightSheet({
           onChange={setDraft}
           adjust={stepHeight}
           invalid={value === null}
+          showError={showError}
+          onFocusChange={setEditing}
           invalidHint={invalidHint}
         />
-        {value === null && (
+        {showError && (
           <Text accessibilityRole="alert" className="text-center text-sm text-danger">
             {invalidHint}
           </Text>

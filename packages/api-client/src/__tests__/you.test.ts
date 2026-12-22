@@ -26,6 +26,7 @@ import {
   newsDate,
   objectiveSummary,
   parseHeightCm,
+  heightInputHasError,
   stepHeight,
   youHeaderLine,
   needsCommunityName,
@@ -218,6 +219,18 @@ describe('nome provisório na comunidade (ADR 050)', () => {
 });
 
 describe('Estatura digitada em centímetros', () => {
+  it('só avisa durante a edição quando o prefixo não puder virar uma estatura válida', () => {
+    for (const value of ['', '1', '17', '2', '25']) {
+      expect(heightInputHasError(value, true)).toBe(false);
+      expect(heightInputHasError(value, false)).toBe(true);
+    }
+    for (const value of ['0', '3', '26', '099', '251', '1750', '17x', '1,7']) {
+      expect(heightInputHasError(value, true)).toBe(true);
+    }
+    for (const value of ['100', '175', '250'])
+      expect(heightInputHasError(value, false)).toBe(false);
+  });
+
   it('aceita só centímetros inteiros dentro dos limites inclusivos', () => {
     for (const value of ['100', '168', '250']) expect(parseHeightCm(value)).toBe(Number(value));
     for (const value of ['', ' ', '0', '99', '251', '1,68', '170.5', '1e2', '168cm']) {
