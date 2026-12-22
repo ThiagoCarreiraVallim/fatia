@@ -24,9 +24,12 @@ export function CreateSteps({ step }: { step: 1 | 2 }) {
   return (
     <View
       accessibilityRole="progressbar"
+      accessible
       accessibilityLabel={`Passo ${step} de 2`}
-      className="flex-row gap-1.5"
+      accessibilityValue={{ min: 1, max: 2, now: step }}
+      className="flex-row items-center gap-2"
     >
+      <Text className="text-xs font-semibold text-muted-foreground">{step} / 2</Text>
       {[1, 2].map((n) => (
         <View
           key={n}
