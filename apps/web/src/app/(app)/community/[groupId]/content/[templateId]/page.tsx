@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
@@ -122,8 +123,12 @@ export default function CommunityTemplatePage() {
       </header>
       {t.description && <p className="whitespace-pre-line text-sm">{t.description}</p>}
 
-      {/* A ação principal logo depois da descrição, como no app, e não presa
-          ao pé da tela por cima de uma lista que podia passar de uma página. */}
+      {t.kind === 'WORKOUT' ? (
+        <WorkoutPreview t={t} groupId={groupId} />
+      ) : (
+        <NutritionPreview t={t} />
+      )}
+
       {adoptedNow ? (
         <div
           role="status"
@@ -168,12 +173,6 @@ export default function CommunityTemplatePage() {
         </div>
       )}
 
-      {t.kind === 'WORKOUT' ? (
-        <WorkoutPreview t={t} groupId={groupId} />
-      ) : (
-        <NutritionPreview t={t} />
-      )}
-
       {t.kind === 'NUTRITION' && (
         <AdoptNutritionDialog
           t={t}
@@ -193,7 +192,7 @@ function WorkoutPreview({ t, groupId }: { t: PlanTemplate; groupId: string }) {
       <h3 id="exercicios" className="text-sm font-semibold">
         Exercícios
       </h3>
-      <ol className="divide-y rounded-2xl border border-subtle bg-card text-sm">
+      <ol className={`divide-y ${surface.card} text-sm`}>
         {t.exercises.map((e, i) => (
           <li key={i} className="flex items-center justify-between gap-3 px-4 py-3">
             <span className="min-w-0 truncate">{`${i + 1}. ${e.name}`}</span>
@@ -242,9 +241,9 @@ function NutritionPreview({ t }: { t: PlanTemplate }) {
           </h3>
           <ul className="space-y-2">
             {t.meals.map((m, i) => (
-              <li key={i} className="rounded-2xl border border-subtle bg-card p-3 text-sm">
+              <li key={i} className={`${surface.card} p-3 text-sm`}>
                 <p className="flex justify-between gap-3 font-medium">
-                  <span className="truncate">{m.name}</span>
+                  <span className="break-words">{m.name}</span>
                   <span className="shrink-0 text-muted-foreground">{m.kcal} kcal</span>
                 </p>
                 <p className="text-xs text-muted-foreground">
