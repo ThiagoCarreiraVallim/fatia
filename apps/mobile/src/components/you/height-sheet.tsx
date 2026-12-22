@@ -1,20 +1,28 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, stepHeight, usersApi } from '@fatia/api-client';
+import {
+  HEIGHT_MAX_CM,
+  HEIGHT_MIN_CM,
+  parseHeightCm,
+  stepHeight,
+  usersApi,
+} from '@fatia/api-client';
 import {
   Button,
   Drawer,
-  DrawerContent,
+  DrawerScrollView,
+  DrawerFooter,
   DrawerHeader,
   DrawerTitle,
   FormMessage,
 } from '@/components/ui';
-import { Icon } from '@/components/ui/icon';
+import { ValueStepper } from '@/components/progress/value-stepper';
+import { DiscardGuard } from '@/components/ui/confirm-drawer';
 import { Text } from '@/components/ui/text';
-import { colors } from '@/theme/colors';
+import { haptic } from '@/theme/haptics';
 
 const START_CM = 170;
+const invalidHint = `Entre ${HEIGHT_MIN_CM} e ${HEIGHT_MAX_CM} cm.`;
 
 /** A folha "Estatura" de Você (prancha Al-V1): menos, o número, mais e Salvar. */
 export function HeightSheet({
@@ -26,61 +34,69 @@ export function HeightSheet({
   onOpenChange: (open: boolean) => void;
   heightCm: number | null;
 }) {
-  const [value, setValue] = useState(Math.round(heightCm ?? START_CM));
-  // Reabrir parte do valor salvo; ajuste no render, e não num efeito (#187).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (open) setValue(Math.round(heightCm ?? START_CM));
+  const base = Math.round(heightCm ?? START_CM);
+  const [draft, setDraft] = useState<string | null>(null);
+  const input = draft ?? String(base);
+  const value = parseHeightCm(input);
+  function close(next: boolean) {
+    if (!next) setDraft(null);
+    onOpenChange(next);
   }
 
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: () => usersApi.updateMe({ heightCm: value }),
+    mutationFn: (heightCm: number) => usersApi.updateMe({ heightCm }),
     onSuccess: (me) => {
       qc.setQueryData(['users', 'me'], me);
-      onOpenChange(false);
+      haptic('success');
+      close(false);
     },
   });
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="px-6 pb-6">
-        <DrawerHeader className="px-0">
-          <DrawerTitle>Estatura</DrawerTitle>
-        </DrawerHeader>
-        <View className="my-4 flex-row items-center justify-center gap-4">
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Menos"
-            disabled={value <= HEIGHT_MIN_CM}
-            onPress={() => setValue((v) => stepHeight(v, -1))}
-            className="h-[52px] w-[52px] items-center justify-center rounded-full bg-muted active:opacity-80"
-          >
-            <View className="h-0.5 w-3 bg-foreground" />
-          </Pressable>
-          <Text
-            accessibilityLiveRegion="polite"
-            className="min-w-[96px] text-center font-display text-5xl text-foreground"
-          >
-            {value}
-            <Text className="text-lg text-muted-foreground"> cm</Text>
+    <Drawer open={open} onOpenChange={close}>
+      <DiscardGuard dirty={!save.isPending && input !== String(base)} />
+      <DrawerHeader>
+        <DrawerTitle>Estatura</DrawerTitle>
+      </DrawerHeader>
+      <DrawerScrollView
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, gap: 12 }}
+      >
+        <ValueStepper
+          label="Estatura (cm)"
+          unit="cm"
+          size="xl"
+          value={input}
+          base={base}
+          step={1}
+          decimals={0}
+          onChange={setDraft}
+          adjust={stepHeight}
+          invalid={value === null}
+          invalidHint={invalidHint}
+        />
+        {value === null && (
+          <Text accessibilityRole="alert" className="text-center text-sm text-danger">
+            {invalidHint}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Mais"
-            disabled={value >= HEIGHT_MAX_CM}
-            onPress={() => setValue((v) => stepHeight(v, 1))}
-            className="h-[52px] w-[52px] items-center justify-center rounded-full bg-muted active:opacity-80"
-          >
-            <Icon name="plus" size={20} color={colors.foreground} />
-          </Pressable>
-        </View>
+        )}
         <FormMessage>{save.error ? 'Não deu para salvar. Tente de novo.' : undefined}</FormMessage>
-        <Button size="xl" className="w-full" loading={save.isPending} onPress={() => save.mutate()}>
+      </DrawerScrollView>
+      <DrawerFooter>
+        <Button
+          size="xl"
+          className="w-full"
+          disabled={value === null}
+          loading={save.isPending}
+          onPress={() => {
+            if (value !== null && !save.isPending) save.mutate(value);
+          }}
+        >
           Salvar
         </Button>
-      </DrawerContent>
+      </DrawerFooter>
     </Drawer>
   );
 }

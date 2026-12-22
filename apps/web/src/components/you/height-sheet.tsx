@@ -2,13 +2,21 @@
 
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { HEIGHT_MAX_CM, HEIGHT_MIN_CM, stepHeight, usersApi } from '@fatia/api-client';
+import {
+  HEIGHT_MAX_CM,
+  HEIGHT_MIN_CM,
+  parseHeightCm,
+  stepHeight,
+  usersApi,
+} from '@fatia/api-client';
 import { Button } from '@/components/ui/button';
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle } from '@/components/ui/drawer';
-import { Icon } from '@/components/ui/icon';
+import { ValueStepper } from '@/components/progress/value-stepper';
+import { DiscardGuard } from '@/components/ui/discard-guard';
 
 /** Sem estatura salva, o contador parte daqui. */
 const START_CM = 170;
+const invalidHint = `Entre ${HEIGHT_MIN_CM} e ${HEIGHT_MAX_CM} cm.`;
 
 /**
  * A folha "Estatura" de Você (prancha Al-V1): menos, o número grande, mais e
@@ -23,59 +31,62 @@ export function HeightSheet({
   onOpenChange: (open: boolean) => void;
   heightCm: number | null;
 }) {
-  const [value, setValue] = useState(Math.round(heightCm ?? START_CM));
-  // Reabrir parte do valor salvo; ajuste no render, e não num efeito (#187).
-  const [wasOpen, setWasOpen] = useState(open);
-  if (wasOpen !== open) {
-    setWasOpen(open);
-    if (open) setValue(Math.round(heightCm ?? START_CM));
+  const base = Math.round(heightCm ?? START_CM);
+  const [draft, setDraft] = useState<string | null>(null);
+  const input = draft ?? String(base);
+  const value = parseHeightCm(input);
+  function close(next: boolean) {
+    if (!next) setDraft(null);
+    onOpenChange(next);
   }
 
   const qc = useQueryClient();
   const save = useMutation({
-    mutationFn: () => usersApi.updateMe({ heightCm: value }),
+    mutationFn: (heightCm: number) => usersApi.updateMe({ heightCm }),
     onSuccess: (me) => {
       qc.setQueryData(['users', 'me'], me);
-      onOpenChange(false);
+      close(false);
     },
   });
 
   return (
-    <Drawer open={open} onOpenChange={onOpenChange}>
-      <DrawerContent className="px-6 pb-6">
+    <Drawer open={open} onOpenChange={close}>
+      <DrawerContent className="gap-4 overflow-y-auto px-5 pb-6 [&>*]:shrink-0">
         <DrawerHeader className="px-0">
           <DrawerTitle className="font-display text-xl font-bold">Estatura</DrawerTitle>
         </DrawerHeader>
-        <div className="my-4 flex items-center justify-center gap-4">
-          <button
-            type="button"
-            aria-label="Menos"
-            disabled={value <= HEIGHT_MIN_CM}
-            onClick={() => setValue((v) => stepHeight(v, -1))}
-            className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-muted text-foreground disabled:opacity-40"
-          >
-            <span aria-hidden className="h-0.5 w-3 bg-current" />
-          </button>
-          <span className="min-w-[6ch] text-center font-display text-5xl font-bold tabular-nums">
-            <span aria-live="polite">{value}</span>
-            <span className="ms-1 text-lg font-semibold text-muted-foreground">cm</span>
-          </span>
-          <button
-            type="button"
-            aria-label="Mais"
-            disabled={value >= HEIGHT_MAX_CM}
-            onClick={() => setValue((v) => stepHeight(v, 1))}
-            className="flex h-[52px] w-[52px] items-center justify-center rounded-full bg-muted text-foreground disabled:opacity-40"
-          >
-            <Icon name="plus" size={20} />
-          </button>
-        </div>
+        <DiscardGuard dirty={!save.isPending && input !== String(base)} />
+        <ValueStepper
+          id="height-cm"
+          label="Estatura (cm)"
+          unit="cm"
+          size="xl"
+          value={input}
+          base={base}
+          step={1}
+          decimals={0}
+          onChange={setDraft}
+          adjust={stepHeight}
+          invalid={value === null}
+        />
+        {value === null && (
+          <p id="height-cm-error" role="alert" className="text-center text-sm text-danger">
+            {invalidHint}
+          </p>
+        )}
         {save.error && (
           <p role="alert" className="mb-2 text-sm text-danger">
             Não deu para salvar. Tente de novo.
           </p>
         )}
-        <Button size="xl" full disabled={save.isPending} onClick={() => save.mutate()}>
+        <Button
+          size="xl"
+          full
+          disabled={save.isPending || value === null}
+          onClick={() => {
+            if (value !== null) save.mutate(value);
+          }}
+        >
           {save.isPending ? 'Salvando…' : 'Salvar'}
         </Button>
       </DrawerContent>

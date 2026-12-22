@@ -26,18 +26,37 @@ export const ValueStepper = forwardRef<
      */
     size?: 'lg' | 'sm' | 'xl';
     invalid?: boolean;
+    adjust?: (current: number, delta: number) => number;
   }
 >(function ValueStepper(
-  { id, label, value, onChange, step, base, unit, decimals, placeholder, invalid, size = 'lg' },
+  {
+    id,
+    label,
+    value,
+    onChange,
+    step,
+    base,
+    unit,
+    decimals,
+    placeholder,
+    invalid,
+    adjust,
+    size = 'lg',
+  },
   ref,
 ) {
   const large = size === 'xl';
   const adjustment = large ? ' ' + String(step).replace('.', ',') + ' ' + unit : '';
+  const shownValue = value.trim() ? Number(value.replace(',', '.')) : (base ?? 0);
+  const cannotStep = (delta: number) =>
+    !!adjust && ((!!invalid && !!value.trim()) || adjust(shownValue, delta) === shownValue);
+  const lowerLimit = cannotStep(-step);
+  const upperLimit = cannotStep(step);
   const bump = (dir: 1 | -1) => {
     const current =
       value.trim() === '' ? (base ?? 0) : Number(large ? value.replace(',', '.') : value);
     if (!Number.isFinite(current)) return;
-    const next = Math.max(0, current + dir * step);
+    const next = adjust ? adjust(current, dir * step) : Math.max(0, current + dir * step);
     const shown = decimals ? next.toFixed(decimals) : String(Math.round(next));
     onChange(large ? shown.replace('.', ',') : shown);
   };
@@ -70,6 +89,7 @@ export const ValueStepper = forwardRef<
         <button
           type="button"
           aria-label="Menos"
+          disabled={lowerLimit}
           onClick={() => bump(-1)}
           className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-card text-foreground"
         >
@@ -82,6 +102,7 @@ export const ValueStepper = forwardRef<
         <button
           type="button"
           aria-label="Mais"
+          disabled={upperLimit}
           onClick={() => bump(1)}
           className="flex h-10 w-10 items-center justify-center rounded-[12px] bg-card text-foreground"
         >
@@ -105,10 +126,11 @@ export const ValueStepper = forwardRef<
         <button
           type="button"
           aria-label={`Menos${adjustment}`}
+          disabled={lowerLimit}
           onClick={() => bump(-1)}
           className={
             large
-              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field bg-muted text-foreground'
+              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field disabled:opacity-40 bg-muted text-foreground'
               : 'flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground'
           }
         >
@@ -129,10 +151,11 @@ export const ValueStepper = forwardRef<
         <button
           type="button"
           aria-label={`Mais${adjustment}`}
+          disabled={upperLimit}
           onClick={() => bump(1)}
           className={
             large
-              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field bg-primary text-primary-foreground'
+              ? 'anim-press flex h-14 w-14 items-center justify-center rounded-field disabled:opacity-40 bg-primary text-primary-foreground'
               : 'flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted text-foreground'
           }
         >
