@@ -196,7 +196,7 @@ export default function CommunityFeedPage() {
               <ul className="flex snap-x snap-mandatory gap-3">
                 {pins.map((p) => (
                   <li key={p.id} className="w-[85%] max-w-md shrink-0 snap-start">
-                    <PostCard groupId={groupId} post={p} />
+                    <PostCard groupId={groupId} post={p} compact />
                   </li>
                 ))}
               </ul>

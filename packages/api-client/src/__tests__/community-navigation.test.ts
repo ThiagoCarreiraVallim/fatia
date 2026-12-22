@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { feedFilterFrom } from '../community-feed';
+import { feedFilterFrom, pinnedPreview } from '../community-feed';
 import { agendaSelection, dayStrip } from '../community-agenda';
 
 describe('Volta à Comunidade', () => {
+  it('o resumo do fixado não exibe marcação, nem substitui avisos curtos', () => {
+    expect(pinnedPreview('**Oi**')).toBeNull();
+    expect(pinnedPreview('**Oi**\n- Um\n- Dois\n- Três')).toBe('Oi…');
+    const long = '🎯'.repeat(200);
+    const preview = pinnedPreview(long)!;
+    expect(preview).toMatch(/^🎯+…$/u);
+    expect(Array.from(preview).length).toBeLessThan(130);
+  });
+
   it('só restaura filtros aceitos pelo mural', () => {
     expect(feedFilterFrom('team')).toBe('team');
     for (const value of ['old', undefined, ['team', 'members']])

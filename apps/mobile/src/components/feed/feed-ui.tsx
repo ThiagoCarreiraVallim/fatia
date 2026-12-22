@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -15,6 +16,7 @@ import {
   moderationApi,
   PIN_DAY_OPTIONS,
   pinDeadlineLabel,
+  pinnedPreview,
   POST_REACTIONS,
   REACTION_INFO,
   relativeTime,
@@ -42,6 +44,7 @@ import {
 } from '@/components/ui';
 import { useToast } from '@/components/ui/toast';
 import { colors } from '@/theme/colors';
+import { haptic } from '@/theme/haptics';
 import { PollBlock } from './poll-block';
 
 import { feedKey, postKey } from './feed-keys';
@@ -55,7 +58,7 @@ export interface MyName {
   displayName: string;
 }
 
-function Autor({ author, createdAt }: { author: PostAuthor; createdAt: string }) {
+function Author({ author, createdAt }: { author: PostAuthor; createdAt: string }) {
   return (
     <View className="flex-row flex-wrap items-center gap-x-2">
       {/* Foto só quando a API manda: ela já respeita "Quem vê sua foto" (#387). */}
@@ -73,9 +76,15 @@ function Autor({ author, createdAt }: { author: PostAuthor; createdAt: string })
   );
 }
 
-function Reacoes({ post, onReact }: { post: Post; onReact: (k: PostReactionKind | null) => void }) {
+function Reactions({
+  post,
+  onReact,
+}: {
+  post: Post;
+  onReact: (k: PostReactionKind | null) => void;
+}) {
   return (
-    <View className="flex-row gap-1" accessibilityLabel="Reações">
+    <View className="flex-row flex-wrap gap-1" accessibilityLabel="Reações">
       {POST_REACTIONS.map((k) => {
         const minha = post.reactions.mine === k;
         const n = post.reactions.counts[k];
@@ -87,7 +96,7 @@ function Reacoes({ post, onReact }: { post: Post; onReact: (k: PostReactionKind 
             accessibilityLabel={`${REACTION_INFO[k].label}${n ? `, ${n}` : ''}`}
             onPress={() => onReact(minha ? null : k)}
             className={cn(
-              'min-h-[36px] flex-row items-center gap-1 rounded-full border px-2.5',
+              'min-h-11 flex-row items-center min-w-11 justify-center gap-1 rounded-full border px-2',
               minha ? 'border-primary bg-primary/10' : 'border-border',
             )}
           >
@@ -100,7 +109,7 @@ function Reacoes({ post, onReact }: { post: Post; onReact: (k: PostReactionKind 
   );
 }
 
-export function Denunciar({
+export function ReportPost({
   groupId,
   postId,
   commentId,
@@ -190,20 +199,28 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
   const qc = useQueryClient();
   const toast = useToast();
   const bloquear = useBlock(groupId);
-  const [texto, setTexto] = useState('');
+  // Apenas em memória, no cliente desta sessão. O rascunho sobrevive ao
+  // recolhimento e à volta ao mural, sem expor o comentário na URL.
+  const draftKey = ['comment-draft', groupId, post.id] as const;
+  const [draft, setDraft] = useState(() => qc.getQueryData<string>(draftKey) ?? '');
+  function updateDraft(value: string) {
+    setDraft(value);
+    if (value) qc.setQueryData(draftKey, value);
+    else qc.removeQueries({ queryKey: draftKey, exact: true });
+  }
   const [denunciando, setDenunciando] = useState<PostComment | null>(null);
   const detalhe = useQuery({
     queryKey: postKey(groupId, post.id),
     queryFn: () => feedApi.get(groupId, post.id),
   });
-  const recarregar = () => {
+  const refreshFeed = () => {
     void qc.invalidateQueries({ queryKey: feedKey(groupId) });
   };
-  const comentar = useMutation({
-    mutationFn: () => feedApi.comment(groupId, post.id, texto.trim()),
+  const submitComment = useMutation({
+    mutationFn: () => feedApi.comment(groupId, post.id, draft.trim()),
     onSuccess: () => {
-      setTexto('');
-      recarregar();
+      updateDraft('');
+      refreshFeed();
     },
     onError: (err) => toast.show({ message: apiMessage(err, 'Não deu para comentar agora.') }),
   });
@@ -212,38 +229,47 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
       c.canDelete
         ? feedApi.deleteComment(groupId, post.id, c.id)
         : moderationApi.removeComment(groupId, post.id, c.id),
-    onSuccess: recarregar,
+    onSuccess: refreshFeed,
     onError: (err) =>
       toast.show({ message: apiMessage(err, 'Não deu para tirar o comentário agora.') }),
   });
-  const problema = commentProblem(texto);
+  const problema = commentProblem(draft);
 
   return (
     <View className="gap-3 border-t border-border pt-3">
       {(detalhe.data?.comments ?? []).map((c) => (
         <View key={c.id} className="gap-1">
-          <Autor author={c.author} createdAt={c.createdAt} />
+          <Author author={c.author} createdAt={c.createdAt} />
           {c.removed ? (
             <Text className="text-xs italic text-muted-foreground">
               Removido pela equipe. Só você vê este comentário.
             </Text>
           ) : null}
           <Text className="text-sm text-foreground">{c.body}</Text>
-          <View className="flex-row gap-4">
+          <View className="flex-row flex-wrap gap-x-4">
             {c.canDelete || c.canModerate ? (
-              <Pressable accessibilityRole="button" onPress={() => apagar.mutate(c)}>
+              <Pressable
+                className="min-h-11 justify-center"
+                accessibilityRole="button"
+                onPress={() => apagar.mutate(c)}
+              >
                 <Text className="text-xs text-muted-foreground">
                   {c.canDelete ? 'Apagar' : 'Remover'}
                 </Text>
               </Pressable>
             ) : null}
             {!c.author.isMe && !c.removed ? (
-              <Pressable accessibilityRole="button" onPress={() => setDenunciando(c)}>
+              <Pressable
+                className="min-h-11 justify-center"
+                accessibilityRole="button"
+                onPress={() => setDenunciando(c)}
+              >
                 <Text className="text-xs text-muted-foreground">Denunciar</Text>
               </Pressable>
             ) : null}
             {c.canBlock ? (
               <Pressable
+                className="min-h-11 justify-center"
                 accessibilityRole="button"
                 onPress={() =>
                   bloquear({ postId: post.id, commentId: c.id, name: c.author.displayName })
@@ -254,7 +280,7 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
             ) : null}
           </View>
           {denunciando?.id === c.id ? (
-            <Denunciar
+            <ReportPost
               groupId={groupId}
               postId={post.id}
               commentId={c.id}
@@ -264,8 +290,9 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
         </View>
       ))}
       <Input
-        value={texto}
-        onChangeText={setTexto}
+        value={draft}
+        editable={!submitComment.isPending}
+        onChangeText={updateDraft}
         maxLength={COMMENT_BODY_MAX}
         multiline
         accessibilityLabel="Escreva um comentário"
@@ -274,8 +301,8 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
       <Button
         size="sm"
         disabled={Boolean(problema)}
-        loading={comentar.isPending}
-        onPress={() => comentar.mutate()}
+        loading={submitComment.isPending}
+        onPress={() => submitComment.mutate()}
       >
         Enviar comentário
       </Button>
@@ -304,7 +331,17 @@ function autoHref(groupId: string, kind: AutoPostKind, refId: string): string {
 }
 
 /** Um post no mural — equivalente de `apps/web/src/components/feed/feed-ui.tsx`. */
-export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
+export function PostCard({
+  groupId,
+  post,
+  compact = false,
+}: {
+  groupId: string;
+  post: Post;
+  compact?: boolean;
+}) {
+  const preview = compact ? pinnedPreview(post.body) : null;
+  const [expanded, setExpanded] = useState(false);
   const confirm = useConfirm();
   const actionSheet = useActionSheet();
   const router = useRouter();
@@ -313,11 +350,14 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
   const bloquear = useBlock(groupId);
   const [abertos, setAbertos] = useState(false);
   const [denunciando, setDenunciando] = useState(false);
-  const recarregar = () => void qc.invalidateQueries({ queryKey: feedKey(groupId) });
+  const refreshFeed = () => void qc.invalidateQueries({ queryKey: feedKey(groupId) });
 
-  const reagir = useMutation({
+  const reactToPost = useMutation({
     mutationFn: (k: PostReactionKind | null) => feedApi.react(groupId, post.id, k),
-    onSuccess: recarregar,
+    onSuccess: () => {
+      haptic('selection');
+      refreshFeed();
+    },
     onError: (err) => toast.show({ message: apiMessage(err, 'Não deu para reagir agora.') }),
   });
   const acao = useMutation({
@@ -338,7 +378,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
                 ? 'Post oculto. Só some para você.'
                 : 'Post desafixado.',
       });
-      recarregar();
+      refreshFeed();
     },
     onError: (err) => toast.show({ message: apiMessage(err, 'Não deu para fazer isso agora.') }),
   });
@@ -346,11 +386,11 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
     mutationFn: (days: number | null) => moderationApi.pin(groupId, post.id, days),
     onSuccess: () => {
       toast.show({ message: 'Post fixado no topo.' });
-      recarregar();
+      refreshFeed();
     },
     onError: (err) => toast.show({ message: apiMessage(err, 'Não deu para fixar agora.') }),
   });
-  const copiarLink = () => {
+  const copyLink = () => {
     // O link abre o app no mural; na web, o mesmo caminho abre a mesma tela.
     const url = Linking.createURL(`/community/${groupId}`);
     Clipboard.setStringAsync(url).then(
@@ -358,7 +398,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       () => toast.show({ message: 'Não deu para copiar o link.' }),
     );
   };
-  const escolherPrazo = () =>
+  const chooseDeadline = () =>
     actionSheet({
       title: 'Fixar no topo',
       description: 'Entra no carrossel de avisos do mural, com até 3 fixados.',
@@ -368,7 +408,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       })),
     });
 
-  const confirmar = (a: 'delete' | 'remove') =>
+  const confirmRemoval = (a: 'delete' | 'remove') =>
     confirm({
       title: a === 'delete' ? 'Apagar o post?' : 'Remover do mural?',
       description:
@@ -383,7 +423,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
   const menu = () => {
     // A ordem da prancha Cm-07: copiar, ocultar, bloquear e denunciar.
     const options: ActionSheetOption[] = [];
-    if (!post.removed) options.push({ label: 'Copiar link', onPress: copiarLink });
+    if (!post.removed) options.push({ label: 'Copiar link', onPress: copyLink });
     if (post.canHide)
       options.push({ label: 'Ocultar este post', onPress: () => acao.mutate('hide') });
     if (post.canBlock) {
@@ -399,18 +439,22 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       options.push(
         post.pinned
           ? { label: 'Desafixar', onPress: () => acao.mutate('unpin') }
-          : { label: 'Fixar no topo', onPress: escolherPrazo },
+          : { label: 'Fixar no topo', onPress: chooseDeadline },
       );
     }
     if (post.canModerate && !post.author.isMe) {
       options.push({
         label: 'Remover do mural',
         destructive: true,
-        onPress: () => confirmar('remove'),
+        onPress: () => confirmRemoval('remove'),
       });
     }
     if (post.canDelete) {
-      options.push({ label: 'Apagar post', destructive: true, onPress: () => confirmar('delete') });
+      options.push({
+        label: 'Apagar post',
+        destructive: true,
+        onPress: () => confirmRemoval('delete'),
+      });
     }
     actionSheet({
       title: 'Ações do post',
@@ -427,7 +471,8 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
     <View
       accessibilityLabel={`Post de ${post.author.displayName}`}
       className={cn(
-        'gap-3 rounded-2xl border border-border bg-card p-4',
+        surface.card,
+        compact ? 'gap-2 p-3' : 'gap-3 p-4',
         post.removed && 'border-dashed opacity-80',
       )}
     >
@@ -453,7 +498,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
               <Text className="text-xs font-semibold text-primary">Conteúdo novo</Text>
             </View>
           ) : null}
-          <Autor author={post.author} createdAt={post.createdAt} />
+          <Author author={post.author} createdAt={post.createdAt} />
         </View>
         {temAcoes ? (
           <Pressable
@@ -478,7 +523,23 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
           {post.title}
         </Text>
       ) : null}
-      {post.body ? <MarkdownLite source={post.body} /> : null}
+      {preview && !expanded ? (
+        <Text className="text-sm text-foreground">{preview}</Text>
+      ) : post.body ? (
+        <MarkdownLite source={post.body} />
+      ) : null}
+      {preview ? (
+        <Pressable
+          className="min-h-11 justify-center self-start px-1"
+          accessibilityRole="button"
+          accessibilityState={{ expanded }}
+          onPress={() => setExpanded((open) => !open)}
+        >
+          <Text className="text-sm font-semibold text-primary">
+            {expanded ? 'Mostrar menos' : 'Ver mais'}
+          </Text>
+        </Pressable>
+      ) : null}
       {post.poll ? <PollBlock groupId={groupId} post={post} poll={post.poll} /> : null}
       {post.auto ? (
         <Pressable
@@ -510,12 +571,17 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
 
       {!post.removed ? (
         <View className="flex-row flex-wrap items-center justify-between gap-2">
-          <Reacoes post={post} onReact={(k) => reagir.mutate(k)} />
+          <Reactions
+            post={post}
+            onReact={(k) => {
+              if (!reactToPost.isPending) reactToPost.mutate(k);
+            }}
+          />
           <Pressable
             accessibilityRole="button"
             accessibilityState={{ expanded: abertos }}
             onPress={() => setAbertos((v) => !v)}
-            className="min-h-[36px] flex-row items-center gap-1"
+            className="min-h-11 flex-row items-center gap-1"
           >
             <MessageCircle size={14} color={colors.mutedForeground} />
             <Text className="text-xs font-semibold text-muted-foreground">
@@ -526,7 +592,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       ) : null}
 
       {denunciando ? (
-        <Denunciar groupId={groupId} postId={post.id} onClose={() => setDenunciando(false)} />
+        <ReportPost groupId={groupId} postId={post.id} onClose={() => setDenunciando(false)} />
       ) : null}
       {abertos && !post.removed ? <Comments groupId={groupId} post={post} /> : null}
     </View>

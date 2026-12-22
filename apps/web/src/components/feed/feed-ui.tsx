@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
@@ -14,6 +15,7 @@ import {
   moderationApi,
   PIN_DAY_OPTIONS,
   pinDeadlineLabel,
+  pinnedPreview,
   POST_REACTIONS,
   REACTION_INFO,
   relativeTime,
@@ -50,7 +52,7 @@ export function apiMessage(err: unknown, padrao: string): string {
   return friendlyErrorMessage(err, padrao);
 }
 
-function Autor({ author, createdAt }: { author: PostAuthor; createdAt: string }) {
+function Author({ author, createdAt }: { author: PostAuthor; createdAt: string }) {
   return (
     <p className="flex flex-wrap items-center gap-x-2 text-sm">
       {/* Foto só quando a API manda: ela já respeita "Quem vê sua foto" (#387). */}
@@ -70,7 +72,7 @@ function Autor({ author, createdAt }: { author: PostAuthor; createdAt: string })
   );
 }
 
-function Imagens({ post }: { post: Post }) {
+function Images({ post }: { post: Post }) {
   const imgs = post.images.filter((i) => i.url);
   if (imgs.length === 0) return null;
   return (
@@ -95,7 +97,13 @@ function Imagens({ post }: { post: Post }) {
   );
 }
 
-function Reacoes({ post, onReact }: { post: Post; onReact: (k: PostReactionKind | null) => void }) {
+function Reactions({
+  post,
+  onReact,
+}: {
+  post: Post;
+  onReact: (k: PostReactionKind | null) => void;
+}) {
   return (
     <div role="group" aria-label="Reações" className="flex flex-wrap gap-1">
       {POST_REACTIONS.map((k) => {
@@ -109,7 +117,7 @@ function Reacoes({ post, onReact }: { post: Post; onReact: (k: PostReactionKind 
             aria-label={`${REACTION_INFO[k].label}${n ? `, ${n}` : ''}`}
             onClick={() => onReact(minha ? null : k)}
             className={cn(
-              'flex min-h-[36px] items-center gap-1 rounded-full border px-2.5 text-sm',
+              'flex min-h-11 items-center min-w-11 justify-center gap-1 rounded-full border px-2 text-sm',
               minha ? 'border-primary bg-primary/10' : 'border-subtle hover:bg-accent/40',
             )}
           >
@@ -132,22 +140,29 @@ export interface MyName {
 
 function Comments({ groupId, post }: { groupId: string; post: Post }) {
   const qc = useQueryClient();
-  const [texto, setTexto] = useState('');
+  // Apenas em memória, no cliente desta sessão. O rascunho sobrevive ao
+  // recolhimento e à volta ao mural, sem expor o comentário na URL.
+  const draftKey = ['comment-draft', groupId, post.id] as const;
+  const [draft, setDraft] = useState(() => qc.getQueryData<string>(draftKey) ?? '');
+  function updateDraft(value: string) {
+    setDraft(value);
+    if (value) qc.setQueryData(draftKey, value);
+    else qc.removeQueries({ queryKey: draftKey, exact: true });
+  }
   const [denunciando, setDenunciando] = useState<PostComment | null>(null);
   const [bloqueando, setBloqueando] = useState<PostComment | null>(null);
   const detalhe = useQuery({
     queryKey: communityKeys.post(groupId, post.id),
     queryFn: () => feedApi.get(groupId, post.id),
   });
-  const recarregar = () => {
-    void qc.invalidateQueries({ queryKey: communityKeys.post(groupId, post.id) });
-    void qc.invalidateQueries({ queryKey: communityKeys.feed(groupId), exact: true });
+  const refreshFeed = () => {
+    void qc.invalidateQueries({ queryKey: communityKeys.feed(groupId) });
   };
-  const comentar = useMutation({
-    mutationFn: () => feedApi.comment(groupId, post.id, texto.trim()),
+  const submitComment = useMutation({
+    mutationFn: () => feedApi.comment(groupId, post.id, draft.trim()),
     onSuccess: () => {
-      setTexto('');
-      recarregar();
+      updateDraft('');
+      refreshFeed();
     },
     onError: (err) => toast(apiMessage(err, 'Não deu para comentar agora.')),
   });
@@ -156,10 +171,10 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
       c.canDelete
         ? feedApi.deleteComment(groupId, post.id, c.id)
         : moderationApi.removeComment(groupId, post.id, c.id),
-    onSuccess: recarregar,
+    onSuccess: refreshFeed,
     onError: (err) => toast(apiMessage(err, 'Não deu para tirar o comentário agora.')),
   });
-  const problema = commentProblem(texto);
+  const problema = commentProblem(draft);
 
   return (
     <div className="space-y-3 border-t border-subtle pt-3">
@@ -167,7 +182,7 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
         <ul className="space-y-3" aria-label="Comentários">
           {detalhe.data.comments.map((c) => (
             <li key={c.id} className="space-y-1">
-              <Autor author={c.author} createdAt={c.createdAt} />
+              <Author author={c.author} createdAt={c.createdAt} />
               {c.removed ? (
                 <p className="text-xs italic text-muted-foreground">
                   Removido pela equipe. Só você vê este comentário.
@@ -187,7 +202,7 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
                 {!c.author.isMe && !c.removed && (
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-11 text-muted-foreground hover:text-foreground"
                     onClick={() => setDenunciando(c)}
                   >
                     Denunciar
@@ -196,7 +211,7 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
                 {c.canBlock && (
                   <button
                     type="button"
-                    className="text-muted-foreground hover:text-foreground"
+                    className="min-h-11 text-muted-foreground hover:text-foreground"
                     onClick={() => setBloqueando(c)}
                   >
                     Bloquear
@@ -208,27 +223,28 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
         </ul>
       )}
       <form
-        className="flex items-end gap-2"
+        className="flex flex-wrap items-end gap-2"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!problema) comentar.mutate();
+          if (!problema && !submitComment.isPending) submitComment.mutate();
         }}
       >
         <Textarea
-          value={texto}
-          onChange={(e) => setTexto(e.target.value)}
+          value={draft}
+          onChange={(e) => updateDraft(e.target.value)}
           maxLength={COMMENT_BODY_MAX}
           rows={1}
           aria-label="Escreva um comentário"
           placeholder="Escreva um comentário"
-          className="min-h-[40px] flex-1"
+          disabled={submitComment.isPending}
+          className="min-h-11 min-w-0 flex-[1_1_9rem]"
         />
-        <Button type="submit" size="sm" disabled={Boolean(problema) || comentar.isPending}>
+        <Button type="submit" size="sm" disabled={Boolean(problema) || submitComment.isPending}>
           Enviar
         </Button>
       </form>
       {denunciando && (
-        <DenunciarDialog
+        <ReportDialog
           groupId={groupId}
           postId={post.id}
           commentId={denunciando.id}
@@ -248,7 +264,7 @@ function Comments({ groupId, post }: { groupId: string; post: Post }) {
   );
 }
 
-export function DenunciarDialog({
+export function ReportDialog({
   groupId,
   postId,
   commentId,
@@ -320,7 +336,7 @@ export function DenunciarDialog({
 
 type Acao = 'delete' | 'remove' | 'pin' | 'unpin' | 'report' | 'copy' | 'hide' | 'block';
 
-function AcoesDoPost({
+function PostActions({
   post,
   onPick,
   onClose,
@@ -388,7 +404,17 @@ function autoHref(groupId: string, kind: AutoPostKind, refId: string): string {
 }
 
 /** Um post no mural: autor, texto, imagens, enquete, reações, comentários e ações. */
-export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
+export function PostCard({
+  groupId,
+  post,
+  compact = false,
+}: {
+  groupId: string;
+  post: Post;
+  compact?: boolean;
+}) {
+  const preview = compact ? pinnedPreview(post.body) : null;
+  const [expanded, setExpanded] = useState(false);
   const qc = useQueryClient();
   const [abertos, setAbertos] = useState(false);
   const [menu, setMenu] = useState(false);
@@ -397,11 +423,11 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
   const [bloqueando, setBloqueando] = useState(false);
   const [fixando, setFixando] = useState(false);
 
-  const recarregar = () => void qc.invalidateQueries({ queryKey: communityKeys.feed(groupId) });
+  const refreshFeed = () => void qc.invalidateQueries({ queryKey: communityKeys.feed(groupId) });
 
-  const reagir = useMutation({
+  const reactToPost = useMutation({
     mutationFn: (k: PostReactionKind | null) => feedApi.react(groupId, post.id, k),
-    onSuccess: recarregar,
+    onSuccess: refreshFeed,
     onError: (err) => toast(apiMessage(err, 'Não deu para reagir agora.')),
   });
   const acao = useMutation({
@@ -422,7 +448,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
               ? 'Post oculto. Só some para você.'
               : 'Post desafixado.',
       );
-      recarregar();
+      refreshFeed();
     },
     onError: (err) => toast(apiMessage(err, 'Não deu para fazer isso agora.')),
   });
@@ -431,11 +457,11 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
     onSuccess: () => {
       setFixando(false);
       toast('Post fixado no topo.');
-      recarregar();
+      refreshFeed();
     },
     onError: (err) => toast(apiMessage(err, 'Não deu para fixar agora.')),
   });
-  const copiarLink = async () => {
+  const copyLink = async () => {
     const url = `${window.location.origin}/community/${groupId}#post-${post.id}`;
     try {
       await navigator.clipboard.writeText(url);
@@ -454,7 +480,8 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       id={`post-${post.id}`}
       aria-label={`Post de ${post.author.displayName}`}
       className={cn(
-        'space-y-3 rounded-2xl border border-subtle bg-card p-4',
+        surface.card,
+        compact ? 'space-y-2 p-3' : 'space-y-3 p-4',
         post.removed && 'border-dashed opacity-80',
       )}
     >
@@ -475,13 +502,13 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
               <Sparkles size={12} aria-hidden /> Conteúdo novo
             </p>
           )}
-          <Autor author={post.author} createdAt={post.createdAt} />
+          <Author author={post.author} createdAt={post.createdAt} />
         </div>
         {temAcoes && (
           <button
             type="button"
             onClick={() => setMenu(true)}
-            className="rounded p-1 text-muted-foreground hover:text-foreground"
+            className="anim-press inline-flex size-11 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-foreground"
             aria-label={`Mais ações do post de ${post.author.displayName}`}
           >
             <MoreHorizontal size={16} />
@@ -497,26 +524,45 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       )}
 
       {titulo && <h3 className="font-display text-base font-semibold">{titulo}</h3>}
-      {post.body && <MarkdownLite source={post.body} />}
+      {preview && !expanded ? (
+        <p className="break-words text-sm">{preview}</p>
+      ) : (
+        post.body && <MarkdownLite source={post.body} />
+      )}
+      {preview && (
+        <button
+          type="button"
+          className="anim-press min-h-11 px-1 text-sm font-semibold text-primary hover:underline"
+          aria-expanded={expanded}
+          onClick={() => setExpanded((open) => !open)}
+        >
+          {expanded ? 'Mostrar menos' : 'Ver mais'}
+        </button>
+      )}
       {post.poll && <PollBlock groupId={groupId} post={post} poll={post.poll} />}
       {post.auto && (
         <Link
           href={autoHref(groupId, post.auto.kind, post.auto.refId)}
-          className="inline-flex text-sm font-semibold text-primary hover:underline"
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-primary hover:underline"
         >
           {AUTO_CTA[post.auto.kind]}
         </Link>
       )}
-      <Imagens post={post} />
+      <Images post={post} />
 
       {!post.removed && (
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <Reacoes post={post} onReact={(k) => reagir.mutate(k)} />
+          <Reactions
+            post={post}
+            onReact={(k) => {
+              if (!reactToPost.isPending) reactToPost.mutate(k);
+            }}
+          />
           <button
             type="button"
             aria-expanded={abertos}
             onClick={() => setAbertos((v) => !v)}
-            className="flex min-h-[36px] items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
+            className="flex min-h-11 items-center gap-1 text-xs font-semibold text-muted-foreground hover:text-foreground"
           >
             <MessageCircle size={14} aria-hidden />
             {commentsLabel(post.commentCount)}
@@ -527,7 +573,7 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
       {abertos && !post.removed && <Comments groupId={groupId} post={post} />}
 
       {menu && (
-        <AcoesDoPost
+        <PostActions
           post={post}
           onClose={() => setMenu(false)}
           onPick={(a) => {
@@ -535,14 +581,14 @@ export function PostCard({ groupId, post }: { groupId: string; post: Post }) {
             if (a === 'report') setDenunciando(true);
             else if (a === 'block') setBloqueando(true);
             else if (a === 'pin') setFixando(true);
-            else if (a === 'copy') void copiarLink();
+            else if (a === 'copy') void copyLink();
             else if (a === 'delete' || a === 'remove') setConfirmar(a);
             else acao.mutate(a);
           }}
         />
       )}
       {denunciando && (
-        <DenunciarDialog groupId={groupId} postId={post.id} onClose={() => setDenunciando(false)} />
+        <ReportDialog groupId={groupId} postId={post.id} onClose={() => setDenunciando(false)} />
       )}
       {bloqueando && (
         <BlockDialog

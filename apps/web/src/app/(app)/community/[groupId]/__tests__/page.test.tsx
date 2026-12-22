@@ -443,6 +443,43 @@ describe('/community/[groupId] (o mural)', () => {
     await waitFor(() => expect(moderationApi.pin).toHaveBeenCalledWith('g1', 'p1', 7));
   });
 
+  it('encurta só o fixado extenso e mantém o texto completo acessível', async () => {
+    const body = '**Boas-vindas**\nRegras do grupo\n- Ajude os colegas\n- Respeite as diferenças';
+    renderPage(
+      pagina({ pins: [post({ id: 'pin', pinned: true, body })], posts: [post({ body })] }),
+    );
+    const pin = within(await screen.findByRole('region', { name: 'Avisos fixados' }));
+    expect(pin.queryByText('Respeite as diferenças')).not.toBeInTheDocument();
+    expect(screen.getByText('Respeite as diferenças')).toBeInTheDocument();
+    await userEvent.click(pin.getByRole('button', { name: 'Ver mais', expanded: false }));
+    expect(pin.getByText('Respeite as diferenças')).toBeInTheDocument();
+    await userEvent.click(pin.getByRole('button', { name: 'Mostrar menos', expanded: true }));
+    expect(pin.queryByText('Respeite as diferenças')).not.toBeInTheDocument();
+  });
+
+  it('protege a resposta ao recolher comentários, separa por post e limpa depois de enviar', async () => {
+    const user = userEvent.setup();
+    vi.mocked(feedApi.get).mockResolvedValue({ ...post(), comments: [] });
+    vi.mocked(feedApi.comment).mockResolvedValue({} as never);
+    renderPage(pagina({ posts: [post(), post({ id: 'p2' })] }));
+    const [first, second] = await screen.findAllByRole('button', { name: 'Comentar' });
+    const input = () => screen.getByRole('textbox', { name: 'Escreva um comentário' });
+    await user.click(first!);
+    await user.type(input(), 'Valeu!');
+    await user.click(first!);
+    await user.click(second!);
+    expect(input()).toHaveValue('');
+    await user.click(second!);
+    await user.click(first!);
+    expect(input()).toHaveValue('Valeu!');
+    vi.mocked(feedApi.list).mockClear();
+    await user.click(screen.getByRole('button', { name: 'Enviar' }));
+    await waitFor(() => expect(feedApi.list).toHaveBeenCalled());
+    await user.click(first!);
+    await user.click(first!);
+    expect(input()).toHaveValue('');
+  });
+
   it('os avisos fixados ficam no carrossel do topo, com o prazo', async () => {
     renderPage(
       pagina({

@@ -179,7 +179,7 @@ export default function CommunityFeedScreen() {
               >
                 {pins.map((p) => (
                   <View key={p.id} className="w-[300px]">
-                    <PostCard groupId={groupId} post={p} />
+                    <PostCard groupId={groupId} post={p} compact />
                   </View>
                 ))}
               </ScrollView>
