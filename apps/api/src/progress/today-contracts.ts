@@ -14,7 +14,7 @@ export interface TodoItem {
   /** Id da coisa pedida no domínio dela (avaliação, oferta, questionário). */
   id: string;
   title: string;
-  /** "pedida pela Helena · até 15 nov". */
+  /** "Solicitação de Helena · até 15 nov". */
   subtitle: string;
   /** Caminho da tela que resolve o pedido, igual no app e na web. */
   href: string;

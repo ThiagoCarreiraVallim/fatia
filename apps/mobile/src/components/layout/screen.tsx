@@ -1,13 +1,20 @@
 import { useState, type ReactNode, type Ref } from 'react';
-import { RefreshControl, type ScrollView, View } from 'react-native';
+import { RefreshControl, type ScrollView, useWindowDimensions, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useIsFocused } from 'expo-router';
+import { useIsFocused, useRoute } from 'expo-router';
 import { useKeyboardOverlap } from '@/chat/use-keyboard-overlap';
 import { PageFocus } from './page-focus';
 import { useTopBarHeight, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
-import { screenBottomPadding, footerExtraSpace, footerLift } from './bottom-space';
+import {
+  activeWorkoutHeight,
+  ACTIVE_WORKOUT_BAR_HEIGHT,
+  screenBars,
+  screenBottomPadding,
+  footerExtraSpace,
+  footerLift,
+} from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
 import { StatusBarScrim } from './status-bar-scrim-view';
 import { useAnyDrawerOpen } from '@/components/ui/drawer';
@@ -56,27 +63,26 @@ export function Screen({
   footer?: ReactNode;
 }) {
   const insets = useSafeAreaInsets();
-  const hasBar = useTopBarVisible();
+  const { hasBar, ...dock } = screenBars(useRoute().name, useTopBarVisible(), useBottomChrome());
   const drawerOpen = useAnyDrawerOpen();
   const barHeight = useTopBarHeight();
   const paddingTop = insets.top + (hasBar ? barHeight : 16);
   // Sem barra de topo (as abas), o rolado não pode passar sob o relógio (#501).
   const scrim = statusBarScrimHeight({ safeTop: insets.top, hasTopBar: hasBar });
-  // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
-  const chrome = useBottomChrome();
-  const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
   const [footerHeight, setFooterHeight] = useState(0);
   const focused = useIsFocused();
   const { ref: viewport, overlap } = useKeyboardOverlap(Boolean(footer) && focused && !drawerOpen);
-  const lift = footerLift(overlap, insets.bottom, dock);
-  const footerBottom = insets.bottom + dockedActionBottom(dock) + lift;
-  const paddingBottom = footer
-    ? insets.bottom + lift + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
-    : screenBottomPadding({
-        safeBottom: insets.bottom,
-        navVisible: chrome.visible,
-        workoutBar: chrome.workoutBar,
-      });
+  const { fontScale } = useWindowDimensions();
+  const workoutExtra = dock.workoutBar
+    ? activeWorkoutHeight(fontScale) - ACTIVE_WORKOUT_BAR_HEIGHT
+    : 0;
+  const lift = footerLift(overlap, insets.bottom, dock, workoutExtra);
+  const footerBottom = insets.bottom + dockedActionBottom(dock) + workoutExtra + lift;
+  const paddingBottom =
+    workoutExtra +
+    (footer
+      ? insets.bottom + lift + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
+      : screenBottomPadding({ safeBottom: insets.bottom, ...dock }));
   // A barra de abas desce ao rolar e volta ao subir ou parar (item 4).
   // O deslocamento alimenta a faixa da barra de status, que só aparece depois de rolar.
   const scrollY = useSharedValue(0);
@@ -132,7 +138,7 @@ export function Screen({
           </View>
         ) : null}
         <StatusBarScrim height={scrim} scrollY={scrollY} />
-        <TopBar title={title} onBack={onBack} actions={actions} />
+        {hasBar && <TopBar title={title} onBack={onBack} actions={actions} />}
       </View>
     </PageFocus>
   );

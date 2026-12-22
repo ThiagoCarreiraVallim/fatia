@@ -74,7 +74,7 @@ export function NumField({
           if (v < min || (max !== undefined && v > max)) return;
           onChange(v);
         }}
-        className="h-10"
+        className="min-h-[44px] min-w-0 px-[8px]"
       />
     </div>
   );

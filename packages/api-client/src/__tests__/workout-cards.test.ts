@@ -6,6 +6,7 @@ import {
   restedHeadline,
   weeklySetsBars,
   weeklySetsOverview,
+  setsCountLabel,
   figureTone,
   figureViewBox,
 } from '../workout-cards';
@@ -195,4 +196,12 @@ describe('séries por músculo na figura (#476)', () => {
     );
     expect(o.forgottenText).toBe('Todos os grupos tiveram série');
   });
+});
+
+describe('setsCountLabel', () => {
+  it.each([
+    [0, '0 séries'],
+    [1, '1 série'],
+    [2, '2 séries'],
+  ])('%i', (n, label) => expect(setsCountLabel(n)).toBe(label));
 });

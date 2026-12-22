@@ -486,6 +486,9 @@ describe('WorkoutPage — sessão guiada (#377)', () => {
     const user = userEvent.setup();
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Supino reto' })).toBeInTheDocument();
+    expect(
+      screen.getByRole('heading', { level: 1, name: 'Treino em andamento' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('timer', { name: 'Tempo de treino' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Minimizar treino' })).toHaveAttribute('href', '/');
     expect(screen.getByRole('button', { name: 'Finalizar treino' })).toBeInTheDocument();

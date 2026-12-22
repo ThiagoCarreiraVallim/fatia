@@ -9,6 +9,7 @@ function Page() {
     <TopBarProvider>
       <AppTopBar />
       <main>
+        {location.pathname === '/' && <h1>Bom dia</h1>}
         {location.pathname === '/you' && (
           <>
             <h1>Você</h1>
@@ -34,6 +35,19 @@ afterEach(() => {
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
   window.history.replaceState(null, '', '/');
+});
+
+it('foca a saudação quando o layout monta depois do cadastro', async () => {
+  history.replaceState(null, '', '/');
+  render(<Page />);
+  await waitFor(() => expect(screen.getByRole('heading', { name: 'Bom dia' })).toHaveFocus());
+});
+
+it('na entrada direta respeita o destino de uma âncora', async () => {
+  history.replaceState(null, '', '/nutrition#plano');
+  render(<Page />);
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  expect(screen.getByRole('heading', { name: 'Nutrição' })).not.toHaveFocus();
 });
 
 describe('continuidade entre o dia e o plano', () => {

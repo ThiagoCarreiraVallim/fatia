@@ -18,7 +18,7 @@ import { QuestionField } from './question-field';
 /**
  * O questionário ligado ao plano, no fim do treino (#391, Al-T5b). Réplica de
  * `apps/web/src/components/questionnaires/team-questionnaire-card.tsx`:
- * "Perguntas da Helena", todas juntas, com "Pular" sempre à mão.
+ * "Perguntas de Helena", todas juntas, com "Pular" sempre à mão.
  */
 export function TeamQuestionnaireCard({
   sessionId,

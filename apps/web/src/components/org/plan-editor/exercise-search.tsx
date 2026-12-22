@@ -129,7 +129,7 @@ export function ExerciseSearch({
             }
           }}
           placeholder={cardioOnly ? 'Esteira, bike, remo...' : 'Buscar exercício'}
-          className="h-10 pl-9"
+          className="min-h-[44px] pl-9"
           autoComplete="off"
         />
       </div>

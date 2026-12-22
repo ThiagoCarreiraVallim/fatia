@@ -323,15 +323,15 @@ function firstName(name: string): string {
   return name.trim().split(/\s+/)[0] ?? name;
 }
 
-/** "Perguntas da Helena" (uma pessoa) ou "Perguntas da equipe". */
+/** "Perguntas de Helena" (uma pessoa) ou "Perguntas da equipe". */
 export function questionsTitle(askedBy: readonly string[]): string {
-  return askedBy.length === 1 ? `Perguntas da ${firstName(askedBy[0]!)}` : 'Perguntas da equipe';
+  return askedBy.length === 1 ? `Perguntas de ${firstName(askedBy[0]!)}` : 'Perguntas da equipe';
 }
 
-/** "Só a Helena vê as respostas": quem de fato lê (Treino liberado). */
+/** "Só Helena vê as respostas": quem de fato lê (Treino liberado). */
 export function questionsAudience(askedBy: readonly string[]): string {
   const names = askedBy.map(firstName);
-  if (names.length === 1) return `Só a ${names[0]} vê as respostas`;
+  if (names.length === 1) return `Só ${names[0]} vê as respostas`;
   const joined =
     names.length === 2
       ? `${names[0]} e ${names[1]}`

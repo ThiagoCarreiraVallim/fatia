@@ -340,6 +340,18 @@ export function requestHeadline(r: Pick<AssessmentRequest, 'requestedByName'>): 
   return `${r.requestedByName ? firstName(r.requestedByName) : 'A equipe'} pediu uma avaliação`;
 }
 
+/** Os textos do pedido (Al-G3b). Sem artigo antes do nome: ele presumiria o gênero. */
+export function requestCopy(requestedByName: string | null) {
+  const name = requestedByName?.trim().split(/\s+/)[0];
+  const from = name ? `de ${name}` : 'da equipe';
+  return {
+    from: `Solicitação ${from}`,
+    items: `Pedidos ${from}`,
+    sees: `${name || 'A equipe'} vê só o que você enviar aqui, enquanto você compartilhar Corpo.`,
+    send: `Enviar para ${name || 'a equipe'}`,
+  };
+}
+
 export const REQUEST_STATUS_LABEL: Record<AssessmentRequestStatus, string> = {
   PENDING: 'Pedida',
   OVERDUE: 'Atrasada',

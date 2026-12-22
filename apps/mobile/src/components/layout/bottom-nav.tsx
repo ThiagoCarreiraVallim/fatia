@@ -39,7 +39,7 @@ import { usePageLink } from './page-focus';
 import { ActiveWorkoutBar } from './active-workout-bar';
 import {
   ACTIVE_WORKOUT_BAR_GAP,
-  ACTIVE_WORKOUT_BAR_HEIGHT,
+  activeWorkoutHeight,
   NAV_BOTTOM,
   NAV_HEIGHT,
 } from './bottom-space';
@@ -68,11 +68,11 @@ export function useActiveSession(enabled = true) {
 
 interface BottomChrome {
   visible: boolean;
-  /** A barra "treino em andamento" está na tela: `Screen` dá mais respiro embaixo. */
-  workoutBar: boolean;
+  /** Há uma sessão, mesmo que a rota em primeiro plano esconda as barras. */
+  activeSession: boolean;
 }
 
-const BottomChromeContext = createContext<BottomChrome>({ visible: false, workoutBar: false });
+const BottomChromeContext = createContext<BottomChrome>({ visible: false, activeSession: false });
 
 /**
  * A barra escondida pela rolagem (item 4): `hide` vai de 0 (na tela) a 1 (fora,
@@ -110,8 +110,8 @@ export function BottomChromeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
   const session = useActiveSession().data ?? null;
   const visible = navBarMode(pathname, { activeSessionId: session?.id ?? null }) === 'visible';
-  const workoutBar = visible && session !== null;
-  const value = useMemo(() => ({ visible, workoutBar }), [visible, workoutBar]);
+  const activeSession = session !== null;
+  const value = useMemo(() => ({ visible, activeSession }), [visible, activeSession]);
 
   const hide = useSharedValue(0);
   const target = useSharedValue(0);
@@ -311,7 +311,7 @@ function TabPill({ index, slot, inset }: { index: number; slot: number; inset: n
 export function BottomNav() {
   const pathname = usePathname() ?? '/';
   const insets = useSafeAreaInsets();
-  const { visible, workoutBar } = useBottomChrome();
+  const { visible, activeSession: workoutBar } = useBottomChrome();
   const motion = useContext(ChromeMotionContext);
   const session = useActiveSession().data ?? null;
   const menu = useAiMenu();
@@ -319,7 +319,10 @@ export function BottomNav() {
   const active = activeNavKey(pathname);
   const activeIndex = PRIMARY_TABS.findIndex((t) => t.key === active);
   const [rowWidth, setRowWidth] = useState(0);
-  const compact = useWindowDimensions().width < 360;
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360;
+  const barHeight = activeWorkoutHeight(fontScale);
+  const extra = workoutBar ? barHeight + ACTIVE_WORKOUT_BAR_GAP : 0;
   const inset = compact ? 4 : 6;
   // Com um drawer aberto a barra sai: ela mora fora da tela e cobriria o
   // rodapé do sheet (botões de salvar, confirmar).
@@ -328,8 +331,7 @@ export function BottomNav() {
   const bottom = insets.bottom + NAV_BOTTOM;
   const above = bottom + NAV_HEIGHT + ACTIVE_WORKOUT_BAR_GAP;
   // Desce o bastante para levar junto a barra do treino e o cartão da IA.
-  const travel =
-    above + (workoutBar ? ACTIVE_WORKOUT_BAR_HEIGHT + ACTIVE_WORKOUT_BAR_GAP : 0) + 120;
+  const travel = above + extra + 120;
   const slide = useAnimatedStyle(() => ({
     transform: [{ translateY: (motion?.hide.value ?? 0) * travel }],
   }));
@@ -338,11 +340,10 @@ export function BottomNav() {
 
   return (
     <Animated.View pointerEvents="box-none" style={[StyleSheet.absoluteFill, slide]}>
-      {workoutBar && session ? <ActiveWorkoutBar session={session} bottom={above} /> : null}
-      <AiPendingCard
-        enabled={usable && !menu.isOpen}
-        bottom={above + 2 + (workoutBar ? ACTIVE_WORKOUT_BAR_HEIGHT + ACTIVE_WORKOUT_BAR_GAP : 0)}
-      />
+      {workoutBar && session ? (
+        <ActiveWorkoutBar session={session} bottom={above} height={barHeight} />
+      ) : null}
+      <AiPendingCard enabled={usable && !menu.isOpen} bottom={above + 2 + extra} />
       <View
         accessibilityRole="tablist"
         accessibilityLabel="Principal"

@@ -19,6 +19,7 @@ import {
   lastWorkoutWhen,
   restedHeadline,
   weeklySetsBars,
+  setsCountLabel,
   weeklySetsOverview,
   type SetsLevel,
   workoutApi,
@@ -182,7 +183,7 @@ export function WeeklySetsByMuscleCard({ summary }: { summary: WeeklyMuscleSumma
   );
   const bars = weeklySetsBars(summary);
   const figureLabel = overview.top.length
-    ? `Mais treinados: ${overview.top.map((t) => `${t.label}, ${t.sets} séries`).join('; ')}. ${overview.forgottenText}.`
+    ? `Mais treinados: ${overview.top.map((t) => `${t.label}, ${setsCountLabel(t.sets)}`).join('; ')}. ${overview.forgottenText}.`
     : overview.forgottenText;
   return (
     <section aria-label="Séries por músculo na semana" className={card}>

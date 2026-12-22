@@ -86,7 +86,7 @@ function Person({ name }: { name: string }) {
       >
         {initials(name)}
       </span>
-      <span className="truncate font-semibold">{name}</span>
+      <span className="break-words font-semibold md:truncate">{name}</span>
     </span>
   );
 }
@@ -99,7 +99,7 @@ function WhatsappLink({ phone, text, label }: { phone: string; text: string; lab
       href={href}
       target="_blank"
       rel="noreferrer"
-      className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
+      className="inline-flex min-h-[44px] items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
     >
       <MessageCircle aria-hidden className="h-3.5 w-3.5" />
       {label}
@@ -112,10 +112,10 @@ const td = 'px-3 py-3 align-middle';
 // No celular a linha vira um cartão: nome e ações em cima, o que aconteceu
 // embaixo, na largura toda (o cabeçalho some). No computador, tabela normal.
 const ROW =
-  'grid grid-cols-[minmax(0,1fr)_auto] items-center border-t border-border first:border-t-0 md:table-row md:first:border-t';
-const PERSON = 'col-start-1 row-start-1 min-w-0';
-const ACTIONS = 'col-start-2 row-start-1';
-const LINE = 'col-span-2 row-start-2 pt-0 text-muted-foreground md:pt-3';
+  'flex flex-wrap items-center border-t border-border first:border-t-0 md:table-row md:first:border-t';
+const PERSON = 'min-w-0 flex-1 basis-32';
+const ACTIONS = 'ml-auto max-w-full';
+const LINE = 'order-last w-full pt-0 md:w-auto text-muted-foreground md:pt-3';
 
 /**
  * "Para revisar" (#399, prancha Pn-02): numa fila só, o que os membros
@@ -190,7 +190,7 @@ export function ReviewScreen({
   const [tab, setTab] = useState<Tab>(initialTab);
   useTopBarTitle(subpage ? TAB_TITLE[tab] : null);
   const [filter, setFilter] = useState<ReviewFilter>('all');
-  const podeEnviar = panelSections(g.role).some((s) => s.section === 'send');
+  const canSend = panelSections(g.role).some((s) => s.section === 'send');
 
   const queueKey = [...orgKeys.all(g.id), 'review'] as const;
   const riskKey = [...orgKeys.all(g.id), 'at-risk'] as const;
@@ -229,7 +229,7 @@ export function ReviewScreen({
   return (
     <div className="space-y-4">
       {/* A Pn-02 não tem ações no topo; no celular, o verde de enviar plano (Pn-M3). */}
-      {podeEnviar && (
+      {canSend && (
         <PanelActions
           mobile={
             <Link
@@ -266,7 +266,7 @@ export function ReviewScreen({
               aria-selected={tab === t.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                'flex h-[30px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2.5 text-[13px] font-semibold',
+                'flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2.5 text-[13px] font-semibold',
                 tab === t.key
                   ? 'bg-muted text-foreground'
                   : 'text-muted-foreground hover:text-foreground',
@@ -285,7 +285,7 @@ export function ReviewScreen({
                 aria-pressed={filter === f.key}
                 onClick={() => setFilter(f.key)}
                 className={cn(
-                  'h-[30px] rounded-lg px-2.5 text-[13px] font-semibold',
+                  'min-h-[44px] rounded-lg px-2.5 text-[13px] font-semibold',
                   filter === f.key
                     ? 'bg-primary/10 text-primary shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.4)]'
                     : 'bg-card text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]',
@@ -358,7 +358,7 @@ export function ReviewScreen({
                     <Tag label={reviewKindLabel(i)} />
                   </td>
                   <td className={cn(td, LINE)}>
-                    <span className="line-clamp-2">
+                    <span className="md:line-clamp-2">
                       {i.alert && (
                         <span className="mr-1.5 align-middle">
                           <Tag label="atenção" />
@@ -374,7 +374,7 @@ export function ReviewScreen({
                     <div className="flex flex-wrap items-center justify-end gap-1.5">
                       <Link
                         href={go.href}
-                        className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
+                        className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
                       >
                         {go.label}
                       </Link>
@@ -389,14 +389,14 @@ export function ReviewScreen({
                         <Button
                           size="sm"
                           variant="text"
-                          className="h-8"
+                          className="min-h-[44px]"
                           disabled={seen.isPending && seen.variables?.refId === i.refId}
                           onClick={() => seen.mutate(i)}
                         >
                           Visto
                         </Button>
                       ) : (
-                        <span className="inline-flex h-8 items-center gap-1 px-1 text-xs font-semibold text-primary">
+                        <span className="inline-flex min-h-[44px] items-center gap-1 px-1 text-xs font-semibold text-primary">
                           <Check aria-hidden className="h-3.5 w-3.5" />
                           revisado
                         </span>
@@ -449,7 +449,7 @@ function RiskTab({
                 aria-label="Entra na lista depois de"
                 value={riskDays}
                 onChange={(e) => onRiskDays(Number(e.target.value))}
-                className="h-8 rounded-lg bg-card px-2 text-sm font-semibold shadow-[inset_0_0_0_1px_hsl(var(--border))]"
+                className="min-h-[44px] max-w-full rounded-lg bg-card px-2 text-sm font-semibold shadow-[inset_0_0_0_1px_hsl(var(--border))]"
               >
                 {riskDaysOptions(riskDays).map((d) => (
                   <option key={d} value={d}>
@@ -513,7 +513,7 @@ function RiskTab({
                   <Tag label={riskKindLabel(r)} />
                 </td>
                 <td className={cn(td, LINE)}>
-                  <span className="line-clamp-2">{riskLine(r)}</span>
+                  <span className="md:line-clamp-2">{riskLine(r)}</span>
                 </td>
                 <td className={cn(td, 'hidden truncate text-muted-foreground xl:table-cell')}>
                   {sharesLine(r.shares)}
@@ -522,7 +522,7 @@ function RiskTab({
                   <div className="flex flex-wrap items-center justify-end gap-1.5">
                     <Link
                       href={`${panelHref(groupId, 'members')}/${r.membershipId}`}
-                      className="inline-flex h-8 items-center rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
+                      className="inline-flex min-h-[44px] items-center rounded-lg px-2.5 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))] hover:bg-muted"
                     >
                       Abrir ficha
                     </Link>

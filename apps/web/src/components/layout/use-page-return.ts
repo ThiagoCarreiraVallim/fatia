@@ -37,7 +37,7 @@ function isPreviousEntry(parent: string, lengthBefore: number) {
 }
 
 /** O título pode chegar depois do esqueleto. Não roubar o foco de um campo ou diálogo. */
-function focusPage(origin?: Origin) {
+function focusPage(origin?: Origin, initial = false) {
   let observer: MutationObserver | undefined;
   let timer: ReturnType<typeof setTimeout>;
   function stop() {
@@ -49,7 +49,13 @@ function focusPage(origin?: Origin) {
     window.removeEventListener('wheel', stop);
   }
   function focus() {
+    const panel = document.querySelector<HTMLElement>('[data-page-scroll]');
     if (
+      (initial &&
+        (location.hash ||
+          window.scrollY ||
+          panel?.scrollTop ||
+          document.activeElement !== document.body)) ||
       document.querySelector('[aria-modal="true"]') ||
       document.activeElement?.matches('input, textarea, select, [contenteditable=true]')
     ) {
@@ -67,7 +73,6 @@ function focusPage(origin?: Origin) {
         );
     if (!target || target.closest('[inert], [hidden], [aria-hidden="true"]')) return;
     // No computador quem rola é o conteúdo, com o topo e a lateral fixos.
-    const panel = document.querySelector<HTMLElement>('[data-page-scroll]');
     if (panel) panel.scrollTop = origin?.panelScroll ?? 0;
     if (origin && window.scrollY !== origin.scroll) {
       window.scrollTo({ top: origin.scroll, behavior: 'instant' });
@@ -182,7 +187,9 @@ export function usePageReturn() {
   }, []);
 
   useEffect(() => {
-    if (current.current === pathname) return;
+    // Após cadastro ou login, o layout monta já no destino. Uma visita
+    // restaurada pelo navegador conserva a posição e o foco que recebeu.
+    if (current.current === pathname) return focusPage(undefined, true);
     const previous = origins.current.at(-1);
     const entry = pending.current;
     let origin: Origin | undefined;

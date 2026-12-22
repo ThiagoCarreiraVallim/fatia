@@ -596,7 +596,7 @@ describe('DashboardService', () => {
               kind: 'assessment',
               id: 'r1',
               title: 'Avaliação de novembro',
-              subtitle: 'pedida pela Helena · até 15 nov',
+              subtitle: 'Solicitação de Helena · até 15 nov',
               href: '/progress/assessments/requests/r1',
             },
             {

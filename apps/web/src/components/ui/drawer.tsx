@@ -130,6 +130,7 @@ const DrawerContent = React.forwardRef<
       children,
       onOpenAutoFocus,
       onCloseAutoFocus,
+      onFocusCapture,
       onPointerDownOutside,
       onEscapeKeyDown,
       onPointerDown,
@@ -149,6 +150,20 @@ const DrawerContent = React.forwardRef<
         <DrawerOverlay />
         <DrawerPrimitive.Content
           ref={ref}
+          onFocusCapture={(event) => {
+            // Um campo com autoFocus recebe foco antes do onOpenAutoFocus do
+            // Radix. O elemento anterior ainda está disponível neste evento.
+            const from = event.relatedTarget;
+            if (
+              !opener.current &&
+              from instanceof HTMLElement &&
+              from !== document.body &&
+              !event.currentTarget.contains(from)
+            ) {
+              opener.current = from;
+            }
+            onFocusCapture?.(event);
+          }}
           className={cn(
             'fixed inset-x-0 bottom-0 z-50 mt-24 flex h-auto max-h-[92vh] flex-col rounded-t-sheet border-t border-border-strong bg-card shadow-[0_-20px_50px_-20px_rgba(0,0,0,0.8)]',
             // Desktop: painel lateral de 480 px.

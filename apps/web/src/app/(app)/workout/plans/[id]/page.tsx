@@ -22,6 +22,7 @@ import { AddExerciseDrawer } from '@/components/workout/add-exercise-drawer';
 import { PlanExerciseRow } from '@/components/workout/plan-exercise-row';
 import { PlanExerciseSheet } from '@/components/workout/plan-exercise-sheet';
 import { PlanMuscleBar } from '@/components/workout/plan-muscle-bar';
+import { useStartSession } from '@/components/workout/use-start-session';
 import { useUnitPrefs } from '@/components/you/use-unit-prefs';
 import { Skeleton } from '@/components/ui/skeleton';
 import { EmptyState } from '@/components/ui/empty-state';
@@ -165,17 +166,7 @@ export default function PlanDetailPage() {
     },
   });
 
-  const start = useMutation({
-    mutationFn: () =>
-      workoutApi.startSession({
-        planId: id,
-        startedAt: new Date().toISOString(),
-      }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['workout', 'active'] });
-      router.push('/workout');
-    },
-  });
+  const start = useStartSession();
 
   // Al-T7: a barra diz o modo ("Plano" / "Editando plano"); o nome vem grande embaixo.
   useTopBarTitle(editing ? 'Editando plano' : 'Plano');
@@ -412,7 +403,7 @@ export default function PlanDetailPage() {
           ) : (
             <Button
               className="min-h-14 flex-1 rounded-pill whitespace-normal text-[15px] font-bold [overflow-wrap:anywhere]"
-              onClick={() => start.mutate()}
+              onClick={() => start.mutate(id, { onSuccess: () => router.push('/workout') })}
               disabled={start.isPending || exercises.length === 0}
             >
               <Play size={16} aria-hidden />

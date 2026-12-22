@@ -25,9 +25,9 @@ import { useCircuitRun } from './use-circuit-run';
 import { cn } from '@/lib/utils';
 
 const roundBtn =
-  'anim-press flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-muted text-foreground';
+  'anim-press flex size-[56px] shrink-0 items-center justify-center rounded-full bg-muted text-foreground';
 const darkBtn =
-  'anim-press flex h-14 items-center justify-center rounded-pill bg-foreground text-[15px] font-bold text-background disabled:opacity-60';
+  'anim-press flex min-h-[56px] items-center justify-center rounded-pill bg-foreground text-[15px] font-bold text-background disabled:opacity-60';
 
 /**
  * O relógio do circuito (#380): AMRAP (Al-T4), For Time (Al-T4c, e o fim
@@ -60,7 +60,7 @@ export function CircuitRun({
   ) : null;
 
   return (
-    <DockedPage className="relative isolate px-4 pt-[env(safe-area-inset-top)]">
+    <DockedPage className="relative isolate gap-[16px] px-[16px] pt-[env(safe-area-inset-top)]">
       {intervals && !done && (
         <div
           aria-hidden
@@ -77,12 +77,15 @@ export function CircuitRun({
           type="button"
           aria-label="Sair do circuito"
           onClick={() => router.push('/workout/plans?tab=circuitos')}
-          className="anim-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground"
+          className="anim-press flex size-[44px] shrink-0 items-center justify-center rounded-full bg-card text-foreground"
         >
           <X size={20} aria-hidden />
         </button>
         <h1 className="flex min-w-0 flex-1 justify-center">
-          <CircuitBadge format={def.format} className="max-w-full truncate">
+          <CircuitBadge
+            format={def.format}
+            className="h-auto min-h-[22px] max-w-full whitespace-normal py-[3px] text-center [overflow-wrap:anywhere]"
+          >
             {circuitHeader(def)}
           </CircuitBadge>
         </h1>
@@ -92,7 +95,7 @@ export function CircuitRun({
           aria-pressed={run.sound}
           onClick={run.toggleSound}
           className={cn(
-            'anim-press flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-card text-foreground',
+            'anim-press flex size-[44px] shrink-0 items-center justify-center rounded-full bg-card text-foreground',
             !run.sound && 'opacity-40',
           )}
         >
@@ -140,7 +143,7 @@ export function CircuitRun({
             type="button"
             disabled={run.finish.isPending}
             onClick={() => run.finish.mutate()}
-            className="anim-press flex h-14 flex-1 items-center justify-center rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-60"
+            className="anim-press flex min-h-[56px] flex-1 items-center justify-center rounded-pill bg-primary text-[15px] font-bold text-primary-foreground disabled:opacity-60"
           >
             {run.finish.isPending ? 'Salvando...' : 'Salvar treino'}
           </button>
@@ -162,7 +165,7 @@ export function CircuitRun({
               <button
                 type="button"
                 onClick={() => run.push('skip')}
-                className="anim-press flex h-14 flex-1 items-center justify-center rounded-pill bg-muted text-[15px] font-bold text-foreground"
+                className="anim-press flex min-h-[56px] flex-1 items-center justify-center rounded-pill bg-muted text-[15px] font-bold text-foreground"
               >
                 {def.format === 'EMOM' ? 'Próximo minuto' : 'Pular fase'}
               </button>
@@ -325,21 +328,21 @@ function RoundsBody({
     <>
       {forTime ? (
         <>
-          <div className="flex items-center gap-4 rounded-[24px] bg-card p-4">
-            <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-[12px] gap-y-1 rounded-[24px] bg-card p-[16px]">
+            <div>
               <p className="text-xs text-faint">tempo</p>
               <p className="font-display text-[52px] font-bold leading-none tracking-[-0.03em] tabular-nums">
                 {formatClock(state.clockSeconds)}
               </p>
-              <p className="text-xs text-faint">o cronômetro sobe até você terminar</p>
             </div>
-            <div className="flex flex-col items-center gap-1.5">
+            <div className="flex flex-col items-center">
               <p className="text-xs text-faint">round</p>
               <p className="font-display text-[44px] font-bold leading-none tabular-nums">
                 {Math.min(rounds, state.roundsCompleted + 1)}
                 <span className="text-xl text-faint"> de {rounds}</span>
               </p>
             </div>
+            <p className="w-full text-xs text-faint">o cronômetro sobe até você terminar</p>
           </div>
           <div aria-hidden className="flex gap-1.5">
             {Array.from({ length: rounds }, (_, k) => (
@@ -358,7 +361,7 @@ function RoundsBody({
           </div>
         </>
       ) : (
-        <div className="flex items-center gap-4 rounded-[24px] bg-card p-4">
+        <div className="flex flex-wrap items-center justify-center gap-[16px] rounded-[24px] bg-card p-[16px] text-center">
           <div className="relative h-[132px] w-[132px] shrink-0">
             <svg viewBox="0 0 36 36" className="h-full w-full -rotate-90" aria-hidden>
               <circle
@@ -405,14 +408,14 @@ function RoundsBody({
                 aria-label="Tirar um round"
                 disabled={state.roundsCompleted === 0}
                 onClick={onUnround}
-                className="anim-press flex h-10 w-10 items-center justify-center rounded-full bg-surface-3 text-foreground disabled:opacity-40"
+                className="anim-press flex size-[44px] shrink-0 items-center justify-center rounded-full bg-surface-3 text-foreground disabled:opacity-40"
               >
                 <Minus size={14} aria-hidden />
               </button>
               <button
                 type="button"
                 onClick={onRound}
-                className="anim-press h-10 rounded-full bg-primary px-4 text-sm font-bold text-primary-foreground"
+                className="anim-press min-h-[44px] rounded-full bg-primary px-[16px] text-sm font-bold text-primary-foreground"
               >
                 +1 round
               </button>
@@ -433,7 +436,7 @@ function RoundsBody({
           <button
             type="button"
             onClick={onSkipRest}
-            className="anim-press mt-1 h-10 rounded-full bg-muted px-4 text-sm font-bold text-foreground"
+            className="anim-press mt-1 min-h-[44px] rounded-full bg-muted px-4 text-sm font-bold text-foreground"
           >
             Pular descanso
           </button>

@@ -18,6 +18,7 @@ import {
   filledFormSections,
   initialsOf,
   measureError,
+  requestCopy,
   requestedProgress,
   requestedRows,
   sectionSummary,
@@ -38,13 +39,11 @@ function todayLocal(): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
-const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] ?? 'A equipe';
-
 /**
  * "Nova avaliação" (Al-G3) e a avaliação pedida (Al-G3b), #383 — réplica de
  * `apps/web/src/components/progress/assessments/assessment-form.tsx`: seções
  * em acordeão, uma aberta por vez, com o resumo do preenchido na linha; no
- * pedido, o bloco "Pedidas pela Helena" com os testes e as métricas em linha.
+ * pedido, o bloco "Pedidos de Helena" com os testes e as métricas em linha.
  */
 export function AssessmentFormScreen({ request }: { request?: AssessmentRequest }) {
   const router = useRouter();
@@ -67,7 +66,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
   const progress = request ? requestedProgress(request, form, custom) : null;
   const { input, errors, empty } = assessmentInputFrom(form, custom);
   const hasErrors = Object.keys(errors).length > 0;
-  const who = request ? firstName(request.requestedByName) : null;
+  const copy = request ? requestCopy(request.requestedByName) : null;
 
   const dirty =
     takenOn !== today ||
@@ -209,7 +208,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
       }
       footer={
         <Button size="xl" className="flex-1" loading={save.isPending} onPress={submit}>
-          {request ? `Enviar para a ${who}` : 'Salvar avaliação'}
+          {copy ? copy.send : 'Salvar avaliação'}
         </Button>
       }
     >
@@ -224,11 +223,9 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
               </View>
               <View className="min-w-0 flex-1">
                 <Text className="font-sans-bold text-[15px] text-foreground">
-                  {`Pedida pela ${who} · até ${assessmentDay(request.dueOn)}`}
+                  {`${copy!.from} · até ${assessmentDay(request.dueOn)}`}
                 </Text>
-                <Text className="text-[13px] text-muted-foreground">
-                  Ela vê só o que você enviar aqui, enquanto você compartilhar Corpo.
-                </Text>
+                <Text className="text-[13px] text-muted-foreground">{copy!.sees}</Text>
               </View>
             </View>
             <View
@@ -236,7 +233,7 @@ export function AssessmentFormScreen({ request }: { request?: AssessmentRequest 
               style={{ borderWidth: 1.5, borderColor: colors.warning }}
             >
               <View className="flex-row flex-wrap items-center justify-between gap-1 pb-1">
-                <Text className="font-sans-bold text-[15px] text-foreground">{`Pedidas pela ${who}`}</Text>
+                <Text className="font-sans-bold text-[15px] text-foreground">{copy!.items}</Text>
                 <Text className="font-sans-semibold text-[13px] text-muted-foreground">
                   {`${progress!.done}/${progress!.total}`}
                 </Text>

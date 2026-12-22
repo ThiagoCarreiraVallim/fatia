@@ -18,6 +18,7 @@ import {
   filledFormSections,
   initialsOf,
   measureError,
+  requestCopy,
   requestedProgress,
   requestedRows,
   sectionSummary,
@@ -38,8 +39,6 @@ const todayIso = () => {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 };
 
-const firstName = (name: string | null) => name?.trim().split(/\s+/)[0] ?? 'A equipe';
-
 /** O que a tela precisa do pedido: o do aluno ou o da tabela da equipe. */
 type RequestLike = Pick<
   AssessmentRequest,
@@ -59,7 +58,7 @@ const inputCls = (err: boolean) =>
  * Circunferências, Dobras, Bioimpedância e Pressão e FC (o contador N/5), e
  * os testes como sexta, opcional. A linha de cada seção mostra o que já foi
  * preenchido. Os campos são digitáveis (vírgula ou ponto), com a faixa
- * conferida ao sair do campo. No pedido, o bloco "Pedidas pela Helena" vem
+ * conferida ao sair do campo. No pedido, o bloco "Pedidos de Helena" vem
  * primeiro, com as métricas próprias e os testes em linha.
  */
 export function AssessmentForm({
@@ -93,7 +92,7 @@ export function AssessmentForm({
   const progress = request ? requestedProgress(request, form, custom) : null;
   const { input, errors, empty } = assessmentInputFrom(form, custom);
   const hasErrors = Object.keys(errors).length > 0;
-  const who = request ? firstName(request.requestedByName) : null;
+  const copy = request ? requestCopy(request.requestedByName) : null;
 
   const dirty =
     takenOn !== today ||
@@ -269,16 +268,14 @@ export function AssessmentForm({
                 {initialsOf(request.requestedByName ?? 'Equipe')}
               </span>
               <div className="min-w-0">
-                <p className="font-bold">{`Pedida pela ${who} · até ${assessmentDay(request.dueOn)}`}</p>
-                <p className="text-[13px] text-muted-foreground">
-                  Ela vê só o que você enviar aqui, enquanto você compartilhar Corpo.
-                </p>
+                <p className="font-bold">{`${copy!.from} · até ${assessmentDay(request.dueOn)}`}</p>
+                <p className="text-[13px] text-muted-foreground">{copy!.sees}</p>
               </div>
             </div>
           )}
           <section className="flex flex-col gap-2 rounded-card border-[1.5px] border-[hsl(var(--warning)/0.8)] p-4">
             <div className="flex items-center justify-between pb-1">
-              <h2 className="text-[15px] font-bold">{team ? 'Pedidas' : `Pedidas pela ${who}`}</h2>
+              <h2 className="text-[15px] font-bold">{team ? 'Pedidas' : copy!.items}</h2>
               <span className="text-[13px] font-semibold tabular-nums text-muted-foreground">
                 {`${progress!.done}/${progress!.total}`}
               </span>
@@ -357,7 +354,7 @@ export function AssessmentForm({
           : team
             ? `Registrar para ${team.firstName} confirmar`
             : request
-              ? `Enviar para a ${who}`
+              ? copy!.send
               : 'Salvar avaliação'}
       </Button>
     </form>

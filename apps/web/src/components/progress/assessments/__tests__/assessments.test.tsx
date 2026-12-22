@@ -164,16 +164,16 @@ describe('Nova avaliação (Al-G3)', () => {
 });
 
 describe('Avaliação pedida (Al-G3b)', () => {
-  it('"Ela vê só o que você enviar", o bloco pedido com os testes e a métrica, e "Enviar para a Helena"', async () => {
+  it('"Helena vê só o que você enviar", o bloco pedido com os testes e a métrica, e "Enviar para Helena"', async () => {
     api.submit.mockResolvedValue(assessment({ id: 'feita' }));
     const user = userEvent.setup();
     wrap(<AssessmentForm request={pedido} />);
 
-    expect(screen.getByText('Pedida pela Helena · até 6 nov')).toBeInTheDocument();
-    expect(screen.getByText(/Ela vê só o que você enviar aqui/)).toBeInTheDocument();
-    expect(screen.getByText('Pedidas pela Helena')).toBeInTheDocument();
+    expect(screen.getByText('Solicitação de Helena · até 6 nov')).toBeInTheDocument();
+    expect(screen.getByText(/^Helena vê só o que você enviar aqui/)).toBeInTheDocument();
+    expect(screen.getByText('Pedidos de Helena')).toBeInTheDocument();
     // Básico, os três testes em linha e a métrica própria.
-    const block = () => screen.getByText('Pedidas pela Helena').parentElement!;
+    const block = () => screen.getByText('Pedidos de Helena').parentElement!;
     expect(within(block()).getByText('0/5')).toBeInTheDocument();
     await user.type(screen.getByLabelText('Peso'), '70,2');
     await user.type(screen.getByLabelText('Circunferência do tórax'), '92');
@@ -184,7 +184,7 @@ describe('Avaliação pedida (Al-G3b)', () => {
       screen.getByText('Também pode enviar o resto, se quiser. Tudo opcional.'),
     ).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: 'Enviar para a Helena' }));
+    await user.click(screen.getByRole('button', { name: 'Enviar para Helena' }));
     expect(api.submit).toHaveBeenCalledWith(
       'r1',
       expect.objectContaining({

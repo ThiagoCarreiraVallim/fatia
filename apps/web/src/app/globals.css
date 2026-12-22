@@ -190,6 +190,12 @@
     outline: 2px solid hsl(var(--ring));
     outline-offset: 2px;
   }
+
+  /* O título recebe o foco por código ao abrir a página, só para o leitor de
+     tela começar por ele. Não é controle: sem isto o navegador o emoldura. */
+  :is(h1, h2, h3, [role='heading'])[tabindex='-1']:focus {
+    outline: none;
+  }
 }
 
 @layer utilities {

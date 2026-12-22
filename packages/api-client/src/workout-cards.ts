@@ -167,6 +167,11 @@ export interface WeeklySetsOverview {
   forgottenText: string;
 }
 
+/** "1 série" ou "4 séries". */
+export function setsCountLabel(sets: number): string {
+  return `${sets} ${sets === 1 ? 'série' : 'séries'}`;
+}
+
 /**
  * O card "Séries por músculo" (#476) como figura: o corpo pintado pela
  * intensidade da semana e um resumo curto (os mais treinados e os esquecidos).

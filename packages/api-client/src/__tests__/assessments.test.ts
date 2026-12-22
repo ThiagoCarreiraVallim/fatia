@@ -12,6 +12,7 @@ import {
   parseMeasure,
   requestDueLine,
   requestHeadline,
+  requestCopy,
   requestedProgress,
   sectionSummary,
   compareDiffShort,
@@ -26,6 +27,26 @@ import { configureApiClient, resetApiClient } from '../http';
 
 const cintura = ASSESSMENT_FIELDS.find((f) => f.key === 'waistCm')!;
 const flexoes = ASSESSMENT_FIELDS.find((f) => f.key === 'pushups')!;
+
+describe('textos do pedido sem presumir gênero', () => {
+  it('usa só o primeiro nome', () => {
+    expect(requestCopy('Bruno Lima')).toEqual({
+      from: 'Solicitação de Bruno',
+      items: 'Pedidos de Bruno',
+      sees: 'Bruno vê só o que você enviar aqui, enquanto você compartilhar Corpo.',
+      send: 'Enviar para Bruno',
+    });
+  });
+
+  it('sem nome, fala da equipe', () => {
+    expect(requestCopy(null)).toEqual({
+      from: 'Solicitação da equipe',
+      items: 'Pedidos da equipe',
+      sees: 'A equipe vê só o que você enviar aqui, enquanto você compartilhar Corpo.',
+      send: 'Enviar para a equipe',
+    });
+  });
+});
 
 describe('medidas digitáveis', () => {
   it('aceita vírgula ou ponto; vazio é nulo; texto é NaN', () => {
