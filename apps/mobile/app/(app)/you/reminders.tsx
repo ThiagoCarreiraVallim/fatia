@@ -1,8 +1,9 @@
+import { haptic } from '@/theme/haptics';
 import { useEffect, useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   activeRemindersLabel,
   notificationsApi,
@@ -57,6 +58,7 @@ export default function RemindersScreen() {
   const flip = useMutation({
     mutationFn: (r: Reminder) => remindersApi.update(r.id, { enabled: !r.enabled }),
     onMutate: async (r) => {
+      haptic('selection');
       await qc.cancelQueries({ queryKey: REMINDERS_KEY });
       const before = qc.getQueryData<Reminder[]>(REMINDERS_KEY);
       qc.setQueryData<Reminder[]>(REMINDERS_KEY, (old) =>
@@ -73,6 +75,7 @@ export default function RemindersScreen() {
   const night = useMutation({
     mutationFn: (enabled: boolean) => notificationsApi.setQuietHours({ enabled }),
     onMutate: async (enabled) => {
+      haptic('selection');
       await qc.cancelQueries({ queryKey: NOTIFICATION_SETTINGS_KEY });
       const before = qc.getQueryData<NotificationSettings>(NOTIFICATION_SETTINGS_KEY);
       if (before) {
@@ -127,7 +130,7 @@ export default function RemindersScreen() {
           {receiving === false ? (
             <View
               accessibilityRole="alert"
-              className="flex-row items-center gap-3 rounded-card px-4 py-3.5"
+              className="flex-row flex-wrap items-center gap-3 rounded-field px-4 py-3.5"
               style={{
                 backgroundColor: `${colors.warning}1a`,
                 borderWidth: 1,
@@ -141,7 +144,13 @@ export default function RemindersScreen() {
                 </Text>
                 <Text className="text-xs text-faint">Nada vai tocar até liberar</Text>
               </View>
-              <Button size="xs" variant="secondary" loading={allowing} onPress={() => void allow()}>
+              <Button
+                size="sm"
+                className="min-h-11"
+                variant="secondary"
+                loading={allowing}
+                onPress={() => void allow()}
+              >
                 Liberar
               </Button>
             </View>
@@ -151,7 +160,7 @@ export default function RemindersScreen() {
           {list.isError ? <ErrorState error={list.error} onRetry={() => list.refetch()} /> : null}
 
           {reminders.length > 0 ? (
-            <View className="overflow-hidden rounded-card bg-card">
+            <View className={`overflow-hidden ${surface.card}`}>
               {reminders.map((r, i) => {
                 const v = reminderVisual(r.kind);
                 return (
@@ -166,7 +175,7 @@ export default function RemindersScreen() {
                       accessibilityLabel={`${r.title}, ${reminderSummary(r)}`}
                       accessibilityHint="Abre a edição"
                       onPress={() => setSheet({ open: true, reminder: r })}
-                      className="flex-1 flex-row items-center gap-3.5"
+                      className="min-h-11 flex-1 flex-row items-center gap-3.5"
                     >
                       <ChipIcon icon={v.icon as IconName} tone={v.tone} />
                       <View className="flex-1">
@@ -186,7 +195,7 @@ export default function RemindersScreen() {
                       accessibilityLabel={`Ligar ou desligar ${r.title}`}
                       accessibilityState={{ checked: r.enabled }}
                       onPress={() => flip.mutate(r)}
-                      className="p-2"
+                      className="min-h-11 min-w-11 items-center justify-center p-2"
                     >
                       <ToggleTrack on={r.enabled} />
                     </Pressable>
@@ -208,7 +217,7 @@ export default function RemindersScreen() {
               accessibilityLabel={`Silêncio noturno, ${quiet.from} – ${quiet.to}`}
               accessibilityState={{ checked: quiet.enabled }}
               onPress={() => night.mutate(!quiet.enabled)}
-              className="flex-row items-center gap-3 rounded-card bg-card px-[18px] py-4 active:opacity-80"
+              className={`flex-row items-center gap-3 ${surface.card} px-[18px] py-4 active:opacity-80`}
             >
               <Icon name="moon" size={20} color={colors.mutedForeground} />
               <View className="flex-1">
