@@ -67,7 +67,13 @@ function NutritionPageContent() {
     queryFn: () => nutritionApi.summary(date),
   });
   // O chip escolhido vale para o cartão e para o "De onde veio".
-  const [nutrientKey, setNutrientKey] = useState<string | null>(null);
+  const nutrientKey = params.get('nutrient');
+  function selectNutrient(key: string | null) {
+    const query = new URLSearchParams(params);
+    if (key) query.set('nutrient', key);
+    else query.delete('nutrient');
+    router.replace(query.size ? `?${query.toString()}` : '/nutrition', { scroll: false });
+  }
   const nutrients = summary.data?.nutrients ?? [];
   const selectedNutrient = nutrientKey ? nutrients.find((n) => n.key === nutrientKey) : undefined;
 
@@ -111,7 +117,7 @@ function NutritionPageContent() {
           <DayNutrientsCard
             nutrients={nutrients}
             selected={selectedNutrient?.key ?? null}
-            onSelect={setNutrientKey}
+            onSelect={selectNutrient}
           />
           <DayMealSources
             meals={summary.data.meals}

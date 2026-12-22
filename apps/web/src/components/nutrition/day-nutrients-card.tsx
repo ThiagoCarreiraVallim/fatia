@@ -75,6 +75,7 @@ export function DayNutrientsCard({
         {[{ key: ALL, label: 'Todos' }, ...nutrients].map((n) => (
           <Chip
             key={n.key}
+            className="min-h-11 after:inset-0"
             data-chip={n.key}
             selected={activeKey === n.key}
             onClick={() => onSelect(n.key === ALL ? null : n.key)}
@@ -84,7 +85,7 @@ export function DayNutrientsCard({
         ))}
         <Link
           href="/nutrition/nutrient-targets"
-          className="inline-flex h-9 shrink-0 items-center gap-1 rounded-chip border border-border-strong px-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
+          className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-chip border border-border-strong px-3.5 text-sm font-semibold text-muted-foreground hover:text-foreground"
         >
           <Icon name="plus" size={16} />
           Nutriente
@@ -102,7 +103,7 @@ export function DayNutrientsCard({
               aria-label={`${kcal.label}, ${formatNutrientAmount(kcal.value, kcal.unit)}`}
               className="flex flex-col gap-2 text-left"
             >
-              <span className="flex items-end justify-between gap-3">
+              <span className="flex flex-wrap items-end justify-between gap-3">
                 <span className="flex items-baseline gap-1.5">
                   <span className="font-display text-[40px] font-bold leading-none tracking-[-0.03em] tabular-nums">
                     {formatNutrientAmount(kcal.value, '').trim()}
@@ -118,14 +119,14 @@ export function DayNutrientsCard({
             </button>
           )}
           {macros.length > 0 && (
-            <div className="grid grid-cols-3 gap-3.5 border-t border-subtle pt-3.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3.5 border-t border-subtle pt-3.5">
               {macros.map((n) => (
                 <NutrientCell key={n.key} n={n} onSelect={onSelect} />
               ))}
             </div>
           )}
           {micros.length > 0 && (
-            <div className="grid grid-cols-3 gap-3.5 border-t border-subtle pt-3.5">
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.5rem),1fr))] gap-3.5 border-t border-subtle pt-3.5">
               {micros.map((n) => (
                 <NutrientCell key={n.key} n={n} onSelect={onSelect} />
               ))}
@@ -145,7 +146,7 @@ function NutrientCell({ n, onSelect }: { n: DayNutrient; onSelect: (key: string)
       aria-label={`${n.label}, ${formatNutrientAmount(n.value, n.unit)}`}
       className="flex min-h-11 min-w-0 flex-col gap-1.5 text-left"
     >
-      <span className="truncate text-xs text-muted-foreground">{n.label}</span>
+      <span className="break-words text-xs text-muted-foreground">{n.label}</span>
       <b className="text-base tabular-nums">
         {formatNutrientAmount(n.value, '').trim()}
         <span className="text-xs font-normal text-muted-foreground"> {n.unit}</span>
@@ -170,7 +171,7 @@ function OneNutrient({ n }: { n: DayNutrient }) {
   const isGoal = n.key === 'kcal' || MACROS.includes(n.key);
   return (
     <div className={todayCard}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-sm text-muted-foreground">{n.label}</span>
         <span
           className={cn('rounded-full px-2.5 py-0.5 text-xs font-semibold', STATUS_CLASS[n.status])}
@@ -178,7 +179,7 @@ function OneNutrient({ n }: { n: DayNutrient }) {
           {dayNutrientStatusText(n)}
         </span>
       </div>
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <span className="flex items-baseline gap-1.5">
           <span className="font-display text-4xl font-bold tabular-nums">
             {formatNutrientAmount(n.value, '').trim()}

@@ -173,7 +173,10 @@ export function MealPhotoScreen() {
           id="refeicao-da-foto"
           value={refeicao}
           onChange={(e) => setRefeicao(e.target.value as MealType)}
-          className={cn(field, 'rounded-full px-3 py-1.5 text-sm font-semibold text-foreground')}
+          className={cn(
+            field,
+            'min-h-11 rounded-full px-3 py-1.5 text-sm font-semibold text-foreground',
+          )}
         >
           {(Object.keys(MEAL_TYPE_LABEL) as MealType[]).map((tipo) => (
             <option key={tipo} value={tipo}>

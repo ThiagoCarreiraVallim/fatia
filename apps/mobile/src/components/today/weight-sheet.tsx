@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, useWindowDimensions, View } from 'react-native';
 import Animated, {
   ReduceMotion,
   useAnimatedProps,
@@ -22,6 +22,8 @@ import { Drawer, DrawerScrollView } from '@/components/ui/drawer';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useToast } from '@/components/ui/toast';
+import { haptic } from '@/theme/haptics';
+import { DiscardGuard } from '@/components/ui/confirm-drawer';
 import { colors } from '@/theme/colors';
 import { dsEase } from '@/theme/motion';
 import { TABULAR } from './parts';
@@ -77,6 +79,8 @@ export function WeightSheet({
   const today = hojeIso();
   const qc = useQueryClient();
   const toast = useToast();
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 390 || fontScale > 1.15;
   const progress = useQuery({
     queryKey: ['progress', 'weight', 30],
     queryFn: () => progressApi.weight(30),
@@ -102,6 +106,7 @@ export function WeightSheet({
       void qc.invalidateQueries({ queryKey: ['progress', 'weight'] });
       void qc.invalidateQueries({ queryKey: ['weight-logs'] });
       void qc.invalidateQueries({ queryKey: ['dashboard'] });
+      haptic('success');
       toast.show({ message: `Peso salvo: ${formatDecimal(value)} kg` });
       close(false);
     },
@@ -118,8 +123,36 @@ export function WeightSheet({
   );
   const ok = delta !== null && delta <= 0;
 
+  const amount = (
+    <View className={compact ? 'w-full items-center gap-1' : 'min-w-0 flex-1 items-center gap-1'}>
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        accessibilityLiveRegion="polite"
+        style={[TABULAR, { fontSize: 72, lineHeight: 76, letterSpacing: -3.6 }]}
+        className="font-display text-foreground"
+      >
+        {shown}
+        <Text className="text-[22px] text-muted-foreground"> kg</Text>
+      </Text>
+      {delta !== null && reference ? (
+        <View
+          className="min-h-[22px] items-center justify-center rounded-pill px-2.5 py-1"
+          style={{ backgroundColor: `${ok ? colors.primary : colors.warning}24` }}
+        >
+          <Text
+            className="text-[11px] font-extrabold uppercase tracking-[0.44px]"
+            style={{ color: ok ? colors.primaryText : colors.warning }}
+          >
+            {weightDeltaSinceLabel(delta, reference.date, today)}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  );
   return (
     <Drawer open={open} onOpenChange={close}>
+      <DiscardGuard dirty={!save.isPending && value !== base.startKg} />
       <DrawerScrollView
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 32, gap: 16 }}
@@ -134,7 +167,14 @@ export function WeightSheet({
           </View>
         </View>
 
-        <View className="flex-row items-center justify-between py-2">
+        {compact && amount}
+        <View
+          className={
+            compact
+              ? 'flex-row items-center justify-evenly'
+              : 'flex-row items-center justify-between py-2'
+          }
+        >
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Menos 0,1 kg"
@@ -143,29 +183,7 @@ export function WeightSheet({
           >
             <View className="h-0.5 w-4 rounded-[1px] bg-foreground" />
           </Pressable>
-          <View className="items-center gap-1">
-            <Text
-              accessibilityLiveRegion="polite"
-              style={[TABULAR, { fontSize: 72, lineHeight: 76, letterSpacing: -3.6 }]}
-              className="font-display text-foreground"
-            >
-              {shown}
-              <Text className="text-[22px] text-muted-foreground"> kg</Text>
-            </Text>
-            {delta !== null && reference ? (
-              <View
-                className="h-[22px] items-center justify-center rounded-pill px-2.5"
-                style={{ backgroundColor: `${ok ? colors.primary : colors.warning}24` }}
-              >
-                <Text
-                  className="text-[11px] font-extrabold uppercase tracking-[0.44px]"
-                  style={{ color: ok ? colors.primaryText : colors.warning }}
-                >
-                  {weightDeltaSinceLabel(delta, reference.date, today)}
-                </Text>
-              </View>
-            ) : null}
-          </View>
+          {!compact && amount}
           <Pressable
             accessibilityRole="button"
             accessibilityLabel="Mais 0,1 kg"
@@ -178,7 +196,7 @@ export function WeightSheet({
 
         {base.points.length > 0 ? (
           <View className="gap-2 rounded-card bg-muted px-[18px] py-4">
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row flex-wrap items-center justify-between">
               <Text className="text-b2 text-foreground">30 dias</Text>
               <Text style={TABULAR} className="text-xs text-muted-foreground">
                 {formatDecimal(base.points[0]!)} → {shown}
@@ -192,7 +210,7 @@ export function WeightSheet({
           accessibilityRole="button"
           disabled={save.isPending || progress.isLoading}
           onPress={() => save.mutate()}
-          className="h-[52px] items-center justify-center rounded-field bg-primary"
+          className="min-h-[52px] items-center justify-center rounded-field bg-primary"
           style={{ opacity: save.isPending || progress.isLoading ? 0.5 : 1 }}
         >
           <Text className="text-[15px] font-bold text-primary-foreground">Salvar {shown} kg</Text>

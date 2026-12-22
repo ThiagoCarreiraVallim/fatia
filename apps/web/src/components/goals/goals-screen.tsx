@@ -227,12 +227,12 @@ function GoalCard({
         label={`${goal.title}: ${percent}%`}
       />
       {(goal.status === 'active' || expired) && (
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {expired ? (
             <Button
               size="sm"
               variant="secondary"
-              className="flex-1 bg-muted"
+              className="min-h-11 min-w-[7rem] flex-1 bg-muted"
               disabled={busy}
               onClick={onReschedule}
               aria-label={`Novo prazo para ${goal.title}`}
@@ -244,7 +244,7 @@ function GoalCard({
             <Button
               size="sm"
               variant="secondary"
-              className="flex-1 bg-muted"
+              className="min-h-11 min-w-[7rem] flex-1 bg-muted"
               disabled={busy}
               onClick={onComplete}
               aria-label={`Concluir ${goal.title}`}
@@ -257,7 +257,7 @@ function GoalCard({
             <Button
               size="sm"
               variant="secondary"
-              className="flex-1 bg-muted"
+              className="min-h-11 min-w-[7rem] flex-1 bg-muted"
               disabled={busy}
               onClick={onReport}
               aria-label={`Atualizar ${goal.title}`}
@@ -268,7 +268,7 @@ function GoalCard({
           <Button
             size="sm"
             variant="secondary"
-            className="flex-1 bg-muted"
+            className="min-h-11 min-w-[7rem] flex-1 bg-muted"
             disabled={busy}
             onClick={onArchive}
             aria-label={`Arquivar ${goal.title}`}

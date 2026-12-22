@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { useState, type ReactNode, type Ref } from 'react';
+import { RefreshControl, type ScrollView, View } from 'react-native';
 import Animated, { useSharedValue } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PageFocus } from './page-focus';
 import { useTopBarHeight, TopBar, useTopBarVisible } from './top-bar';
 import { useBottomChrome, useChromeScrollHandler } from './bottom-nav';
-import { screenBottomPadding } from './bottom-space';
+import { screenBottomPadding, footerExtraSpace } from './bottom-space';
 import { statusBarScrimHeight } from './status-bar-scrim';
 import { StatusBarScrim } from './status-bar-scrim-view';
 import { useAnyDrawerOpen } from '@/components/ui/drawer';
@@ -30,6 +30,7 @@ export function Screen({
   onRefresh,
   refreshing = false,
   scroll = true,
+  scrollRef,
   footer,
 }: {
   children: ReactNode;
@@ -43,6 +44,8 @@ export function Screen({
   refreshing?: boolean;
   /** Desligue quando a tela tiver a própria lista rolável (FlatList). */
   scroll?: boolean;
+  /** Atalhos locais para conteúdo mais abaixo na mesma tela. */
+  scrollRef?: Ref<ScrollView>;
   /**
    * O botão de ação preso embaixo (Al-T6 "Novo plano", Al-T7 "Iniciar", Al-T19
    * "Criar plano"): 14 px acima da barra, ou a 22 px do fim sem ela. O conteúdo
@@ -60,8 +63,9 @@ export function Screen({
   // Com a barra do treino em andamento, mais a altura dela para nada ficar atrás.
   const chrome = useBottomChrome();
   const dock = { navVisible: chrome.visible, workoutBar: chrome.workoutBar };
+  const [footerHeight, setFooterHeight] = useState(0);
   const paddingBottom = footer
-    ? insets.bottom + dockedActionReserve(dock)
+    ? insets.bottom + dockedActionReserve(dock) + footerExtraSpace(footerHeight)
     : screenBottomPadding({
         safeBottom: insets.bottom,
         navVisible: chrome.visible,
@@ -74,6 +78,7 @@ export function Screen({
   const body = scroll ? (
     <Animated.ScrollView
       className="flex-1"
+      ref={scrollRef}
       onScroll={onScroll}
       scrollEventThrottle={16}
       showsVerticalScrollIndicator={false}
@@ -111,6 +116,7 @@ export function Screen({
         {body}
         {footer ? (
           <View
+            onLayout={(event) => setFooterHeight(event.nativeEvent.layout.height)}
             style={{ bottom: insets.bottom + dockedActionBottom(dock) }}
             className="absolute inset-x-4 flex-row items-center gap-2"
           >

@@ -204,7 +204,7 @@ export function HabitsScreen() {
             <section aria-label="Da sua equipe" className="flex flex-col gap-2">
               {t.pending.map((h) => (
                 <div key={h.id} className="flex flex-col gap-3 rounded-card bg-card p-4">
-                  <span className="self-start rounded-chip bg-[#33200f] px-2.5 py-1 text-xs font-semibold text-foreground">
+                  <span className="self-start rounded-chip bg-muted px-2.5 py-1 text-xs font-semibold text-foreground">
                     {habitFromLabel(h)} · você pode ajustar ou recusar
                   </span>
                   <span>
@@ -215,13 +215,23 @@ export function HabitsScreen() {
                     </span>
                   </span>
                   <div className="flex flex-wrap gap-2">
-                    <Button size="xs" disabled={accept.isPending} onClick={() => accept.mutate(h)}>
+                    <Button
+                      size="xs"
+                      className="min-h-11 px-3"
+                      disabled={accept.isPending}
+                      onClick={() => accept.mutate(h)}
+                    >
                       Aceitar
                     </Button>
-                    <Button size="xs" variant="secondary" asChild>
+                    <Button size="xs" className="min-h-11 px-3" variant="secondary" asChild>
                       <Link href={`/habits/${h.id}?accept=1`}>Ajustar</Link>
                     </Button>
-                    <Button size="xs" variant="text" onClick={() => setDeclining(h)}>
+                    <Button
+                      size="xs"
+                      className="min-h-11 px-3"
+                      variant="text"
+                      onClick={() => setDeclining(h)}
+                    >
                       Recusar
                     </Button>
                   </div>
@@ -274,7 +284,10 @@ export function HabitsScreen() {
             </>
           )}
 
-          <Link href="/habits/new" className="text-[15px] font-bold text-primary-text">
+          <Link
+            href="/habits/new"
+            className="inline-flex min-h-11 items-center text-[15px] font-bold text-primary-text"
+          >
             Biblioteca de hábitos
           </Link>
         </>
