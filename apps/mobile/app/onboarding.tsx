@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View } from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { BackHandler, ScrollView, View } from 'react-native';
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import * as ImagePicker from 'expo-image-picker';
@@ -27,7 +27,7 @@ import {
   photoTestMealItems,
   photoTestSummary,
   previousOnboardingStep,
-  progressSegment,
+  onboardingProgress,
   remindersApi,
   resumeOnboardingStep,
   trialTerms,
@@ -166,6 +166,7 @@ export default function OnboardingScreen() {
     me.isFetched &&
     (!token || invite.isFetched);
 
+  const [initialFlow, setInitialFlow] = useState<FlowContext | null>(null);
   const [step, setStep] = useState<OnboardingStepKey | null>(null);
   const [resumedAt, setResumedAt] = useState<OnboardingStepKey | null>(null);
   const [objective, setObjective] = useState<BodyObjective | null>(null);
@@ -182,6 +183,7 @@ export default function OnboardingScreen() {
     const saved = redo ? null : progress.data.step;
     const p = progress.data.profile;
     const start = redo ? 'objective' : resumeOnboardingStep(ctx, saved);
+    setInitialFlow(ctx);
     setObjective(p.objective);
     setActivity(p.activityLevel);
     setBody({
@@ -265,7 +267,10 @@ export default function OnboardingScreen() {
     const prev = previousOnboardingStep(ctx, step);
     setError(null);
     if (prev) setStep(prev);
-    else if (redo) router.back();
+    else if (redo) {
+      if (router.canGoBack()) router.back();
+      else router.replace('/nutrition/goals');
+    }
   };
 
   // --- convite -------------------------------------------------------------------
@@ -543,6 +548,22 @@ export default function OnboardingScreen() {
 
   // --- desenho ---------------------------------------------------------------------
 
+  const focused = useIsFocused();
+  // O botão físico segue a mesma ordem do botão da tela. Mantém o rascunho.
+  useEffect(() => {
+    if (!focused || !step || scanning) return;
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (pending) return true;
+      if (joining) {
+        setJoining(false);
+        return true;
+      }
+      if (!previousOnboardingStep(ctx, step) && !redo) return false;
+      back();
+      return true;
+    });
+    return () => sub.remove();
+  });
   if (!ready || !step || !body) {
     return (
       <View className="flex-1 items-center justify-center bg-background">
@@ -552,7 +573,7 @@ export default function OnboardingScreen() {
   }
 
   const nav: StepNav = {
-    segment: progressSegment(step),
+    segment: onboardingProgress(ctx, step, redo, initialFlow ?? ctx),
     onBack: previousOnboardingStep(ctx, step) || redo ? back : null,
     onSkip: isSkippableStep(step) ? () => void advance({}) : null,
   };
@@ -784,6 +805,7 @@ export default function OnboardingScreen() {
   return (
     <View className="flex-1 bg-background">
       <ScrollView
+        key={step}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
           flexGrow: 1,

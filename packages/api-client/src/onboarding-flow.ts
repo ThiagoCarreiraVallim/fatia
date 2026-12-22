@@ -99,15 +99,26 @@ export function resumeOnboardingStep(
   return nextOnboardingStep(ctx, saved);
 }
 
-/** A barra de progresso tem 9 traços (etapas 2 a 10), como nas pranchas. */
-export const PROGRESS_SEGMENTS = 9;
+export type OnboardingPosition = { current: number; total: number };
 
-/** O traço da etapa (começando em 0): saúde, código e IA dividem o último. */
-export function progressSegment(step: OnboardingStepKey): number {
-  // As páginas da comunidade (#410) dividem o traço das boas-vindas.
-  const order = ONBOARDING_FLOW_ORDER.filter((s) => s !== 'community');
-  const i = step === 'community' ? 0 : order.indexOf(step);
-  return Math.min(i, PROGRESS_SEGMENTS - 1);
+/** As perguntas respondidas não desaparecem da contagem ao aceitar um convite.
+ * Refazer metas acaba em goals e não passa pelos lembretes. */
+export function onboardingProgress(
+  ctx: FlowContext,
+  step: OnboardingStepKey,
+  redo = false,
+  initial: FlowContext = ctx,
+): OnboardingPosition {
+  const index = orderOf(step);
+  const current =
+    1 +
+    onboardingSteps(initial).filter(
+      (s) => orderOf(s) < index && (!redo || orderOf(s) >= orderOf('objective')),
+    ).length;
+  const remaining = onboardingSteps(ctx).filter(
+    (s) => orderOf(s) > index && (!redo || orderOf(s) <= orderOf('goals')),
+  ).length;
+  return { current, total: current + remaining };
 }
 
 /** Da etapa 8 em diante tem "Pular" no topo. */

@@ -120,6 +120,24 @@ describe('OnboardingFlow (#371)', () => {
     document.cookie = 'fatia_convite=; Max-Age=0; Path=/';
   });
 
+  it('conta de um e leva o foco à pergunta inclusive ao voltar com a escolha preservada', async () => {
+    const user = userEvent.setup();
+    renderFlow();
+    const bar = await screen.findByRole('progressbar');
+    expect(bar).toHaveAttribute('aria-valuetext', 'Etapa 1 de 7');
+    expect(screen.getByRole('heading', { name: 'Qual é o seu objetivo?' })).toHaveFocus();
+    await user.click(screen.getByRole('radio', { name: /Perder gordura/ }));
+    await user.click(screen.getByRole('button', { name: 'Continuar' }));
+    expect(await screen.findByRole('heading', { name: 'Sobre você' })).toHaveFocus();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuetext', 'Etapa 2 de 7');
+    await user.click(screen.getByRole('button', { name: 'Voltar' }));
+    expect(await screen.findByRole('heading', { name: 'Qual é o seu objetivo?' })).toHaveFocus();
+    expect(screen.getByRole('radio', { name: /Perder gordura/ })).toHaveAttribute(
+      'aria-checked',
+      'true',
+    );
+  });
+
   it('sem convite começa no objetivo e grava a etapa seguinte a cada "Continuar"', async () => {
     const user = userEvent.setup();
     renderFlow();

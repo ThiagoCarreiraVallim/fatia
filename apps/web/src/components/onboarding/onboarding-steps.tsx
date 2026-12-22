@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import {
+  type OnboardingPosition,
   AI_COMMUNITY_COPY,
   BODY_REASONS,
   BODY_STEPPERS,
@@ -68,7 +69,7 @@ import {
 
 /** O que toda etapa recebe do fluxo para o topo. */
 export interface StepNav {
-  segment: number;
+  segment: OnboardingPosition;
   onBack: (() => void) | null;
   onSkip?: (() => void) | null;
 }
@@ -87,7 +88,7 @@ export function WelcomeStep({
   team: TeamMember[];
   sponsored: boolean;
   activeChallenge: { title: string; participants: number } | null;
-  segment: number;
+  segment: OnboardingPosition;
   onContinue: () => void;
 }) {
   const highlights = welcomeHighlights({ groupName, sponsored, activeChallenge });
@@ -628,9 +629,9 @@ export function GoalsStep({
     <StepScreen className="gap-3">
       <StepHeader segment={nav.segment} onBack={nav.onBack} />
       <div className="mt-1.5 flex flex-col gap-1">
-        <span className="text-b2 text-muted-foreground">Calorias por dia</span>
-        <div className="flex items-center justify-between">
-          <div className="flex items-baseline gap-2" aria-live="polite">
+        <h1 className="text-b2 text-muted-foreground">Calorias por dia</h1>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-baseline gap-2" aria-live="polite">
             <span className="font-display text-d2 tabular-nums">{kcalLabel(goals.kcalMin)}</span>
             <span className="text-h3 text-faint">–</span>
             <span className="font-display text-d2 tabular-nums">{kcalLabel(goals.kcalMax)}</span>
@@ -1175,19 +1176,10 @@ export const HEALTH_COPY = HEALTH_STEP_COPY;
 
 /** "Continuando de onde parou" (Onb-Retomada): toast no topo e o aviso salvo. */
 export function ResumeToast({ text }: { text: string }) {
-  const [show, setShow] = useState(true);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  useEffect(() => {
-    timer.current = setTimeout(() => setShow(false), 2600);
-    return () => {
-      if (timer.current) clearTimeout(timer.current);
-    };
-  }, []);
-  if (!show) return null;
   return (
     <div
       role="status"
-      className="anim-toast fixed left-1/2 top-[calc(env(safe-area-inset-top)+16px)] z-50 flex -translate-x-1/2 items-center gap-2 rounded-pill bg-foreground px-4 py-2.5 text-sm font-bold text-background shadow-lg"
+      className="mx-auto mb-2 flex w-fit items-center gap-2 rounded-pill bg-muted px-3 py-2 text-sm font-semibold text-foreground"
     >
       <Icon name="repeat" size={16} />
       {text}

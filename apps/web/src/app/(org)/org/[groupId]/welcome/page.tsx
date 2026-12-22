@@ -13,6 +13,7 @@ import {
   groupsApi,
   initialsOf,
   namesLine,
+  onboardingProgress,
   welcomeApi,
   welcomeCharCount,
   welcomeDraftErrors,
@@ -483,7 +484,15 @@ export default function OrgWelcomePage() {
                 )}
                 sponsored
                 activeChallenge={null}
-                segment={0}
+                segment={onboardingProgress(
+                  {
+                    invitePending: true,
+                    inCommunity: true,
+                    healthAvailable: false,
+                    aiVariant: null,
+                  },
+                  'welcome',
+                )}
                 onContinue={() => setPadrao(false)}
               />
             </div>
