@@ -1,3 +1,4 @@
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import {
@@ -7,15 +8,7 @@ import {
   stepHeight,
   usersApi,
 } from '@fatia/api-client';
-import {
-  Button,
-  Drawer,
-  DrawerScrollView,
-  DrawerFooter,
-  DrawerHeader,
-  DrawerTitle,
-  FormMessage,
-} from '@/components/ui';
+import { Button, Drawer, DrawerScrollView, DrawerTitle, FormMessage } from '@/components/ui';
 import { ValueStepper } from '@/components/progress/value-stepper';
 import { DiscardGuard } from '@/components/ui/confirm-drawer';
 import { Text } from '@/components/ui/text';
@@ -34,6 +27,7 @@ export function HeightSheet({
   onOpenChange: (open: boolean) => void;
   heightCm: number | null;
 }) {
+  const { bottom } = useSafeAreaInsets();
   const base = Math.round(heightCm ?? START_CM);
   const [draft, setDraft] = useState<string | null>(null);
   const input = draft ?? String(base);
@@ -56,14 +50,17 @@ export function HeightSheet({
   return (
     <Drawer open={open} onOpenChange={close}>
       <DiscardGuard dirty={!save.isPending && input !== String(base)} />
-      <DrawerHeader>
-        <DrawerTitle>Estatura</DrawerTitle>
-      </DrawerHeader>
       <DrawerScrollView
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={{ paddingHorizontal: 20, paddingVertical: 16, gap: 12 }}
+        contentContainerStyle={{
+          paddingHorizontal: 20,
+          paddingTop: 4,
+          paddingBottom: bottom + 20,
+          gap: 16,
+        }}
       >
+        <DrawerTitle>Estatura</DrawerTitle>
         <ValueStepper
           label="Estatura (cm)"
           unit="cm"
@@ -83,8 +80,6 @@ export function HeightSheet({
           </Text>
         )}
         <FormMessage>{save.error ? 'Não deu para salvar. Tente de novo.' : undefined}</FormMessage>
-      </DrawerScrollView>
-      <DrawerFooter>
         <Button
           size="xl"
           className="w-full"
@@ -96,7 +91,7 @@ export function HeightSheet({
         >
           Salvar
         </Button>
-      </DrawerFooter>
+      </DrawerScrollView>
     </Drawer>
   );
 }
