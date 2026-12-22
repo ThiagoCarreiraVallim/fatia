@@ -23,7 +23,7 @@ export function SideNav() {
         <Link
           href="/"
           aria-label="Fatia, ir para o Hoje"
-          className="font-display text-2xl font-bold text-primary-text"
+          className="inline-flex min-h-[44px] items-center font-display text-2xl font-bold text-primary-text"
         >
           Fatia
         </Link>
