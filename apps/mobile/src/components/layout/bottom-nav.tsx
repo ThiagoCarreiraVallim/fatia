@@ -68,11 +68,11 @@ export function useActiveSession(enabled = true) {
 
 interface BottomChrome {
   visible: boolean;
-  /** A barra "treino em andamento" está na tela: `Screen` dá mais respiro embaixo. */
-  workoutBar: boolean;
+  /** Há uma sessão, mesmo que a rota em primeiro plano esconda as barras. */
+  activeSession: boolean;
 }
 
-const BottomChromeContext = createContext<BottomChrome>({ visible: false, workoutBar: false });
+const BottomChromeContext = createContext<BottomChrome>({ visible: false, activeSession: false });
 
 /**
  * A barra escondida pela rolagem (item 4): `hide` vai de 0 (na tela) a 1 (fora,
@@ -110,8 +110,8 @@ export function BottomChromeProvider({ children }: { children: ReactNode }) {
   const pathname = usePathname() ?? '/';
   const session = useActiveSession().data ?? null;
   const visible = navBarMode(pathname, { activeSessionId: session?.id ?? null }) === 'visible';
-  const workoutBar = visible && session !== null;
-  const value = useMemo(() => ({ visible, workoutBar }), [visible, workoutBar]);
+  const activeSession = session !== null;
+  const value = useMemo(() => ({ visible, activeSession }), [visible, activeSession]);
 
   const hide = useSharedValue(0);
   const target = useSharedValue(0);
@@ -311,7 +311,7 @@ function TabPill({ index, slot, inset }: { index: number; slot: number; inset: n
 export function BottomNav() {
   const pathname = usePathname() ?? '/';
   const insets = useSafeAreaInsets();
-  const { visible, workoutBar } = useBottomChrome();
+  const { visible, activeSession: workoutBar } = useBottomChrome();
   const motion = useContext(ChromeMotionContext);
   const session = useActiveSession().data ?? null;
   const menu = useAiMenu();

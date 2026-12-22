@@ -1,4 +1,4 @@
-import { DOCKED_ACTION_HEIGHT, dockedActionBottom } from '@fatia/api-client';
+import { DOCKED_ACTION_HEIGHT, dockedActionBottom, keepMountedOnBlur } from '@fatia/api-client';
 
 /**
  * As medidas do que fica embaixo das telas (#369), as mesmas do PWA: a barra
@@ -9,6 +9,20 @@ export const NAV_BOTTOM = 22;
 export const NAV_HEIGHT = 68;
 export const ACTIVE_WORKOUT_BAR_HEIGHT = 56;
 export const ACTIVE_WORKOUT_BAR_GAP = 10;
+
+/**
+ * A aba continua montada atrás dos formulários. Se perder o espaço das barras
+ * ao abrir uma tarefa, o Android encurta a lista e desloca a última linha.
+ */
+export function screenBars(
+  routeName: string,
+  hasBar: boolean,
+  chrome: { visible: boolean; activeSession: boolean },
+) {
+  const tab = keepMountedOnBlur(routeName);
+  const navVisible = tab || chrome.visible;
+  return { hasBar: !tab && hasBar, navVisible, workoutBar: navVisible && chrome.activeSession };
+}
 
 /** Respiro no fim da tela sem barra (tarefas de foco). */
 const BREATHING_ROOM = 16;

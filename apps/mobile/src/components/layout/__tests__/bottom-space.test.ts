@@ -1,5 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { screenBottomPadding, footerExtraSpace, footerLift } from '../bottom-space';
+import { screenBars, screenBottomPadding, footerExtraSpace, footerLift } from '../bottom-space';
+
+describe('screenBars', () => {
+  it.each([false, true])(
+    'Você mantém o espaço das barras atrás de Apagar conta (treino: %s)',
+    (activeSession) => {
+      const before = screenBars('you/index', false, { visible: true, activeSession });
+      const behind = screenBars('you/index', true, { visible: false, activeSession });
+      expect(behind).toEqual(before);
+      expect(behind).toEqual({ hasBar: false, navVisible: true, workoutBar: activeSession });
+      expect(screenBars('you/delete', true, { visible: false, activeSession })).toEqual({
+        hasBar: true,
+        navVisible: false,
+        workoutBar: false,
+      });
+    },
+  );
+});
 
 /**
  * O respiro embaixo das telas (#369): a barra flutua 22 px acima da área
