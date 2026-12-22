@@ -134,7 +134,7 @@ function plan(
   return { id: 'plan-1', userId: 'user-1', name: 'Peito', exercises };
 }
 
-/** O client da renderização corrente — só o teste do `cancelQueries` precisa. */
+/** Cache da visita atual ao plano. */
 let queryClient: QueryClient;
 
 function renderPage() {
@@ -445,6 +445,29 @@ describe('PlanDetailPage — reordenação', () => {
 
 describe('PlanDetailPage — ver e configurar (Al-T7, #378)', () => {
   const updatePlanExercise = vi.mocked(workoutApi.updatePlanExercise);
+
+  it('entra na sessão sem exibir a lista de treinos anterior durante a consulta', async () => {
+    getPersonalRecord.mockResolvedValue(null);
+    getPlan.mockResolvedValue(plan());
+    const session = {
+      id: 'session-1',
+      planId: 'plan-1',
+      userId: 'user-1',
+      startedAt: new Date().toISOString(),
+      completedAt: null,
+      notes: null,
+    };
+    vi.mocked(workoutApi.startSession).mockResolvedValueOnce(session);
+    const user = userEvent.setup();
+    renderPage();
+    const button = await screen.findByRole('button', { name: 'Iniciar Peito' });
+    await waitFor(() => expect(queryClient.getQueryData(['workout', 'active'])).toBeNull());
+    const refresh = deferred<typeof session>();
+    vi.mocked(workoutApi.getActiveSession).mockReturnValueOnce(refresh.promise);
+    await user.click(button);
+    await waitFor(() => expect(queryClient.getQueryData(['workout', 'active'])).toEqual(session));
+    refresh.resolve(session);
+  });
 
   it('abre no modo ver: resumo, histórico e divisão por grupo, sem setas', async () => {
     getPersonalRecord.mockResolvedValue(null);

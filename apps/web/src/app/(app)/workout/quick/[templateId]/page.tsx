@@ -103,7 +103,8 @@ export default function QuickTemplatePage() {
         startedAt: new Date().toISOString(),
       });
     },
-    onSuccess: () => {
+    onSuccess: (session) => {
+      qc.setQueryData(['workout', 'active'], session);
       qc.invalidateQueries({ queryKey: ['workout', 'active'] });
       qc.invalidateQueries({ queryKey: ['workout', 'plans'] });
       router.push('/workout');
