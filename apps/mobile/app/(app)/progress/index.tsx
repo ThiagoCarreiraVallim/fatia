@@ -1,5 +1,6 @@
+import { PageLink } from '@/components/layout/page-focus';
 import { useState, type ReactNode } from 'react';
-import { Pressable, View } from 'react-native';
+import { useWindowDimensions, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -23,7 +24,7 @@ import {
   strengthTrend,
   workoutApi,
 } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Screen } from '@/components/layout/screen';
 import { Segmented } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
@@ -37,6 +38,8 @@ import { colors } from '@/theme/colors';
  */
 export default function ProgressScreen() {
   const router = useRouter();
+  const { width, fontScale } = useWindowDimensions();
+  const stack = width < 360 || fontScale > 1.25;
   const qc = useQueryClient();
   const params = useLocalSearchParams<{ days?: string }>();
   const range = overviewRange(params.days);
@@ -164,17 +167,16 @@ export default function ProgressScreen() {
           value={range}
           onChange={(next) => router.setParams({ days: next })}
         />
-        <View className="gap-3 rounded-card bg-card p-4">
-          <Pressable
-            accessibilityRole="link"
+        <View className={`gap-3 ${surface.card} p-4`}>
+          <PageLink
             accessibilityLabel={`Peso: ${current === null ? 'sem registro' : `${formatDecimal(current)} kg`}. Ver gráfico`}
             onPress={() => go(chartDestination('weight', range))}
             className="gap-1"
           >
-            <View className="flex-row items-center justify-between">
+            <View className="flex-row flex-wrap items-center justify-between">
               <Text className="text-[15px] text-muted-foreground">Peso</Text>
               {w && weightValues.length >= 2 ? (
-                <ToneBadge tone="ok" label={signedDelta(w.totalDeltaKg, 'kg')} />
+                <ToneBadge tone="mute" label={signedDelta(w.totalDeltaKg, 'kg')} />
               ) : null}
             </View>
             <View className="flex-row items-baseline">
@@ -183,55 +185,56 @@ export default function ProgressScreen() {
               </Text>
               <Text className="ml-1 font-sans-semibold text-base text-muted-foreground">kg</Text>
             </View>
-            <Sparkline values={weightValues} height={48} fill={false} />
-          </Pressable>
+            {weightValues.length >= 2 ? <Sparkline values={weightValues} height={96} /> : null}
+          </PageLink>
 
-          <View className="flex-row gap-2">
+          <View className={stack ? 'gap-2' : 'flex-row gap-2'}>
             {minis.map((m) => (
-              <Pressable
+              <PageLink
                 key={m.label}
-                accessibilityRole="link"
+                style={stack ? undefined : { flexBasis: 0 }}
+
                 accessibilityLabel={`${m.label}: ${m.value}${m.unit}`}
                 onPress={() => go(chartDestination(m.kind, range))}
-                className="flex-1 basis-0 gap-0.5 rounded-[14px] bg-muted px-2.5 pb-2 pt-2.5"
+                className={`grow shrink gap-0.5 ${surface.icon} px-2.5 pb-2 pt-2.5`}
               >
                 <View className="flex-row items-center gap-1">
                   <Icon name={m.icon} size={16} color={m.color} />
                   <Text className="text-[12px] text-muted-foreground">{m.label}</Text>
                 </View>
-                <Text className="font-sans-bold text-base text-foreground" numberOfLines={1}>
+                <Text className="font-sans-bold text-base text-foreground">
                   {m.value}
                   <Text className="font-sans-semibold text-[11px] text-muted-foreground">
                     {m.unit}
                   </Text>
                 </Text>
                 {m.chart}
-              </Pressable>
+              </PageLink>
             ))}
           </View>
 
-          <Pressable
-            accessibilityRole="link"
+          <PageLink
             onPress={() => go(chartDestination('weight', range))}
-            className="min-h-[32px] flex-row items-center justify-between border-t border-border pt-3"
+            className="min-h-11 flex-row items-center justify-between border-t border-border pt-3"
           >
-            <Text className="font-sans-bold text-sm text-foreground">Ver todos os gráficos</Text>
+            <Text className="shrink font-sans-bold text-sm text-foreground">
+              Ver todos os gráficos
+            </Text>
             <Icon name="chevR" size={16} color={colors.faintForeground} />
-          </Pressable>
+          </PageLink>
         </View>
 
-        <Pressable
-          accessibilityRole="link"
+        <PageLink
           accessibilityLabel={
             report
               ? `Constância: ${report.streak.periodos} dias seguidos, ${report.activeDays} de ${report.totalDays} dias ativos`
               : 'Constância'
           }
           onPress={() => go('/progress/consistency')}
-          className="gap-3 rounded-card bg-card p-4"
+          className={`gap-3 ${surface.card} p-4`}
         >
-          <View className="flex-row items-center justify-between gap-2">
-            <Text className="flex-1 text-[15px] text-muted-foreground" numberOfLines={1}>
+          <View className="flex-row flex-wrap items-center justify-between gap-2">
+            <Text className="flex-1 text-[15px] text-muted-foreground">
               Constância
               {report ? (
                 <Text className="text-warning">
@@ -256,11 +259,12 @@ export default function ProgressScreen() {
               />
             ))}
           </View>
-        </Pressable>
+        </PageLink>
 
-        <View className="flex-row gap-2">
+        <View className={stack ? 'gap-2' : 'flex-row gap-2'}>
           {/* % de gordura da avaliação mais recente (Al-G2, #383); no canto, os pedidos em aberto. */}
           <SmallCard
+            stack={stack}
             onPress={() => go('/progress/assessments')}
             icon="ruler"
             color={colors.steps}
@@ -269,6 +273,7 @@ export default function ProgressScreen() {
             badge={requests.data?.length || null}
           />
           <SmallCard
+            stack={stack}
             onPress={() => go('/progress/records')}
             icon="trophy"
             color={colors.steps}
@@ -276,6 +281,7 @@ export default function ProgressScreen() {
             label="recordes"
           />
           <SmallCard
+            stack={stack}
             onPress={() => go('/progress/achievements')}
             icon="medal"
             color={colors.primaryText}
@@ -289,6 +295,7 @@ export default function ProgressScreen() {
 }
 
 function SmallCard({
+  stack,
   onPress,
   icon,
   color,
@@ -296,7 +303,8 @@ function SmallCard({
   label,
   badge = null,
 }: {
-  onPress?: () => void;
+  stack: boolean;
+  onPress: () => void;
   icon: IconName;
   color: string;
   value: string;
@@ -321,16 +329,14 @@ function SmallCard({
       <Text className="text-[13px] text-muted-foreground">{label}</Text>
     </>
   );
-  return onPress ? (
-    <Pressable
-      accessibilityRole="link"
-      accessibilityLabel={`${value} ${label}`}
+  return (
+    <PageLink
+      accessibilityLabel={`${value} ${label}${badge ? `, ${badge} ${badge === 1 ? 'avaliação pedida' : 'avaliações pedidas'}` : ''}`}
       onPress={onPress}
-      className="flex-1 basis-0 gap-1 rounded-card bg-card p-3.5"
+      style={stack ? undefined : { flexBasis: 0 }}
+      className={`grow shrink gap-1 ${surface.card} p-3.5`}
     >
       {body}
-    </Pressable>
-  ) : (
-    <View className="flex-1 basis-0 gap-1 rounded-card bg-card p-3.5">{body}</View>
+    </PageLink>
   );
 }
