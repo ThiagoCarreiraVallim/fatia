@@ -9,6 +9,14 @@ function Page() {
     <TopBarProvider>
       <AppTopBar />
       <main>
+        {location.pathname === '/you' && (
+          <>
+            <h1>Você</h1>
+            <a href="/chat" onClick={(e) => e.preventDefault()}>
+              Conversas
+            </a>
+          </>
+        )}
         {location.pathname === '/nutrition' && (
           <>
             <h1>Nutrição</h1>
@@ -102,4 +110,16 @@ it('não deixa o segundo toque no mesmo lugar acionar o conteúdo que acaba de e
   expect(click).not.toHaveBeenCalled();
   fireEvent.click(title, { ...position, clientX: 180 });
   expect(click).toHaveBeenCalledTimes(1);
+});
+
+it('volta à linha Conversas mesmo quando o servidor já criou o endereço da conversa', async () => {
+  history.replaceState(null, '', '/you');
+  const view = render(<Page />);
+  fireEvent.click(screen.getByRole('link', { name: 'Conversas' }));
+  history.pushState(null, '', '/chat/1816656d-961c-4cf7-8d9f-fe74507c3408');
+  view.rerender(<Page />);
+  history.replaceState(null, '', '/you');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  view.rerender(<Page />);
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Conversas' })).toHaveFocus());
 });

@@ -177,8 +177,13 @@ export function usePageReturn() {
     let origin: Origin | undefined;
     if (traversing.current && previous?.from === pathname && previous.to === current.current) {
       origin = origins.current.pop();
-    } else if (entry?.from === current.current && entry.to === pathname) {
-      origins.current = [...origins.current.slice(-19), entry];
+    } else if (
+      entry?.from === current.current &&
+      (entry.to === pathname ||
+        // /chat redireciona para uma conversa nova antes de montar a página.
+        (entry.to === '/chat' && /^\/chat\/[\da-f-]{36}$/i.test(pathname)))
+    ) {
+      origins.current = [...origins.current.slice(-19), { ...entry, to: pathname }];
     } else {
       origins.current = [];
     }
