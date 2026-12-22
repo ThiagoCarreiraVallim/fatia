@@ -35,11 +35,11 @@ export function RestTimer({
 
   return (
     <div className="rounded-card border border-water/35 bg-card p-4">
-      <div className="flex items-center gap-4">
+      <div className="flex flex-wrap items-center justify-center gap-4">
         {/* O anel esvazia conforme o descanso passa. Sem região viva no número:
             anunciar cada segundo atropelaria o leitor de tela. Quem fala é o
             aviso do fim, logo abaixo. */}
-        <div role="timer" aria-label="Descanso" className="relative h-[104px] w-[104px] shrink-0">
+        <div role="timer" aria-label="Descanso" className="relative size-[6.5rem] shrink-0">
           <svg viewBox="0 0 104 104" className="h-full w-full -rotate-90" aria-hidden>
             <circle cx="52" cy="52" r={R} fill="none" strokeWidth="7" className="stroke-muted" />
             <circle
@@ -51,7 +51,7 @@ export function RestTimer({
               strokeLinecap="round"
               strokeDasharray={C}
               strokeDashoffset={C * elapsedRatio}
-              className="stroke-water transition-[stroke-dashoffset] duration-500"
+              className="stroke-water transition-[stroke-dashoffset] duration-500 motion-reduce:transition-none"
             />
           </svg>
           <p className="absolute inset-0 flex items-center justify-center font-display text-[26px] font-semibold text-foreground tabular-nums">
@@ -59,12 +59,14 @@ export function RestTimer({
           </p>
         </div>
 
-        <div className="min-w-0 flex-1 space-y-2">
+        <div className="min-w-[9.75rem] flex-1 space-y-2">
           <p className="text-[13px] font-bold text-water">
             {idle ? 'Descanso' : timer.running ? 'Descansando' : 'Pausado'}
           </p>
-          {next && <p className="truncate text-[13px] text-muted-foreground">{next}</p>}
-          <div className="flex items-center gap-2">
+          {next && (
+            <p className="[overflow-wrap:anywhere] text-[13px] text-muted-foreground">{next}</p>
+          )}
+          <div className="flex flex-wrap items-center gap-2">
             {idle ? (
               <Control label="Iniciar descanso" onClick={() => timer.start(idleSeconds)}>
                 <Play size={16} />
@@ -108,7 +110,7 @@ export function RestTimer({
         <button
           type="button"
           onClick={timer.stop}
-          className="anim-press mt-3 flex h-[60px] w-full items-center justify-center gap-1.5 rounded-full bg-water text-base font-extrabold text-[#06121f]"
+          className="anim-press mt-3 flex min-h-[60px] px-4 py-2 w-full items-center justify-center gap-1.5 rounded-full bg-water text-base font-extrabold text-background"
         >
           <SkipForward size={18} aria-hidden />
           Pular descanso
@@ -135,7 +137,7 @@ function Control({
       aria-label={label}
       disabled={disabled}
       onClick={onClick}
-      className="flex h-11 min-w-11 items-center justify-center gap-1 rounded-full bg-muted px-3 text-foreground hover:bg-accent disabled:opacity-50"
+      className="flex min-h-11 min-w-11 grow items-center justify-center gap-1 rounded-full bg-muted px-2 text-foreground hover:bg-accent disabled:opacity-50"
     >
       {children}
     </button>

@@ -189,24 +189,24 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
 | 119 | `/terms` | — | vista | — |  |
 | 120 | `/week` | vista | vista | Al-S1-Semana |  |
-| 121 | `/workout` | vista | vista | Al-T1-Treino | A semana repete blocos densos, o carrossel corta a ação secundária em 200%. Entram o título com ícone, círculos e contornos de Al-T1. Preservar os três atalhos e o diagrama anatômico real. |
-| 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda |  |
-| 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao |  |
-| 124 | `/workout/circuit/[id]` | vista | vista | Al-T4-Circuito | circuito ativo |
-| 125 | `/workout/circuits/[id]` | vista | vista | Al-T22-Criar-circuito |  |
-| 126 | `/workout/circuits/new` | vista | vista | Al-T22-Criar-circuito |  |
-| 127 | `/workout/exercise/[id]` | vista | — | Al-T9-Como-fazer |  |
-| 128 | `/workout/free` | vista | vista | Al-T17b-Treino-livre |  |
-| 129 | `/workout/history` | vista | vista | Al-T10-Historico |  |
-| 130 | `/workout/history/[id]` | vista | vista | Al-T11-Sessao-detalhe |  |
-| 131 | `/workout/offers/[id]` | vista | vista | Al-T2-Plano-recebido |  |
-| 132 | `/workout/plans` | vista | vista | Al-T6-Planos |  |
-| 133 | `/workout/plans/[id]` | vista | vista | Al-T7-Plano |  |
-| 134 | `/workout/plans/new` | vista | vista | Al-T19-Criar-plano |  |
-| 135 | `/workout/quick/[templateId]` | vista | vista | — |  |
-| 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | ativa e concluída |
-| 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao |  |
-| 138 | `/workout/templates` | vista | vista | Al-T23-Modelos |  |
+| 121 | `/workout` | vista | vista | Al-T1-Treino | Em 200% o carrossel comprime Outro plano e o nome do próximo treino. De Al-T1 vêm a semana e os atalhos leves. Colocar as duas opções em linhas próprias quando não couberem, sem trocar o mapa muscular real. |
+| 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda | As datas e a informação da semana disputam largura. Manter os pontos de Al-T24, a alternância mês e semana e o acesso ao histórico. Não simular uma aula marcada. |
+| 123 | `/workout/block` | vista | vista | Al-T12-Periodizacao | O gráfico ocupa a largura toda e os controles precisam caber antes dele. Preservar a comparação semanal de Al-T12 com a lista de valores e os dois tipos de bloco, sem depender só das cores. |
+| 124 | `/workout/circuit/[id]` | vista | vista | Al-T4-Circuito | A pessoa confere tempo e exercício à distância. Manter o relógio, o exercício central e a pausa de Al-T4, sem copiar o anel regressivo em uma contagem crescente. |
+| 125 | `/workout/circuits/[id]` | vista | vista | Al-T22-Criar-circuito | Os botões de incremento e de remoção ficam colados no editor. De Al-T22 usar linhas distintas de parâmetro e exercício, sem perder a escolha de duração ou repetições. |
+| 126 | `/workout/circuits/new` | vista | vista | Al-T22-Criar-circuito | Vazio no primeiro exercício com espaço livre, ações Salvar e Começar no rodapé. Manter a estrutura de Al-T22 sem inventar exercícios preenchidos. |
+| 127 | `/workout/exercise/[id]` | vista | — | Al-T9-Como-fazer | Instruções e diagrama competem com o título longo. Preservar as etapas numeradas e as abas de Al-T9, sem prometer o vídeo ausente. Na web o detalhe abre em folha. |
+| 128 | `/workout/free` | vista | vista | Al-T17b-Treino-livre | O bloco vazio repete o convite para incluir o primeiro exercício. Conservar busca e sugestões de Al-T17b com um alvo claro para buscar. Manter o botão de início inativo até haver exercício. |
+| 129 | `/workout/history` | vista | vista | Al-T10-Historico | Ao voltar de For Time 3 na web, Circuitos volta a Tudo e o total muda de 2 para 23. De Al-T10 adotar filtros alcançáveis e linhas de datas, sem perder a escolha ao abrir um treino e voltar. |
+| 130 | `/workout/history/[id]` | vista | vista | Al-T11-Sessao-detalhe | A faixa do resultado resume o circuito e o botão Repetir precisa de reserva sobre o menu. De Al-T11 manter o resumo e detalhes por exercício. Evitar a cor verde de treino convencional em todos os circuitos. |
+| 131 | `/workout/offers/[id]` | vista | vista | Al-T2-Plano-recebido | A oferta do exemplo já tem a opção de começar. Manter autoria, contagem e exercícios de Al-T2. Mostrar aceitar e recusar só no estado pendente real. |
+| 132 | `/workout/plans` | vista | vista | Al-T6-Planos | Ordenar e os botões secundários são pequenos. Preservar cartões resumidos, alternância plano e circuito e criação de Al-T6, sem impor gesto para reordenar. |
+| 133 | `/workout/plans/[id]` | vista | vista | Al-T7-Plano | Títulos longos perdem detalhes na mesma linha das séries. De Al-T7 manter o resumo muscular e Iniciar ao alcance. Não trocar exercícios reais pela ilustração da prancha. |
+| 134 | `/workout/plans/new` | vista | vista | Al-T19-Criar-plano | A tela começa vazia com nome, adicionar exercício e modelo. Preservar a ordem de Al-T19 e proteger mudanças antes de sair, sem preencher o nome por conta própria. |
+| 135 | `/workout/quick/[templateId]` | vista | vista | — | Sem prancha própria. A capa ocupa espaço antes da lista de séries. Manter nome, duração e volume antes dos parâmetros, sem aplicar a capa genérica de outro plano. |
+| 136 | `/workout/session/[id]` | vista | vista | Al-T3-Sessao | A 200% o nome e a ação disputam altura. No descanso o app exibe a próxima série enquanto a web pode pedir o esforço. De Al-T3 manter carga, repetições e ação da série em destaque, sem reservar espaço para vídeo ausente. Manter os tempos e as voltas de Al-T5 para o fim de circuito. |
+| 137 | `/workout/session/[id]/edit` | vista | — | Al-T17-Editar-sessao | Exercícios e séries se estendem por baixo da barra de ações durante a edição. De Al-T17 reter a ação de voltar ao treino e o contexto do exercício, sem encerrar ao sair do editor. A web edita na própria sessão. |
+| 138 | `/workout/templates` | vista | vista | Al-T23-Modelos | O app estava vazio e a web já tinha dois modelos da equipe. De Al-T23 trazer agrupamento por comunidade e estado vazio útil. Não preencher com modelos das pranchas. |
 | 139 | `/you` | vista | vista | Al-V1-Voce | A volta web à posição de Aparência falha e as iniciais estouram a 200%. Usar as listas delimitadas e ícones neutros de Al-V1, sem trocar o cadastro e os atalhos pelos exemplos de marketing. |
 | 140 | `/you/blocked` | vista | vista | — |  |
 | 141 | `/you/delete` | vista | vista | Al-V8-Apagar-conta |  |
@@ -233,12 +233,13 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Hoje → água, peso, refeição → Hoje
 
-| Passo                                    | Problema observado                                                                         | Correção e verificação                                                                                                                                                                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Abrir Hoje → Para fazer                  | A fila ocupava o espaço de registrar água e peso.                                          | Contagem no topo e atalho que leva à lista completa. No Android o vídeo mostra a chegada aos dois pedidos. Na web o teste verifica o foco na região.                                                                                            |
-| Água → +250 → apagar → Desfazer → Pronto | A lista removia o copo sem chance de recuperar. A página fora da folha fica inerte na web. | A ação fica dentro da folha web e no aviso acima da folha no app. Os vídeos mostram o copo de volta. A web devolve o foco a Abrir água. A API recria com a data, quantidade e nota anteriores, mas atribui outra hora e outro identificador.    |
-| Peso → +0,1 → Salvar                     | O foco sumia na volta. Ao arrastar para fechar, o ajuste se perdia.                        | A web volta ao botão atualizado. O Android exibiu 70,6 kg em Hoje. Esc pede confirmação se houve mudança. O teste da web conferiu Continuar editando com o valor ajustado.                                                                      |
-| Nutrição → registrar → Hoje              | O anel expunha o consumido com o nome de saldo, além do link correto.                      | Mantido o traço de consumo, com um só anúncio do saldo. Após as duas gravações de 110 g em sequência na mesma conta local, a árvore do Android mostrou 1.460 kcal restantes para 540 consumidas. Os vídeos são `hoje-dia`, `hoje` e `nutricao`. |
+| Passo                                    | Problema observado                                                                            | Correção e verificação                                                                                                                                                                                                                                                                                                                                                   |
+| ---------------------------------------- | --------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Abrir Hoje → Para fazer                  | A fila ocupava o espaço de registrar água e peso.                                             | Contagem no topo e atalho que leva à lista completa. No Android o vídeo mostra a chegada aos dois pedidos. Na web o teste verifica o foco na região.                                                                                                                                                                                                                     |
+| Água → +250 → apagar → Desfazer → Pronto | A lista removia o copo sem chance de recuperar. A página fora da folha fica inerte na web.    | A ação fica dentro da folha web e no aviso acima da folha no app. Os vídeos mostram o copo de volta. A web devolve o foco a Abrir água. A API recria com a data, quantidade e nota anteriores, mas atribui outra hora e outro identificador.                                                                                                                             |
+| Peso → +0,1 → Salvar                     | O foco sumia na volta. Ao arrastar para fechar, o ajuste se perdia.                           | A web volta ao botão atualizado. O Android exibiu 70,6 kg em Hoje. Esc pede confirmação se houve mudança. O teste da web conferiu Continuar editando com o valor ajustado.                                                                                                                                                                                               |
+| Peso → digitar, apagar, voltar e salvar  | Só era possível ajustar de 0,1 em 0,1. Ao introduzir o campo no app, o teclado cobriu Salvar. | O teclado decimal aceita ponto e vírgula. Vazio, texto e zero impedem salvar. A web gravou 68,6 e focou o botão atualizado. No Android, a tecla de voltar dispensou o teclado, a segunda pediu confirmação e Continuar editando manteve o valor. Salvar 70,6 ficou visível com o teclado aberto em 100% e 200%. Evidências em `onda3`, vídeos `peso-digitavel` e `peso`. |
+| Nutrição → registrar → Hoje              | O anel expunha o consumido com o nome de saldo, além do link correto.                         | Mantido o traço de consumo, com um só anúncio do saldo. Após as duas gravações de 110 g em sequência na mesma conta local, a árvore do Android mostrou 1.460 kcal restantes para 540 consumidas. Os vídeos são `hoje-dia`, `hoje` e `nutricao`.                                                                                                                          |
 
 ### Nutrição → busca → quantidade → dia
 
@@ -251,9 +252,14 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Treino → plano → sessão → fim → histórico
 
-| Passo                            | Problema observado                  | Correção e verificação                                                                                                                                      |
-| -------------------------------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Iniciar, marcar série e encerrar | O controle secundário corta a 200%. | A semana preserva o acesso ao histórico. Há gravações de sessão e de circuito em `treino` e `circuito`. Conferir também a saída para o histórico na onda 3. |
+| Passo                                        | Problema observado                                                                                                        | Correção e verificação                                                                                                                                                                                                                                                                                  |
+| -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Treino → cartão → plano                      | A 200%, Outro plano cortava. O cartão Push mostrava 26 min e a ficha mostrava 22.                                         | Botões empilhados no app ampliado. A prévia, ficha e cartão agora usam a mesma estimativa com pausas e cardio. O vídeo do Android mostra 22 min, 3 exercícios e 10 séries nas duas telas.                                                                                                               |
+| Planos → editar exercício                    | As setas pequenas e a lixeira comprimiam o nome. As etiquetas perdiam a linha de baixo.                                   | Ações de 44 em linha própria. Na ficha a 200%, séries ficam abaixo do nome. No fim da rolagem a instrução inteira aparece acima de Iniciar.                                                                                                                                                             |
+| Novo plano → nome → voltar                   | Na web o nome desaparecia ao voltar. No Android, a troca de abas desmontava o formulário sem acionar a proteção da pilha. | Confirmar o descarte pela seta, pelo botão do Android e no histórico do Chromium. Continuar editando conservou “Exemplo”. Em navegadores sem Navigation API, a confirmação cobre links e saída do documento, sem garantia no histórico interno. Vídeos `novo-plano`, `rascunho` e `rascunho-lista`.     |
+| Iniciar → concluir série → descanso          | Os comandos de tempo eram baixos. No tema claro, o texto escuro sobre azul perdia contraste.                              | Controles de 44 e cor de texto do fundo. No Android e na web foi possível pausar, somar 15 s, retomar e pular o descanso. A web também abriu a pergunta de esforço. O Android anuncia o fim e identifica o valor do anel em segundos.                                                                   |
+| Todas → editor → voltar → finalizar          | Em fonte ampliada, o total de carga e o nome do recorde perdiam espaço.                                                   | O Android voltou do editor à mesma série. Com fonte a 200%, o resumo passou a dois resultados por linha e mostrou o nome completo do exercício. A ação Salvar ficou abaixo das perguntas e da observação. O acesso ao histórico continua no topo de Treino após Salvar, preservando o destino anterior. |
+| Salvar → histórico → abrir a sessão → voltar | O filtro Circuitos da web voltava para Tudo ao sair de For Time 3.                                                        | A URL guarda o filtro. O histórico mostrou as séries novas de 575 kg no app e 540 kg na web. O navegador devolveu o foco ao link Push e manteve Circuitos ao voltar do detalhe do circuito. Gravações `treino`, `treino-200` e `historico` em `onda3`.                                                  |
 
 ### Menu da IA → conversa → cartão → registro
 
@@ -269,12 +275,17 @@ Os atalhos de 44 px são redondos. A borda de cima usa o tom mais forte da palet
 
 ### Textos para aprovação
 
-| Onde               | Situação                                                           | Proposta                                            |
-| ------------------ | ------------------------------------------------------------------ | --------------------------------------------------- |
-| Aparência no app   | Preferência nova de retorno tátil                                  | “Vibração ao interagir”                             |
-| Folhas no app      | Acessibilidade do fundo tocável                                    | “Fechar” e “Fecha a folha e volta à tela anterior.” |
-| Hoje e água        | Atalhos novos reaproveitam os nomes existentes                     | “Para fazer” com quantidade e “Desfazer”            |
-| Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno” | “Solicitação de {nome}”                             |
-| Sugestão de hábito | A contração resultou em “Da Bruno”                                 | “De {nome}”                                         |
+| Onde               | Situação                                                                    | Proposta                                                                                                  |
+| ------------------ | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| Aparência no app   | Preferência nova de retorno tátil                                           | “Vibração ao interagir”                                                                                   |
+| Folhas no app      | Acessibilidade do fundo tocável                                             | “Fechar” e “Fecha a folha e volta à tela anterior.”                                                       |
+| Hoje e água        | Atalhos novos reaproveitam os nomes existentes                              | “Para fazer” com quantidade e “Desfazer”                                                                  |
+| Peso em Hoje       | Campo e validação reutilizados de Progresso                                 | “Peso (kg)”, “Peso inválido” e “Salvar” enquanto o valor está inválido                                    |
+| Treino             | Alternativa ao gesto nos carrosséis e identificação da duração do descanso  | “Anterior”, “Próximo”, “{posição} de {total}” e “Descanso”, com valor em segundos                         |
+| Novo plano         | Confirmação reutilizada da folha                                            | “Descartar alterações?”, “O que você mudou aqui ainda não foi salvo.”, “Continuar editando” e “Descartar” |
+| Treino concluído   | A contração resultou em “Perguntas da Bruno” e “Só a Bruno vê as respostas” | “Perguntas de {nome}” e “Só {nome} vê as respostas”                                                       |
+| Leitura do resumo  | O leitor anuncia “1 séries” no total por músculo                            | “1 série” quando o total for um                                                                           |
+| Pedidos da equipe  | A contração atual presume gênero e resultou em “pedida pela Bruno”          | “Solicitação de {nome}”                                                                                   |
+| Sugestão de hábito | A contração resultou em “Da Bruno”                                          | “De {nome}”                                                                                               |
 
-Os três primeiros itens são rótulos de controles novos ou da biblioteca. As duas propostas de revisão de texto do produto não foram aplicadas.
+Os seis primeiros itens identificam componentes novos ou reutilizados. As propostas de revisão de texto das últimas quatro linhas aguardam aprovação e não foram aplicadas.

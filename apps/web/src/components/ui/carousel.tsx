@@ -24,6 +24,8 @@ type CarouselProps = {
    * de sumirem cortados no padding.
    */
   bleed?: number;
+  /** Alternativa ao arrasto para tocar ou usar o teclado. */
+  navigation?: boolean;
 };
 
 type CarouselContextProps = {
@@ -45,6 +47,10 @@ function useCarousel() {
   return context;
 }
 
+function skipMotion() {
+  return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+}
+
 const Carousel = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement> & CarouselProps
@@ -56,6 +62,7 @@ const Carousel = React.forwardRef<
       setApi,
       plugins,
       bleed = 0,
+      navigation = false,
       className,
       style,
       children,
@@ -70,14 +77,16 @@ const Carousel = React.forwardRef<
     const [canScrollPrev, setCanScrollPrev] = React.useState(false);
     const [canScrollNext, setCanScrollNext] = React.useState(false);
 
+    const [position, setPosition] = React.useState({ index: 0, count: 0 });
     const onSelect = React.useCallback((api: CarouselApi) => {
       if (!api) return;
       setCanScrollPrev(api.canScrollPrev());
       setCanScrollNext(api.canScrollNext());
+      setPosition({ index: api.selectedScrollSnap(), count: api.scrollSnapList().length });
     }, []);
 
-    const scrollPrev = React.useCallback(() => api?.scrollPrev(), [api]);
-    const scrollNext = React.useCallback(() => api?.scrollNext(), [api]);
+    const scrollPrev = React.useCallback(() => api?.scrollPrev(skipMotion()), [api]);
+    const scrollNext = React.useCallback(() => api?.scrollNext(skipMotion()), [api]);
 
     React.useEffect(() => {
       if (!api || !setApi) return;
@@ -99,7 +108,8 @@ const Carousel = React.forwardRef<
       api.on('reInit', onSelect);
       api.on('select', onSelect);
       return () => {
-        api?.off('select', onSelect);
+        api.off('select', onSelect);
+        api.off('reInit', onSelect);
       };
     }, [api, onSelect]);
 
@@ -127,6 +137,35 @@ const Carousel = React.forwardRef<
           {...props}
         >
           {children}
+          {navigation && position.count > 1 && (
+            <div className="mt-1 flex items-center justify-center gap-2">
+              <CarouselPrevious
+                type="button"
+                variant="ghost"
+                className="static size-11 translate-y-0"
+              />
+              <span role="status" className="flex items-center gap-1.5">
+                <span className="sr-only">
+                  {position.index + 1} de {position.count}
+                </span>
+                {Array.from({ length: position.count }, (_, index) => (
+                  <span
+                    key={index}
+                    aria-hidden
+                    className={cn(
+                      'h-1.5 rounded-full',
+                      index === position.index ? 'w-4 bg-primary' : 'w-1.5 bg-border-strong',
+                    )}
+                  />
+                ))}
+              </span>
+              <CarouselNext
+                type="button"
+                variant="ghost"
+                className="static size-11 translate-y-0"
+              />
+            </div>
+          )}
         </div>
       </CarouselContext.Provider>
     );

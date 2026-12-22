@@ -331,8 +331,8 @@ export function ExerciseHeading({
       onPress={() => openDetail(exerciseId)}
       className={
         hasVideo
-          ? 'h-[36px] flex-row items-center gap-1.5 self-start rounded-full bg-black/60 px-3.5 active:opacity-80'
-          : 'h-[34px] flex-row items-center gap-1.5 self-start rounded-full bg-muted px-3 active:opacity-80'
+          ? 'min-h-11 flex-row items-center gap-1.5 self-start rounded-full bg-black/60 px-3.5 active:opacity-80'
+          : 'min-h-11 flex-row items-center gap-1.5 self-start rounded-full bg-muted px-3 active:opacity-80'
       }
     >
       {hasVideo ? <Play size={14} color="#fff" fill="#fff" /> : null}
@@ -400,7 +400,7 @@ export function ExerciseHeading({
             {exerciseName}
           </Text>
           {tip ? (
-            <Text numberOfLines={4} className="text-[13px] leading-[18px] text-foreground">
+            <Text className="text-[13px] leading-[18px] text-foreground">
               {exercise?.community?.groupName ? `Dica da ${exercise.community.groupName}: ` : ''}
               {tip}
             </Text>

@@ -209,13 +209,13 @@ export function ActiveExerciseCard({
   const submitInline = useDockedAction(
     working && !isComplete ? (
       <Button
-        className="h-[60px] rounded-full"
+        className="min-h-[60px] rounded-full"
         disabled={logSet.isPending}
         loading={logSet.isPending}
         onPress={conclude}
       >
         <Check size={18} color={colors.primaryForeground} />
-        <Text className="font-sans-bold text-base text-primary-foreground">
+        <Text className="shrink text-center font-sans-bold text-base text-primary-foreground">
           Concluir série {doneSets + 1}
         </Text>
       </Button>
@@ -251,7 +251,7 @@ export function ActiveExerciseCard({
 
       {working && !isComplete ? (
         <>
-          <View className="flex-row gap-2.5">
+          <View className="flex-row flex-wrap gap-2.5">
             <ValueStepper
               label="Carga"
               unit={unitLabel}
@@ -260,7 +260,7 @@ export function ActiveExerciseCard({
                 record ? (
                   <View className="flex-row items-center gap-1">
                     <Trophy size={13} color={colors.steps} />
-                    <Text numberOfLines={1} className="font-sans-bold text-[11px] text-steps">
+                    <Text className="shrink text-center font-sans-bold text-[11px] text-steps">
                       {record}
                     </Text>
                   </View>

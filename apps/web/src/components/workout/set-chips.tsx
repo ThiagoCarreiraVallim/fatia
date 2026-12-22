@@ -141,7 +141,7 @@ export function SetChips({
                   aria-label={`Editar série ${i + 1}: ${summary}${feeling ? `, ${feeling.label}` : ''}`}
                   onClick={() => setOpenId(editing ? null : s.id)}
                   className={cn(
-                    'anim-press flex h-10 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold tabular-nums',
+                    'anim-press flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold tabular-nums',
                     editing
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-primary-soft text-foreground',
@@ -163,7 +163,7 @@ export function SetChips({
                 data-chip={n - 1}
                 aria-label={current ? `Série ${n}, a da vez` : `Série ${n}, falta`}
                 className={cn(
-                  'flex h-10 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold',
+                  'flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[13px] font-bold',
                   current
                     ? 'shadow-[inset_0_0_0_1.5px_hsl(var(--foreground))] text-foreground'
                     : 'bg-muted text-muted-foreground',
@@ -179,7 +179,7 @@ export function SetChips({
           <button
             type="button"
             onClick={onAll}
-            className="anim-press flex h-10 shrink-0 items-center gap-0.5 rounded-full bg-muted pe-2.5 ps-3.5 text-[13px] font-bold text-foreground"
+            className="anim-press flex min-h-11 shrink-0 items-center gap-0.5 rounded-full bg-muted pe-2.5 ps-3.5 text-[13px] font-bold text-foreground"
           >
             Todas
             <ChevronRight size={16} aria-hidden />

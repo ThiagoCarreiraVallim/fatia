@@ -237,7 +237,19 @@ describe('cartões de plano', () => {
   } as WorkoutPlan;
 
   it('exercícios, séries e minutos estimados', () => {
-    expect(planCardInfo(plan)).toBe('4 exercícios · 12 séries · ~31 min');
+    expect(planCardInfo(plan)).toBe('4 exercícios · 12 séries · ~26 min');
+  });
+
+  it('mostra a mesma duração da ficha com descanso próprio e cardio', () => {
+    expect(
+      planCardInfo({
+        exercises: [
+          { ...ex('peito', 3), restSeconds: 20 },
+          { ...ex('cardio', 1), cardioTarget: 'TIME', cardioDurationSeconds: 600 },
+        ],
+      }),
+    ).toBe('2 exercícios · 4 séries · ~13 min');
+    expect(planCardInfo({ exercises: [] })).toBe('0 exercícios · 0 séries');
   });
 
   it('barra de músculos pela fração das séries', () => {

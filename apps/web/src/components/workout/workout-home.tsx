@@ -66,11 +66,11 @@ function WeekStrip({ current }: { current: TrainingWeek }) {
   }
   const shown = useTrainingWeek(mondayOf(anchor), current, today);
   const arrow =
-    'anim-press relative flex h-8 w-8 items-center justify-center rounded-full text-muted-foreground after:absolute after:-inset-1.5 hover:bg-muted';
+    'anim-press relative flex h-11 w-11 items-center justify-center rounded-full text-muted-foreground hover:bg-muted';
 
   return (
     <section aria-labelledby="treino-semana" className="space-y-2.5">
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="treino-semana" className={sectionTitle}>
           Semana
         </h2>
@@ -171,14 +171,18 @@ function PlanCard({ plan }: { plan: WorkoutPlan }) {
       href={`/workout/plans/${plan.id}`}
       className={`anim-press flex h-full min-w-0 flex-col gap-2.5 ${surface.card} p-4`}
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="truncate text-[17px] font-bold text-foreground">{plan.name}</span>
+      <span className="flex flex-wrap items-center justify-between gap-2">
+        <span className="min-w-0 [overflow-wrap:anywhere] text-[17px] font-bold text-foreground">
+          {plan.name}
+        </span>
         <span className="shrink-0 rounded-pill bg-primary-soft px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wide text-primary-text">
           Seu
         </span>
       </span>
       <span className="text-[13px] text-muted-foreground">{planCardInfo(plan)}</span>
-      {preview && <span className="truncate text-sm text-foreground">{preview}</span>}
+      {preview && (
+        <span className="min-w-0 [overflow-wrap:anywhere] text-sm text-foreground">{preview}</span>
+      )}
       {bars.length > 0 && (
         <span aria-hidden className="mt-auto flex h-1.5 gap-0.5 overflow-hidden rounded-full">
           {bars.map((b) => (
@@ -202,11 +206,14 @@ function PlansSection() {
 
   return (
     <section aria-labelledby="treino-planos" className="space-y-2">
-      <div className="flex items-baseline justify-between">
+      <div className="flex flex-wrap items-center justify-between">
         <h2 id="treino-planos" className={sectionTitle}>
           Seus planos
         </h2>
-        <Link href="/workout/plans" className="text-[13px] font-bold text-primary">
+        <Link
+          href="/workout/plans"
+          className="inline-flex min-h-11 items-center text-[13px] font-bold text-primary-text"
+        >
           Ver todos
         </Link>
       </div>
@@ -230,7 +237,7 @@ function PlansSection() {
             {plans.data
               .filter((plan) => plan.kind !== 'CIRCUIT')
               .map((plan) => (
-                <CarouselItem key={plan.id} className="basis-[58%] sm:basis-1/3">
+                <CarouselItem key={plan.id} className="basis-[64%] sm:basis-1/3">
                   <PlanCard plan={plan} />
                 </CarouselItem>
               ))}
@@ -281,7 +288,9 @@ function WayTile({
       </span>
       <span className="min-w-0">
         <span className="block text-sm font-bold text-foreground">{title}</span>
-        <span className="block truncate text-xs text-muted-foreground">{hint}</span>
+        <span className="block min-w-0 [overflow-wrap:anywhere] text-xs text-muted-foreground">
+          {hint}
+        </span>
       </span>
     </Link>
   );
@@ -301,7 +310,7 @@ function OtherWays() {
         Outros jeitos de treinar
       </h2>
       {/* Modelos entra com a #379. */}
-      <div className="grid grid-cols-2 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2">
         <WayTile title="Livre" hint="monte na hora" icon={<Zap size={16} />} href="/workout/free" />
         <WayTile
           title="Só cardio"
@@ -330,7 +339,12 @@ function QuickTemplates() {
       <h2 id="treino-rapidos" className={sectionTitle}>
         Treinos rápidos
       </h2>
-      <Carousel opts={{ align: 'start', dragFree: true }} bleed={20}>
+      <Carousel
+        navigation
+        aria-labelledby="treino-rapidos"
+        opts={{ align: 'start', dragFree: true }}
+        bleed={20}
+      >
         <CarouselContent>
           {QUICK_TEMPLATES.map((q) => (
             <CarouselItem key={q.id} className="basis-[72%] sm:basis-1/2">

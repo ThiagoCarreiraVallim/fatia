@@ -6,10 +6,10 @@ import { drawerStep, updateDrawerStack } from '../drawer-state';
  * o pai fica sabendo na hora; e um rascunho mexido volta e pergunta.
  */
 describe('estado do drawer', () => {
-  it('abrir monta e sobe a folha', () => {
+  it('abrir recolhe o teclado de um campo de trás antes de subir a folha', () => {
     expect(drawerStep('closed', { type: 'open' }, false)).toEqual({
       phase: 'open',
-      effects: ['expand'],
+      effects: ['dismissKeyboard', 'expand'],
     });
   });
 
@@ -48,7 +48,7 @@ describe('estado do drawer', () => {
   it('reabrir no meio da descida sobe de novo, sem desmontar', () => {
     expect(drawerStep('closing', { type: 'open' }, false)).toEqual({
       phase: 'open',
-      effects: ['expand'],
+      effects: ['dismissKeyboard', 'expand'],
     });
   });
 

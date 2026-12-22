@@ -244,7 +244,7 @@ export function ActiveExerciseCard({
 
       {!isComplete && (
         <>
-          <div className="grid grid-cols-2 gap-2.5">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.625rem),1fr))] gap-2.5">
             <Stepper
               label={unitLabel}
               accessibleLabel={`carga em ${units.loadUnit === 'LB' ? 'libras' : 'quilos'} para ${group.exerciseName}`}
@@ -259,7 +259,7 @@ export function ActiveExerciseCard({
                 record ? (
                   <span className="inline-flex min-w-0 items-center gap-1 text-steps">
                     <Trophy size={13} aria-hidden className="shrink-0" />
-                    <span className="truncate">{record}</span>
+                    <span className="min-w-0 [overflow-wrap:anywhere]">{record}</span>
                   </span>
                 ) : null
               }
@@ -319,7 +319,7 @@ export function ActiveExerciseCard({
           baixo some na sessão; 22 px da borda, acima da área segura. */}
       <div className="sticky bottom-[calc(22px+env(safe-area-inset-bottom))] z-30 md:bottom-4">
         <Button
-          className="h-[60px] w-full rounded-full text-base font-extrabold shadow-[0_12px_32px_-8px_hsl(var(--background))]"
+          className="min-h-[60px] w-full rounded-full text-base font-extrabold shadow-[0_12px_32px_-8px_hsl(var(--background))]"
           onClick={concludeSet}
           disabled={logSet.isPending || isComplete}
         >
@@ -418,20 +418,20 @@ function Stepper({
               setEditing(false);
             }
           }}
-          className="h-12 w-full bg-transparent text-center font-display text-[40px] font-semibold text-foreground tabular-nums outline-none"
+          className="min-h-12 w-full bg-transparent text-center font-display text-[40px] font-semibold text-foreground tabular-nums outline-none"
           aria-label={`Valor de ${accessibleLabel}`}
         />
       ) : (
         <button
           type="button"
           onClick={startEditing}
-          className="h-12 min-w-14 font-display text-[40px] font-semibold leading-none text-foreground tabular-nums"
+          className="min-h-12 min-w-14 font-display text-[40px] font-semibold leading-none text-foreground tabular-nums"
           aria-label={`Editar ${accessibleLabel}: ${formatNumber(value)}`}
         >
           {formatNumber(value)}
         </button>
       )}
-      <p className="mt-1 flex h-4 max-w-full items-center text-[11px] font-bold text-muted-foreground">
+      <p className="mt-1 flex min-h-4 max-w-full items-center text-[11px] font-bold text-muted-foreground">
         {caption}
       </p>
       {hint && <p className="text-[10px] text-faint tabular-nums">{hint}</p>}

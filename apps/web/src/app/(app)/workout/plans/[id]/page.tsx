@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useParams, useRouter } from 'next/navigation';
@@ -278,14 +279,14 @@ export default function PlanDetailPage() {
               className="w-full rounded-[14px] bg-card px-3 py-1 font-display text-[32px] font-bold leading-tight tracking-[-0.02em] text-foreground outline-none ring-primary focus:ring-2"
             />
           ) : (
-            <h1 className="font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
+            <h1 className="[overflow-wrap:anywhere] font-display text-[32px] font-bold leading-tight tracking-[-0.02em]">
               {plan.data.name}
             </h1>
           )}
           <div className="flex flex-wrap items-center gap-1.5">
             <span
               className={cn(
-                'inline-flex h-[22px] items-center rounded-pill px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em]',
+                'inline-flex min-h-[22px] items-center rounded-pill px-[9px] text-[11px] font-extrabold uppercase tracking-[0.04em]',
                 plan.data.fromTemplateId
                   ? 'bg-brand text-brand-foreground'
                   : 'bg-primary-soft text-primary-text',
@@ -303,7 +304,7 @@ export default function PlanDetailPage() {
         </div>
 
         <div className="space-y-2 px-1">
-          <div className="flex items-baseline justify-between gap-2">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
             <span className="text-[13px] text-foreground">{planCountsLine(exercises)}</span>
             <span className="text-xs text-faint tabular-nums">
               ~{estimatePlanMinutes(exercises)} min
@@ -353,13 +354,13 @@ export default function PlanDetailPage() {
             <Plus size={20} className="text-primary" />
             <span>
               Plano criado! Agora{' '}
-              <span className="font-bold text-primary">adicione seu primeiro exercício</span>.
+              <span className="font-bold text-primary-text">adicione seu primeiro exercício</span>.
             </span>
           </button>
         )}
 
         {(exercises.length > 0 || editing) && (
-          <div className="rounded-card bg-card px-4">
+          <div className={`${surface.card} px-4`}>
             <ol>
               {exercises.map((ex, idx) => (
                 <PlanExerciseRow
@@ -404,13 +405,13 @@ export default function PlanDetailPage() {
             <button
               type="button"
               onClick={toggleEditing}
-              className="anim-press flex h-14 flex-1 items-center justify-center rounded-pill bg-foreground text-[15px] font-bold text-background"
+              className="anim-press flex min-h-14 flex-1 items-center justify-center rounded-pill bg-foreground text-[15px] font-bold text-background"
             >
               Salvar alterações
             </button>
           ) : (
             <Button
-              className="h-14 flex-1 rounded-pill text-[15px] font-bold"
+              className="min-h-14 flex-1 rounded-pill whitespace-normal text-[15px] font-bold [overflow-wrap:anywhere]"
               onClick={() => start.mutate()}
               disabled={start.isPending || exercises.length === 0}
             >

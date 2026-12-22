@@ -16,6 +16,7 @@ import {
   weightDeltaSinceLabel,
   weightSparkPath,
   weightSheetBase,
+  weightDraft,
   weightSheetSeries,
   whatsappShareUrl,
   WATER_GLASS_ML,
@@ -245,5 +246,24 @@ describe('Hoje (Al-H1/H3/H4/H5)', () => {
     expect(whatsappShareUrl('Metas 2 de 5 · Água 1,3 L')).toBe(
       'https://wa.me/?text=Metas%202%20de%205%20%C2%B7%20%C3%81gua%201%2C3%20L',
     );
+  });
+});
+
+describe('peso digitado em Hoje', () => {
+  it.each(['', ' ', '0', '-1', ',', '98,,', '86.2.5', '1e3', 'kg', '1.234,5', '1'.repeat(400)])(
+    'impede gravação de %s',
+    (raw) => {
+      expect(weightDraft(raw, 70).value).toBeNull();
+      expect(weightDraft(raw, 70).dirty).toBe(true);
+    },
+  );
+  it.each(['98,', '98.'])('não acusa erro no meio da digitação de %s', (raw) => {
+    expect(weightDraft(raw, 70)).toMatchObject({ input: raw, value: 98, shown: '98,0' });
+  });
+  it('preserva o último registro ao abrir e aceita os dois teclados decimais', () => {
+    expect(weightDraft(null, 70.25)).toMatchObject({ value: 70.25, input: '70,25', dirty: false });
+    expect(weightDraft(' 70.25 ', 70.25)).toMatchObject({ value: 70.25, dirty: false });
+    expect(weightDraft('68,4', 70.25)).toMatchObject({ value: 68.4, dirty: true, shown: '68,4' });
+    expect(weightDraft('68', 70)).toMatchObject({ value: 68, shown: '68,0' });
   });
 });
