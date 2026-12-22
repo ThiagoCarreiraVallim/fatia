@@ -4,7 +4,8 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FeedPage, MyGroup, Post } from '@fatia/api-client';
 
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
+  ...(await import('./search-params')),
   useParams: () => ({ groupId: 'g1' }),
   usePathname: () => '/community/g1',
 }));
@@ -118,7 +119,24 @@ function renderPage(firstPage: FeedPage = pagina(), g: MyGroup = grupo()) {
 }
 
 describe('/community/[groupId] (o mural)', () => {
-  afterEach(() => vi.clearAllMocks());
+  afterEach(() => {
+    history.replaceState(null, '', '/');
+    vi.clearAllMocks();
+  });
+  it('volta dos desafios ao filtro da equipe, sem perder a origem', async () => {
+    history.replaceState(null, '', '/community/g1?via=link#topo');
+    const { unmount } = renderPage();
+    await userEvent.click(await screen.findByRole('button', { name: 'Equipe' }));
+    unmount();
+    renderPage();
+    expect(await screen.findByRole('button', { name: 'Equipe' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(location.search).toContain('via=link');
+    expect(location.hash).toBe('#topo');
+    expect(feedApi.list).toHaveBeenLastCalledWith('g1', null, 'team');
+  });
 
   it('a comunidade abre no mural, com o nome na barra e a engrenagem para o resto', async () => {
     renderPage();

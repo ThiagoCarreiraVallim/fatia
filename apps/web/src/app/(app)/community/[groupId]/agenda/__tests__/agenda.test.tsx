@@ -10,7 +10,8 @@ import type {
 } from '@fatia/api-client';
 
 const params = vi.hoisted(() => ({ value: { groupId: 'g1' } as Record<string, string> }));
-vi.mock('next/navigation', () => ({
+vi.mock('next/navigation', async () => ({
+  ...(await import('../../__tests__/search-params')),
   useParams: () => params.value,
   usePathname: () => '/community/g1/agenda',
 }));
@@ -88,8 +89,23 @@ function wrap(ui: React.ReactNode) {
 
 describe('/community/[groupId]/agenda (Cm-23, #397)', () => {
   afterEach(() => {
+    history.replaceState(null, '', '/');
     vi.clearAllMocks();
     params.value = { groupId: 'g1' };
+  });
+
+  it('mantém data e modalidade ao reabrir a entrada da agenda no histórico', async () => {
+    vi.mocked(communityAgendaApi.list).mockResolvedValue(view());
+    const { unmount } = wrap(<CommunityAgendaPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Yoga' }));
+    await userEvent.click(screen.getByRole('tab', { name: /domingo/ }));
+    unmount();
+    wrap(<CommunityAgendaPage />);
+    expect(await screen.findByRole('tab', { name: /domingo/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    expect(screen.getByRole('button', { name: 'Yoga' })).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('a aula do dia com hora, duração, professor e sala, e "Vou" em 1 toque com a folha na primeira vez', async () => {

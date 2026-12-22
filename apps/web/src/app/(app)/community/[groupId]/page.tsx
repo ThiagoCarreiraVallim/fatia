@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { useParams } from 'next/navigation';
+import { replaceSelection } from '@/components/community/replace-selection';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { LayoutDashboard, MessagesSquare, Settings } from 'lucide-react';
 import {
@@ -12,7 +13,7 @@ import {
   FEED_FILTER_LABEL,
   FEED_FILTERS,
   feedApi,
-  type FeedFilter,
+  feedFilterFrom,
   groupsApi,
   isSectionHidden,
   panelHref,
@@ -53,7 +54,7 @@ export default function CommunityFeedPage() {
   const muralEscondido = group.data ? isSectionHidden(group.data, 'FEED') : false;
 
   const qc = useQueryClient();
-  const [filter, setFilter] = useState<FeedFilter>('all');
+  const filter = feedFilterFrom(useSearchParams().get('filter'));
   const feed = useInfiniteQuery({
     queryKey: communityKeys.feedList(groupId, filter),
     queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
@@ -224,7 +225,11 @@ export default function CommunityFeedPage() {
             className="-mx-4 flex gap-2 overflow-x-auto px-4"
           >
             {FEED_FILTERS.map((f) => (
-              <Chip key={f} selected={filter === f} onClick={() => setFilter(f)}>
+              <Chip
+                key={f}
+                selected={filter === f}
+                onClick={() => replaceSelection('filter', f === 'all' ? null : f)}
+              >
                 {FEED_FILTER_LABEL[f]}
               </Chip>
             ))}

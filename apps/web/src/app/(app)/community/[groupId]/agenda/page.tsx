@@ -1,13 +1,15 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useMemo } from 'react';
+import { replaceSelection } from '@/components/community/replace-selection';
+import { useParams, useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { CalendarDays } from 'lucide-react';
 import {
   EVENTS_FILTER,
   INTEREST_DISCLAIMER,
   agendaEmptyState,
+  agendaSelection,
   communityAgendaApi,
   dayStrip,
   longDateLabel,
@@ -41,8 +43,10 @@ const WEEKDAY_SHORT = ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'];
  */
 export default function CommunityAgendaPage() {
   const { groupId } = useParams<{ groupId: string }>();
-  const [day, setDay] = useState(0);
-  const [modality, setModality] = useState<string | null>(null);
+
+  const params = useSearchParams();
+  const rawDate = params.get('date');
+  const rawModality = params.get('modality');
   const { toggle, sheet, closeSheet } = useInterest(groupId);
 
   // O primeiro pedido descobre o fuso; os 7 dias saem de hoje lá.
@@ -81,12 +85,18 @@ export default function CommunityAgendaPage() {
     );
   }
   const view = agenda.data;
+  const hasEvents = view.occurrences.some((o) => o.kind === 'event');
+  const filters = [...view.modalities, ...(hasEvents ? [EVENTS_FILTER] : [])];
+  const { day, modality } = agendaSelection(
+    days,
+    filters.length > 1 ? filters : [],
+    rawDate,
+    rawModality,
+  );
   const date = days[day]!.date;
-  const doDia = occurrencesOn(view.occurrences, date, null);
-  const filtradas = occurrencesOn(view.occurrences, date, modality);
-  const vazio = agendaEmptyState(view, doDia.length, filtradas.length, date, modality);
-  const temEvento = view.occurrences.some((o) => o.kind === 'event');
-  const filtros = ['Todas', ...view.modalities, ...(temEvento ? [EVENTS_FILTER] : [])];
+  const daily = occurrencesOn(view.occurrences, date, null);
+  const filtered = occurrencesOn(view.occurrences, date, modality);
+  const empty = agendaEmptyState(view, daily.length, filtered.length, date, modality);
 
   return (
     <div className="space-y-5 p-4 pb-28">
@@ -111,23 +121,23 @@ export default function CommunityAgendaPage() {
               done: view.occurrences.some((o) => o.date === d.date && o.interested),
             }))}
             selected={day}
-            onSelect={setDay}
+            onSelect={(index) => replaceSelection('date', days[index]!.date)}
           />
-          {filtros.length > 2 && (
+          {filters.length > 1 && (
             <div
               className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1"
               role="group"
               aria-label="Modalidade"
             >
-              {filtros.map((m) => {
+              {['Todas', ...filters].map((m) => {
                 const on = modality === m || (m === 'Todas' && modality === null);
                 return (
                   <Chip
                     key={m}
                     selected={on}
-                    onClick={() => setModality(m === 'Todas' ? null : m)}
+                    onClick={() => replaceSelection('modality', m === 'Todas' ? null : m)}
                     className={cn(
-                      'h-10 rounded-[14px] px-4 text-[15px]',
+                      'min-h-11 rounded-[14px] px-4 text-[15px]',
                       on
                         ? 'bg-brand-soft text-brand shadow-[inset_0_0_0_1.5px_hsl(var(--brand))]'
                         : 'bg-card text-muted-foreground',
@@ -148,11 +158,11 @@ export default function CommunityAgendaPage() {
             {days[day]!.isToday ? 'Hoje' : longDateLabel(date)}
           </h2>
         )}
-        {vazio ? (
-          <EmptyState icon={CalendarDays} title={vazio.title} description={vazio.description} />
+        {empty ? (
+          <EmptyState icon={CalendarDays} title={empty.title} description={empty.description} />
         ) : (
           <ul className="rounded-card bg-card px-4">
-            {filtradas.map((o, i) => (
+            {filtered.map((o, i) => (
               <OccurrenceRow
                 key={o.id}
                 first={i === 0}

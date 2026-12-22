@@ -33,6 +33,10 @@ export const ANNOUNCEMENT_SLOT_MINUTES = 15;
 
 export const FEED_FILTERS = ['all', 'team', 'content', 'members'] as const;
 export type FeedFilter = (typeof FEED_FILTERS)[number];
+export function feedFilterFrom(value: unknown): FeedFilter {
+  return FEED_FILTERS.find((filter) => filter === value) ?? 'all';
+}
+
 export const FEED_FILTER_LABEL: Record<FeedFilter, string> = {
   all: 'Tudo',
   team: 'Equipe',
