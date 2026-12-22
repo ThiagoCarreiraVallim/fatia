@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
@@ -18,7 +19,7 @@ const KIND_LABEL: Record<ForYouItem['kind'], string> = {
   QUESTIONNAIRE: 'Questionário',
 };
 
-function Secao({
+function Section({
   id,
   title,
   count,
@@ -47,10 +48,10 @@ function ItemCard({ item, done }: { item: ForYouItem; done?: boolean }) {
     <li>
       <Link
         href={item.href}
-        className="flex items-start gap-3 rounded-2xl border border-subtle bg-card p-4 hover:bg-accent/30"
+        className={`flex items-start gap-3 ${surface.card} p-4 hover:bg-accent/30`}
       >
         <span className="min-w-0 flex-1 space-y-1">
-          <span className="block text-[11px] font-bold uppercase tracking-wide text-primary">
+          <span className="block text-xs font-bold uppercase tracking-wide text-primary">
             {KIND_LABEL[item.kind]}
           </span>
           <span className="block font-semibold">{item.title}</span>
@@ -123,25 +124,25 @@ export default function CommunityForYouPage() {
       )}
 
       {v.todo.length > 0 && (
-        <Secao id="para-fazer" title="Para fazer" count={v.todo.length}>
+        <Section id="para-fazer" title="Para fazer" count={v.todo.length}>
           <ul className="space-y-2">
             {v.todo.map((i) => (
               <ItemCard key={`${i.kind}-${i.id}`} item={i} />
             ))}
           </ul>
-        </Secao>
+        </Section>
       )}
 
       {v.recommended.length > 0 && (
-        <Secao id="recomendado" title="Recomendado para você">
+        <Section id="recomendado" title="Recomendado para você">
           <ul className="-mx-4 flex gap-3 overflow-x-auto px-4">
             {v.recommended.map((r) => (
               <li key={`${r.kind}-${r.id}`} className="w-56 shrink-0">
                 <Link
                   href={r.href}
-                  className="block h-full space-y-1 rounded-2xl border border-subtle bg-card p-4 hover:bg-accent/30"
+                  className={`block h-full space-y-1 ${surface.card} p-4 hover:bg-accent/30`}
                 >
-                  <span className="block text-[11px] font-bold uppercase tracking-wide text-primary">
+                  <span className="block text-xs font-bold uppercase tracking-wide text-primary">
                     {r.meta}
                   </span>
                   <span className="block font-semibold">{r.title}</span>
@@ -149,17 +150,17 @@ export default function CommunityForYouPage() {
               </li>
             ))}
           </ul>
-        </Secao>
+        </Section>
       )}
 
       {v.fromTeam.length > 0 && (
-        <Secao id="da-equipe" title="Da equipe">
+        <Section id="da-equipe" title="Da equipe">
           <ul className="space-y-2">
             {v.fromTeam.map((n) => (
               <li key={n.postId}>
                 <Link
                   href={`/community/${groupId}#post-${n.postId}`}
-                  className="flex items-center gap-3 rounded-2xl border border-subtle bg-card p-4 hover:bg-accent/30"
+                  className={`flex items-center gap-3 ${surface.card} p-4 hover:bg-accent/30`}
                 >
                   <span className="min-w-0 flex-1">
                     <span className="block font-semibold">{`Comunicado: ${n.title}`}</span>
@@ -174,17 +175,17 @@ export default function CommunityForYouPage() {
               </li>
             ))}
           </ul>
-        </Secao>
+        </Section>
       )}
 
       {v.done.length > 0 && (
-        <Secao id="resolvido" title="Já resolvido">
+        <Section id="resolvido" title="Já resolvido">
           <ul className="space-y-2 opacity-80">
             {v.done.map((i) => (
               <ItemCard key={`${i.kind}-${i.id}`} item={i} done />
             ))}
           </ul>
-        </Secao>
+        </Section>
       )}
     </div>
   );

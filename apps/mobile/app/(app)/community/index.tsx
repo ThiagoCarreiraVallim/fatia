@@ -1,5 +1,7 @@
+import { surface } from '@fatia/design';
+import { PageLink } from '@/components/layout/page-focus';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight, Plus, ScanLine } from 'lucide-react-native';
@@ -53,13 +55,12 @@ function Badges({ g }: { g: MyGroup }) {
 function SponsoredCard({ g, onPress }: { g: MyGroup; onPress: () => void }) {
   const brand = brandColors(null);
   return (
-    <Pressable
-      accessibilityRole="link"
+    <PageLink
       accessibilityLabel={g.name}
       onPress={onPress}
-      className="overflow-hidden rounded-card bg-card active:opacity-80"
+      className={`overflow-hidden ${surface.card} active:opacity-80`}
     >
-      <View style={{ height: 92, backgroundColor: brand.background }}>
+      <View style={{ height: 72, backgroundColor: brand.background }}>
         {g.proPaidByThisGroup ? (
           <View className="absolute right-3 top-3">
             <Badge variant="pro">{PRO_PAID_BADGE}</Badge>
@@ -78,30 +79,27 @@ function SponsoredCard({ g, onPress }: { g: MyGroup; onPress: () => void }) {
         </View>
         <Badges g={g} />
       </View>
-    </Pressable>
+    </PageLink>
   );
 }
 
 /** Social (ou pedido pendente): uma linha. */
 function RowCard({ g, onPress }: { g: MyGroup; onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="link"
+    <PageLink
       accessibilityLabel={g.name}
       onPress={onPress}
-      className="min-h-[64px] flex-row items-center gap-3 rounded-[20px] bg-card px-[18px] py-3.5 active:opacity-80"
+      className={`min-h-[64px] flex-row items-center gap-3 ${surface.card} px-[18px] py-3.5 active:opacity-80`}
     >
       <GroupAvatar name={g.name} url={g.avatarUrl} />
       <View className="min-w-0 flex-1 gap-1">
-        <Text numberOfLines={1} className="font-sans-bold text-sm text-foreground">
-          {g.name}
-        </Text>
+        <Text className="font-sans-bold text-sm text-foreground">{g.name}</Text>
         <Text className="text-xs text-muted-foreground">{communityCardMeta(g)}</Text>
         <Badges g={g} />
       </View>
       {g.proPaidByThisGroup ? <Badge variant="pro">PRO</Badge> : null}
       <ChevronRight size={16} color={colors.mutedForeground} />
-    </Pressable>
+    </PageLink>
   );
 }
 

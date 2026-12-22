@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { Suspense, useState } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -49,9 +50,9 @@ function SponsoredCard({ g }: { g: MyGroup }) {
     <Link
       href={`/community/${g.id}`}
       style={brandStyle(null)}
-      className="block overflow-hidden rounded-card bg-card hover:bg-accent/40"
+      className={`block overflow-hidden ${surface.card} hover:bg-accent/40`}
     >
-      <div className="relative h-[92px] bg-[linear-gradient(150deg,hsl(var(--brand)),hsl(var(--brand)/0.25))]">
+      <div className="relative h-[72px] bg-[linear-gradient(150deg,hsl(var(--brand)),hsl(var(--brand)/0.25))]">
         {g.proPaidByThisGroup && (
           <Badge variant="pro" className="absolute right-3 top-3">
             {PRO_PAID_BADGE}
@@ -82,11 +83,11 @@ function RowCard({ g }: { g: MyGroup }) {
   return (
     <Link
       href={`/community/${g.id}`}
-      className="flex items-center gap-3 rounded-[20px] bg-card px-[18px] py-3.5 hover:bg-accent/40"
+      className={`flex items-center gap-3 ${surface.card} px-[18px] py-3.5 hover:bg-accent/40`}
     >
       <GroupAvatar name={g.name} url={g.avatarUrl} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{g.name}</span>
+        <span className="block break-words text-sm font-semibold">{g.name}</span>
         <span className="block text-xs text-muted-foreground">{communityCardMeta(g)}</span>
       </span>
       <Badges g={g} />
@@ -140,7 +141,7 @@ function CommunityHome() {
 
       {groups.isPending && (
         <div aria-busy="true" className="space-y-3">
-          <Skeleton className="h-[200px] rounded-card bg-card" />
+          <Skeleton className={`h-[180px] ${surface.card}`} />
           <Skeleton className="h-[72px] rounded-2xl bg-card" />
         </div>
       )}

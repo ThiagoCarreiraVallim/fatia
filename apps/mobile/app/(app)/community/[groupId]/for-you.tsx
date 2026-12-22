@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { PageLink } from '@/components/layout/page-focus';
+import { ScrollView, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import { ChevronRight } from 'lucide-react-native';
@@ -16,7 +18,7 @@ const KIND_LABEL: Record<ForYouItem['kind'], string> = {
   QUESTIONNAIRE: 'Questionário',
 };
 
-function Titulo({ children, count }: { children: string; count?: number }) {
+function SectionHeading({ children, count }: { children: string; count?: number }) {
   return (
     <View className="flex-row items-center gap-2">
       <Text accessibilityRole="header" className="text-sm font-semibold text-foreground">
@@ -31,15 +33,9 @@ function Titulo({ children, count }: { children: string; count?: number }) {
 
 function Item({ item, done, onPress }: { item: ForYouItem; done?: boolean; onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="link"
-      onPress={onPress}
-      className="flex-row items-start gap-3 rounded-2xl border border-border bg-card p-4"
-    >
+    <PageLink onPress={onPress} className={`flex-row items-start gap-3 ${surface.card} p-4`}>
       <View className="flex-1 gap-1">
-        <Text className="text-[11px] font-bold uppercase text-primary">
-          {KIND_LABEL[item.kind]}
-        </Text>
+        <Text className="text-xs font-bold uppercase text-primary">{KIND_LABEL[item.kind]}</Text>
         <Text className="font-semibold text-foreground">{item.title}</Text>
         {item.note && !done ? (
           <Text className="text-sm text-muted-foreground">{item.note}</Text>
@@ -49,7 +45,7 @@ function Item({ item, done, onPress }: { item: ForYouItem; done?: boolean; onPre
         </Text>
       </View>
       <ChevronRight size={18} color={colors.mutedForeground} />
-    </Pressable>
+    </PageLink>
   );
 }
 
@@ -62,7 +58,7 @@ export default function CommunityForYouScreen() {
     queryFn: () => groupsApi.get(groupId),
   });
   const data = useQuery({ queryKey: forYouKey(groupId), queryFn: () => forYouApi.get(groupId) });
-  const ir = (href: string) => router.push(href as never);
+  const openPage = (href: string) => router.push(href as never);
 
   if (data.isPending) {
     return (
@@ -102,15 +98,15 @@ export default function CommunityForYouScreen() {
         ) : null}
         {v.todo.length > 0 ? (
           <View className="gap-2">
-            <Titulo count={v.todo.length}>Para fazer</Titulo>
+            <SectionHeading count={v.todo.length}>Para fazer</SectionHeading>
             {v.todo.map((i) => (
-              <Item key={`${i.kind}-${i.id}`} item={i} onPress={() => ir(i.href)} />
+              <Item key={`${i.kind}-${i.id}`} item={i} onPress={() => openPage(i.href)} />
             ))}
           </View>
         ) : null}
         {v.recommended.length > 0 ? (
           <View className="gap-2">
-            <Titulo>Recomendado para você</Titulo>
+            <SectionHeading>Recomendado para você</SectionHeading>
             <ScrollView
               horizontal
               showsHorizontalScrollIndicator={false}
@@ -118,28 +114,26 @@ export default function CommunityForYouScreen() {
               contentContainerClassName="gap-3 px-5"
             >
               {v.recommended.map((r) => (
-                <Pressable
+                <PageLink
                   key={`${r.kind}-${r.id}`}
-                  accessibilityRole="link"
-                  onPress={() => ir(r.href)}
-                  className="w-56 gap-1 rounded-2xl border border-border bg-card p-4"
+                  onPress={() => openPage(r.href)}
+                  className={`w-56 gap-1 ${surface.card} p-4`}
                 >
-                  <Text className="text-[11px] font-bold uppercase text-primary">{r.meta}</Text>
+                  <Text className="text-xs font-bold uppercase text-primary">{r.meta}</Text>
                   <Text className="font-semibold text-foreground">{r.title}</Text>
-                </Pressable>
+                </PageLink>
               ))}
             </ScrollView>
           </View>
         ) : null}
         {v.fromTeam.length > 0 ? (
           <View className="gap-2">
-            <Titulo>Da equipe</Titulo>
+            <SectionHeading>Da equipe</SectionHeading>
             {v.fromTeam.map((n) => (
-              <Pressable
+              <PageLink
                 key={n.postId}
-                accessibilityRole="link"
-                onPress={() => ir(`/community/${groupId}`)}
-                className="flex-row items-center gap-3 rounded-2xl border border-border bg-card p-4"
+                onPress={() => openPage(`/community/${groupId}`)}
+                className={`flex-row items-center gap-3 ${surface.card} p-4`}
               >
                 <View className="flex-1">
                   <Text className="font-semibold text-foreground">{`Comunicado: ${n.title}`}</Text>
@@ -148,15 +142,15 @@ export default function CommunityForYouScreen() {
                   </Text>
                 </View>
                 {n.unread ? <View className="h-2 w-2 rounded-full bg-primary" /> : null}
-              </Pressable>
+              </PageLink>
             ))}
           </View>
         ) : null}
         {v.done.length > 0 ? (
           <View className="gap-2 opacity-80">
-            <Titulo>Já resolvido</Titulo>
+            <SectionHeading>Já resolvido</SectionHeading>
             {v.done.map((i) => (
-              <Item key={`${i.kind}-${i.id}`} item={i} done onPress={() => ir(i.href)} />
+              <Item key={`${i.kind}-${i.id}`} item={i} done onPress={() => openPage(i.href)} />
             ))}
           </View>
         ) : null}

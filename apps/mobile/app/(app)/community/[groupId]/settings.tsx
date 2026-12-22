@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useMemo, useState } from 'react';
 import { Modal, Pressable, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -105,7 +106,7 @@ function SharingSection({ g }: { g: MyGroup }) {
           A equipe da comunidade vê só o que estiver ligado aqui.
         </Text>
       </View>
-      <View className="overflow-hidden rounded-card bg-card">
+      <View className={`overflow-hidden ${surface.card}`}>
         {SHARE_SCOPES.map((scope, i) => {
           const lock = locked.includes(scope);
           return (
@@ -202,7 +203,7 @@ function TeamSection({ groupId }: { groupId: string }) {
         </Text>
       </View>
       {team.data.length > TEAM_PREVIEW ? (
-        <View className="h-12 flex-row items-center gap-2 rounded-[14px] bg-card px-3.5">
+        <View className="min-h-12 flex-row items-center gap-2 rounded-[14px] bg-card px-3.5">
           <Search size={16} color={colors.mutedForeground} />
           <Input
             accessibilityLabel="Buscar na equipe"
@@ -219,7 +220,7 @@ function TeamSection({ groupId }: { groupId: string }) {
             <Text className="font-sans-bold text-xs text-muted-foreground">{s.title}</Text>
             <Text className="text-xs text-muted-foreground">{String(s.total)}</Text>
           </View>
-          <View className="overflow-hidden rounded-card bg-card">
+          <View className={`overflow-hidden ${surface.card}`}>
             {s.members.map((m, i) => (
               <View
                 key={`${m.role}-${m.name}`}
@@ -230,9 +231,7 @@ function TeamSection({ groupId }: { groupId: string }) {
               >
                 <GroupAvatar name={m.name} url={null} size={36} />
                 <View className="min-w-0 flex-1">
-                  <Text numberOfLines={1} className="font-sans-bold text-sm text-foreground">
-                    {m.name}
-                  </Text>
+                  <Text className="font-sans-bold text-sm text-foreground">{m.name}</Text>
                   <Text className="text-xs text-muted-foreground">
                     {m.sees.length > 0
                       ? `${teamRoleLabel(m.role).toLowerCase()} · vê ${consentSummary(m.sees).toLowerCase()}`
@@ -275,7 +274,7 @@ function LinkRow({
       accessibilityRole="link"
       accessibilityLabel={title}
       onPress={onPress}
-      className="min-h-14 flex-row items-center gap-3 rounded-[18px] bg-card px-4 py-3 active:opacity-80"
+      className={`min-h-14 flex-row items-center gap-3 ${surface.card} px-4 py-3 active:opacity-80`}
     >
       {icon}
       <View className="flex-1">
@@ -304,7 +303,7 @@ function TeamNotesSection({ groupId, now }: { groupId: string; now: Date }) {
   });
   if (!notes.data || notes.data.length === 0) return null;
   return (
-    <View className="gap-2 rounded-card bg-card px-[18px] py-4">
+    <View className={`gap-2 ${surface.card} px-[18px] py-4`}>
       <Eyebrow>Anotações da equipe</Eyebrow>
       {notes.data.map((n) => (
         <View key={n.id} className="gap-0.5">
@@ -437,7 +436,7 @@ export default function CommunitySettingsScreen() {
         ) : null}
 
         {!ativo ? (
-          <Text className="rounded-2xl border border-border bg-card p-4 text-sm text-foreground">
+          <Text className={`${surface.card} p-4 text-sm text-foreground`}>
             {`Seu pedido está aguardando o dono aprovar. O que você escolheu compartilhar (${consentSummary(g.consentScopes).toLowerCase()}) passa a valer quando você entrar.`}
           </Text>
         ) : null}
