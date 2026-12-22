@@ -96,15 +96,20 @@ const plural = (n: number, um: string, varios: string) => `${n} ${n === 1 ? um :
 export function planTemplateSummary(
   t: Pick<PlanTemplate, 'kind' | 'exercises' | 'meals' | 'goals' | 'level'>,
 ): string {
-  const partes: string[] = [TEMPLATE_KIND_LABEL[t.kind]];
-  if (t.kind === 'WORKOUT') {
-    partes.push(plural(t.exercises.length, 'exercício', 'exercícios'));
-  } else {
-    if (t.goals) partes.push(`${t.goals.kcalMin}–${t.goals.kcalMax} kcal`);
-    if (t.meals.length) partes.push(plural(t.meals.length, 'refeição', 'refeições'));
-  }
-  if (t.level) partes.push(PLAN_LEVEL_LABEL[t.level]);
-  return partes.join(' · ');
+  return [TEMPLATE_KIND_LABEL[t.kind], planComposition(t), t.level && PLAN_LEVEL_LABEL[t.level]]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/** O tipo e o nível já aparecem nos selos da página de detalhes. */
+export function planComposition(
+  t: Pick<PlanTemplate, 'kind' | 'exercises' | 'meals' | 'goals'>,
+): string {
+  if (t.kind === 'WORKOUT') return plural(t.exercises.length, 'exercício', 'exercícios');
+  const parts: string[] = [];
+  if (t.goals) parts.push(`${t.goals.kcalMin}–${t.goals.kcalMax} kcal`);
+  if (t.meals.length) parts.push(plural(t.meals.length, 'refeição', 'refeições'));
+  return parts.join(' · ');
 }
 
 export interface GoalDiffRow {

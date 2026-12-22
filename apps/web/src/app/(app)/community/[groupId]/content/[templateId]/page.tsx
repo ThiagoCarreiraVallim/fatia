@@ -15,6 +15,7 @@ import {
   groupContentApi,
   nutritionApi,
   nutritionDiff,
+  planComposition,
   PLAN_LEVEL_LABEL,
   TEMPLATE_KIND_LABEL,
   type AdoptInput,
@@ -89,6 +90,7 @@ export default function CommunityTemplatePage() {
   }
   const t = template.data;
   const KindIcon = t.kind === 'WORKOUT' ? Dumbbell : Salad;
+  const composition = planComposition(t);
   const meuPlano = adoptedNow ?? t.adoptedPlanId;
 
   return (
@@ -117,18 +119,14 @@ export default function CommunityTemplatePage() {
           )}
         </div>
         <h1 className="font-display text-2xl font-semibold">{t.title}</h1>
+        {composition && <p className="text-sm font-semibold">{composition}</p>}
         <p className="text-xs text-muted-foreground">
           Por {authorWithRole(t.authorName, t.authorRole)}
         </p>
       </header>
       {t.description && <p className="whitespace-pre-line text-sm">{t.description}</p>}
 
-      {t.kind === 'WORKOUT' ? (
-        <WorkoutPreview t={t} groupId={groupId} />
-      ) : (
-        <NutritionPreview t={t} />
-      )}
-
+      {/* Deixar a ação ao alcance mesmo quando a lista ocupa várias telas. */}
       {adoptedNow ? (
         <div
           role="status"
@@ -171,6 +169,12 @@ export default function CommunityTemplatePage() {
             Uma cópia vai para a sua conta e é sua: muda só quando você mudar.
           </p>
         </div>
+      )}
+
+      {t.kind === 'WORKOUT' ? (
+        <WorkoutPreview t={t} groupId={groupId} />
+      ) : (
+        <NutritionPreview t={t} />
       )}
 
       {t.kind === 'NUTRITION' && (

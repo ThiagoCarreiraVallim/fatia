@@ -140,6 +140,10 @@ describe('comunidade › plano pronto', () => {
     const { unmount } = renderWithClient(<CommunityTemplatePage />);
     const adotar = await screen.findByRole('button', { name: 'Adotar plano' });
     const lista = screen.getByText('1. Supino');
+    expect(
+      screen.getByText('2 exercícios').compareDocumentPosition(adotar) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
     // A ação principal não fica depois de uma lista que pode passar de uma tela.
     expect(adotar.compareDocumentPosition(lista) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     unmount();

@@ -12,6 +12,7 @@ import {
   groupContentApi,
   nutritionApi,
   nutritionDiff,
+  planComposition,
   PLAN_LEVEL_LABEL,
   TEMPLATE_KIND_LABEL,
   type AdoptInput,
@@ -239,6 +240,7 @@ export default function CommunityTemplateScreen() {
 
   // A ação principal logo depois da descrição, e não no fim de uma lista de
   // exercícios ou refeições que podia passar de uma tela.
+  const composition = planComposition(t);
   const meuPlano = adotadoAgora ?? t.adoptedPlanId;
   const acao = adotadoAgora ? (
     <View
@@ -310,11 +312,15 @@ export default function CommunityTemplateScreen() {
             <Text accessibilityRole="header" className="font-display text-2xl text-foreground">
               {t.title}
             </Text>
+            {composition ? (
+              <Text className="text-sm font-semibold text-foreground">{composition}</Text>
+            ) : null}
             <Text className="text-xs text-muted-foreground">
               {`Por ${authorWithRole(t.authorName, t.authorRole)}`}
             </Text>
           </View>
           {t.description ? <Text className="text-sm text-foreground">{t.description}</Text> : null}
+          {acao}
           {t.kind === 'WORKOUT' ? (
             <View className="gap-2">
               <SectionTitle>Exercícios</SectionTitle>
@@ -376,7 +382,6 @@ export default function CommunityTemplateScreen() {
               ) : null}
             </>
           )}
-          {acao}
         </View>
       </Screen>
       {t.kind === 'NUTRITION' ? (
