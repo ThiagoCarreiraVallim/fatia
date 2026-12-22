@@ -70,46 +70,46 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | Nº | Rota | App | Web | Prancha de referência | Observação |
 | --- | ---------------------------------------------------------------- | ------- | ------- | -------------------------------- | ---------------------------------- |
 | 001 | `/` | vista | vista | Al-H1-Hoje | Pedidos e evento empurram os números para baixo. O anel anuncia o consumido como restante. De Al-H1 entram o contorno, o sino redondo e os ícones neutros, sem tingir todos os itens. O resumo agora antecede os registros e o atalho Para fazer chega à fila completa. No menu de IA os sete rótulos ficam espremidos. Adotar as duas linhas de Al-H6c6 e o recuo de até 160 de Al-H6c5, sem os controles da demonstração. |
-| 002 | `/[slug]` | — | vista | — |  |
+| 002 | `/[slug]` | — | vista | — | A capa identifica o grupo e a inscrição vem antes das estatísticas, mas os números tomam a tela em coluna. Sem prancha própria. Agrupar indicadores no celular sem mudar condições de entrada. |
 | 003 | `/apagar-conta` | — | vista | Al-V8-Apagar-conta | A página pública explica o que será apagado e leva ao login. De Al-V8 manter o alerta e o passo de confirmação dentro da conta. Ok, sem mudança. Não expor o formulário de exclusão fora da sessão. |
 | 004 | `/assinar` | — | destino | Al-M2-Meu-plano | A oferta pública redireciona para Meu plano. Al-M2 ajuda a distinguir o que está incluído. Ok, sem mudança de destino e sem preço fixo. |
-| 005 | `/auth/callback` | destino | — | — | retorno para Hoje |
-| 006 | `/c/[token]` | vista | vista | Onb-01a-Conta-Convite |  |
-| 007 | `/cartaz/[token]` | — | vista | — |  |
+| 005 | `/auth/callback` | destino | — | — | A autenticação retorna a Hoje. Sem referência específica. Ok, sem mudança. Não criar uma etapa intermediária. |
+| 006 | `/c/[token]` | vista | vista | Onb-01a-Conta-Convite | O app autenticado mostra os termos de entrada, a web pública mostra o convite. De Onb-01a conservar grupo e autor antes da ação. Não exigir outra conta a quem já entrou. |
+| 007 | `/cartaz/[token]` | — | vista | — | Cartaz com código em alto contraste e acesso à impressão. Sem prancha própria. Ok, sem mudança. Não expor o código em comparações públicas. |
 | 008 | `/chat` | vista | destino | Al-M6-Conversas | A oferta gratuita vem antes da busca, e o título corta no meio. De Al-M6 trazer a busca para junto do cabeçalho e agrupar as conversas por data, sem exigir assinatura para localizar o histórico. Na web a rota abre o chat e a lista fica na folha. |
 | 009 | `/chat/[id]` | vista | vista | Al-M20-Chat-pilha | Na web a oferta ocupa o lugar do histórico. No app a barra de consentimento disputa espaço com a conversa e o título some. De Al-M20 manter a pilha de mensagens e o cartão que leva ao registro, sem criar uma resposta, aceitar termos ou confirmar em nome da pessoa. |
 | 010 | `/chat/memories` | vista | — | Al-M9-Memorias | Na lista vazia é difícil distinguir a cota da memória ativa. De Al-M9 manter a barra, o contador e a ação por item, sem preencher o vazio com lembranças inventadas. A web usa uma folha. |
 | 011 | `/chat/settings` | vista | — | Al-M24-Config-IA | As permissões e seus valores competem pela largura. De Al-M24 manter os grupos e o que exige confirmação, deixando o valor quebrar abaixo em telas estreitas. Sem acrescentar um agente quando a conta só tem um. A web usa uma folha. |
-| 012 | `/checkin` | vista | vista | Al-S5-Checkin | câmera virtual no app |
-| 013 | `/checkin/[id]` | vista | vista | Al-S5-Checkin | QR ausente ou expirado |
-| 014 | `/community` | vista | vista | Cm-01-Comunidades |  |
-| 015 | `/community/[groupId]` | vista | vista | Cm-03-Mural |  |
-| 016 | `/community/[groupId]/agenda` | vista | vista | Cm-23-Agenda |  |
-| 017 | `/community/[groupId]/agenda/[occurrenceId]` | vista | vista | Cm-24-Evento |  |
-| 018 | `/community/[groupId]/benefits` | vista | vista | Cm-22-Beneficios |  |
-| 019 | `/community/[groupId]/challenges` | vista | vista | Cm-08-Desafios |  |
-| 020 | `/community/[groupId]/challenges/[challengeId]` | vista | vista | Cm-17-Desafio |  |
-| 021 | `/community/[groupId]/challenges/[challengeId]/checkin` | vista | — | Cm-18-Checkin | câmera virtual |
-| 022 | `/community/[groupId]/content` | vista | vista | Cm-12-Planos-dicas |  |
-| 023 | `/community/[groupId]/content/[templateId]` | vista | vista | Cm-13-Plano-treino |  |
-| 024 | `/community/[groupId]/content/exercises/[exerciseId]` | vista | vista | Cm-16-Exercicio |  |
-| 025 | `/community/[groupId]/content/tips/[tipId]` | vista | vista | Cm-15-Dica |  |
-| 026 | `/community/[groupId]/feed` | destino | destino | Cm-03-Mural | abre mural |
-| 027 | `/community/[groupId]/for-you` | vista | vista | Cm-20-Para-voce |  |
-| 028 | `/community/[groupId]/settings` | vista | vista | Cm-04-Sobre |  |
-| 029 | `/community/new` | vista | vista | Onb-C1-Criar |  |
-| 030 | `/community/new/[groupId]` | vista | vista | Onb-C2-Marca |  |
+| 012 | `/checkin` | vista | vista | Al-S5-Checkin | Câmera virtual com moldura no app, instrução e visitas na web. De Al-S5 preservar o enquadramento e informar a alternativa existente. Sem o botão fictício de simular leitura. |
+| 013 | `/checkin/[id]` | vista | vista | Al-S5-Checkin | QR ausente ou expirado. O app permite repetir e a web aponta o leitor correto. Al-S5 não define o erro. Ok, sem mudança e sem confirmar visita. |
+| 014 | `/community` | vista | vista | Cm-01-Comunidades | A lista no app não mostra o mesmo grupo que a web quando muda a conta. De Cm-01 adotar identidade compacta, área de entrada separada e alvos maiores. Nada de selo sem dado. |
+| 015 | `/community/[groupId]` | vista | vista | Cm-03-Mural | O fixado longo empurra os filtros e o primeiro post para baixo. De Cm-03 manter título, abas e prévia expansível, aproximar o compositor. Não ocultar o autor ou o conteúdo integral. |
+| 016 | `/community/[groupId]/agenda` | vista | vista | Cm-23-Agenda | A hora quebra antes dos minutos e o local perde espaço para o estado. De Cm-23 separar horário, curso e participação, conservar os próximos eventos. Sem inventar frequência. |
+| 017 | `/community/[groupId]/agenda/[occurrenceId]` | vista | vista | Cm-24-Evento | A imagem ocupa mais altura que a informação útil e a ação concorre com o calendário. De Cm-24 aproximar data, local e estado da ação. Sem confirmar presença ao abrir. |
+| 018 | `/community/[groupId]/benefits` | vista | vista | Cm-22-Beneficios | No vazio a mensagem e o retorno são claros. De Cm-22 manter a explicação da autoria. Ok, sem mudança. Sem cupom de exemplo. |
+| 019 | `/community/[groupId]/challenges` | vista | vista | Cm-08-Desafios | A contagem e a posição disputam a linha no app. De Cm-08 separar participação e encerrados com título e andamento legíveis. Sem pontuação inventada. |
+| 020 | `/community/[groupId]/challenges/[challengeId]` | vista | vista | Cm-17-Desafio | O placar é claro, a instrução e as abas se confundem com o vazio. De Cm-17 reunir prazo, regra e check-in do dia, manter ranking e saída. Sem validar foto pelo navegador. |
+| 021 | `/community/[groupId]/challenges/[challengeId]/checkin` | vista | — | Cm-18-Checkin | Câmera virtual ativa, disparo bloqueado sem treino elegível. De Cm-18 manter o contexto e a justificativa perto do disparo. Sem simular atividade ou aceitar foto antiga. |
+| 022 | `/community/[groupId]/content` | vista | vista | Cm-12-Planos-dicas | Filtro de conteúdo e lista visíveis, mas títulos e detalhes são pequenos. De Cm-12 manter as três categorias e dar espaço ao item. Sem adicionar conteúdo fictício. |
+| 023 | `/community/[groupId]/content/[templateId]` | vista | vista | Cm-13-Plano-treino | A ação de adotar precede a lista que explica o plano. De Cm-13 aproximar a composição e a ação sem perder acesso aos exercícios. Sem substituir o treino original. |
+| 024 | `/community/[groupId]/content/exercises/[exerciseId]` | vista | vista | Cm-16-Exercicio | A dica está legível e as duas ações estão presentes, com espaço sem mídia. De Cm-16 manter instruções e inclusão. Sem vídeo ou músculo de exemplo. |
+| 025 | `/community/[groupId]/content/tips/[tipId]` | vista | vista | Cm-15-Dica | Título, autor e texto aparecem na ordem certa. Cm-15 orienta o acesso à ação quando houver. Ok, sem mudança. Sem capa de preenchimento. |
+| 026 | `/community/[groupId]/feed` | destino | destino | Cm-03-Mural | O endereço antigo abre o mesmo mural. De Cm-03 aplicar os ajustes no destino. Ok, sem mudança do redirecionamento. |
+| 027 | `/community/[groupId]/for-you` | vista | vista | Cm-20-Para-voce | A fila mistura plano e questionário. De Cm-20 dar prioridade à ação pendente e manter recomendações depois. Sem fabricar prazo ou lembrete. |
+| 028 | `/community/[groupId]/settings` | vista | vista | Cm-04-Sobre | As chaves e suas explicações se apertam e o nome longo disputa a largura. De Cm-04 distinguir presença e compartilhamento, com identificação no alto. Não mudar preferências. |
+| 029 | `/community/new` | vista | vista | Onb-C1-Criar | O primeiro passo mostra três opções, mas a etapa depende de traços. De Onb-C1 manter seleção única, nome e criação acima do teclado. Sem criar uma quarta categoria. |
+| 030 | `/community/new/[groupId]` | vista | vista | Onb-C2-Marca | Prévia de marca e cores disponíveis, com seleção dependente da borda. De Onb-C2 mostrar identificação da cor e prévia antes de salvar. Sem alterar configurações de terceiros. |
 | 031 | `/connect` | — | vista | — | O link expirado informa como obter outro e conserva o aviso de saúde quando aplicável. Sem prancha própria. Ok, sem mudança. Não reutilizar instruções de instalação em uma autorização expirada. |
-| 032 | `/demo/[token]` | vista | vista | Al-H1-Hoje | demonstração |
-| 033 | `/descadastro` | — | vista | — | link inválido |
+| 032 | `/demo/[token]` | vista | vista | Al-H1-Hoje | O aviso de dados fictícios está à vista nos dois clientes. De Al-H1 conservar a identidade de Hoje. Ok, sem mudança. Não tornar a demonstração gravável. |
+| 033 | `/descadastro` | — | vista | — | O link inválido explica como seguir até Notificações. Sem prancha própria. Ok, sem mudança. Não alterar a assinatura. |
 | 034 | `/design-system` | vista | vista | — | Amostras de botões e chaves com alturas inconsistentes. Uniformizar toque, borda e foco nos dois temas, sem imitar a baixa opacidade do vidro. |
-| 035 | `/forgot-password` | vista | vista | — |  |
+| 035 | `/forgot-password` | vista | vista | — | A recuperação começa pelo e-mail e tem retorno pouco evidente no app. Sem prancha específica. Ampliar o alvo de volta onde houver. Sem disparar código. |
 | 036 | `/goals` | vista | vista | Al-G9-Metas-pessoais | As abas e o estado competem com a barra de meta. De Al-G9 manter número, progresso e ações em linhas distintas, sem esconder Arquivar atrás de gesto. |
 | 037 | `/habits` | vista | vista | Al-S2-Habitos | A 200% Recusar fica sem espaço, e a sugestão afasta o progresso. De Al-S2 adotar contador e linhas altas, sem omitir a proposta da equipe. |
 | 038 | `/habits/[id]` | vista | vista | Al-S2d-Habito-da-Helena | Aceitar e recusar ficam perto da barra flutuante. De Al-S2d manter ações juntas e livres no fim, sem retirar o ajuste da meta. |
 | 039 | `/habits/new` | vista | vista | Al-S2b-Criar-habito | Criar hábito disputa o rodapé com o menu. De Al-S2b manter a biblioteca antes dos campos e a ação ao alcance. Não impor valor só pelo incremento. |
-| 040 | `/in-person/[id]` | vista | — | — |  |
-| 041 | `/login` | vista | vista | Onb-01b-Conta-Direta |  |
+| 040 | `/in-person/[id]` | vista | — | — | Convite de sessão com o responsável, contexto e duas decisões. Sem prancha própria. Ok, sem mudança e sem aceitar ou recusar. |
+| 041 | `/login` | vista | vista | Onb-01b-Conta-Direta | A marca e a frase ocupam mais espaço na web, enquanto o seletor é baixo nos dois clientes. De Onb-01b manter entrada direta, formulário e provedores já disponíveis. Não alterar a configuração de Google, Apple ou e-mail. |
 | 042 | `/nutrition` | vista | vista | Al-N1-Dia | O calendário ocupa sete blocos densos. “Carboidrato” corta a 200%. Usar o título com ícone e dias em círculo de Al-N1, mantendo as letras e o dia selecionado bem legíveis. Dispensar o texto miúdo em caixa alta. |
 | 043 | `/nutrition/foods` | vista | vista | Al-N12-Meus-alimentos | Cadastro vazio e busca têm o mesmo peso. Usar o agrupamento de Al-N12 e manter a criação visível. Não preencher a lista com alimentos fictícios. |
 | 044 | `/nutrition/goals` | vista | vista | Al-N6-Metas-do-dia | A faixa, mínimo e máximo se comprimem com a fonte maior. De Al-N6 manter a leitura conjunta, sem retirar a digitação nem esconder o recálculo. |
@@ -118,7 +118,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 047 | `/nutrition/photo` | vista | vista | Al-M12-Camera | Prévia da câmera virtual diferente da escolha de arquivo no navegador. Al-M12 orienta enquadramento e captura central. Manter ambas as entradas reais e não simular foto. |
 | 048 | `/nutrition/plan` | vista | vista | Al-N5-Plano-alimentar | O aviso de plano recebido compete com o plano ativo. Preservar versão e autoria de Al-N5 e distinguir a ação de aceitar. Não trocar o plano exibido antes da confirmação. |
 | 049 | `/nutrition/scan` | vista | — | Al-N4-Leitor | Leitor em câmera virtual. Manter moldura, guia central e retorno de Al-N4. Não adotar a simulação de leitura da prancha. Sem rota web independente. |
-| 050 | `/onboarding` | vista | vista | Onb-04-Objetivo | refazer |
+| 050 | `/onboarding` | vista | vista | Onb-04-Objetivo | Ao refazer, o indicador por traços não informa a posição para todos, e a escolha precisa sobreviver à volta. De Onb-04–11 adotar uma pergunta por vez e ação fixa. Não inserir etapas novas. |
 | 051 | `/org/[groupId]` | vista | vista | Pn-01-Visao |  |
 | 052 | `/org/[groupId]/activation` | — | vista | Pn-22-Ativacao |  |
 | 053 | `/org/[groupId]/agenda` | vista | vista | Pn-39-Agenda |  |
@@ -167,7 +167,7 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 096 | `/org/[groupId]/welcome` | — | vista | Pn-23-Boas-vindas |  |
 | 097 | `/org/[groupId]/what-you-see` | vista | — | Onb-E2-O-que-ve |  |
 | 098 | `/plan` | vista | vista | Al-M13-Assinatura | A tela gratuita separa pouco plano atual, recursos e condição para assinar. De Al-M13 aproximar situação e origem do acesso, mantendo as condições reais da loja e da comunidade. Sem abas artificiais de status. |
-| 099 | `/privacy` | — | vista | — |  |
+| 099 | `/privacy` | — | vista | — | A página mantém navegação legal e seções claras. Sem prancha específica. Ok, sem mudança e sem repetir o aviso nos fluxos. |
 | 100 | `/profile` | destino | destino | Al-V1-Voce | Os dois atalhos de perfil chegam a Você. De Al-V1 usar a mesma lista de conta no destino. Ok, sem mudança do redirecionamento. |
 | 101 | `/profile/appearance` | vista | vista | — | Só o tema é ajustável. Incluir preferência de vibração no app com a chave existente. Sem prancha direta nem controle inoperante na web. |
 | 102 | `/profile/connect` | vista | vista | Al-V6-Conectar-IA | O título e o primeiro botão estão visíveis, mas as opções se apertam quando cresce a fonte. De Al-V6 preservar a escolha do cliente antes da instrução e a ajuda recolhida. Não copiar uma URL estática nem sair do app automaticamente. |
@@ -183,11 +183,11 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 112 | `/progress/charts` | vista | vista | Al-G6-Graficos | Os clientes abriam Peso para todos os atalhos. A ausência de dados deixa um retângulo alto e vazio. De Al-G6 trazer o gráfico preenchido quando houver histórico e a ação de registro no vazio, sem simular série nem tendência. |
 | 113 | `/progress/consistency` | vista | vista | Al-G12-Constancia | Os dias ativos se distinguem principalmente pela cor. De Al-G12 manter o calendário e o detalhamento por área, com indicação acessível de dia e registros. Não exibir calendário interativo sem destino. |
 | 114 | `/progress/records` | vista | vista | Al-G5-Recordes | A lista tem carga e exercício, mas filtros apertados e pouca diferença entre nome e detalhe. De Al-G5 separar valores e permitir percorrer os grupos. Não inventar evolução mensal nem trocar o MuscleDiagram por silhueta. |
-| 115 | `/questionnaires/[id]` | vista | vista | Al-S7-Responder-questionario |  |
+| 115 | `/questionnaires/[id]` | vista | vista | Al-S7-Responder-questionario | A escala tem cinco escolhas e o progresso aparece no topo. O rodapé pode disputar espaço com a resposta livre. De Al-S7 manter salvar sozinho, ação e volta. Sem enviar resposta ao revisar. |
 | 116 | `/share` | vista | vista | Al-S6-Compartilhar | A prévia, opções de privacidade e ações já aparecem em sequência. De Al-S6 manter a representação fiel ao cartão e o controle de medidas. Ok, sem mudança. Não abrir aplicativo externo automaticamente. |
 | 117 | `/students` | — | vista | — |  |
 | 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
-| 119 | `/terms` | — | vista | — |  |
+| 119 | `/terms` | — | vista | — | A hierarquia entre data, seções e corpo é clara. Sem prancha específica. Ok, sem mudança. Não alterar termos. |
 | 120 | `/week` | vista | vista | Al-S1-Semana | Dias pequenos e ação de criar cartão em posições diferentes. De Al-S1 manter leitura da semana antes da ação e dias em círculo. Não interpretar falta de registro como piora. |
 | 121 | `/workout` | vista | vista | Al-T1-Treino | Em 200% o carrossel comprime Outro plano e o nome do próximo treino. De Al-T1 vêm a semana e os atalhos leves. Colocar as duas opções em linhas próprias quando não couberem, sem trocar o mapa muscular real. |
 | 122 | `/workout/agenda` | vista | vista | Al-T24-Agenda | As datas e a informação da semana disputam largura. Manter os pontos de Al-T24, a alternância mês e semana e o acesso ao histórico. Não simular uma aula marcada. |
