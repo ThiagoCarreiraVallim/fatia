@@ -36,7 +36,15 @@ function useNow(): Date {
  * baixo, em toda tela de ver enquanto houver sessão aberta; o toque leva à
  * sessão. No descanso mostra a contagem e o "+30 s".
  */
-export function ActiveWorkoutBar({ session, bottom }: { session: WorkoutSession; bottom: number }) {
+export function ActiveWorkoutBar({
+  session,
+  bottom,
+  height,
+}: {
+  session: WorkoutSession;
+  bottom: number;
+  height: number;
+}) {
   const router = useRouter();
   const rest = useSessionRestTimer();
   const now = useNow();
@@ -74,8 +82,8 @@ export function ActiveWorkoutBar({ session, bottom }: { session: WorkoutSession;
 
   return (
     <View
-      style={{ bottom, elevation: 10 }}
-      className="absolute inset-x-4 z-40 h-14 flex-row items-center gap-1 overflow-hidden rounded-[22px] border border-border bg-muted pr-2"
+      style={{ bottom, height, elevation: 10 }}
+      className="absolute inset-x-4 z-40 flex-row items-center gap-1 overflow-hidden rounded-[22px] border border-border bg-muted pr-2"
     >
       {progress.target > 0 ? (
         <View
@@ -132,7 +140,7 @@ export function ActiveWorkoutBar({ session, bottom }: { session: WorkoutSession;
           accessibilityRole="button"
           accessibilityLabel="Mais 30 segundos de descanso"
           onPress={() => rest.addTime(30)}
-          className="h-10 justify-center rounded-[14px] bg-card px-3"
+          className="min-h-11 min-w-11 items-center justify-center rounded-[14px] bg-card px-3"
         >
           <Text className="font-sans-bold text-[13px] text-foreground">+30 s</Text>
         </Pressable>

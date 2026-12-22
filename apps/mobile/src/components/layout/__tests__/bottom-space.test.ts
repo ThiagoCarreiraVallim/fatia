@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { screenBars, screenBottomPadding, footerExtraSpace, footerLift } from '../bottom-space';
+import {
+  activeWorkoutHeight,
+  screenBars,
+  screenBottomPadding,
+  footerExtraSpace,
+  footerLift,
+} from '../bottom-space';
 
 describe('screenBars', () => {
   it.each([false, true])(
@@ -35,6 +41,18 @@ describe('screenBottomPadding', () => {
 
   it('em tarefa de foco (sem barra), só a área segura e o respiro', () => {
     expect(screenBottomPadding({ safeBottom: 20, navVisible: false, workoutBar: true })).toBe(36);
+  });
+});
+
+describe('activeWorkoutHeight', () => {
+  it('mantém 56 em tamanho normal e reserva as duas linhas com a fonte a 200%', () => {
+    expect(activeWorkoutHeight(1)).toBe(56);
+    expect(activeWorkoutHeight(1.5)).toBe(70);
+    expect(activeWorkoutHeight(2)).toBe(88);
+  });
+
+  it('não soma outra vez a altura extra ao elevar uma ação sobre o teclado', () => {
+    expect(footerLift(320, 24, { navVisible: true, workoutBar: true }, 32)).toBe(116);
   });
 });
 

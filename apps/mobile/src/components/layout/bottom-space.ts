@@ -10,6 +10,11 @@ export const NAV_HEIGHT = 68;
 export const ACTIVE_WORKOUT_BAR_HEIGHT = 56;
 export const ACTIVE_WORKOUT_BAR_GAP = 10;
 
+/** Linhas de 20 e 16, com respiro e a faixa de progresso sob o relógio. */
+export function activeWorkoutHeight(fontScale: number) {
+  return Math.max(ACTIVE_WORKOUT_BAR_HEIGHT, Math.ceil(36 * fontScale) + 16);
+}
+
 /**
  * A aba continua montada atrás dos formulários. Se perder o espaço das barras
  * ao abrir uma tarefa, o Android encurta a lista e desloca a última linha.
@@ -53,7 +58,8 @@ export function footerLift(
   overlap: number,
   safeBottom: number,
   dock: Parameters<typeof dockedActionBottom>[0],
+  workoutExtra = 0,
 ) {
   const keyboardGap = dockedActionBottom({ navVisible: false, workoutBar: false });
-  return Math.max(0, overlap + keyboardGap - safeBottom - dockedActionBottom(dock));
+  return Math.max(0, overlap + keyboardGap - safeBottom - dockedActionBottom(dock) - workoutExtra);
 }
