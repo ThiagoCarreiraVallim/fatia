@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import Link from 'next/link';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
@@ -23,7 +24,7 @@ import { cn } from '@/lib/utils';
 export const WEEK_KEY = ['dashboard', 'week'] as const;
 
 const navButton =
-  'relative flex h-9 w-9 items-center justify-center rounded-full bg-card text-foreground after:absolute after:-inset-1 disabled:opacity-30';
+  'relative flex h-11 w-11 items-center justify-center rounded-full bg-card text-foreground disabled:opacity-30';
 
 /**
  * "Sua semana" (prancha Al-S1, #390): a semana anda para trás e volta até a
@@ -41,7 +42,7 @@ export function WeekScreen() {
   const w = query.data;
 
   return (
-    <div className="flex flex-col gap-4 bg-[linear-gradient(180deg,#152313_0%,hsl(var(--background))_45%)] px-4 pb-8 pt-2">
+    <div className="flex flex-col gap-4 bg-gradient-to-b from-primary/10 to-background to-45% px-4 pb-8 pt-2">
       {query.isError && (
         <ErrorState
           message="Não deu para carregar a semana."
@@ -61,7 +62,7 @@ export function WeekScreen() {
             >
               <Icon name="chevL" size={16} />
             </button>
-            <span className="min-w-[128px] text-center text-sm tabular-nums text-muted-foreground">
+            <span className="shrink text-center text-sm tabular-nums text-muted-foreground">
               {weekRangeLabel(w.weekStart, w.weekEnd)}
             </span>
             <button
@@ -95,35 +96,36 @@ export function WeekScreen() {
               <li
                 key={d.date}
                 aria-label={`${d.letter} ${d.day}: ${d.future ? 'ainda não chegou' : d.active ? 'dia ativo' : 'sem registro'}`}
-                className={cn(
-                  'flex h-[62px] flex-col items-center justify-center gap-0.5 rounded-2xl text-[11px] font-semibold',
-                  d.today && w.isCurrent
-                    ? 'bg-primary text-primary-foreground'
-                    : d.active
-                      ? 'bg-card text-muted-foreground shadow-[inset_0_0_0_1.5px_hsl(var(--primary)/0.45)]'
-                      : 'bg-card text-muted-foreground',
-                  d.future && 'opacity-50',
-                )}
+                className="flex flex-col items-center gap-1 text-xs font-semibold text-muted-foreground"
               >
                 <span aria-hidden>{d.letter}</span>
                 <b
                   aria-hidden
                   className={cn(
-                    'text-[15px] tabular-nums',
-                    d.today && w.isCurrent ? 'text-primary-foreground' : 'text-foreground',
+                    'flex aspect-square w-full max-w-[42px] items-center justify-center rounded-full border text-sm tabular-nums',
+                    d.today && w.isCurrent
+                      ? 'border-primary bg-primary text-primary-foreground'
+                      : d.active
+                        ? 'border-primary-text bg-card text-foreground'
+                        : d.future
+                          ? 'border-border'
+                          : 'border-border-strong bg-card text-foreground',
                   )}
                 >
                   {d.day}
                 </b>
+                {d.active && (
+                  <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-primary-text" />
+                )}
               </li>
             ))}
           </ol>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8.625rem),1fr))] gap-3">
             {weekStats(w).map((s, i) => (
               <div
                 key={s.key}
-                className="anim-up flex flex-col gap-1 rounded-card bg-card px-4 py-3.5"
+                className={`anim-up flex flex-col gap-1 ${surface.card} px-4 py-3.5`}
                 style={{ animationDelay: `${(i + 2) * 40}ms` }}
               >
                 <b className="font-display text-[26px] leading-tight tabular-nums">{s.value}</b>
