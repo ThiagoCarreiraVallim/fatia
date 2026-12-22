@@ -138,6 +138,14 @@ describe('/community/[groupId] (o mural)', () => {
     expect(feedApi.list).toHaveBeenLastCalledWith('g1', null, 'team');
   });
 
+  it('o link da aba já aberta preserva o filtro ao ser acionado de novo', async () => {
+    history.replaceState(null, '', '/community/g1?filter=team');
+    renderPage();
+    const tab = await screen.findByRole('link', { name: 'Mural' });
+    expect(tab).toHaveAttribute('aria-current', 'page');
+    expect(tab).toHaveAttribute('href', '/community/g1?filter=team');
+  });
+
   it('a comunidade abre no mural, com o nome na barra e a engrenagem para o resto', async () => {
     renderPage();
     expect(await screen.findByRole('article', { name: 'Post de Bia' })).toBeInTheDocument();

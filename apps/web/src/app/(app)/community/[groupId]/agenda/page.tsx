@@ -62,7 +62,7 @@ export default function CommunityAgendaPage() {
   if (agenda.isPending) {
     return (
       <div className="space-y-4 p-4">
-        <CommunityTabs groupId={groupId} />
+        <CommunityTabs groupId={groupId} currentSearch={params.toString()} />
         <Skeleton className="h-16 rounded-field bg-card" />
         <Skeleton className={`h-40 ${surface.card}`} />
       </div>
@@ -71,7 +71,7 @@ export default function CommunityAgendaPage() {
   if (agenda.isError && !agenda.data) {
     return (
       <div className="space-y-4 p-4">
-        <CommunityTabs groupId={groupId} />
+        <CommunityTabs groupId={groupId} currentSearch={params.toString()} />
         <EmptyState
           icon={CalendarDays}
           title="Não deu para abrir a agenda"
@@ -101,7 +101,7 @@ export default function CommunityAgendaPage() {
 
   return (
     <div className="space-y-5 p-4 pb-28">
-      <CommunityTabs groupId={groupId} />
+      <CommunityTabs groupId={groupId} currentSearch={params.toString()} />
       {agenda.isError && (
         <p
           role="status"

@@ -54,7 +54,8 @@ export default function CommunityFeedPage() {
   const muralEscondido = group.data ? isSectionHidden(group.data, 'FEED') : false;
 
   const qc = useQueryClient();
-  const filter = feedFilterFrom(useSearchParams().get('filter'));
+  const params = useSearchParams();
+  const filter = feedFilterFrom(params.get('filter'));
   const feed = useInfiniteQuery({
     queryKey: communityKeys.feedList(groupId, filter),
     queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
@@ -158,7 +159,7 @@ export default function CommunityFeedPage() {
         </section>
       )}
 
-      {active && <CommunityTabs groupId={groupId} />}
+      {active && <CommunityTabs groupId={groupId} currentSearch={params.toString()} />}
 
       {active && muralEscondido && (
         <EmptyState

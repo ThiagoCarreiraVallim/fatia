@@ -1,4 +1,6 @@
-import { Pressable, ScrollView, View } from 'react-native';
+import { useRef } from 'react';
+import { haptic } from '@/theme/haptics';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import { Text } from '@/components/ui/text';
 import { usePathname, useRouter } from 'expo-router';
@@ -14,6 +16,8 @@ import { cn } from '@/components/ui';
  */
 export function CommunityTabs({ groupId }: { groupId: string }) {
   const router = useRouter();
+  const strip = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
   const active = activeCommunityTab(usePathname() ?? '');
   const forYou = useQuery({ queryKey: forYouKey(groupId), queryFn: () => forYouApi.get(groupId) });
   const group = useQuery({
@@ -26,6 +30,7 @@ export function CommunityTabs({ groupId }: { groupId: string }) {
   return (
     <View className="-mx-5 border-b border-border">
       <ScrollView
+        ref={strip}
         horizontal
         showsHorizontalScrollIndicator={false}
         accessibilityRole="tablist"
@@ -41,7 +46,19 @@ export function CommunityTabs({ groupId }: { groupId: string }) {
               accessibilityLabel={
                 t.tab === 'for-you' && count > 0 ? `${t.label}, ${count} para ver` : t.label
               }
-              onPress={() => !on && router.navigate(t.href as never)}
+              onLayout={
+                on
+                  ? ({ nativeEvent: { layout } }) => {
+                      const offset = layout.x + layout.width + 20 - width;
+                      if (offset > 0) strip.current?.scrollTo({ x: offset, animated: false });
+                    }
+                  : undefined
+              }
+              onPress={() => {
+                if (on) return;
+                haptic('selection');
+                router.navigate(t.href as never);
+              }}
               className={cn(
                 'min-h-[44px] flex-row items-center gap-1.5 border-b-2 px-3',
                 on ? 'border-primary' : 'border-transparent',
