@@ -26,16 +26,16 @@ export default async function LoginPage({ searchParams }: Props) {
 
   return (
     <AuthLayout>
-      <AuthColumn className="overflow-hidden md:overflow-visible">
+      <AuthColumn className="overflow-hidden pt-[calc(env(safe-area-inset-top)+1.75rem)] md:overflow-visible">
         <AuthGlow />
-        <div className="relative flex flex-col gap-4">
+        <div className="relative flex flex-col gap-2">
           <span
             aria-hidden
-            className="anim-pop font-display text-[28px] font-bold tracking-tight text-primary"
+            className="anim-pop font-display text-[26px] font-bold tracking-tight text-primary-text"
           >
             Fatia
           </span>
-          <h1 className="anim-up font-display text-[34px] font-bold leading-[1.05] tracking-[-0.03em]">
+          <h1 className="anim-up font-display text-[1.8125rem] font-bold leading-[1.13] md:text-[2.125rem] tracking-[-0.03em]">
             Comer e treinar,
             <br />
             registrado em segundos.
@@ -57,11 +57,17 @@ export default async function LoginPage({ searchParams }: Props) {
         <div className="flex-1" />
         <p className="text-center text-xs text-faint">
           Ao continuar você aceita os{' '}
-          <Link href="/terms" className="underline">
+          <Link
+            href="/terms"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center underline"
+          >
             Termos
           </Link>{' '}
           e a{' '}
-          <Link href="/privacy" className="underline">
+          <Link
+            href="/privacy"
+            className="inline-flex min-h-11 min-w-11 items-center justify-center underline"
+          >
             Privacidade
           </Link>
         </p>

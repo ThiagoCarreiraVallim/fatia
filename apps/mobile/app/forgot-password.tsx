@@ -77,7 +77,7 @@ export default function ForgotPasswordScreen() {
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <Button variant="link" className="self-start px-0" onPress={goBack}>
+      <Button variant="link" className="min-h-11 self-start px-0" onPress={goBack}>
         Voltar
       </Button>
       <Text accessibilityRole="header" className="font-display text-[28px] text-foreground">

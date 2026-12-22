@@ -143,7 +143,7 @@ export function PrimaryButton({
       aria-busy={pending || undefined}
       style={style}
       className={cn(
-        'flex h-[52px] w-full items-center justify-center gap-2 rounded-[16px] bg-primary px-6 text-[15px] font-bold text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--primary)/0.6)] transition-[transform,opacity] active:scale-[0.98] disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-h-[52px] py-2 w-full items-center justify-center gap-2 rounded-[16px] bg-primary px-6 text-[15px] font-bold text-primary-foreground shadow-[0_8px_24px_-10px_hsl(var(--primary)/0.6)] transition-[transform,opacity] active:scale-[0.98] disabled:opacity-40 disabled:shadow-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         className,
       )}
     >
@@ -170,7 +170,7 @@ export function GhostButton({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        '-mt-2 flex h-[52px] w-full items-center justify-center rounded-[16px] text-[15px] font-bold text-foreground transition-transform active:scale-[0.98] disabled:opacity-40',
+        '-mt-2 flex min-h-[52px] py-2 w-full items-center justify-center rounded-[16px] text-[15px] font-bold text-foreground transition-transform active:scale-[0.98] disabled:opacity-40',
         className,
       )}
     >

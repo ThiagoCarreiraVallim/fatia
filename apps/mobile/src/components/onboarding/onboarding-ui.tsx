@@ -121,7 +121,7 @@ export function PrimaryButton({
       disabled={off}
       onPress={onPress}
       className={cn(
-        'h-[52px] flex-row items-center justify-center gap-2 rounded-[16px] px-6 active:scale-[0.98]',
+        'min-h-[52px] py-2 flex-row items-center justify-center gap-2 rounded-[16px] px-6 active:scale-[0.98]',
         brand ? 'bg-brand' : 'bg-primary',
         off && 'opacity-40',
       )}
@@ -160,7 +160,7 @@ export function GhostButton({
       disabled={disabled}
       onPress={onPress}
       className={cn(
-        'h-[52px] items-center justify-center rounded-[16px]',
+        'min-h-[52px] py-2 items-center justify-center rounded-[16px]',
         disabled && 'opacity-40',
       )}
     >

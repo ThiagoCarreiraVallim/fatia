@@ -1,5 +1,5 @@
 import { useEffect } from 'react';
-import { ScrollView, View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '@/auth/auth-context';
@@ -31,18 +31,18 @@ export default function LoginScreen() {
       className="flex-1 bg-background"
       contentContainerStyle={{
         flexGrow: 1,
-        paddingTop: insets.top + 48,
+        paddingTop: insets.top + 28,
         paddingBottom: insets.bottom + 24,
         paddingHorizontal: 24,
         gap: 14,
       }}
       keyboardShouldPersistTaps="handled"
     >
-      <View className="gap-4">
-        <Text className="font-display text-[28px] text-primary">Fatia</Text>
+      <View className="gap-2">
+        <Text className="font-display text-[26px] text-primary">Fatia</Text>
         <Text
           accessibilityRole="header"
-          className="font-display text-[34px] leading-[36px] text-foreground"
+          className="font-display text-[29px] leading-[33px] text-foreground"
         >
           {'Comer e treinar,\nregistrado em segundos.'}
         </Text>
@@ -63,16 +63,24 @@ export default function LoginScreen() {
         </View>
       )}
       <View className="flex-1" />
-      <Text className="text-center text-xs text-faint">
-        Ao continuar você aceita os{' '}
-        <Text className="text-xs text-faint underline" onPress={() => openLegal('/terms')}>
-          Termos
-        </Text>{' '}
-        e a{' '}
-        <Text className="text-xs text-faint underline" onPress={() => openLegal('/privacy')}>
-          Privacidade
-        </Text>
-      </Text>
+      <View className="flex-row flex-wrap items-center justify-center gap-x-1">
+        <Text className="text-center text-xs text-faint">Ao continuar você aceita os</Text>
+        <Pressable
+          accessibilityRole="link"
+          className="min-h-11 min-w-11 items-center justify-center"
+          onPress={() => openLegal('/terms')}
+        >
+          <Text className="text-xs text-faint underline">Termos</Text>
+        </Pressable>
+        <Text className="text-xs text-faint">e a</Text>
+        <Pressable
+          accessibilityRole="link"
+          className="min-h-11 min-w-11 items-center justify-center"
+          onPress={() => openLegal('/privacy')}
+        >
+          <Text className="text-xs text-faint underline">Privacidade</Text>
+        </Pressable>
+      </View>
     </ScrollView>
   );
 }
