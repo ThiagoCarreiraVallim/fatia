@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -75,13 +76,13 @@ export function AssessmentDetail({ id }: { id: string }) {
           confirmar.
         </Banner>
       )}
-      <p className="text-[13px] text-muted-foreground">
+      <p className="text-[15px] font-semibold">
         {`${assessmentDay(a.takenOn)} · ${authorLine(a)}`}
         {a.requestedByName ? ` · pedida por ${a.requestedByName.split(' ')[0]}` : ''}
       </p>
       <AssessmentValues assessment={a} />
       {a.notes && (
-        <section className="rounded-card bg-card p-4">
+        <section className={`${surface.card} p-4`}>
           <h2 className="text-[13px] font-semibold text-muted-foreground">Observações</h2>
           <p className="mt-1 text-[15px]">{a.notes}</p>
         </section>
@@ -124,9 +125,9 @@ export function AssessmentValues({ assessment: a }: { assessment: Assessment }) 
   return (
     <>
       {ASSESSMENT_SECTIONS.filter((s) => a.sections.includes(s)).map((s) => (
-        <section key={s} className="rounded-card bg-card p-4">
+        <section key={s} className={`${surface.card} p-4`}>
           <h2 className="mb-2 font-bold">{SECTION_LABEL[s]}</h2>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-2.5">
             {ASSESSMENT_FIELDS.filter((f) => f.section === s && a.values[f.key] !== null).map(
               (f) => (
                 <div key={f.key} className="flex flex-col">
@@ -144,9 +145,9 @@ export function AssessmentValues({ assessment: a }: { assessment: Assessment }) 
         </section>
       ))}
       {a.custom.length > 0 && (
-        <section className="rounded-card bg-card p-4">
+        <section className={`${surface.card} p-4`}>
           <h2 className="mb-2 font-bold">Pedidas pela equipe</h2>
-          <dl className="grid grid-cols-2 gap-x-4 gap-y-2.5">
+          <dl className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-x-4 gap-y-2.5">
             {a.custom.map((c) => (
               <div key={`${c.name}|${c.unit}`} className="flex flex-col">
                 <dt className="text-[13px] text-muted-foreground">{c.name}</dt>
