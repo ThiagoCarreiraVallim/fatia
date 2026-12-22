@@ -1,11 +1,21 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { Columns3, Crown, Plus, Search, ShieldCheck, Users } from 'lucide-react';
+import {
+  Columns3,
+  Crown,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  ShieldCheck,
+  Users,
+  X,
+} from 'lucide-react';
 import {
   friendlyErrorMessage,
   MEMBER_TABS,
@@ -83,7 +93,7 @@ function apiErrorMessage(err: unknown, fallback: string): string {
   return friendlyErrorMessage(err, fallback);
 }
 
-const iniciais = (nome: string) =>
+const initials = (nome: string) =>
   nome
     .trim()
     .split(/\s+/)
@@ -92,9 +102,9 @@ const iniciais = (nome: string) =>
     .join('');
 
 /** Só membro ativo entra na seleção: as ações em massa valem para ele. */
-const selecionavel = (m: PanelMember) => m.status === 'ACTIVE' && m.role === 'MEMBER';
+const canSelect = (m: PanelMember) => m.status === 'ACTIVE' && m.role === 'MEMBER';
 /** Ficha da pessoa (#402): membro ativo; a página só abre para dono e profissional. */
-const temFicha = (m: PanelMember) => m.status === 'ACTIVE' && m.role === 'MEMBER';
+const hasMemberFile = (m: PanelMember) => m.status === 'ACTIVE' && m.role === 'MEMBER';
 
 function ColumnsMenu({ cols, onChange }: { cols: Coluna[]; onChange: (c: Coluna[]) => void }) {
   const [aberto, setAberto] = useState(false);
@@ -171,6 +181,7 @@ export default function OrgMembersPage() {
   const [busca, setBusca] = useState('');
   const [via, setVia] = useState('');
   const [pagina, setPagina] = useState(1);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [sel, setSel] = useState<string[]>([]);
   const [cols, setCols] = useState<Coluna[]>(() => readCols(g.id));
   const [recusando, setRecusando] = useState<PanelMember | null>(null);
@@ -204,42 +215,42 @@ export default function OrgMembersPage() {
   const ativos = todos.filter((m) => m.status === 'ACTIVE').length;
 
   // A recepção recebe só nome e situação; o assento é do dono (#404).
-  const mostra = (c: Coluna) =>
+  const showColumn = (c: Coluna) =>
     cols.includes(c) && (c !== 'seat' || fatura) && (c === 'status' || g.role !== 'RECEPTION');
-  const mudaCols = (c: Coluna[]) => {
+  const updateColumns = (c: Coluna[]) => {
     setCols(c);
     writeCols(g.id, c);
   };
-  const filtra = (f: () => void) => {
+  const applyFilter = (f: () => void) => {
     f();
     setPagina(1);
     setSel([]);
   };
 
-  const abrir = (c: SidePanelContent) => (painel ? painel.open(c) : setEmLinha(c));
-  const fechar = () => (painel ? painel.close() : setEmLinha(null));
-  const abrirPessoa = (m: PanelMember) =>
-    abrir({
+  const openPanel = (c: SidePanelContent) => (painel ? painel.open(c) : setEmLinha(c));
+  const closePanel = () => (painel ? painel.close() : setEmLinha(null));
+  const openMember = (m: PanelMember) =>
+    openPanel({
       title: m.name,
       subtitle: 'Membros · acompanhamento, assento e o que compartilha',
-      body: <MemberPanel group={g} membershipId={m.membershipId} onClose={fechar} />,
+      body: <MemberPanel group={g} membershipId={m.membershipId} onClose={closePanel} />,
     });
-  const verEquipe = panelSections(g.role).some((s) => s.section === 'team');
-  const convidar = () =>
-    abrir({
+  const canViewTeam = panelSections(g.role).some((s) => s.section === 'team');
+  const inviteMember = () =>
+    openPanel({
       title: `Convidar para a ${g.name}`,
       subtitle: 'Membros · convite por link ou e-mail',
-      body: <InvitePanel group={g} onDone={fechar} />,
+      body: <InvitePanel group={g} onDone={closePanel} />,
     });
 
-  const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
+  const refreshMembers = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
   const fail = (fallback: string) => (err: unknown) => toast(apiErrorMessage(err, fallback));
 
   const aprovar = useMutation({
     mutationFn: (m: PanelMember) => orgApi.approve(g.id, m.membershipId, 'MEMBER'),
     onSuccess: (_r, m) => {
       toast(`${m.name} entrou na comunidade.`);
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para aprovar agora.'),
   });
@@ -248,7 +259,7 @@ export default function OrgMembersPage() {
     onSuccess: () => {
       toast('Pedido recusado.');
       setRecusando(null);
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para recusar agora.'),
   });
@@ -273,14 +284,14 @@ export default function OrgMembersPage() {
         );
       }
       setSel([]);
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para aplicar a ação agora.'),
   });
 
-  const daPagina = pg.items.filter(selecionavel).map((m) => m.membershipId);
+  const daPagina = pg.items.filter(canSelect).map((m) => m.membershipId);
   const todosMarcados = daPagina.length > 0 && daPagina.every((id) => sel.includes(id));
-  const marca = (id: string) =>
+  const toggleMember = (id: string) =>
     setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
 
   const cards: { label: string; value: string; sub: string }[] = [
@@ -303,22 +314,24 @@ export default function OrgMembersPage() {
   ];
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-2 md:space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="flex-1 font-display text-xl font-bold">Membros</h1>
+        <h1 className="sr-only md:not-sr-only md:flex-1 md:font-display md:text-xl md:font-bold">
+          Membros
+        </h1>
         <PanelActions
           mobile={
             <button
               type="button"
               aria-label="Convidar"
               className={headerButtonClass('lime')}
-              onClick={convidar}
+              onClick={inviteMember}
             >
               <Plus size={20} aria-hidden />
             </button>
           }
         >
-          {verEquipe && (
+          {canViewTeam && (
             <Link
               href={panelHref(g.id, 'team')}
               className={buttonVariants({ variant: 'outline', size: 'bar' })}
@@ -326,34 +339,92 @@ export default function OrgMembersPage() {
               <ShieldCheck aria-hidden /> Equipe
             </Link>
           )}
-          <Button size="bar" onClick={convidar}>
+          <Button size="bar" onClick={inviteMember}>
             <Plus aria-hidden /> Convidar
           </Button>
         </PanelActions>
       </div>
 
-      <ul
-        aria-label="Resumo dos membros"
-        className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-2"
-      >
-        {cards.map((c) => (
-          <li key={c.label} className="rounded-2xl border border-subtle bg-card p-3">
-            <p className="text-xs text-muted-foreground">{c.label}</p>
-            <p className="font-display text-2xl font-bold">{c.value}</p>
-            <p className="text-xs text-muted-foreground">{c.sub}</p>
-          </li>
-        ))}
-      </ul>
+      <div className="grid min-w-0 gap-2 md:grid-cols-[minmax(0,1fr)_minmax(0,14rem)_auto] md:items-center md:gap-y-4">
+        <div className="flex min-w-0 items-center gap-2">
+          <label className="relative min-w-0 flex-1">
+            <span className="sr-only">Buscar por nome</span>
+            <Search
+              size={16}
+              aria-hidden
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={busca}
+              onChange={(e) => applyFilter(() => setBusca(e.target.value))}
+              placeholder="Filtrar por nome"
+              type="search"
+              className="rounded-field bg-muted pl-9 md:h-11"
+            />
+          </label>
+          <Button
+            variant="outline"
+            aria-label="Filtros e resumo"
+            aria-controls="member-filters"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen(!filtersOpen)}
+            className={cn(
+              'size-11 shrink-0 rounded-field p-0 md:hidden',
+              (filtersOpen || via) && 'border-primary bg-primary-soft text-primary',
+            )}
+          >
+            <SlidersHorizontal size={18} aria-hidden />
+          </Button>
+        </div>
+        <div
+          id="member-filters"
+          className={cn('min-w-0 gap-2 md:contents', filtersOpen ? 'grid' : 'hidden')}
+        >
+          <ul
+            aria-label="Resumo dos membros"
+            className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.5rem),1fr))] gap-2 md:col-span-full md:row-start-1"
+          >
+            {cards.map((c) => (
+              <li
+                key={c.label}
+                className={cn(surface.card, 'min-w-0 p-3 [overflow-wrap:anywhere]')}
+              >
+                <p className="text-xs text-muted-foreground">{c.label}</p>
+                <p className="font-display text-2xl font-bold">{c.value}</p>
+                <p className="text-xs text-muted-foreground">{c.sub}</p>
+              </li>
+            ))}
+          </ul>
 
-      <div role="group" aria-label="Filtrar membros" className="flex flex-wrap gap-1">
+          <select
+            aria-label="Entrou por"
+            value={via}
+            onChange={(e) => applyFilter(() => setVia(e.target.value))}
+            className="h-11 min-w-0 max-w-full rounded-xl border border-input bg-background px-3 text-sm"
+          >
+            <option value="">Entrou por: todas</option>
+            {origens.map((o) => (
+              <option key={o} value={o}>
+                {o}
+              </option>
+            ))}
+          </select>
+          <ColumnsMenu cols={cols} onChange={updateColumns} />
+        </div>
+      </div>
+      <div
+        role="group"
+        aria-label="Filtrar membros"
+        className="-mx-4 flex gap-1.5 overflow-x-auto px-4 py-1 md:mx-0 md:flex-wrap md:px-0"
+      >
         {MEMBER_TABS.map((t) => (
           <button
             key={t.tab}
             type="button"
             aria-pressed={aba === t.tab}
-            onClick={() => filtra(() => setAba(t.tab))}
+            onClick={() => applyFilter(() => setAba(t.tab))}
             className={cn(
-              'flex min-h-11 items-center gap-1.5 rounded-full px-4 text-sm font-semibold',
+              'flex min-h-11 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm font-semibold',
               aba === t.tab ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground',
             )}
           >
@@ -369,37 +440,18 @@ export default function OrgMembersPage() {
         </Link>
       </div>
 
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <label className="relative flex-1">
-          <span className="sr-only">Buscar por nome</span>
-          <Search
-            size={16}
-            aria-hidden
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={busca}
-            onChange={(e) => filtra(() => setBusca(e.target.value))}
-            placeholder="Filtrar por nome"
-            className="pl-9"
-          />
-        </label>
-        <select
-          aria-label="Entrou por"
-          value={via}
-          onChange={(e) => filtra(() => setVia(e.target.value))}
-          className="h-11 rounded-xl border border-input bg-background px-3 text-sm"
+      {via && !filtersOpen && (
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-auto min-h-11 max-w-full whitespace-normal md:hidden"
+          onClick={() => applyFilter(() => setVia(''))}
+          aria-label={`Limpar filtro de origem, ${via}`}
         >
-          <option value="">Entrou por: todas</option>
-          {origens.map((o) => (
-            <option key={o} value={o}>
-              {o}
-            </option>
-          ))}
-        </select>
-        <ColumnsMenu cols={cols} onChange={mudaCols} />
-      </div>
-
+          <span className="break-words">Entrou por: {via}</span>
+          <X size={16} aria-hidden />
+        </Button>
+      )}
       {responsavel && (
         <div className="flex flex-wrap items-center gap-2 text-sm">
           <span>
@@ -492,10 +544,10 @@ export default function OrgMembersPage() {
       )}
 
       {pg.items.length > 0 && (
-        <div className="overflow-x-auto rounded-2xl border border-subtle bg-card">
-          <table className="w-full text-sm">
-            <thead>
-              <tr className="border-b border-subtle text-left text-xs text-muted-foreground">
+        <div className={cn(surface.card, 'min-w-0 overflow-x-auto')}>
+          <table className="block w-full text-sm md:table">
+            <thead className="block md:table-header-group">
+              <tr className="flex min-h-11 items-center border-b border-subtle text-left text-xs text-muted-foreground md:table-row">
                 {distribui && (
                   <th className="w-10 p-3">
                     <Checkbox
@@ -513,19 +565,21 @@ export default function OrgMembersPage() {
                   </th>
                 )}
                 <th className="p-3 font-semibold">Pessoa</th>
-                {mostra('via') && (
+                {showColumn('via') && (
                   <th className="hidden whitespace-nowrap p-3 font-semibold md:table-cell">
                     Entrou por
                   </th>
                 )}
-                {mostra('accompanied') && (
+                {showColumn('accompanied') && (
                   <th className="hidden p-3 font-semibold md:table-cell">Acompanha</th>
                 )}
-                {mostra('status') && <th className="p-3 font-semibold">Status</th>}
-                {mostra('shares') && (
+                {showColumn('status') && (
+                  <th className="sr-only md:not-sr-only md:p-3 md:font-semibold">Status</th>
+                )}
+                {showColumn('shares') && (
                   <th className="hidden p-3 font-semibold xl:table-cell">Compartilha</th>
                 )}
-                {mostra('seat') && (
+                {showColumn('seat') && (
                   <th className="hidden p-3 font-semibold md:table-cell">Assento</th>
                 )}
                 <th className="p-3">
@@ -533,38 +587,44 @@ export default function OrgMembersPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-subtle">
+            <tbody className="block divide-y divide-subtle md:table-row-group">
               {pg.items.map((m) => {
                 const pendente = m.status === 'INVITED';
                 const marcado = sel.includes(m.membershipId);
                 return (
-                  <tr key={m.membershipId} className={cn(marcado && 'bg-primary/5')}>
+                  <tr
+                    key={m.membershipId}
+                    className={cn(
+                      'grid min-h-16 grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-1 px-2 py-2 md:table-row md:[&>td]:py-2',
+                      marcado && 'bg-primary/5',
+                    )}
+                  >
                     {distribui && (
-                      <td className="p-3">
-                        {selecionavel(m) && (
+                      <td className="col-start-1 row-span-2 row-start-1 px-2 md:p-3">
+                        {canSelect(m) && (
                           <Checkbox
                             label={`Selecionar ${m.name}`}
                             checked={marcado}
-                            onCheckedChange={() => marca(m.membershipId)}
+                            onCheckedChange={() => toggleMember(m.membershipId)}
                           />
                         )}
                       </td>
                     )}
-                    <td className="min-w-44 p-3">
+                    <td className="col-start-2 row-start-1 min-w-0 md:min-w-44 md:p-3">
                       <button
                         type="button"
                         aria-label={`Abrir ${m.name}`}
-                        onClick={() => abrirPessoa(m)}
-                        className="flex min-h-11 items-center gap-3 rounded-lg text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                        onClick={() => openMember(m)}
+                        className="flex min-h-11 w-full items-center gap-2 rounded-lg text-left [overflow-wrap:anywhere] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                       >
                         <span
                           aria-hidden
                           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-bold"
                         >
-                          {iniciais(m.name)}
+                          {initials(m.name)}
                         </span>
                         <span className="min-w-0">
-                          <span className="flex items-center gap-1.5 font-semibold">
+                          <span className="flex flex-wrap items-center gap-1.5 font-semibold">
                             {m.name}
                             {m.hasAiSeat && (
                               <Crown size={12} aria-hidden className="text-primary md:hidden" />
@@ -576,10 +636,10 @@ export default function OrgMembersPage() {
                         </span>
                       </button>
                     </td>
-                    {mostra('via') && (
+                    {showColumn('via') && (
                       <td className="hidden p-3 md:table-cell">{joinedViaLabel(m)}</td>
                     )}
-                    {mostra('accompanied') && (
+                    {showColumn('accompanied') && (
                       <td className="hidden p-3 md:table-cell">
                         {m.accompaniedBy ? (
                           <Badge variant="outline">{m.accompaniedBy.name}</Badge>
@@ -592,8 +652,8 @@ export default function OrgMembersPage() {
                         )}
                       </td>
                     )}
-                    {mostra('status') && (
-                      <td className="p-3">
+                    {showColumn('status') && (
+                      <td className="col-start-2 row-start-2 pl-11 text-xs text-muted-foreground md:p-3 md:text-sm md:text-foreground">
                         {pendente ? (
                           <Badge variant="outline">Aguardando</Badge>
                         ) : (
@@ -601,13 +661,13 @@ export default function OrgMembersPage() {
                         )}
                       </td>
                     )}
-                    {mostra('shares') && (
+                    {showColumn('shares') && (
                       <td className="hidden p-3 text-xs text-muted-foreground xl:table-cell">
                         {(m.scopesGrantedToMe ?? []).map((s) => SHARE_SCOPE_LABEL[s]).join(', ') ||
                           '—'}
                       </td>
                     )}
-                    {mostra('seat') && (
+                    {showColumn('seat') && (
                       <td className="hidden p-3 md:table-cell">
                         {m.hasAiSeat ? (
                           <Badge variant="secondary" className="gap-1">
@@ -618,9 +678,16 @@ export default function OrgMembersPage() {
                         )}
                       </td>
                     )}
-                    <td className="p-3 text-right">
+                    <td
+                      className={cn(
+                        'min-w-0 md:p-3 md:text-right',
+                        pendente && aprova
+                          ? 'col-span-full row-start-3 pt-2'
+                          : 'col-start-3 row-span-2 row-start-1',
+                      )}
+                    >
                       {pendente && aprova && (
-                        <span className="inline-flex gap-2">
+                        <span className="flex flex-wrap gap-2 [&>button]:min-h-11 [&>button]:flex-1 md:inline-flex md:flex-nowrap">
                           <Button
                             size="sm"
                             disabled={aprovar.isPending}
@@ -637,10 +704,10 @@ export default function OrgMembersPage() {
                       )}
                       {/* A ficha (#402) é de quem é membro, com ou sem nada compartilhado:
                           planos e agenda são da equipe, e o cadeado fica nas abas. */}
-                      {abreFicha && temFicha(m) && (
+                      {abreFicha && hasMemberFile(m) && (
                         <Link
                           href={`${panelHref(g.id, 'members')}/${m.membershipId}`}
-                          className="inline-flex min-h-11 items-center rounded-xl px-3 text-sm font-semibold text-primary hover:bg-muted"
+                          className="inline-flex min-h-11 items-center rounded-xl bg-primary-soft px-3 text-sm font-semibold text-primary hover:bg-muted"
                         >
                           Ficha
                         </Link>
@@ -655,8 +722,8 @@ export default function OrgMembersPage() {
       )}
 
       {lista.length > PAGE_SIZE && (
-        <nav aria-label="Páginas" className="flex items-center gap-2">
-          <p className="flex-1 text-xs text-muted-foreground">{pageRangeLabel(pg)}</p>
+        <nav aria-label="Páginas" className="flex flex-wrap items-center gap-2 [&>button]:min-h-11">
+          <p className="min-w-28 flex-1 text-xs text-muted-foreground">{pageRangeLabel(pg)}</p>
           <Button
             size="sm"
             variant="outline"
