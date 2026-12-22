@@ -4,6 +4,7 @@ import { SwitchTrack } from '@/components/ui/selection';
 import { Children, Fragment, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import type { IconName } from '@fatia/design';
+import { ChipIcon } from '@/components/today/parts';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/theme/colors';
@@ -50,7 +51,7 @@ export function YouRow({
   icon: IconName;
   label: string;
   subtitle?: string;
-  /** À direita, antes da seta: texto ou selo. */
+  /** Texto abaixo do nome ou selo antes da seta. */
   detail?: ReactNode;
   kind?: 'link' | 'action' | 'toggle';
   /** Só em `toggle`. */
@@ -64,21 +65,27 @@ export function YouRow({
     <Pressable
       accessibilityRole={kind === 'toggle' ? 'switch' : kind === 'link' ? 'link' : 'button'}
       accessibilityLabel={accessibilityLabel ?? label}
-      accessibilityHint={subtitle}
+      accessibilityHint={
+        [subtitle, typeof detail === 'string' ? detail : null].filter(Boolean).join('. ') ||
+        undefined
+      }
       accessibilityState={kind === 'toggle' ? { checked: !!on, disabled } : { disabled }}
       disabled={disabled}
       {...(kind === 'toggle' ? { onPress } : link)}
       className={cn(
-        'min-h-[52px] flex-row items-center gap-3.5 px-[18px] py-3.5 active:bg-surface-3',
+        'min-h-[52px] flex-row items-center gap-3 px-3.5 py-3 active:bg-surface-3',
         disabled && 'opacity-60',
       )}
     >
-      <Icon name={icon} size={20} color={colors.mutedForeground} />
+      <ChipIcon icon={icon} tone="neutral" size={34} />
       <View className="flex-1">
         <Text className="font-sans-semibold text-[15px] text-foreground">{label}</Text>
         {subtitle ? <Text className="text-b2 text-muted-foreground">{subtitle}</Text> : null}
+        {typeof detail === 'string' ? (
+          <Text className="text-[13px] text-muted-foreground">{detail}</Text>
+        ) : null}
       </View>
-      {typeof detail === 'string' ? <Text className="text-xs text-faint">{detail}</Text> : detail}
+      {typeof detail !== 'string' ? detail : null}
       {kind === 'toggle' ? <ToggleTrack on={!!on} /> : null}
       {kind === 'link' ? <Icon name="chevR" size={20} color={colors.faintForeground} /> : null}
     </Pressable>

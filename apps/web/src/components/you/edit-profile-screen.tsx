@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+import { PageDiscardGuard } from '@/components/ui/page-discard-guard';
 import { useRouter } from 'next/navigation';
 import { useRef, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -128,6 +130,8 @@ function EditProfileForm({ me }: { me: MeUser }) {
     if (file) photo.mutate({ file, from });
   };
 
+  const dirty =
+    JSON.stringify(form) !== JSON.stringify(formOf(me)) && !save.isPending && !save.isSuccess;
   const busy = photo.isPending || removePhoto.isPending;
   const uploadNotice = avatarUploadNotice(me);
   const preview = communityName({ name: form.name || me.name, nickname: form.nickname });
@@ -138,9 +142,10 @@ function EditProfileForm({ me }: { me: MeUser }) {
       className="flex flex-col gap-[18px] px-6 pb-8 pt-4"
       onSubmit={(e) => {
         e.preventDefault();
-        save.mutate();
+        if (!save.isPending && form.name.trim()) save.mutate();
       }}
     >
+      <PageDiscardGuard dirty={dirty} />
       {/* Salvar fica no topo, à direita do título (prancha Al-V9). */}
       <TopBarActions>
         <Button
@@ -279,7 +284,7 @@ function EditProfileForm({ me }: { me: MeUser }) {
 
       <div className="flex flex-col gap-2">
         <span className={eyebrowClass}>Prévia na comunidade</span>
-        <div className="flex flex-col gap-2.5 rounded-card bg-card p-4">
+        <div className={`flex flex-col gap-2.5 ${surface.card} p-4`}>
           <div className="flex items-center gap-2">
             <UserAvatar name={form.name || me.name} url={me.avatarUrl} size={28} />
             <b className="text-sm text-foreground">{preview}</b>
@@ -291,7 +296,9 @@ function EditProfileForm({ me }: { me: MeUser }) {
 
       <div className="flex flex-col gap-2">
         <span className={labelClass}>E-mail</span>
-        <div className={`${fieldClass} flex h-[52px] items-center text-muted-foreground`}>
+        <div
+          className={`${fieldClass} flex min-h-[52px] items-center text-muted-foreground [overflow-wrap:anywhere]`}
+        >
           {me.email}
         </div>
         <span className={hintClass}>Para trocar o e-mail, fale com o suporte.</span>
@@ -317,7 +324,7 @@ function EditProfileForm({ me }: { me: MeUser }) {
         aria-pressed={form.optIn}
         disabled={!form.whatsapp.trim()}
         onClick={() => set('optIn', !form.optIn)}
-        className="flex items-center gap-3 rounded-card bg-card p-4 text-left disabled:opacity-60"
+        className={`flex items-center gap-3 ${surface.card} p-4 text-left disabled:opacity-60`}
       >
         <Icon name="whats" size={20} className="shrink-0 text-muted-foreground" />
         <span className="min-w-0 flex-1">

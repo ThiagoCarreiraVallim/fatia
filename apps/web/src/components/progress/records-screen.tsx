@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -43,11 +44,9 @@ export function RecordsScreen() {
 
       {highlight && (
         <section className="flex flex-col gap-2.5 rounded-card bg-primary p-4 text-primary-foreground">
-          <div className="flex items-start justify-between gap-2">
+          <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="flex min-w-0 flex-col gap-0.5">
-              <span className="text-[12px] font-bold uppercase opacity-70">
-                Maior evolução do mês
-              </span>
+              <span className="text-[12px] font-bold uppercase">Maior evolução do mês</span>
               <span className="font-display text-[22px] font-bold leading-tight">
                 {highlight.title}
               </span>
@@ -66,7 +65,7 @@ export function RecordsScreen() {
                 style={{ width: `${highlight.barPercent}%` }}
               />
             </div>
-            <span className="shrink-0 text-[13px] font-semibold tabular-nums opacity-80">
+            <span className="shrink-0 text-[13px] font-semibold tabular-nums">
               {highlight.scale}
             </span>
           </div>
@@ -75,31 +74,33 @@ export function RecordsScreen() {
 
       {query.data && (
         <>
-          <div className="grid grid-cols-5 gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             {RECORD_GROUP_FILTERS.map((f) => (
               <Chip
                 key={f.value}
                 selected={group === f.value}
                 onClick={() => setGroup(f.value)}
-                className="justify-center px-1"
+                className="min-h-11 grow basis-[3.75rem] justify-center whitespace-normal px-1"
               >
                 {f.label}
               </Chip>
             ))}
           </div>
 
-          <ul aria-label="Recordes" className="flex flex-col overflow-hidden rounded-card bg-card">
+          <ul aria-label="Recordes" className={`flex flex-col overflow-hidden ${surface.card}`}>
             {rows.map((r) => (
               <li
                 key={r.id}
-                className="flex items-center gap-3 px-4 py-3 [&+&]:shadow-[inset_0_1px_0_hsl(var(--border))]"
+                className="flex flex-wrap items-center gap-3 px-4 py-3 [&+&]:shadow-[inset_0_1px_0_hsl(var(--border))]"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-[12px] bg-[hsl(var(--warning)/0.14)] text-steps">
+                <span
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center text-steps ${surface.icon}`}
+                >
                   <Icon name="trophy" size={18} />
                 </span>
-                <div className="flex min-w-0 flex-1 flex-col">
-                  <span className="truncate font-semibold">{r.title}</span>
-                  <span className="truncate text-[12px] text-muted-foreground">{r.subtitle}</span>
+                <div className="flex min-w-0 grow basis-[8rem] flex-col">
+                  <span className="font-semibold">{r.title}</span>
+                  <span className="text-[12px] text-muted-foreground">{r.subtitle}</span>
                 </div>
                 <b className="shrink-0 font-display text-[18px] tabular-nums">
                   {r.value}

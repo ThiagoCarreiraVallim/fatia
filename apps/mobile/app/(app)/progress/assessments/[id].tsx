@@ -1,4 +1,5 @@
-import { View } from 'react-native';
+import { surface } from '@fatia/design';
+import { View, useWindowDimensions } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
@@ -18,6 +19,7 @@ import { Text } from '@/components/ui/text';
 
 /** Uma avaliação (#383) — réplica de `apps/web/.../assessments/assessment-detail.tsx`. */
 export default function AssessmentDetailScreen() {
+  const { fontScale } = useWindowDimensions();
   const router = useRouter();
   const qc = useQueryClient();
   const confirmDialog = useConfirm();
@@ -94,18 +96,18 @@ export default function AssessmentDetailScreen() {
             </Text>
           </View>
         ) : null}
-        <Text className="text-[13px] text-muted-foreground">
+        <Text className="font-sans-semibold text-[15px] text-foreground">
           {`${assessmentDay(a.takenOn)} · ${authorLine(a)}${
             a.requestedByName ? ` · pedida por ${a.requestedByName.split(' ')[0]}` : ''
           }`}
         </Text>
         {ASSESSMENT_SECTIONS.filter((s) => a.sections.includes(s)).map((s) => (
-          <View key={s} className="gap-2 rounded-card bg-card p-4">
+          <View key={s} className={`gap-2 ${surface.card} p-4`}>
             <Text className="font-sans-bold text-[15px] text-foreground">{SECTION_LABEL[s]}</Text>
             <View className="flex-row flex-wrap gap-y-2.5">
               {ASSESSMENT_FIELDS.filter((f) => f.section === s && a.values[f.key] !== null).map(
                 (f) => (
-                  <View key={f.key} className="w-1/2">
+                  <View key={f.key} className={fontScale > 1.35 ? 'w-full' : 'w-1/2 pr-2'}>
                     <Text className="text-[13px] text-muted-foreground">{f.label}</Text>
                     <Text className="font-display text-[18px] text-foreground">
                       {formatMeasure(a.values[f.key], f.key)}
@@ -118,11 +120,14 @@ export default function AssessmentDetailScreen() {
           </View>
         ))}
         {a.custom.length > 0 ? (
-          <View className="gap-2 rounded-card bg-card p-4">
+          <View className={`gap-2 ${surface.card} p-4`}>
             <Text className="font-sans-bold text-[15px] text-foreground">Pedidas pela equipe</Text>
             <View className="flex-row flex-wrap gap-y-2.5">
               {a.custom.map((c) => (
-                <View key={`${c.name}|${c.unit}`} className="w-1/2">
+                <View
+                  key={`${c.name}|${c.unit}`}
+                  className={fontScale > 1.35 ? 'w-full' : 'w-1/2 pr-2'}
+                >
                   <Text className="text-[13px] text-muted-foreground">{c.name}</Text>
                   <Text className="font-display text-[18px] text-foreground">
                     {formatMeasure(c.value)}
@@ -134,7 +139,7 @@ export default function AssessmentDetailScreen() {
           </View>
         ) : null}
         {a.notes ? (
-          <View className="gap-1 rounded-card bg-card p-4">
+          <View className={`gap-1 ${surface.card} p-4`}>
             <Text className="text-[13px] text-muted-foreground">Observações</Text>
             <Text className="text-[15px] text-foreground">{a.notes}</Text>
           </View>

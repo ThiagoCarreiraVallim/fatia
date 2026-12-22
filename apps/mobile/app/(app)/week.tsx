@@ -1,3 +1,4 @@
+import { haptic } from '@/theme/haptics';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { ReduceMotion, ZoomIn } from 'react-native-reanimated';
@@ -38,7 +39,7 @@ export default function WeekScreen() {
 
   return (
     <Screen onRefresh={() => void week.refetch()} refreshing={week.isRefetching}>
-      <View className="gap-4 px-6 pb-6 pt-2">
+      <View className="gap-4 px-4 pb-6 pt-2">
         {week.isPending ? (
           <SkeletonGroup label="Carregando sua semana">
             <Skeleton height={140} />
@@ -72,9 +73,11 @@ function NavButton({
       accessibilityLabel={label}
       accessibilityState={{ disabled }}
       disabled={disabled}
-      hitSlop={6}
-      onPress={onPress}
-      className="h-9 w-9 items-center justify-center rounded-full bg-card"
+      onPress={() => {
+        haptic('selection');
+        onPress();
+      }}
+      className="h-11 w-11 items-center justify-center rounded-full bg-card"
       style={disabled ? { opacity: 0.3 } : undefined}
     >
       <Icon name={icon} size={16} color={colors.foreground} />
@@ -93,7 +96,7 @@ function WeekBody({ w, onWeek }: { w: WeekSummary; onWeek: (date: string) => voi
           icon="chevL"
           onPress={() => onWeek(shiftWeek(w.weekStart, -1))}
         />
-        <Text className="min-w-[128px] text-center text-b2 text-muted-foreground" style={TABULAR}>
+        <Text className="shrink text-center text-b2 text-muted-foreground" style={TABULAR}>
           {weekRangeLabel(w.weekStart, w.weekEnd)}
         </Text>
         <NavButton
@@ -133,34 +136,34 @@ function WeekBody({ w, onWeek }: { w: WeekSummary; onWeek: (date: string) => voi
               key={d.date}
               accessible
               accessibilityLabel={`${d.letter} ${d.day}: ${d.future ? 'ainda não chegou' : d.active ? 'dia ativo' : 'sem registro'}`}
-              className={cn(
-                'h-[62px] flex-1 items-center justify-center gap-0.5 rounded-2xl',
-                today ? 'bg-primary' : 'bg-card',
-              )}
-              style={[
-                d.active && !today
-                  ? { borderWidth: 1.5, borderColor: colors.primary + '73' }
-                  : null,
-                d.future ? { opacity: 0.5 } : null,
-              ]}
+              className="flex-1 items-center justify-start gap-1"
             >
-              <Text
-                className={cn(
-                  'font-sans-semibold text-[11px]',
-                  today ? 'text-primary-foreground' : 'text-muted-foreground',
-                )}
-              >
+              <Text className="font-sans-semibold text-[12px] text-muted-foreground">
                 {d.letter}
               </Text>
-              <Text
+              <View
                 className={cn(
-                  'font-sans-bold text-[15px]',
-                  today ? 'text-primary-foreground' : 'text-foreground',
+                  'aspect-square w-full max-w-[42px] items-center justify-center rounded-full border',
+                  today
+                    ? 'border-primary bg-primary'
+                    : d.active
+                      ? 'border-primary-text bg-card'
+                      : d.future
+                        ? 'border-border'
+                        : 'border-border-strong bg-card',
                 )}
-                style={TABULAR}
               >
-                {d.day}
-              </Text>
+                <Text
+                  className={cn(
+                    'font-sans-bold text-[14px]',
+                    today ? 'text-primary-foreground' : 'text-foreground',
+                  )}
+                  style={TABULAR}
+                >
+                  {d.day}
+                </Text>
+              </View>
+              {d.active ? <View className="h-1.5 w-1.5 rounded-full bg-primary-text" /> : null}
             </View>
           );
         })}
@@ -172,7 +175,7 @@ function WeekBody({ w, onWeek }: { w: WeekSummary; onWeek: (date: string) => voi
             key={s.key}
             entering={listEntering(i + 2)}
             className={cn(todayCard, 'gap-1')}
-            style={{ width: '47.5%' }}
+            style={{ flexGrow: 1, flexBasis: 138 }}
           >
             <Text className="font-display text-[26px] text-foreground" style={TABULAR}>
               {s.value}

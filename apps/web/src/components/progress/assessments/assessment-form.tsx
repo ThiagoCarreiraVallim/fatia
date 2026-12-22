@@ -1,5 +1,7 @@
 'use client';
 
+import { surface } from '@fatia/design';
+import { PageDiscardGuard } from '@/components/ui/page-discard-guard';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -75,7 +77,8 @@ export function AssessmentForm({
   const qc = useQueryClient();
   const [form, setForm] = useState<FormValues>({});
   const [custom, setCustom] = useState<Record<string, string>>({});
-  const [takenOn, setTakenOn] = useState(todayIso());
+  const [today] = useState(todayIso);
+  const [takenOn, setTakenOn] = useState(today);
   const [notes, setNotes] = useState('');
   const [touched, setTouched] = useState<Record<string, boolean>>({});
   const [tried, setTried] = useState(false);
@@ -92,6 +95,11 @@ export function AssessmentForm({
   const hasErrors = Object.keys(errors).length > 0;
   const who = request ? firstName(request.requestedByName) : null;
 
+  const dirty =
+    takenOn !== today ||
+    notes !== '' ||
+    Object.values(form).some(Boolean) ||
+    Object.values(custom).some(Boolean);
   const save = useMutation({
     mutationFn: () => {
       const body = { ...input, takenOn, notes: notes.trim() || undefined };
@@ -124,7 +132,8 @@ export function AssessmentForm({
       <section
         key={s}
         className={cn(
-          'rounded-card bg-card transition-shadow',
+          surface.card,
+          'transition-shadow',
           isOpen && 'shadow-[inset_0_0_0_1.5px_hsl(var(--border-strong))]',
         )}
       >
@@ -145,9 +154,7 @@ export function AssessmentForm({
           </span>
           <span className="flex min-w-0 flex-1 flex-col">
             <span className="text-[15px] font-bold">{SECTION_LABEL[s]}</span>
-            <span className="truncate text-[13px] text-muted-foreground">
-              {sectionSummary(s, form)}
-            </span>
+            <span className="text-[13px] text-muted-foreground">{sectionSummary(s, form)}</span>
           </span>
           <Icon
             name="chevD"
@@ -159,7 +166,7 @@ export function AssessmentForm({
           />
         </button>
         {isOpen && (
-          <div className="grid grid-cols-2 gap-x-3 gap-y-3 px-4 pb-4">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,7.5rem),1fr))] gap-x-3 gap-y-3 px-4 pb-4">
             {fields.map((f) => {
               const err = fieldError(f);
               return (
@@ -230,9 +237,10 @@ export function AssessmentForm({
       onSubmit={(e) => {
         e.preventDefault();
         setTried(true);
-        if (!hasErrors && !empty) save.mutate();
+        if (!hasErrors && !empty && !save.isPending) save.mutate();
       }}
     >
+      {!team && <PageDiscardGuard dirty={dirty && !save.isPending && !save.isSuccess} />}
       {!team && (
         <TopBarActions>
           <span
@@ -315,7 +323,7 @@ export function AssessmentForm({
         </>
       )}
 
-      <section className="grid grid-cols-1 gap-3 rounded-card bg-card p-4 sm:grid-cols-2">
+      <section className={`grid grid-cols-1 gap-3 ${surface.card} p-4 sm:grid-cols-2`}>
         <label className="flex flex-col gap-1.5">
           <span className="text-[13px] font-semibold text-muted-foreground">Data</span>
           <input

@@ -1,3 +1,6 @@
+import { surface } from '@fatia/design';
+import { usePageDiscard } from '@/components/ui/use-page-discard';
+import { haptic } from '@/theme/haptics';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useRouter } from 'expo-router';
@@ -132,8 +135,10 @@ function EditForm({ me }: { me: MeUser }) {
       }),
     onSuccess: (data) => {
       qc.setQueryData(['users', 'me'], data);
+      haptic('success');
       toast.show({ message: 'Perfil salvo' });
-      router.back();
+      if (router.canGoBack()) router.back();
+      else router.replace('/you');
     },
     onError: (err) =>
       toast.show({
@@ -141,6 +146,9 @@ function EditForm({ me }: { me: MeUser }) {
       }),
   });
 
+  const dirty =
+    JSON.stringify(form) !== JSON.stringify(formOf(me)) && !save.isPending && !save.isSuccess;
+  const { back } = usePageDiscard(dirty, '/you');
   const busy = photo.isPending || removePhoto.isPending;
   const uploadNotice = avatarUploadNotice(me);
   const hasWhatsapp = !!form.whatsapp.trim();
@@ -148,10 +156,11 @@ function EditForm({ me }: { me: MeUser }) {
 
   return (
     <Screen
+      onBack={back}
       actions={
         <Button
           size="xs"
-          className="h-11 px-4"
+          className="min-h-11 px-4"
           loading={save.isPending}
           disabled={!form.name.trim()}
           onPress={() => save.mutate()}
@@ -238,7 +247,7 @@ function EditForm({ me }: { me: MeUser }) {
 
         <View className="gap-2">
           <Eyebrow>Prévia na comunidade</Eyebrow>
-          <View className="gap-2.5 rounded-card bg-card p-4">
+          <View className={`gap-2.5 ${surface.card} p-4`}>
             <View className="flex-row items-center gap-2">
               <UserAvatar name={shownName} url={me.avatarUrl} size={28} />
               <Text className="font-sans-bold text-sm text-foreground">
@@ -258,15 +267,13 @@ function EditForm({ me }: { me: MeUser }) {
               : 'A troca de e-mail ainda não está disponível neste servidor.'
           }
         >
-          <View className="h-[52px] flex-row items-center justify-between rounded-field bg-card px-[18px]">
-            <Text className="flex-1 text-[15px] text-muted-foreground" numberOfLines={1}>
-              {me.email}
-            </Text>
+          <View className="min-h-[52px] flex-row flex-wrap items-center justify-between rounded-field bg-card px-[18px]">
+            <Text className="flex-1 text-[15px] text-muted-foreground">{me.email}</Text>
             {me.emailChangeEnabled ? (
               <Text
                 accessibilityRole="button"
                 onPress={() => router.push('/you/email')}
-                className="font-sans-bold text-sm text-primary"
+                className="font-sans-bold text-sm text-primary-text"
               >
                 Trocar
               </Text>

@@ -110,7 +110,6 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
   // O chat reserva 3,5 rem exatos antes da área de mensagens e do teclado.
   const chat = pathname.startsWith('/chat/');
   const row = chat ? 'mx-auto flex h-14' : 'mx-auto flex min-h-14 flex-wrap';
-  const hideTitle = info.untitled === true && !ctx?.title;
   // Criar algo em tela cheia (Al-T19) fecha no X; o destino é o mesmo pai.
   const label = info.dismiss ? 'Fechar' : `Voltar para ${info.parentTitle ?? ''}`;
 
@@ -138,18 +137,12 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
             {info.dismiss ? <X size={22} aria-hidden /> : <ChevronLeft size={22} aria-hidden />}
           </Link>
         )}
-        {/* Sem título na prancha (Al-G1): o h1 fica só para o leitor de tela. */}
         <h1
           title={chat ? title : undefined}
-          className={
-            hideTitle
-              ? 'sr-only'
-              : `${chat ? 'min-w-0 line-clamp-2 break-words leading-5' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`
-          }
+          className={`${chat ? 'min-w-0 line-clamp-2 break-words leading-5' : 'min-w-[6rem] [overflow-wrap:anywhere]'} flex-1 font-display text-[17px] font-semibold text-foreground ${parent !== null ? 'text-center' : ''}`}
         >
           {title}
         </h1>
-        {hideTitle && <div className="flex-1" />}
         {/* Sem ações, um vazio do tamanho do "voltar" mantém o título no centro. */}
         <div
           ref={ctx?.setSlot}

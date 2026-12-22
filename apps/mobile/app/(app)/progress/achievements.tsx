@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { haptic } from '@/theme/haptics';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
   achievementDetail,
@@ -8,7 +9,7 @@ import {
   isAchievementUnlocked,
   progressApi,
 } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Screen } from '@/components/layout/screen';
 import { ErrorState, LoadingState, Ring, cn } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
@@ -29,6 +30,8 @@ export default function AchievementsScreen() {
     },
   });
   const list = query.data ?? [];
+  const { fontScale, width } = useWindowDimensions();
+  const itemWidth = fontScale > 1.6 ? '100%' : width < 365 || fontScale > 1.15 ? '50%' : '33.333%';
   const [selectedKey, setSelectedKey] = useState<string | null>(null);
   const selected =
     list.find((a) => a.key === selectedKey) ?? list.find(isAchievementUnlocked) ?? list[0];
@@ -65,21 +68,26 @@ export default function AchievementsScreen() {
                 const unlocked = isAchievementUnlocked(a);
                 const on = selected?.key === a.key;
                 return (
-                  <View key={a.key} style={{ width: '33.333%', padding: 4 }}>
+                  <View key={a.key} style={{ width: itemWidth, padding: 4 }}>
                     <Pressable
                       accessibilityRole="button"
                       accessibilityLabel={`${a.title}, ${unlocked ? 'desbloqueada' : 'bloqueada'}`}
                       accessibilityState={{ selected: on }}
-                      onPress={() => setSelectedKey(a.key)}
+                      accessibilityHint={on ? achievementDetail(a).text : undefined}
+                      onPress={() => {
+                        if (!on) haptic('selection');
+                        setSelectedKey(a.key);
+                      }}
                       className={cn(
-                        'items-center gap-2 rounded-card bg-card px-2 py-3.5',
-                        on && 'border-[1.5px] border-primary',
+                        surface.card,
+                        'grow items-center gap-2 px-2 py-3.5',
+                        on && 'border-primary-text border-t-primary-text',
                       )}
                     >
                       <View
                         className={cn(
                           'h-12 w-12 items-center justify-center rounded-full',
-                          unlocked ? 'bg-primary/10' : 'bg-surface-3 opacity-50',
+                          unlocked ? 'bg-primary/10' : 'bg-surface-3',
                         )}
                       >
                         <Icon
@@ -90,49 +98,25 @@ export default function AchievementsScreen() {
                       </View>
                       <Text
                         className={cn(
-                          'text-center font-sans-semibold text-[12px] leading-[15px]',
+                          'text-center font-sans-semibold text-[13px] leading-[18px]',
                           unlocked ? 'text-foreground' : 'text-muted-foreground',
                         )}
                       >
                         {a.title}
                       </Text>
+                      {on ? (
+                        <Text
+                          accessibilityLiveRegion="polite"
+                          className="text-center text-[13px] text-muted-foreground"
+                        >
+                          {achievementDetail(a).text}
+                        </Text>
+                      ) : null}
                     </Pressable>
                   </View>
                 );
               })}
             </View>
-
-            {selected ? (
-              <View
-                accessibilityLiveRegion="polite"
-                className="flex-row items-center gap-3 rounded-card border border-primary/35 bg-card p-4"
-              >
-                <View
-                  className={cn(
-                    'h-11 w-11 items-center justify-center rounded-full',
-                    isAchievementUnlocked(selected) ? 'bg-primary/10' : 'bg-surface-3',
-                  )}
-                >
-                  <Icon
-                    name={
-                      isAchievementUnlocked(selected)
-                        ? (achievementIcon(selected.key) as IconName)
-                        : 'lock'
-                    }
-                    size={20}
-                    color={
-                      isAchievementUnlocked(selected) ? colors.primaryText : colors.mutedForeground
-                    }
-                  />
-                </View>
-                <View className="flex-1">
-                  <Text className="font-sans-bold text-foreground">{selected.title}</Text>
-                  <Text className="text-[13px] text-muted-foreground">
-                    {achievementDetail(selected).text}
-                  </Text>
-                </View>
-              </View>
-            ) : null}
           </>
         ) : null}
       </View>

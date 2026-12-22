@@ -9,7 +9,7 @@ import {
   isAchievementUnlocked,
   progressApi,
 } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { ErrorState } from '@/components/ui/error-state';
 import { Icon } from '@/components/ui/icon';
 import { Ring } from '@/components/ui/ring';
@@ -65,7 +65,7 @@ export function AchievementsScreen() {
             </Ring>
           </section>
 
-          <ul className="grid grid-cols-3 gap-2">
+          <ul className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
             {list.map((a) => {
               const unlocked = isAchievementUnlocked(a);
               const on = selected?.key === a.key;
@@ -74,10 +74,12 @@ export function AchievementsScreen() {
                   <button
                     type="button"
                     aria-pressed={on}
+                    aria-describedby={on ? 'achievement-detail' : undefined}
                     aria-label={`${a.title}, ${unlocked ? 'desbloqueada' : 'bloqueada'}`}
                     onClick={() => setSelectedKey(a.key)}
                     className={cn(
-                      'flex h-full w-full flex-col items-center gap-2 rounded-card bg-card px-2 py-3.5 text-center',
+                      surface.card,
+                      'flex h-full w-full flex-col items-center gap-2 px-2 py-3.5 text-center [overflow-wrap:anywhere]',
                       on && 'shadow-[inset_0_0_0_1.5px_hsl(var(--primary))]',
                     )}
                   >
@@ -86,7 +88,7 @@ export function AchievementsScreen() {
                         'flex h-12 w-12 items-center justify-center rounded-full',
                         unlocked
                           ? 'bg-primary-soft text-primary-text'
-                          : 'bg-surface-3 text-muted-foreground opacity-50',
+                          : 'bg-surface-3 text-muted-foreground',
                       )}
                     >
                       <Icon
@@ -96,48 +98,26 @@ export function AchievementsScreen() {
                     </span>
                     <span
                       className={cn(
-                        'text-[12px] font-semibold leading-tight',
+                        'text-[13px] font-semibold leading-tight',
                         !unlocked && 'text-muted-foreground',
                       )}
                     >
                       {a.title}
                     </span>
+                    {on && (
+                      <span
+                        id="achievement-detail"
+                        aria-live="polite"
+                        className="text-[13px] text-muted-foreground"
+                      >
+                        {achievementDetail(a).text}
+                      </span>
+                    )}
                   </button>
                 </li>
               );
             })}
           </ul>
-
-          {selected && (
-            <section
-              aria-live="polite"
-              className="flex items-center gap-3 rounded-card bg-card p-4 shadow-[inset_0_0_0_1px_hsl(var(--primary)/0.35)]"
-            >
-              <span
-                className={cn(
-                  'flex h-11 w-11 shrink-0 items-center justify-center rounded-full',
-                  isAchievementUnlocked(selected)
-                    ? 'bg-primary-soft text-primary-text'
-                    : 'bg-surface-3 text-muted-foreground',
-                )}
-              >
-                <Icon
-                  name={
-                    isAchievementUnlocked(selected)
-                      ? (achievementIcon(selected.key) as IconName)
-                      : 'lock'
-                  }
-                  size={20}
-                />
-              </span>
-              <div className="flex min-w-0 flex-col">
-                <span className="font-bold">{selected.title}</span>
-                <span className="text-[13px] text-muted-foreground">
-                  {achievementDetail(selected).text}
-                </span>
-              </div>
-            </section>
-          )}
         </>
       )}
     </div>

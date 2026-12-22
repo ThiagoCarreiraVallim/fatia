@@ -175,10 +175,24 @@ export function usePageReturn() {
     const previous = origins.current.at(-1);
     const entry = pending.current;
     let origin: Origin | undefined;
+    // Com o carregamento intermediário do Next a primeira rota pode montar
+    // antes de o servidor substituir /chat pelo endereço de uma conversa.
+    const chatRedirect = /^\/chat\/[\da-f-]{36}$/i.test(pathname);
     if (traversing.current && previous?.from === pathname && previous.to === current.current) {
       origin = origins.current.pop();
-    } else if (entry?.from === current.current && entry.to === pathname) {
-      origins.current = [...origins.current.slice(-19), entry];
+    } else if (
+      !entry &&
+      !traversing.current &&
+      chatRedirect &&
+      current.current === '/chat' &&
+      previous?.to === '/chat'
+    ) {
+      previous.to = pathname;
+    } else if (
+      entry?.from === current.current &&
+      (entry.to === pathname || (entry.to === '/chat' && chatRedirect))
+    ) {
+      origins.current = [...origins.current.slice(-19), { ...entry, to: pathname }];
     } else {
       origins.current = [];
     }

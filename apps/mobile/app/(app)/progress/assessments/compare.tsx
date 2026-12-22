@@ -1,3 +1,5 @@
+import { surface } from '@fatia/design';
+import { haptic } from '@/theme/haptics';
 import { useMemo, useState } from 'react';
 import { Linking, Pressable, ScrollView, View } from 'react-native';
 import { useMutation, useQuery } from '@tanstack/react-query';
@@ -7,7 +9,6 @@ import {
   assessmentMonth,
   assessmentsApi,
   compareDiffShort,
-  compareDiffTone,
   formatMeasure,
   measureSeries,
 } from '@fatia/api-client';
@@ -17,12 +18,6 @@ import { Button, EmptyState, ErrorState, LoadingState, cn } from '@/components/u
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/theme/colors';
-
-const PILL = {
-  ok: { box: 'bg-success/15', text: 'text-success' },
-  warn: { box: 'bg-warning/15', text: 'text-warning' },
-  neutral: { box: 'bg-muted', text: 'text-muted-foreground' },
-} as const;
 
 /**
  * Comparar (prancha Al-G4, #383) — réplica de
@@ -104,6 +99,7 @@ export default function CompareAssessmentsScreen() {
           showsHorizontalScrollIndicator={false}
           contentContainerClassName="gap-2 px-4"
           accessibilityRole="radiogroup"
+          accessibilityLabel="Comparar com"
         >
           {older.map((x) => {
             const on = x.id === a!.id;
@@ -112,9 +108,12 @@ export default function CompareAssessmentsScreen() {
                 key={x.id}
                 accessibilityRole="radio"
                 accessibilityState={{ checked: on }}
-                onPress={() => setFromId(x.id)}
+                onPress={() => {
+                  if (!on) haptic('selection');
+                  setFromId(x.id);
+                }}
                 className={cn(
-                  'h-11 flex-row items-center gap-1.5 rounded-chip px-3.5',
+                  'min-h-11 py-1 flex-row items-center gap-1.5 rounded-chip px-3.5',
                   on ? 'bg-primary' : 'bg-card',
                 )}
               >
@@ -141,37 +140,57 @@ export default function CompareAssessmentsScreen() {
         <View className="gap-3 px-4">
           {cmp.isLoading ? <LoadingState label="Comparando…" /> : null}
           {cmp.isError ? <ErrorState error={cmp.error} onRetry={() => void cmp.refetch()} /> : null}
-          {cmp.data ? (
-            <View className="overflow-hidden rounded-card bg-card">
+          {cmp.data?.rows.length === 0 ? (
+            <EmptyState title="Nenhuma medida nas duas datas" />
+          ) : cmp.data ? (
+            <View className={`overflow-hidden ${surface.card}`}>
+              <View className="flex-row items-start gap-2 px-4 py-3">
+                {[
+                  assessmentDay(cmp.data.a.takenOn),
+                  assessmentDay(cmp.data.b.takenOn),
+                  'Variação',
+                ].map((label, i) => (
+                  <Text
+                    key={i}
+                    className="flex-1 font-sans-semibold text-[13px] text-muted-foreground"
+                  >
+                    {label}
+                  </Text>
+                ))}
+              </View>
               {cmp.data.rows.map((r) => {
-                const tone = PILL[compareDiffTone(r)];
                 return (
                   <Pressable
                     key={r.key}
                     accessibilityRole="button"
                     accessibilityState={{ selected: current?.key === r.key }}
-                    accessibilityLabel={`${r.label}: ${r.a === null ? 'sem' : formatMeasure(r.a)} para ${r.b === null ? 'sem' : formatMeasure(r.b)} ${r.unit}`}
-                    onPress={() => setKey(r.key)}
+                    accessibilityLabel={`${r.label}: ${r.a === null ? 'sem' : formatMeasure(r.a)} para ${r.b === null ? 'sem' : formatMeasure(r.b)} ${r.unit}, ${compareDiffShort(r)}`}
+                    onPress={() => {
+                      if (current?.key !== r.key) haptic('selection');
+                      setKey(r.key);
+                    }}
                     className={cn(
-                      'min-h-[60px] flex-row items-center gap-3 border-b border-border px-4',
+                      'gap-1.5 border-t border-border px-4 py-3',
                       current?.key === r.key && 'bg-muted',
                     )}
                   >
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1 font-sans-semibold text-[15px] text-foreground"
-                    >
-                      {r.label}
-                      <Text className="text-[12px] text-muted-foreground">{` ${r.unit}`}</Text>
-                    </Text>
-                    <Text className="w-12 text-right text-[13px] text-muted-foreground">
-                      {r.a === null ? '—' : formatMeasure(r.a)}
-                    </Text>
-                    <Text className="w-14 text-right font-sans-bold text-[16px] text-foreground">
-                      {r.b === null ? '—' : formatMeasure(r.b)}
-                    </Text>
-                    <View className={cn('w-16 items-center rounded-pill py-1', tone.box)}>
-                      <Text className={cn('font-sans-bold text-[13px]', tone.text)}>
+                    <View className="flex-row items-center gap-2">
+                      <Text className="flex-1 font-sans-semibold text-[15px] text-foreground">
+                        {r.label}
+                        <Text className="text-[13px] text-muted-foreground">{` ${r.unit}`}</Text>
+                      </Text>
+                      {current?.key === r.key ? (
+                        <Icon name="check" size={16} color={colors.primaryText} />
+                      ) : null}
+                    </View>
+                    <View className="flex-row items-baseline gap-2">
+                      <Text className="flex-1 text-[15px] text-muted-foreground">
+                        {r.a === null ? '—' : formatMeasure(r.a)}
+                      </Text>
+                      <Text className="flex-1 font-sans-bold text-[16px] text-foreground">
+                        {r.b === null ? '—' : formatMeasure(r.b)}
+                      </Text>
+                      <Text className="flex-1 font-sans-semibold text-[15px] text-foreground">
                         {compareDiffShort(r)}
                       </Text>
                     </View>
@@ -182,8 +201,8 @@ export default function CompareAssessmentsScreen() {
           ) : null}
 
           {current && series.length > 0 ? (
-            <View className="gap-3 rounded-card bg-card p-4">
-              <View className="flex-row items-baseline justify-between">
+            <View className={`gap-3 ${surface.card} p-4`}>
+              <View className="flex-row flex-wrap items-baseline justify-between">
                 <Text className="font-sans-bold text-[15px] text-foreground">
                   {`${current.label} · ${current.unit}`}
                 </Text>

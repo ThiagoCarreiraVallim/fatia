@@ -257,6 +257,12 @@ export function objectiveSummary(
 /** Estatura do sheet de Você: entre 100 e 250 cm, de 1 em 1. */
 export const HEIGHT_MIN_CM = 100;
 export const HEIGHT_MAX_CM = 250;
+export function parseHeightCm(value: string): number | null {
+  if (!/^\d{3}$/.test(value.trim())) return null;
+  const cm = Number(value);
+  return cm >= HEIGHT_MIN_CM && cm <= HEIGHT_MAX_CM ? cm : null;
+}
+
 export function stepHeight(cm: number, delta: number): number {
   return Math.min(HEIGHT_MAX_CM, Math.max(HEIGHT_MIN_CM, Math.round(cm) + delta));
 }

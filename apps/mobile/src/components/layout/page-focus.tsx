@@ -7,7 +7,13 @@ import {
   type ComponentRef,
   type RefObject,
 } from 'react';
-import { AccessibilityInfo, TextInput, type View } from 'react-native';
+import {
+  AccessibilityInfo,
+  Pressable,
+  TextInput,
+  type PressableProps,
+  type View,
+} from 'react-native';
 import { useIsFocused } from 'expo-router';
 import { duration, motionMs } from '@fatia/design';
 import { useReducedMotion } from '@/theme/motion';
@@ -44,6 +50,15 @@ export function usePageLink(onPress: () => void) {
       onPress();
     },
   };
+}
+
+/** O vínculo precisa consumir a origem de dentro do Screen, inclusive em listas. */
+export function PageLink({
+  onPress,
+  ...props
+}: Omit<PressableProps, 'onPress' | 'accessibilityRole'> & { onPress: () => void }) {
+  const link = usePageLink(onPress);
+  return <Pressable {...props} accessibilityRole="link" {...link} />;
 }
 
 /** Na ida lê o título. Na volta prefere o controle que abriu a tela ou a folha. */

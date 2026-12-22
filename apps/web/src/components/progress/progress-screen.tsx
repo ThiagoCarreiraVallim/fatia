@@ -1,10 +1,13 @@
 'use client';
 
-import { useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
   OVERVIEW_RANGES,
+  chartDestination,
+  overviewRange,
+  type ChartKind,
   achievementTally,
   assessmentKeys,
   assessmentsApi,
@@ -21,10 +24,9 @@ import {
   strengthTrend,
   workoutApi,
 } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Icon } from '@/components/ui/icon';
 import { Segmented } from '@/components/ui/segmented';
-import { TopBarActions } from '@/components/layout/app-top-bar';
 import { cn } from '@/lib/utils';
 import { HeatCell, MiniBars, Sparkline, ToneBadge } from './progress-ui';
 
@@ -33,7 +35,15 @@ import { HeatCell, MiniBars, Sparkline, ToneBadge } from './progress-ui';
  * últimos 14 dias e os atalhos para % de gordura, recordes e conquistas.
  */
 export function ProgressScreen() {
-  const [range, setRange] = useState('30');
+  const range = overviewRange(useSearchParams().get('days'));
+
+  function chooseRange(next: string) {
+    const url = new URL(window.location.href);
+    if (next === '30') url.searchParams.delete('days');
+    else url.searchParams.set('days', next);
+    window.history.replaceState(null, '', url);
+  }
+
   const days = Number(range);
 
   const assessments = useQuery({
@@ -95,6 +105,7 @@ export function ProgressScreen() {
     .map((v) => -v);
 
   const minis: {
+    kind: ChartKind;
     label: string;
     icon: IconName;
     iconClass: string;
@@ -103,6 +114,7 @@ export function ProgressScreen() {
     chart: React.ReactNode;
   }[] = [
     {
+      kind: 'steps',
       label: 'Passos',
       icon: 'steps',
       iconClass: 'text-steps',
@@ -111,6 +123,7 @@ export function ProgressScreen() {
       chart: <MiniBars values={bucketize(stepValues, 7)} height={22} colorClass="bg-steps" />,
     },
     {
+      kind: 'strength',
       label: 'Força',
       icon: 'dumbbell',
       iconClass: 'text-primary',
@@ -119,6 +132,7 @@ export function ProgressScreen() {
       chart: <Sparkline values={strength.values} height={22} fill={false} />,
     },
     {
+      kind: 'cardio',
       label: 'Cardio',
       icon: 'heart',
       iconClass: 'text-danger',
@@ -135,47 +149,44 @@ export function ProgressScreen() {
 
   return (
     <div className="flex flex-col gap-3 px-4 pb-8 pt-2">
-      <TopBarActions>
-        <Segmented
-          label="Período"
-          options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
-          value={range}
-          onChange={setRange}
-          className="w-[210px]"
-        />
-      </TopBarActions>
+      <Segmented
+        label="Período"
+        options={OVERVIEW_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
+        value={range}
+        onChange={chooseRange}
+      />
 
-      <section className="flex flex-col gap-3 rounded-card bg-card p-4">
+      <section className={`flex flex-col gap-3 ${surface.card} p-4`}>
         <Link
-          href="/progress/charts"
+          href={chartDestination('weight', range)}
           className="flex flex-col gap-1"
-          aria-label="Peso, ver gráfico"
+          aria-label={`Peso: ${current === null ? 'sem registro' : `${formatDecimal(current)} kg`}. Ver gráfico`}
         >
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between">
             <span className="text-[15px] text-muted-foreground">Peso</span>
             {w && weightValues.length >= 2 && (
-              <ToneBadge tone="ok">{signedDelta(w.totalDeltaKg, 'kg')}</ToneBadge>
+              <ToneBadge tone="mute">{signedDelta(w.totalDeltaKg, 'kg')}</ToneBadge>
             )}
           </div>
           <span className="font-display text-[40px] font-bold leading-none tracking-tight tabular-nums">
             {current === null ? '—' : formatDecimal(current)}
             <span className="ml-1 text-base font-semibold text-muted-foreground">kg</span>
           </span>
-          <Sparkline values={weightValues} height={48} fill={false} className="mt-1" />
+          {weightValues.length >= 2 ? <Sparkline values={weightValues} height={96} /> : null}
         </Link>
 
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
           {minis.map((m) => (
             <Link
               key={m.label}
-              href="/progress/charts"
-              className="flex min-w-0 flex-col gap-0.5 rounded-[14px] bg-muted px-2.5 pb-2 pt-2.5"
+              href={chartDestination(m.kind, range)}
+              className={`flex min-w-0 flex-col gap-0.5 ${surface.icon} px-2.5 pb-2 pt-2.5`}
             >
-              <span className="flex items-center gap-1 text-[12px] text-muted-foreground">
+              <span className="flex flex-wrap items-center gap-1 text-[12px] text-muted-foreground">
                 <Icon name={m.icon} size={16} className={m.iconClass} />
                 {m.label}
               </span>
-              <b className="whitespace-nowrap text-base tabular-nums">
+              <b className="[overflow-wrap:anywhere] text-base tabular-nums">
                 {m.value}
                 <span className="text-[11px] font-semibold text-muted-foreground">{m.unit}</span>
               </b>
@@ -185,16 +196,16 @@ export function ProgressScreen() {
         </div>
 
         <Link
-          href="/progress/charts"
-          className="flex min-h-5 items-center justify-between pt-3 shadow-[inset_0_1px_0_hsl(var(--border))]"
+          href={chartDestination('weight', range)}
+          className="flex min-h-11 items-center justify-between pt-3 shadow-[inset_0_1px_0_hsl(var(--border))]"
         >
           <span className="text-sm font-bold">Ver todos os gráficos</span>
           <Icon name="chevR" size={16} className="text-faint" />
         </Link>
       </section>
 
-      <Link href="/progress/consistency" className="flex flex-col gap-3 rounded-card bg-card p-4">
-        <div className="flex items-center justify-between gap-2">
+      <Link href="/progress/consistency" className={`flex flex-col gap-3 ${surface.card} p-4`}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-[15px] text-muted-foreground">
             Constância{' '}
             {report && (
@@ -218,7 +229,7 @@ export function ProgressScreen() {
         </div>
       </Link>
 
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
         {/* % de gordura da avaliação física mais recente (Al-G2, #383); o número no canto são
             os pedidos da equipe em aberto. */}
         <SmallCard
@@ -281,9 +292,13 @@ function SmallCard({
       <span className="text-[13px] text-muted-foreground">{label}</span>
     </>
   );
-  const cls = cn('flex flex-col gap-1 rounded-card bg-card p-3.5');
+  const cls = cn(surface.card, 'flex min-w-0 flex-col gap-1 p-3.5 [overflow-wrap:anywhere]');
   return href ? (
-    <Link href={href} className={cls} aria-label={`${value} ${label}`}>
+    <Link
+      href={href}
+      className={cls}
+      aria-label={`${value} ${label}${badge ? `, ${badge} ${badge === 1 ? 'avaliação pedida' : 'avaliações pedidas'}` : ''}`}
+    >
       {body}
     </Link>
   ) : (

@@ -1,7 +1,8 @@
+import { haptic } from '@/theme/haptics';
 import { Fragment } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   notificationGroups,
   notificationPreview,
@@ -37,6 +38,7 @@ export default function NotificationsScreen() {
     mutationFn: ({ kind, on }: { kind: NotificationKind; on: boolean }) =>
       notificationsApi.setPreferences({ [kind]: on }),
     onMutate: async ({ kind, on }) => {
+      haptic('selection');
       await qc.cancelQueries({ queryKey: NOTIFICATION_SETTINGS_KEY });
       const before = qc.getQueryData<NotificationSettings>(NOTIFICATION_SETTINGS_KEY);
       if (before) {
@@ -64,7 +66,7 @@ export default function NotificationsScreen() {
           <>
             {notificationGroups({ team: settings.data.team }).map((group) => (
               <View key={group.title} className="gap-2">
-                <View className="flex-row items-center justify-between px-1">
+                <View className="flex-row flex-wrap items-center justify-between px-1">
                   <Text
                     accessibilityRole="header"
                     className="font-sans-bold text-xs uppercase tracking-[0.72px] text-faint"
@@ -73,7 +75,7 @@ export default function NotificationsScreen() {
                   </Text>
                   {group.detail ? <Text className="text-xs text-faint">{group.detail}</Text> : null}
                 </View>
-                <View className="overflow-hidden rounded-card bg-card">
+                <View className={`overflow-hidden ${surface.card}`}>
                   {group.items.map((item, i) => {
                     const on = settings.data.preferences[item.kind];
                     return (
@@ -87,7 +89,7 @@ export default function NotificationsScreen() {
                           onPress={() => save.mutate({ kind: item.kind, on: !on })}
                           className="min-h-16 flex-row items-center gap-3.5 px-4 py-3 active:bg-surface-3"
                         >
-                          <ChipIcon icon={item.icon as IconName} tone={item.tone} />
+                          <ChipIcon icon={item.icon as IconName} tone="neutral" />
                           <View className="flex-1">
                             <Text className="font-sans-semibold text-[15px] text-foreground">
                               {item.label}

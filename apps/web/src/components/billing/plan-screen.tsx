@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
@@ -108,7 +109,7 @@ export function PlanScreen() {
   }
   if (plan.isError) {
     return (
-      <div role="alert" className="m-4 space-y-3 rounded-2xl border border-subtle bg-card p-4">
+      <div role="alert" className={`m-4 space-y-3 ${surface.card} p-4`}>
         <p className="text-sm text-muted-foreground">Não foi possível carregar seu plano.</p>
         <Button variant="outline" size="sm" onClick={() => void plan.refetch()}>
           Tentar de novo
@@ -145,7 +146,7 @@ export function PlanScreen() {
         />
       ) : null}
       {view.offer === null && p.state === 'FREE' && !p.webCheckout ? (
-        <p className="rounded-2xl border border-subtle bg-card p-4 text-sm text-muted-foreground">
+        <p className={`${surface.card} p-4 text-sm text-muted-foreground`}>
           A assinatura pela web não está disponível nesta instância.
         </p>
       ) : null}
@@ -153,12 +154,12 @@ export function PlanScreen() {
         <b className="font-semibold text-foreground/80">Livre em qualquer plano:</b> registro
         manual, metas e conquistas, sua própria IA pelo MCP, exportar e apagar seus dados.
       </p>
-      <p className="flex gap-2 px-1 text-xs text-muted-foreground">
-        <Link href="/terms" className="underline">
+      <p className="flex flex-wrap items-center gap-2 px-1 text-xs text-muted-foreground">
+        <Link href="/terms" className="inline-flex min-h-11 items-center underline">
           Termos de uso
         </Link>
         <span aria-hidden>·</span>
-        <Link href="/privacy" className="underline">
+        <Link href="/privacy" className="inline-flex min-h-11 items-center underline">
           Privacidade
         </Link>
       </p>
@@ -211,10 +212,7 @@ function StatusCard({
 
       <section
         aria-labelledby="plano-atual"
-        className={cn(
-          'space-y-3 rounded-2xl border border-subtle bg-card p-4',
-          OUTLINE[view.outline ?? 'none'],
-        )}
+        className={cn(surface.card, 'space-y-3 p-4', OUTLINE[view.outline ?? 'none'])}
       >
         <div className="flex flex-wrap items-center gap-2">
           <Badge
@@ -222,7 +220,7 @@ function StatusCard({
           >
             {view.badge}
           </Badge>
-          {view.via && <span className="text-xs text-muted-foreground">{view.via}</span>}
+          {view.via && <span className="text-[13px] text-muted-foreground">{view.via}</span>}
         </div>
         <h2 id="plano-atual" className="text-lg font-bold">
           {view.community ? 'PRO pela comunidade' : view.title}
@@ -331,7 +329,7 @@ function Beneficios({ view, destaque }: { view: PlanStatusView; destaque: string
       >
         {view.featuresTitle}
       </h2>
-      <ul className="overflow-hidden rounded-2xl border border-subtle bg-card">
+      <ul className={`overflow-hidden ${surface.card}`}>
         {PRO_BENEFITS.map((b) => (
           <li
             key={b.key}
@@ -441,7 +439,7 @@ function Assinar({
         </ul>
       </div>
       <form
-        className="space-y-4 rounded-2xl border border-subtle bg-card p-4"
+        className={`space-y-4 ${surface.card} p-4`}
         onSubmit={(e) => {
           e.preventDefault();
           setTocado(true);
@@ -544,11 +542,11 @@ function Assinar({
         </Button>
         <p className="text-xs text-muted-foreground">
           {webTermsText(offer.trialDays)} Veja os{' '}
-          <Link href="/terms" className="underline">
+          <Link href="/terms" className="inline-flex min-h-11 items-center underline">
             Termos de uso
           </Link>{' '}
           e a{' '}
-          <Link href="/privacy" className="underline">
+          <Link href="/privacy" className="inline-flex min-h-11 items-center underline">
             Privacidade
           </Link>
           .

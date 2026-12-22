@@ -144,6 +144,28 @@ afterEach(() => {
 });
 
 describe('Você (Al-V1)', () => {
+  it('edita estatura, rejeita vazio e limites inválidos e ainda permite ajuste fino', async () => {
+    const user = userEvent.setup();
+    renderWith(<YouScreen />);
+    await user.click((await screen.findByText('168')).closest('button')!);
+    const field = await screen.findByRole('textbox', { name: 'Estatura (cm)' });
+    const save = screen.getByRole('button', { name: 'Salvar' });
+    expect(field).toHaveValue('168');
+    await user.clear(field);
+    expect(save).toBeDisabled();
+    await user.type(field, '251');
+    expect(save).toBeDisabled();
+    await user.clear(field);
+    await user.type(field, '100');
+    expect(screen.getByRole('button', { name: 'Menos 1 cm' })).toBeDisabled();
+    await user.clear(field);
+    await user.type(field, '179');
+    await user.click(screen.getByRole('button', { name: 'Mais 1 cm' }));
+    expect(field).toHaveValue('180');
+    await user.click(save);
+    await waitFor(() => expect(api.updateMe).toHaveBeenCalledWith({ heightCm: 180 }));
+  });
+
   it('cabeçalho, peso, estatura e as seções da prancha', async () => {
     renderWith(<YouScreen />);
     expect(await screen.findByText('ana@email.com · nas comunidades: Ana')).toBeInTheDocument();
@@ -350,6 +372,21 @@ describe('foto de perfil', () => {
 });
 
 describe('Editar perfil: foto', () => {
+  it('conserva o nome se a pessoa desistir de sair sem salvar', async () => {
+    const user = userEvent.setup();
+    renderWith(
+      <>
+        <a href="/you">Voltar à conta</a>
+        <EditProfileScreen />
+      </>,
+    );
+    const field = await screen.findByLabelText('Nome');
+    await user.clear(field);
+    await user.type(field, 'Rascunho');
+    await user.click(screen.getByText('Voltar à conta'));
+    await user.click(await screen.findByRole('button', { name: 'Continuar editando' }));
+    expect(field).toHaveValue('Rascunho');
+  });
   it('com envio de foto disponível, oferece câmera e galeria', async () => {
     renderWith(<EditProfileScreen />);
     expect(await screen.findByRole('button', { name: /Tirar foto/ })).toBeInTheDocument();

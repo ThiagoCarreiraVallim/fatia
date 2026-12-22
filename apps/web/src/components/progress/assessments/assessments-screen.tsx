@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -77,44 +78,6 @@ export function AssessmentsScreen() {
       )}
 
       {items.length > 0 && (
-        <ol className="relative flex flex-col pl-[22px]" aria-label="Avaliações, da mais recente">
-          <span
-            aria-hidden
-            className="absolute bottom-5 left-[6px] top-2.5 w-0.5 rounded-full bg-border"
-          />
-          {items.map((a, i) => (
-            <li key={a.id} className="relative flex flex-col gap-2 pb-[18px]">
-              <span
-                aria-hidden
-                className={cn(
-                  'absolute -left-[20px] top-1.5 h-3 w-3 rounded-full shadow-[0_0_0_4px_hsl(var(--background))]',
-                  i === 0 ? 'bg-primary' : 'bg-border-strong',
-                )}
-              />
-              <div className="flex items-center justify-between">
-                <b className="text-[15px]">{assessmentDay(a.takenOn)}</b>
-                <span className="text-[13px] text-muted-foreground">{authorLine(a)}</span>
-              </div>
-              <Link
-                href={`/progress/assessments/${a.id}`}
-                aria-label={`Avaliação de ${assessmentDay(a.takenOn)}`}
-                className="flex justify-between rounded-card bg-card px-4 py-3.5 hover:bg-surface-3"
-              >
-                {assessmentHighlights(a).map((h) => (
-                  <span key={h.key} className="flex flex-col gap-1">
-                    <span className="font-display text-[22px] font-bold leading-tight tabular-nums">
-                      {h.value}
-                    </span>
-                    <span className="text-[13px] text-muted-foreground">{h.label}</span>
-                  </span>
-                ))}
-              </Link>
-            </li>
-          ))}
-        </ol>
-      )}
-
-      {items.length > 0 && (
         <Button
           asChild={items.length >= 2}
           variant="outline"
@@ -134,6 +97,44 @@ export function AssessmentsScreen() {
             </>
           )}
         </Button>
+      )}
+
+      {items.length > 0 && (
+        <ol className="relative flex flex-col pl-[22px]" aria-label="Avaliações, da mais recente">
+          <span
+            aria-hidden
+            className="absolute bottom-5 left-[6px] top-2.5 w-0.5 rounded-full bg-border"
+          />
+          {items.map((a, i) => (
+            <li key={a.id} className="relative flex flex-col gap-2 pb-[18px]">
+              <span
+                aria-hidden
+                className={cn(
+                  'absolute -left-[20px] top-1.5 h-3 w-3 rounded-full shadow-[0_0_0_4px_hsl(var(--background))]',
+                  i === 0 ? 'bg-primary' : 'bg-border-strong',
+                )}
+              />
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <b className="text-[15px]">{assessmentDay(a.takenOn)}</b>
+                <span className="text-[13px] text-muted-foreground">{authorLine(a)}</span>
+              </div>
+              <Link
+                href={`/progress/assessments/${a.id}`}
+                aria-label={`Avaliação de ${assessmentDay(a.takenOn)}`}
+                className={`flex flex-wrap justify-between gap-3 ${surface.card} px-4 py-3.5 hover:bg-surface-3`}
+              >
+                {assessmentHighlights(a).map((h) => (
+                  <span key={h.key} className="flex flex-col gap-1">
+                    <span className="font-display text-[22px] font-bold leading-tight tabular-nums">
+                      {h.value}
+                    </span>
+                    <span className="text-[13px] text-muted-foreground">{h.label}</span>
+                  </span>
+                ))}
+              </Link>
+            </li>
+          ))}
+        </ol>
       )}
     </div>
   );

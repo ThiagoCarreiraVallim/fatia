@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   activeRemindersLabel,
   notificationsApi,
@@ -111,7 +111,7 @@ export function RemindersScreen() {
       {push.available && push.state !== 'on' && (
         <div
           role="status"
-          className="anim-fade flex items-center gap-3 rounded-card bg-[hsl(var(--warning)/0.1)] px-4 py-3.5 shadow-[inset_0_0_0_1px_hsl(var(--warning)/0.3)]"
+          className="anim-fade flex flex-wrap items-center gap-3 rounded-field bg-[hsl(var(--warning)/0.1)] px-4 py-3.5 shadow-[inset_0_0_0_1px_hsl(var(--warning)/0.3)]"
         >
           <ChipIcon icon="bell" tone="amber" size={32} />
           <div className="min-w-0 flex-1">
@@ -122,14 +122,14 @@ export function RemindersScreen() {
             type="button"
             disabled={push.busy}
             onClick={() => void allow()}
-            className="inline-flex h-[34px] shrink-0 items-center rounded-chip bg-muted px-3.5 text-[13px] font-bold text-foreground disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center rounded-chip bg-muted px-3.5 text-[13px] font-bold text-foreground disabled:opacity-50"
           >
             Liberar
           </button>
         </div>
       )}
 
-      {list.isPending && <Skeleton className="h-72 rounded-card bg-card" />}
+      {list.isPending && <Skeleton className={`h-72 ${surface.card}`} />}
       {list.isError && (
         <p role="alert" className="text-sm text-muted-foreground">
           Não deu para carregar.{' '}
@@ -140,7 +140,7 @@ export function RemindersScreen() {
       )}
 
       {reminders.length > 0 && (
-        <ul className="divide-y divide-subtle overflow-hidden rounded-card bg-card">
+        <ul className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>
           {reminders.map((r, i) => {
             const v = reminderVisual(r.kind);
             return (
@@ -152,7 +152,7 @@ export function RemindersScreen() {
                 <button
                   type="button"
                   onClick={() => setSheet({ open: true, reminder: r })}
-                  className="flex min-w-0 flex-1 items-center gap-3.5 rounded-field text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="flex min-h-11 min-w-0 flex-1 items-center gap-3.5 rounded-field text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   <ChipIcon icon={v.icon as IconName} tone={v.tone} />
                   <span className="min-w-0 flex-1">
@@ -170,7 +170,7 @@ export function RemindersScreen() {
                   aria-label={`Ligar ou desligar ${r.title}`}
                   aria-pressed={r.enabled}
                   onClick={() => flip.mutate(r)}
-                  className="shrink-0 p-2"
+                  className="flex min-h-11 min-w-11 shrink-0 items-center justify-center p-2"
                 >
                   <ToggleTrack on={r.enabled} />
                 </button>
@@ -191,7 +191,7 @@ export function RemindersScreen() {
           type="button"
           aria-pressed={quiet.enabled}
           onClick={() => night.mutate(!quiet.enabled)}
-          className="flex items-center gap-3 rounded-card bg-card px-[18px] py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className={`flex items-center gap-3 ${surface.card} px-[18px] py-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}
         >
           <Icon name="moon" size={20} className="shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1">

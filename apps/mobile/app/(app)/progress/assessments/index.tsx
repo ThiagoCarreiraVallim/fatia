@@ -1,4 +1,6 @@
-import { Pressable, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { PageLink } from '@/components/layout/page-focus';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -51,14 +53,14 @@ export default function AssessmentsScreen() {
     >
       <View className="gap-3 px-4 pb-8 pt-2">
         {(requests.data ?? []).map((r) => (
-          <Pressable
+          <PageLink
             key={r.id}
-            accessibilityRole="link"
+
             accessibilityLabel={`${requestHeadline(r)}. ${requestDueLine(r)}. Fazer`}
             onPress={() => go(`/progress/assessments/requests/${r.id}`)}
             className="flex-row items-center gap-3 rounded-card border border-warning/45 bg-warning/10 p-4"
           >
-            <View className="h-7 w-7 items-center justify-center rounded-full bg-info/25">
+            <View className="min-h-8 min-w-8 p-1 items-center justify-center rounded-full bg-info/25">
               <Text className="font-sans-bold text-[11px] text-info">
                 {initialsOf(r.requestedByName ?? r.groupName)}
               </Text>
@@ -72,12 +74,12 @@ export default function AssessmentsScreen() {
             <View className="rounded-chip bg-primary px-3.5 py-2">
               <Text className="font-sans-bold text-[13px] text-primary-foreground">Fazer</Text>
             </View>
-          </Pressable>
+          </PageLink>
         ))}
         {(list.data?.toConfirm ?? []).map((a) => (
-          <Pressable
+          <PageLink
             key={a.id}
-            accessibilityRole="link"
+
             onPress={() => go(`/progress/assessments/${a.id}`)}
             className="flex-row items-center gap-3 rounded-card border border-info/45 bg-info/10 p-4"
           >
@@ -90,7 +92,7 @@ export default function AssessmentsScreen() {
                 {`${assessmentDay(a.takenOn)} · confira e confirme para guardar`}
               </Text>
             </View>
-          </Pressable>
+          </PageLink>
         ))}
 
         {list.isLoading ? <LoadingState label="Carregando as avaliações…" /> : null}
@@ -106,6 +108,18 @@ export default function AssessmentsScreen() {
         ) : null}
 
         {items.length > 0 ? (
+          <Button
+            variant="outline"
+            size="xl"
+            disabled={items.length < 2}
+            onPress={() => go('/progress/assessments/compare')}
+          >
+            <Icon name="layers" size={16} color={colors.foreground} />
+            <Text className="font-sans-bold text-[15px] text-foreground">Comparar duas datas</Text>
+          </Button>
+        ) : null}
+
+        {items.length > 0 ? (
           <View className="relative pl-[22px]">
             <View className="absolute bottom-5 left-[6px] top-2.5 w-0.5 rounded-full bg-border" />
             {items.map((a, i) => (
@@ -117,17 +131,16 @@ export default function AssessmentsScreen() {
                   )}
                   style={{ borderWidth: 3, borderColor: colors.background }}
                 />
-                <View className="flex-row items-center justify-between">
+                <View className="flex-row flex-wrap items-center justify-between gap-1">
                   <Text className="font-sans-bold text-[15px] text-foreground">
                     {assessmentDay(a.takenOn)}
                   </Text>
                   <Text className="text-[13px] text-muted-foreground">{authorLine(a)}</Text>
                 </View>
-                <Pressable
-                  accessibilityRole="link"
+                <PageLink
                   accessibilityLabel={`Avaliação de ${assessmentDay(a.takenOn)}`}
                   onPress={() => go(`/progress/assessments/${a.id}`)}
-                  className="flex-row justify-between rounded-card bg-card px-4 py-3.5 active:opacity-80"
+                  className={`flex-row flex-wrap justify-between gap-3 ${surface.card} px-4 py-3.5 active:opacity-80`}
                 >
                   {assessmentHighlights(a).map((h) => (
                     <View key={h.key} className="gap-1">
@@ -137,22 +150,10 @@ export default function AssessmentsScreen() {
                       <Text className="text-[13px] text-muted-foreground">{h.label}</Text>
                     </View>
                   ))}
-                </Pressable>
+                </PageLink>
               </View>
             ))}
           </View>
-        ) : null}
-
-        {items.length > 0 ? (
-          <Button
-            variant="outline"
-            size="xl"
-            disabled={items.length < 2}
-            onPress={() => go('/progress/assessments/compare')}
-          >
-            <Icon name="layers" size={16} color={colors.foreground} />
-            <Text className="font-sans-bold text-[15px] text-foreground">Comparar duas datas</Text>
-          </Button>
         ) : null}
       </View>
     </Screen>

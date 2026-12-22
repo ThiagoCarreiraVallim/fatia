@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import {
   notificationGroups,
   notificationPreview,
@@ -51,7 +51,7 @@ export function NotificationsScreen() {
   if (settings.isPending) {
     return (
       <div className="px-6 pt-4">
-        <Skeleton className="h-96 rounded-card bg-card" />
+        <Skeleton className={`h-96 ${surface.card}`} />
       </div>
     );
   }
@@ -72,13 +72,13 @@ export function NotificationsScreen() {
     <div className="flex flex-col gap-4 px-6 pb-8 pt-4">
       {notificationGroups({ team }).map((group) => (
         <section key={group.title} aria-label={group.title} className="flex flex-col gap-2">
-          <div className="flex items-center justify-between px-1">
+          <div className="flex flex-wrap items-center justify-between px-1">
             <h2 className="text-xs font-bold uppercase tracking-[0.06em] text-faint">
               {group.title}
             </h2>
             {group.detail && <span className="text-xs text-faint">{group.detail}</span>}
           </div>
-          <ul className="divide-y divide-subtle overflow-hidden rounded-card bg-card">
+          <ul className={`divide-y divide-subtle overflow-hidden ${surface.card}`}>
             {group.items.map((item) => {
               const on = preferences[item.kind];
               return (
@@ -89,7 +89,7 @@ export function NotificationsScreen() {
                     onClick={() => save.mutate({ kind: item.kind, on: !on })}
                     className="flex min-h-16 w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                   >
-                    <ChipIcon icon={item.icon as IconName} tone={item.tone} />
+                    <ChipIcon icon={item.icon as IconName} tone="neutral" />
                     <span className="min-w-0 flex-1">
                       <span className="block text-[15px] font-semibold text-foreground">
                         {item.label}

@@ -7,6 +7,7 @@ import {
   achievementTally,
   consistencyAreaRows,
   consistencyCells,
+  consistencyWeeks,
   consistencyGridCaption,
   consistencyGridTitle,
   consistencyStats,
@@ -22,6 +23,10 @@ import {
   averagePace,
   cardioSummary,
   chartCardView,
+  hasChartSeries,
+  chartDestination,
+  chartSelection,
+  overviewRange,
   formatPace,
   linePath,
   newBestCount,
@@ -598,6 +603,7 @@ describe('cartão do gráfico (Al-G6)', () => {
       { loadUnit: 'KG', metric: 'max_weight' },
     );
 
+    expect(v.deltaTone).toBe('mute');
     expect(v).toMatchObject({
       label: 'Peso',
       big: '70,2 kg',
@@ -688,4 +694,42 @@ describe('registrar peso: o dia (Al-G7)', () => {
     expect(logDayTitle('2026-11-03', '2026-11-04')).toBe('Ontem · 3 nov');
     expect(logDayTitle('2026-10-30', '2026-11-04')).toBe('Sex · 30 out');
   });
+});
+
+describe('Continuidade entre Progresso e Gráficos', () => {
+  it('mantém o período e abre a medida que foi tocada', () => {
+    for (const days of ['30', '90', '365']) {
+      for (const kind of ['weight', 'steps', 'strength', 'cardio'] as const) {
+        const url = new URL(chartDestination(kind, days), 'https://example.test');
+        expect(url.pathname).toBe('/progress/charts');
+        expect(chartSelection(url.searchParams.get('kind'), url.searchParams.get('days'))).toEqual({
+          kind,
+          range: days,
+        });
+      }
+    }
+  });
+  it('valida links diretos e restringe os períodos de cada tela', () => {
+    expect(chartSelection('steps', '14')).toEqual({ kind: 'steps', range: '14' });
+    expect(chartSelection('cardio', '180')).toEqual({ kind: 'cardio', range: '180' });
+    expect(chartSelection('unknown', '9999')).toEqual({ kind: 'weight', range: '30' });
+    expect(chartSelection(undefined, undefined)).toEqual({ kind: 'weight', range: '30' });
+    expect(overviewRange('180')).toBe('30');
+    expect(overviewRange('365')).toBe('365');
+  });
+});
+
+it('exibe o eixo a partir de uma barra ou dois pontos reais', () => {
+  expect(hasChartSeries({ bars: null, line: [] })).toBe(false);
+  expect(hasChartSeries({ bars: null, line: [70] })).toBe(false);
+  expect(hasChartSeries({ bars: null, line: [70, 70] })).toBe(true);
+  expect(hasChartSeries({ bars: [], line: null })).toBe(false);
+  expect(hasChartSeries({ bars: [0], line: null })).toBe(true);
+});
+
+it('descreve por semana apenas as datas do período, inclusive dias com zero', () => {
+  const weeks = consistencyWeeks(report({ from: '2026-11-01', to: '2026-11-03' }));
+  expect(weeks.map((w) => w.cells.length)).toEqual([7, 7]);
+  expect(weeks[0]?.label).toMatch(/^1 nov: 0 de 4$/);
+  expect(weeks[1]?.label).toMatch(/^2 nov: 0 de 4, 3 nov: 0 de 4$/);
 });

@@ -20,6 +20,8 @@ export function ValueStepper({
   decimals,
   placeholder,
   invalid,
+  adjust,
+  invalidHint = 'Peso inválido',
   size = 'lg',
 }: {
   label: string;
@@ -34,14 +36,21 @@ export function ValueStepper({
   /** `lg`: o número grande do G7. `sm`: o `.stepper` compacto do G10 (− 68 kg +). */
   size?: 'lg' | 'sm' | 'xl';
   invalid?: boolean;
+  invalidHint?: string;
+  adjust?: (current: number, delta: number) => number;
 }) {
   const { width, fontScale } = useWindowDimensions();
   const large = size === 'xl';
   const adjustment = large ? ' ' + String(step).replace('.', ',') + ' ' + unit : '';
+  const shownValue = value.trim() ? Number(value.replace(',', '.')) : (base ?? 0);
+  const cannotStep = (delta: number) =>
+    !!adjust && ((!!invalid && !!value.trim()) || adjust(shownValue, delta) === shownValue);
+  const lowerLimit = cannotStep(-step);
+  const upperLimit = cannotStep(step);
   const bump = (dir: 1 | -1) => {
     const current = value.trim() === '' ? (base ?? 0) : parseAmount(value);
     if (current === null) return;
-    const next = Math.max(0, current + dir * step);
+    const next = adjust ? adjust(current, dir * step) : Math.max(0, current + dir * step);
     onChange(decimals ? next.toFixed(decimals).replace('.', ',') : String(Math.round(next)));
   };
   const stacked = large && (width < 390 || fontScale > 1.15);
@@ -50,7 +59,7 @@ export function ValueStepper({
       accessibilityLabel={label}
       selectTextOnFocus={large}
       returnKeyType={large ? 'done' : undefined}
-      accessibilityHint={invalid ? 'Peso inválido' : undefined}
+      accessibilityHint={invalid ? invalidHint : undefined}
       value={value}
       onChangeText={onChange}
       placeholder={placeholder}
@@ -78,6 +87,8 @@ export function ValueStepper({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Menos${adjustment}`}
+          disabled={lowerLimit}
+          accessibilityState={{ disabled: lowerLimit }}
           onPress={() => bump(-1)}
           className="h-10 w-10 items-center justify-center rounded-[12px] bg-card"
         >
@@ -90,6 +101,8 @@ export function ValueStepper({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Mais${adjustment}`}
+          disabled={upperLimit}
+          accessibilityState={{ disabled: upperLimit }}
           onPress={() => bump(1)}
           className="h-10 w-10 items-center justify-center rounded-[12px] bg-card"
         >
@@ -124,10 +137,12 @@ export function ValueStepper({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Menos${adjustment}`}
+          disabled={lowerLimit}
+          accessibilityState={{ disabled: lowerLimit }}
           onPress={() => bump(-1)}
           className={
             large
-              ? 'h-14 w-14 items-center justify-center rounded-field bg-muted'
+              ? 'h-14 w-14 items-center justify-center rounded-field disabled:opacity-40 bg-muted'
               : 'h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted'
           }
         >
@@ -137,10 +152,12 @@ export function ValueStepper({
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Mais${adjustment}`}
+          disabled={upperLimit}
+          accessibilityState={{ disabled: upperLimit }}
           onPress={() => bump(1)}
           className={
             large
-              ? 'h-14 w-14 items-center justify-center rounded-field bg-primary'
+              ? 'h-14 w-14 items-center justify-center rounded-field disabled:opacity-40 bg-primary'
               : 'h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-muted'
           }
         >

@@ -1,22 +1,24 @@
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, View, useWindowDimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
   CHART_KINDS,
   CHART_NOTES,
   CHART_RANGES,
+  chartSelection,
   STRENGTH_METRICS,
   chartCardView,
+  hasChartSeries,
   describeSeries,
   formatDecimal,
   progressApi,
   shortDayOf,
   workoutApi,
-  type ChartKind,
   type Exercise,
   type StrengthChartMetric,
 } from '@fatia/api-client';
-import type { IconName } from '@fatia/design';
+import { surface, type IconName } from '@fatia/design';
 import { Screen } from '@/components/layout/screen';
 import { Button, DrawerLayer, ErrorState, LoadingState, Segmented } from '@/components/ui';
 import { Icon } from '@/components/ui/icon';
@@ -33,9 +35,12 @@ import { colors } from '@/theme/colors';
  */
 export default function ChartsScreen() {
   const { loadUnit } = useUnitPrefs();
-  const [range, setRange] = useState('30');
+  const { width, fontScale } = useWindowDimensions();
+  const compact = width < 360 || fontScale > 1.15;
+  const router = useRouter();
+  const params = useLocalSearchParams<{ kind?: string; days?: string }>();
+  const { range, kind } = chartSelection(params.kind, params.days);
   const days = Number(range);
-  const [kind, setKind] = useState<ChartKind>('weight');
   const [metric, setMetric] = useState<StrengthChartMetric>('max_weight');
   const [picked, setPicked] = useState<Exercise | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
@@ -84,6 +89,7 @@ export default function ChartsScreen() {
   const active = { weight, steps, strength, cardio }[kind];
   const loading = active.isLoading || (kind === 'strength' && records.isLoading);
   const error = active.error ?? (kind === 'strength' ? records.error : null);
+  const hasSeries = hasChartSeries(view);
   const from = shortDayOf(new Date(nowMs - days * 86_400_000).toISOString());
 
   return (
@@ -94,10 +100,10 @@ export default function ChartsScreen() {
             label="Período"
             options={CHART_RANGES.map((r) => ({ value: String(r.value), label: r.label }))}
             value={range}
-            onChange={setRange}
+            onChange={(next) => router.setParams({ days: next })}
           />
 
-          <View className="flex-row gap-1.5">
+          <View className="flex-row flex-wrap gap-1.5">
             {CHART_KINDS.map((k) => (
               <IconChip
                 key={k.value}
@@ -105,33 +111,30 @@ export default function ChartsScreen() {
                 label={k.label}
                 selected={kind === k.value}
                 tone="lime"
-                onPress={() => setKind(k.value)}
-                className="flex-1 px-1.5"
+                onPress={() => router.setParams({ kind: k.value })}
+                className={compact ? 'grow basis-[45%] px-1.5' : 'flex-1 px-1.5'}
               />
             ))}
           </View>
 
-          <View className="gap-2.5 rounded-card bg-card p-4">
-            <View className="flex-row items-center justify-between gap-2">
+          <View className={`gap-2.5 ${surface.card} p-4`}>
+            <View className="flex-row flex-wrap items-center justify-between gap-2">
               <Text className="text-[15px] text-muted-foreground">{view.label}</Text>
               {kind === 'strength' ? (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={`Exercício: ${exercise?.name ?? 'escolher'}`}
                   onPress={() => setPickerOpen(true)}
-                  className="h-8 max-w-[170px] flex-row items-center gap-1 rounded-chip bg-muted px-3"
+                  className="min-h-11 max-w-full py-1.5 flex-row items-center gap-1 rounded-chip bg-muted px-3"
                 >
                   <Icon name="search" size={16} color={colors.mutedForeground} />
-                  <Text
-                    className="font-sans-semibold text-[12px] text-foreground"
-                    numberOfLines={1}
-                  >
+                  <Text className="shrink font-sans-semibold text-[13px] text-foreground">
                     {exercise?.name ?? 'Escolher'}
                   </Text>
                 </Pressable>
               ) : null}
             </View>
-            <View className="flex-row items-baseline gap-2">
+            <View className="flex-row flex-wrap items-baseline gap-2">
               <Text className="font-display text-[32px] leading-[36px] text-foreground">
                 {view.big}
               </Text>
@@ -142,32 +145,34 @@ export default function ChartsScreen() {
               <ErrorState error={error} onRetry={() => void active.refetch()} />
             ) : loading ? (
               <LoadingState label="Carregando o gráfico…" />
-            ) : (
-              <View
-                accessible
-                accessibilityLabel={describeSeries({
-                  name: view.label,
-                  labels: [],
-                  values: view.line ?? view.bars ?? [],
-                  format: (v) => formatDecimal(v),
-                })}
-              >
-                {view.bars ? (
-                  <MiniBars
-                    values={view.bars}
-                    height={150}
-                    gap={6}
-                    color={kind === 'steps' ? colors.steps : colors.danger}
-                  />
-                ) : (
-                  <Sparkline values={view.line ?? []} height={150} />
-                )}
-              </View>
-            )}
-            <View className="flex-row justify-between">
-              <Text className="text-[12px] text-muted-foreground">{from}</Text>
-              <Text className="text-[12px] text-muted-foreground">hoje</Text>
-            </View>
+            ) : hasSeries ? (
+              <>
+                <View
+                  accessible
+                  accessibilityLabel={describeSeries({
+                    name: view.label,
+                    labels: [],
+                    values: view.line ?? view.bars ?? [],
+                    format: (v) => formatDecimal(v),
+                  })}
+                >
+                  {view.bars ? (
+                    <MiniBars
+                      values={view.bars}
+                      height={150}
+                      gap={6}
+                      color={kind === 'steps' ? colors.steps : colors.danger}
+                    />
+                  ) : (
+                    <Sparkline values={view.line ?? []} height={150} />
+                  )}
+                </View>
+                <View className="flex-row justify-between">
+                  <Text className="text-[12px] text-muted-foreground">{from}</Text>
+                  <Text className="text-[12px] text-muted-foreground">hoje</Text>
+                </View>
+              </>
+            ) : null}
           </View>
 
           {kind === 'strength' ? (
@@ -180,15 +185,14 @@ export default function ChartsScreen() {
           ) : null}
 
           {view.summary.length > 0 ? (
-            <View className="flex-row gap-2">
+            <View className="flex-row flex-wrap gap-2">
               {view.summary.map((x) => (
                 <View
                   key={x.label}
-                  className="flex-1 basis-0 gap-0.5 rounded-card bg-card px-3.5 py-3"
+                  style={{ flexBasis: compact ? '100%' : 0 }}
+                  className={`grow gap-0.5 ${surface.card} px-3 py-3`}
                 >
-                  <Text className="font-sans-bold text-[17px] text-foreground" numberOfLines={1}>
-                    {x.value}
-                  </Text>
+                  <Text className="font-sans-bold text-[17px] text-foreground">{x.value}</Text>
                   <Text className="text-[12px] text-muted-foreground">{x.label}</Text>
                 </View>
               ))}
@@ -199,7 +203,7 @@ export default function ChartsScreen() {
 
           {/* A prancha não tem o botão; sem ele, corrigir um peso daqui pedia voltar ao Hoje. */}
           {kind === 'weight' || kind === 'steps' ? (
-            <Button variant="outline" onPress={() => setLogOpen(true)}>
+            <Button variant={hasSeries ? 'outline' : 'default'} onPress={() => setLogOpen(true)}>
               {kind === 'weight' ? 'Registrar peso' : 'Registrar passos'}
             </Button>
           ) : null}

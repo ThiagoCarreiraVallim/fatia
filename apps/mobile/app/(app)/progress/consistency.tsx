@@ -1,11 +1,12 @@
+import { surface } from '@fatia/design';
 import { useState } from 'react';
-import { View } from 'react-native';
+import { View, useWindowDimensions } from 'react-native';
 import { useQuery } from '@tanstack/react-query';
 import {
   CONSISTENCY_RANGE_OPTIONS,
   CONSISTENCY_WEEKDAY_LABELS,
   consistencyAreaRows,
-  consistencyCells,
+  consistencyWeeks,
   consistencyGridCaption,
   consistencyGridTitle,
   consistencyStats,
@@ -29,6 +30,7 @@ import { colors } from '@/theme/colors';
  * `apps/web/src/components/progress/consistency-screen.tsx`.
  */
 export default function ConsistencyScreen() {
+  const { fontScale } = useWindowDimensions();
   const [range, setRange] = useState<ConsistencyRange>('month');
   const query = useQuery({
     queryKey: ['progress', 'consistency', range],
@@ -59,11 +61,12 @@ export default function ConsistencyScreen() {
 
         {report ? (
           <>
-            <View className="flex-row gap-2">
+            <View className={fontScale > 1.2 ? 'gap-2' : 'flex-row gap-2'}>
               {consistencyStats(report).map((s) => (
                 <View
                   key={s.label}
-                  className="flex-1 basis-0 gap-0.5 rounded-card bg-card px-3.5 py-3"
+                  style={fontScale > 1.2 ? undefined : { flexBasis: 0 }}
+                  className={`grow shrink gap-0.5 ${surface.card} px-2.5 py-3`}
                 >
                   <View className="flex-row items-center gap-1">
                     <Text className="font-display text-[22px] leading-[28px] text-foreground">
@@ -76,8 +79,8 @@ export default function ConsistencyScreen() {
               ))}
             </View>
 
-            <View className="gap-3 rounded-card bg-card p-4">
-              <View className="flex-row items-center justify-between gap-2">
+            <View className={`gap-3 ${surface.card} p-4`}>
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Text className="flex-1 font-sans-bold text-[15px] text-foreground">
                   {consistencyGridTitle(report)}
                 </Text>
@@ -99,21 +102,21 @@ export default function ConsistencyScreen() {
               </Text>
             </View>
 
-            <View className="gap-2.5 rounded-card bg-card p-4">
-              <View className="flex-row items-center justify-between gap-2">
+            <View className={`gap-2.5 ${surface.card} p-4`}>
+              <View className="flex-row flex-wrap items-center justify-between gap-2">
                 <Text className="font-sans-bold text-[15px] text-foreground">Por área</Text>
                 <Text className="text-[13px] text-muted-foreground">dias na meta</Text>
               </View>
               {consistencyAreaRows(report).map((row) => (
                 <View key={row.area} className="min-h-5 flex-row items-center gap-2.5">
                   <Icon name={row.icon} size={16} color={areaColor[row.tone]} />
-                  <Text className="w-[84px] font-sans-semibold text-[13px] text-foreground">
+                  <Text className="w-[35%] font-sans-semibold text-[13px] text-foreground">
                     {row.label}
                   </Text>
                   <View className="flex-1">
                     <ProgressBar percent={row.percent} color={areaColor[row.tone]} />
                   </View>
-                  <Text className="w-[58px] text-right text-[13px] text-muted-foreground">
+                  <Text className="min-w-[58px] text-right text-[13px] text-muted-foreground">
                     {row.text}
                   </Text>
                 </View>
@@ -157,18 +160,21 @@ function Grid({ report }: { report: ConsistencyReport }) {
     );
   }
 
-  const cells = consistencyCells(report);
+  const weeks = consistencyWeeks(report);
   const active = report.days.filter((d) => d.count > 0).length;
   const label = `${active} de ${report.days.length} dias ativos entre ${shortDay(report.from)} e ${shortDay(report.to)}`;
-  const weeks: ConsistencyCell[][] = [];
-  for (let i = 0; i < cells.length; i += 7) weeks.push(cells.slice(i, i + 7));
 
   if (report.range === 'quarter') {
     // Cada coluna é uma semana; as linhas são os dias, de segunda a domingo.
     return (
-      <View accessible accessibilityLabel={label} className="flex-row gap-1">
-        {weeks.map((week) => (
-          <View key={week[0]!.date} className="flex-1 gap-1">
+      <View accessibilityRole="summary" accessibilityLabel={label} className="flex-row gap-1">
+        {weeks.map(({ cells: week, label: weekLabel }) => (
+          <View
+            key={week[0]!.date}
+            accessible
+            accessibilityLabel={weekLabel}
+            className="flex-1 gap-1"
+          >
             {week.map((c) => (
               <Cell key={c.date} cell={c} height={14} />
             ))}
@@ -187,9 +193,14 @@ function Grid({ report }: { report: ConsistencyReport }) {
           </Text>
         ))}
       </View>
-      <View accessible accessibilityLabel={label} className="gap-1">
-        {weeks.map((week) => (
-          <View key={week[0]!.date} className="flex-row gap-1">
+      <View accessibilityRole="summary" accessibilityLabel={label} className="gap-1">
+        {weeks.map(({ cells: week, label: weekLabel }) => (
+          <View
+            key={week[0]!.date}
+            accessible
+            accessibilityLabel={weekLabel}
+            className="flex-row gap-1"
+          >
             {week.map((c) => (
               <Cell key={c.date} cell={c} showDay />
             ))}
@@ -200,41 +211,38 @@ function Grid({ report }: { report: ConsistencyReport }) {
   );
 }
 
-/** A prancha: 18 de altura no mês (com o dia escrito), 14 no trimestre. */
 function Cell({
   cell,
   showDay = false,
-  height = 18,
+  height = 32,
 }: {
   cell: ConsistencyCell;
   showDay?: boolean;
   height?: number;
 }) {
-  if (cell.kind === 'outside') return <View style={{ flex: 1, height }} />;
+  const { fontScale } = useWindowDimensions();
+  const minHeight = showDay ? Math.max(height, Math.ceil(20 * fontScale) + 10) : height;
+  if (cell.kind === 'outside') return <View style={{ flex: 1, minHeight }} />;
   const future = cell.kind === 'future';
+  const ink = cell.level >= 3 ? colors.primaryForeground : colors.foreground;
   return (
-    <View
-      style={[
-        {
-          flex: 1,
-          height,
-          borderRadius: 5,
-          alignItems: 'center',
-          justifyContent: 'center',
-        },
-        future ? { borderWidth: 1, borderColor: colors.border } : heatColor(cell.level),
-      ]}
-    >
+    <View style={{ flex: 1, minHeight }} className="items-center justify-center gap-0.5">
+      <View
+        className="absolute inset-0 rounded-[6px]"
+        style={future ? { borderWidth: 1, borderColor: colors.border } : heatColor(cell.level)}
+      />
       {showDay ? (
-        <Text
-          style={{
-            fontSize: 10,
-            fontFamily: 'Manrope_700Bold',
-            color: !future && cell.level >= 3 ? colors.primaryForeground : colors.mutedForeground,
-          }}
-        >
-          {cell.day}
-        </Text>
+        <Text style={{ fontSize: 12, fontFamily: 'Manrope_700Bold', color: ink }}>{cell.day}</Text>
+      ) : null}
+      {!future && cell.level > 0 ? (
+        <View className="flex-row gap-px">
+          {Array.from({ length: cell.level }, (_, i) => (
+            <View
+              key={i}
+              style={{ width: showDay ? 3 : 2, height: 3, borderRadius: 2, backgroundColor: ink }}
+            />
+          ))}
+        </View>
       ) : null}
     </View>
   );

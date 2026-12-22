@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { Linking, View } from 'react-native';
 import {
   PRO_BENEFITS,
@@ -49,21 +50,20 @@ export function PlanStatusCard({
 
       <View
         className={cn(
-          'gap-3 rounded-card bg-card p-5',
+          surface.card,
+          'gap-3 p-5',
           view.outline && 'border-[1.5px]',
           view.outline && OUTLINE[view.outline],
         )}
       >
-        <View className="flex-row items-center gap-2">
+        <View className="flex-row flex-wrap items-center gap-2">
           <Badge
             variant={view.community && view.tone === 'pro' ? 'pro-community' : BADGE[view.tone]}
           >
             {view.badge}
           </Badge>
           {view.via ? (
-            <Text numberOfLines={1} className="flex-1 text-xs text-muted-foreground">
-              {view.via}
-            </Text>
+            <Text className="grow basis-[120px] text-[13px] text-muted-foreground">{view.via}</Text>
           ) : null}
         </View>
         {view.community ? null : (
@@ -94,7 +94,7 @@ export function PlanStatusCard({
       </View>
 
       {view.why ? (
-        <View className="gap-1 rounded-card bg-card p-4">
+        <View className={`gap-1 ${surface.card} p-4`}>
           <Text className="font-sans-semibold text-sm text-foreground">{view.why.title}</Text>
           <Text className="text-xs text-muted-foreground">{view.why.body}</Text>
         </View>
@@ -104,7 +104,7 @@ export function PlanStatusCard({
         <Text className="px-1 font-sans-bold text-xs uppercase tracking-wider text-muted-foreground">
           {view.featuresTitle}
         </Text>
-        <View className="overflow-hidden rounded-card bg-card">
+        <View className={`overflow-hidden ${surface.card}`}>
           {PRO_BENEFITS.map((b, i) => (
             <View
               key={b.key}
