@@ -101,7 +101,7 @@ function CancelSheet({
   );
 }
 
-function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrence) => void }) {
+function TodayAgenda({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrence) => void }) {
   const hoje = todayIn(g.timezone);
   const q = useQuery({
     queryKey: KEY(g.id, hoje),
@@ -125,8 +125,8 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
       ) : (
         lista.map((o) => (
           <PanelCard key={o.id}>
-            <View className="flex-row items-center gap-3">
-              <View className="w-14">
+            <View className="flex-row flex-wrap items-center gap-3">
+              <View className="shrink-0">
                 <Text
                   className={cn(
                     'font-display text-[17px]',
@@ -135,11 +135,10 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
                 >
                   {formatMinute(o.startMinute)}
                 </Text>
-                <Text className="text-xs text-faint">{o.durationMin} min</Text>
+                <Text className="text-xs text-muted-foreground">{o.durationMin} min</Text>
               </View>
-              <View className="min-w-0 flex-1">
+              <View className="min-w-0 grow basis-32">
                 <Text
-                  numberOfLines={1}
                   className={cn(
                     'font-semibold',
                     o.canceled ? 'text-faint line-through' : 'text-foreground',
@@ -147,21 +146,22 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
                 >
                   {o.title}
                 </Text>
-                <Text numberOfLines={1} className="text-xs text-muted-foreground">
+                <Text className="text-xs text-muted-foreground">
                   {o.canceled
                     ? `Cancelada${o.canceledReason ? ` · ${o.canceledReason}` : ''}`
                     : occurrencePlaceLabel(o)}
                 </Text>
               </View>
-              <View className="w-12 items-end">
+              <View className="shrink-0 items-end">
                 <Text className="font-display text-sm text-foreground">
                   {o.canceled ? '—' : o.going === null ? '<5' : String(o.going)}
                 </Text>
-                <Text className="text-[11px] text-faint">vou</Text>
+                <Text className="text-xs text-muted-foreground">vou</Text>
               </View>
               {!o.canceled && new Date(o.endsAt) > new Date() ? (
                 <Button
                   size="sm"
+                  className="min-h-11 px-3"
                   variant="outline"
                   accessibilityLabel={`Cancelar ${o.title}`}
                   onPress={() => onCancel(o)}
@@ -173,7 +173,7 @@ function AgendaHoje({ g, onCancel }: { g: MyGroup; onCancel: (o: ManageOccurrenc
           </PanelCard>
         ))
       )}
-      <Text className="px-1 text-xs text-faint">
+      <Text className="px-1 text-xs text-muted-foreground">
         “Vou” é interesse. Reserva e presença ficam no app da academia. Montar e editar a agenda
         fica no painel da web.
       </Text>
@@ -198,7 +198,7 @@ export default function OrgAgendaScreen() {
         <CancelSheet g={g} occurrence={cancelando} onClose={() => setCancelando(null)} />
       )}
     >
-      {(g) => <AgendaHoje g={g} onCancel={setCancelando} />}
+      {(g) => <TodayAgenda g={g} onCancel={setCancelando} />}
     </OrgPanel>
   );
 }
