@@ -7,6 +7,7 @@ import {
   achievementTally,
   consistencyAreaRows,
   consistencyCells,
+  consistencyWeeks,
   consistencyGridCaption,
   consistencyGridTitle,
   consistencyStats,
@@ -724,4 +725,11 @@ it('exibe o eixo a partir de uma barra ou dois pontos reais', () => {
   expect(hasChartSeries({ bars: null, line: [70, 70] })).toBe(true);
   expect(hasChartSeries({ bars: [], line: null })).toBe(false);
   expect(hasChartSeries({ bars: [0], line: null })).toBe(true);
+});
+
+it('descreve por semana apenas as datas do período, inclusive dias com zero', () => {
+  const weeks = consistencyWeeks(report({ from: '2026-11-01', to: '2026-11-03' }));
+  expect(weeks.map((w) => w.cells.length)).toEqual([7, 7]);
+  expect(weeks[0]?.label).toMatch(/^1 nov: 0 de 4$/);
+  expect(weeks[1]?.label).toMatch(/^2 nov: 0 de 4, 3 nov: 0 de 4$/);
 });

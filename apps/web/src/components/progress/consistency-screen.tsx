@@ -1,12 +1,13 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   CONSISTENCY_RANGE_OPTIONS,
   CONSISTENCY_WEEKDAY_LABELS,
   consistencyAreaRows,
-  consistencyCells,
+  consistencyWeeks,
   consistencyGridCaption,
   consistencyGridTitle,
   consistencyStats,
@@ -68,9 +69,9 @@ export function ConsistencyScreen() {
 
       {report && (
         <>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,5.75rem),1fr))] gap-2">
             {consistencyStats(report).map((s) => (
-              <div key={s.label} className="flex flex-col gap-0.5 rounded-card bg-card px-3.5 py-3">
+              <div key={s.label} className={`flex flex-col gap-0.5 ${surface.card} px-3.5 py-3`}>
                 <b className="flex items-center gap-1 font-display text-[22px] tabular-nums">
                   {s.value}
                   {s.fire && <Icon name="flame" size={18} className="text-warning" />}
@@ -81,10 +82,10 @@ export function ConsistencyScreen() {
           </div>
 
           <section
-            className="flex flex-col gap-3 rounded-card bg-card p-4"
+            className={`flex flex-col gap-3 ${surface.card} p-4`}
             aria-label={consistencyGridTitle(report)}
           >
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[15px] font-bold">{consistencyGridTitle(report)}</span>
               {report.range !== 'year' && (
                 <span
@@ -104,19 +105,19 @@ export function ConsistencyScreen() {
             </span>
           </section>
 
-          <section className="flex flex-col gap-2.5 rounded-card bg-card p-4">
-            <div className="flex items-center justify-between gap-2">
+          <section className={`flex flex-col gap-2.5 ${surface.card} p-4`}>
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-[15px] font-bold">Por área</span>
               <span className="text-[13px] text-muted-foreground">dias na meta</span>
             </div>
             {consistencyAreaRows(report).map((row) => (
               <div key={row.area} className="flex min-h-5 items-center gap-2.5">
                 <Icon name={row.icon} size={16} className={AREA_ICON[row.tone]} />
-                <span className="w-[84px] shrink-0 text-[13px] font-semibold">{row.label}</span>
+                <span className="w-[6rem] shrink-0 text-[13px] font-semibold">{row.label}</span>
                 <div className="flex-1">
                   <ProgressBar percent={row.percent} colorClass={AREA_BAR[row.tone]} />
                 </div>
-                <span className="w-[58px] shrink-0 text-right text-[13px] tabular-nums text-muted-foreground">
+                <span className="min-w-[58px] shrink-0 text-right text-[13px] tabular-nums text-muted-foreground">
                   {row.text}
                 </span>
               </div>
@@ -158,15 +159,19 @@ function Grid({ report }: { report: ConsistencyReport }) {
     );
   }
 
-  const cells = consistencyCells(report);
+  const weeks = consistencyWeeks(report);
   const active = report.days.filter((d) => d.count > 0).length;
   const label = `${active} de ${report.days.length} dias ativos entre ${shortDay(report.from)} e ${shortDay(report.to)}`;
 
   if (report.range === 'quarter') {
     return (
-      <div role="img" aria-label={label} className="grid grid-flow-col grid-rows-7 gap-1">
-        {cells.map((c) => (
-          <Cell key={c.date} kind={c.kind} level={c.level} height="h-[14px]" />
+      <div role="group" aria-label={label} className="flex gap-1">
+        {weeks.map(({ cells, label: weekLabel }) => (
+          <div key={weekLabel} role="img" aria-label={weekLabel} className="grid flex-1 gap-1">
+            {cells.map((c) => (
+              <Cell key={c.date} kind={c.kind} level={c.level} height="h-[14px]" />
+            ))}
+          </div>
         ))}
       </div>
     );
@@ -181,9 +186,13 @@ function Grid({ report }: { report: ConsistencyReport }) {
           </span>
         ))}
       </div>
-      <div role="img" aria-label={label} className="grid grid-cols-7 gap-1">
-        {cells.map((c) => (
-          <Cell key={c.date} kind={c.kind} level={c.level} day={c.day} />
+      <div role="group" aria-label={label} className="grid gap-1">
+        {weeks.map(({ cells, label: weekLabel }) => (
+          <div key={weekLabel} role="img" aria-label={weekLabel} className="grid grid-cols-7 gap-1">
+            {cells.map((c) => (
+              <Cell key={c.date} kind={c.kind} level={c.level} day={c.day} />
+            ))}
+          </div>
         ))}
       </div>
     </div>
@@ -194,12 +203,11 @@ function Cell({
   kind,
   level,
   day,
-  height = 'h-[18px]',
+  height = 'min-h-8 py-1',
 }: {
   kind: string;
   level: number;
   day?: number;
-  /** A prancha: 18 px no mês (com o dia escrito), 14 px no trimestre. */
   height?: string;
 }) {
   if (kind === 'outside') return <i aria-hidden className={height} />;
@@ -207,14 +215,24 @@ function Cell({
     <span
       aria-hidden
       className={cn(
-        'relative flex items-center justify-center rounded-[5px] text-[10px] font-bold tabular-nums',
+        'relative flex flex-col items-center justify-center gap-0.5 rounded-[6px] text-xs font-bold tabular-nums',
         height,
         kind === 'future' && 'shadow-[inset_0_0_0_1px_hsl(var(--border))] text-faint',
         kind === 'past' && HEAT_SHADES[level],
-        kind === 'past' && level >= 3 ? 'text-primary-foreground' : 'text-muted-foreground',
+        kind === 'past' && level >= 3 ? 'text-primary-foreground' : 'text-foreground',
       )}
     >
       {day}
+      {level > 0 && (
+        <span className="flex gap-px">
+          {Array.from({ length: level }, (_, i) => (
+            <i
+              key={i}
+              className={cn('h-[3px] rounded-full bg-current', day ? 'w-[3px]' : 'w-0.5')}
+            />
+          ))}
+        </span>
+      )}
     </span>
   );
 }

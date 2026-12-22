@@ -156,6 +156,20 @@ export function consistencyCells(report: ConsistencyReport): ConsistencyCell[] {
   return cells;
 }
 
+export function consistencyWeeks(report: ConsistencyReport) {
+  const cells = consistencyCells(report);
+  const weeks = [];
+  for (let i = 0; i < cells.length; i += 7) {
+    const week = cells.slice(i, i + 7);
+    const label = week
+      .filter((c) => c.kind === 'past')
+      .map((c) => `${shortDay(c.date)}: ${c.level} de 4`)
+      .join(', ');
+    weeks.push({ cells: week, label });
+  }
+  return weeks;
+}
+
 export interface ConsistencyMonth {
   key: string;
   /** Inicial do mês, minúscula ("n"). */
