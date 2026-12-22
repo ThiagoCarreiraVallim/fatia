@@ -119,53 +119,53 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 048 | `/nutrition/plan` | vista | vista | Al-N5-Plano-alimentar | O aviso de plano recebido compete com o plano ativo. Preservar versão e autoria de Al-N5 e distinguir a ação de aceitar. Não trocar o plano exibido antes da confirmação. |
 | 049 | `/nutrition/scan` | vista | — | Al-N4-Leitor | Leitor em câmera virtual. Manter moldura, guia central e retorno de Al-N4. Não adotar a simulação de leitura da prancha. Sem rota web independente. |
 | 050 | `/onboarding` | vista | vista | Onb-04-Objetivo | Ao refazer, o indicador por traços não informa a posição para todos, e a escolha precisa sobreviver à volta. De Onb-04–11 adotar uma pergunta por vez e ação fixa. Não inserir etapas novas. |
-| 051 | `/org/[groupId]` | vista | vista | Pn-01-Visao |  |
-| 052 | `/org/[groupId]/activation` | — | vista | Pn-22-Ativacao |  |
-| 053 | `/org/[groupId]/agenda` | vista | vista | Pn-39-Agenda |  |
-| 054 | `/org/[groupId]/agent` | vista | vista | Pn-12-Agente |  |
-| 055 | `/org/[groupId]/announcements` | vista | vista | Pn-01b-Visao-comunicado |  |
-| 056 | `/org/[groupId]/assessments` | vista | vista | Pn-17-Avaliacoes |  |
-| 057 | `/org/[groupId]/assistant` | — | vista | Pn-36-Assistente |  |
-| 058 | `/org/[groupId]/automations` | — | vista | Pn-31-Automacoes |  |
-| 059 | `/org/[groupId]/benefits` | vista | vista | Pn-28-Parceiros |  |
-| 060 | `/org/[groupId]/challenges` | vista | vista | Pn-13-Desafios |  |
-| 061 | `/org/[groupId]/challenges/first` | — | vista | Onb-C5-Desafio |  |
-| 062 | `/org/[groupId]/content` | vista | vista | Pn-08-Conteudo |  |
-| 063 | `/org/[groupId]/content/plans/[templateId]` | vista | vista | Pn-09-Editor-plano |  |
-| 064 | `/org/[groupId]/content/tips/[tipId]` | vista | vista | Pn-10-Dica |  |
-| 065 | `/org/[groupId]/demo` | — | vista | Pn-21-Demo |  |
-| 066 | `/org/[groupId]/exercises` | vista | vista | Pn-11-Exercicios |  |
-| 067 | `/org/[groupId]/exercises/[exerciseId]` | vista | vista | Pn-11b-Exercicio-editar |  |
-| 068 | `/org/[groupId]/first-challenge` | vista | — | Onb-C5-Desafio |  |
-| 069 | `/org/[groupId]/habits` | — | vista | Pn-34-Habitos |  |
-| 070 | `/org/[groupId]/integrations` | — | vista | Pn-38-Integracoes |  |
-| 071 | `/org/[groupId]/invite-members` | vista | — | Onb-C4-Convidar |  |
-| 072 | `/org/[groupId]/invites` | vista | vista | Pn-06-Convites |  |
-| 073 | `/org/[groupId]/members` | vista | vista | Pn-04-Membros |  |
-| 074 | `/org/[groupId]/members/[membershipId]` | vista | vista | Pn-05-Ficha |  |
-| 075 | `/org/[groupId]/members/[membershipId]/in-person` | vista | — | Pn-32b-Presencial-aceite |  |
-| 076 | `/org/[groupId]/members/[membershipId]/in-person/[sessionId]` | vista | — | Pn-32-Presencial |  |
-| 077 | `/org/[groupId]/members/[membershipId]/nutrition-plans/[planId]` | — | vista | Pn-24c-Editor-dieta-copia-da-Ana |  |
-| 078 | `/org/[groupId]/members/[membershipId]/plans/[offerId]` | — | vista | Pn-09e-Editor-copia-da-Ana |  |
-| 079 | `/org/[groupId]/moderation` | vista | vista | Pn-14-Moderacao |  |
-| 080 | `/org/[groupId]/offers` | — | vista | Pn-37-Ofertas |  |
-| 081 | `/org/[groupId]/origins` | — | vista | Pn-25-Origens |  |
-| 082 | `/org/[groupId]/programs` | — | vista | Pn-30-Programas |  |
-| 083 | `/org/[groupId]/questionnaires` | — | vista | Pn-29-Questionarios |  |
-| 084 | `/org/[groupId]/questionnaires/[id]` | — | vista | Pn-29-Questionarios |  |
-| 085 | `/org/[groupId]/reception` | — | vista | Pn-20-Recepcao |  |
-| 086 | `/org/[groupId]/report` | — | vista | Pn-03-Relatorio |  |
-| 087 | `/org/[groupId]/review` | vista | vista | Pn-02-Revisar |  |
-| 088 | `/org/[groupId]/review/at-risk` | vista | vista | Pn-02-Revisar |  |
-| 089 | `/org/[groupId]/review/sessions/[sessionId]` | — | vista | Pn-35-Sessao |  |
-| 090 | `/org/[groupId]/review/what-you-see` | — | vista | Onb-E2-O-que-ve |  |
-| 091 | `/org/[groupId]/seats` | vista | vista | Pn-07-Assentos |  |
-| 092 | `/org/[groupId]/send` | — | vista | Pn-18-Enviar |  |
-| 093 | `/org/[groupId]/settings` | vista | vista | Pn-15-Configuracoes |  |
-| 094 | `/org/[groupId]/team` | — | vista | Pn-19-Equipe |  |
-| 095 | `/org/[groupId]/updates` | — | vista | Pn-27-Novidades |  |
-| 096 | `/org/[groupId]/welcome` | — | vista | Pn-23-Boas-vindas |  |
-| 097 | `/org/[groupId]/what-you-see` | vista | — | Onb-E2-O-que-ve |  |
+| 051 | `/org/[groupId]` | vista | vista | Pn-01-Visao | Em 390 os indicadores ocupam uma coluna e a fila some da dobra. De Pn-01 adotar quatro números, pendências e atividade lado a lado no desktop. Sem preencher amostras insuficientes. |
+| 052 | `/org/[groupId]/activation` | — | vista | Pn-22-Ativacao | Só há o vazio de convites aceitos e o atalho. De Pn-22 manter contagem e ação visíveis. Sem simular pendências. |
+| 053 | `/org/[groupId]/agenda` | vista | vista | Pn-39-Agenda | A hora quebra em duas linhas no app. De Pn-M5 manter hora inteira, atividade e Cancelar separados. A grade de Pn-39 continua no desktop. |
+| 054 | `/org/[groupId]/agent` | vista | vista | Pn-12-Agente | A descrição longa comprime os controles. De Pn-12 manter prévia ao lado da edição em tela larga e abaixo no celular. Sem ativar o agente. |
+| 055 | `/org/[groupId]/announcements` | vista | vista | Pn-01b-Visao-comunicado | Ações competem na mesma linha estreita. De Pn-01b preservar a divisão entre novo comunicado, enquete e histórico. Sem programar envio. |
+| 056 | `/org/[groupId]/assessments` | vista | vista | Pn-17-Avaliacoes | Em 390 a tabela esconde parte das ações. De Pn-17 manter pendências antes do histórico e separar os botões. Sem criar pedido de teste. |
+| 057 | `/org/[groupId]/assistant` | — | vista | Pn-36-Assistente | O consentimento vem antes da primeira mensagem. Pn-36 inspira a coluna de conversas. Preservar o aceite e o vazio, sem mensagem simulada. |
+| 058 | `/org/[groupId]/automations` | — | vista | Pn-31-Automacoes | Estado vazio com ação clara e explicação. De Pn-31 conservar a separação de ações e gatilhos. Sem ligar automações, ok, sem mudança. |
+| 059 | `/org/[groupId]/benefits` | vista | vista | Pn-28-Parceiros | Duas ações no cabeçalho e vazio abaixo. De Pn-28 dar espaço à ação principal no celular. Sem cadastrar parceiro. |
+| 060 | `/org/[groupId]/challenges` | vista | vista | Pn-13-Desafios | O título estreito disputa lugar com Encerrar. De Pn-13 separar revisão e lista. Em 390 pôr a ação em outra linha. Sem encerrar desafio. |
+| 061 | `/org/[groupId]/challenges/first` | — | vista | Onb-C5-Desafio | A barra do treino cobre parte de Publicar no limite da dobra. De Onb-C5 conservar modelo, opções e botão em sequência. Sem publicar. |
+| 062 | `/org/[groupId]/content` | vista | vista | Pn-08-Conteudo | Em 390 filtros se acumulam e a tabela pede rolagem lateral. De Pn-08 manter busca e tipo juntos, dar espaço às ações. Sem remover categorias. |
+| 063 | `/org/[groupId]/content/plans/[templateId]` | vista | vista | Pn-09-Editor-plano | No app, a prévia da capa afasta a edição. De Pn-09 manter a sessão visível e separar as ações do nome. Sem trocar a versão publicada. |
+| 064 | `/org/[groupId]/content/tips/[tipId]` | vista | vista | Pn-10-Dica | Categoria e edição ficam apertadas no celular. De Pn-10 conservar a prévia ao lado no desktop e permitir quebra nos controles. Sem publicar. |
+| 065 | `/org/[groupId]/demo` | — | vista | Pn-21-Demo | A demonstração leva ao resumo de primeiros passos com esta conta. De Pn-21 manter acesso à visão geral. Sem reiniciar a comunidade. |
+| 066 | `/org/[groupId]/exercises` | vista | vista | Pn-11-Exercicios | Os filtros tomam a dobra e há nomes longos em cartões estreitos. De Pn-11 manter busca antes da grade e nomes legíveis. Sem mídia fictícia. |
+| 067 | `/org/[groupId]/exercises/[exerciseId]` | vista | vista | Pn-11b-Exercicio-editar | Duplicar e salvar ficam muito juntos, especialmente com fonte grande. De Pn-11b separar a ação principal do envio de mídia. Sem trocar arquivo. |
+| 068 | `/org/[groupId]/first-challenge` | vista | — | Onb-C5-Desafio | O desafio inicial tem modelo e ação distintos. De Onb-C5 conservar as opções reais. Sem simular inscrição, ok, sem mudança. |
+| 069 | `/org/[groupId]/habits` | — | vista | Pn-34-Habitos | Sem hábitos criados, a biblioteca continua disponível. De Pn-34 conservar as duas fontes. Sem preencher a grade, ok, sem mudança. |
+| 070 | `/org/[groupId]/integrations` | — | vista | Pn-38-Integracoes | Chaves e cota legíveis, seguidas de receitas. De Pn-38 manter essa ordem no celular. Sem gerar chave, ok, sem mudança. |
+| 071 | `/org/[groupId]/invite-members` | vista | — | Onb-C4-Convidar | Convite por QR com ação de avanço no app. De Onb-C4 manter o código separado do envio. Sem distribuir convite, ok, sem mudança. |
+| 072 | `/org/[groupId]/invites` | vista | vista | Pn-06-Convites | Tabela de links larga, ações distantes do nome. De Pn-06 manter contagem e identificação de origem. Sem reproduzir códigos ou revogar. |
+| 073 | `/org/[groupId]/members` | vista | vista | Pn-04-Membros | Nome e Ficha exigem duas direções de rolagem em 390. De Pn-M1 e Pn-04 trazer busca e lista para cima e agrupar filtros. Sem esconder seleção em massa. |
+| 074 | `/org/[groupId]/members/[membershipId]` | vista | vista | Pn-05-Ficha | Explicação das permissões afasta planos e a volta perde a aba. De Pn-M2 e Pn-05 propor resumo compacto e planos em destaque. Sem liberar categorias restritas. |
+| 075 | `/org/[groupId]/members/[membershipId]/in-person` | vista | — | Pn-32b-Presencial-aceite | Seleção de treino no app anterior ao aceite. De Pn-32b manter um treino por linha. Sem abrir sessão para outra pessoa, ok, sem mudança. |
+| 076 | `/org/[groupId]/members/[membershipId]/in-person/[sessionId]` | vista | — | Pn-32-Presencial | A tela aguarda aceite antes das séries. De Pn-32 manter nome, estado e saída. Sem simular aceite ou presença, ok, sem mudança. |
+| 077 | `/org/[groupId]/members/[membershipId]/nutrition-plans/[planId]` | — | vista | Pn-24c-Editor-dieta-copia-da-Ana | A cópia é identificada no alto, mas os campos disputam espaço em 390. De Pn-24c agrupar valores e manter retorno à ficha. Sem alterar metas. |
+| 078 | `/org/[groupId]/members/[membershipId]/plans/[offerId]` | — | vista | Pn-09e-Editor-copia-da-Ana | Ações e campos da sessão encostam no limite do cartão. De Pn-09e preservar aviso de cópia, identificação e volta a Planos. Sem enviar alterações. |
+| 079 | `/org/[groupId]/moderation` | vista | vista | Pn-14-Moderacao | A fila fica abaixo das preferências e ações do cabeçalho ficam próximas. De Pn-14 agrupar controles de publicação e separar as ações. Sem moderar posts. |
+| 080 | `/org/[groupId]/offers` | — | vista | Pn-37-Ofertas | A oferta depende da ativação dos pagamentos. De Pn-37 manter status antes da lista. Sem projetar receita, ok, sem mudança. |
+| 081 | `/org/[groupId]/origins` | — | vista | Pn-25-Origens | Não há origens na amostra. De Pn-25 manter período e ação para identificar links. Sem inventar conversões, ok, sem mudança. |
+| 082 | `/org/[groupId]/programs` | — | vista | Pn-30-Programas | Em 390 datas e ações da tabela ficam fora da área inicial. De Pn-30 manter busca e fases vinculadas ao aluno. Sem simular progresso. |
+| 083 | `/org/[groupId]/questionnaires` | — | vista | Pn-29-Questionarios | Há só um questionário na lista. De Pn-29 manter status perto do título e a edição na página seguinte. Sem gerar perguntas, ok, sem mudança. |
+| 084 | `/org/[groupId]/questionnaires/[id]` | — | vista | Pn-29-Questionarios | Prévia, salvar e enviar comprimidos na mesma linha. De Pn-29 preservar a ordem de perguntas e separar edição de envio. Sem disparar questionário. |
+| 085 | `/org/[groupId]/reception` | — | vista | Pn-20-Recepcao | Em 390 o QR ocupa a dobra. De Pn-20 manter código em destaque e fila logo depois. Sem expor o QR em anexo ou registrar presença. |
+| 086 | `/org/[groupId]/report` | — | vista | Pn-03-Relatorio | Amostra pequena oculta números, mas os cartões ainda ocupam muito espaço. De Pn-03 conservar período e download perto do nome. Sem exibir valores restritos. |
+| 087 | `/org/[groupId]/review` | vista | vista | Pn-02-Revisar | Em 390 faltam alvos confortáveis para abrir sessão e marcar como visto. De Pn-M3 e Pn-02 adotar ações por linha e fila legível. Sem marcar como visto ao abrir. |
+| 088 | `/org/[groupId]/review/at-risk` | vista | vista | Pn-02-Revisar | Em risco tem condição e aviso antes da fila. De Pn-02 manter o motivo junto do nome e ficha acessível. Sem mudar a janela de risco. |
+| 089 | `/org/[groupId]/review/sessions/[sessionId]` | — | vista | Pn-35-Sessao | A tabela de séries encosta na borda em 390. De Pn-35 manter os quatro indicadores e reação em blocos separados. Sem enviar comentário. |
+| 090 | `/org/[groupId]/review/what-you-see` | — | vista | Onb-E2-O-que-ve | O compartilhamento aberto se distingue por cadeado e texto. De Onb-E2 manter permissão por categoria. Sem revelar o bloqueado, ok, sem mudança. |
+| 091 | `/org/[groupId]/seats` | vista | vista | Pn-07-Assentos | O detalhe da cobrança divide espaço com assentos. De Pn-07 manter indicação de quantidade e situação perto do preço. Sem comprar nem redistribuir assento. |
+| 092 | `/org/[groupId]/send` | — | vista | Pn-18-Enviar | As opções ficam estreitas em 390. De Pn-M4 e Pn-18 manter tipo, escolha e destinatários nessa ordem. Sem efetuar envio. |
+| 093 | `/org/[groupId]/settings` | vista | vista | Pn-15-Configuracoes | A capa compete com os campos e o botão de salvar. De Pn-15 preservar identidade e acesso em blocos distintos. Sem modificar marca ou permissões. |
+| 094 | `/org/[groupId]/team` | — | vista | Pn-19-Equipe | A matriz em tela larga é clara, no celular a lista e as funções precisam de largura. De Pn-19 manter pessoa antes do papel. Sem convidar ou trocar funções. |
+| 095 | `/org/[groupId]/updates` | — | vista | Pn-27-Novidades | O nome e a data disputam a linha. De Pn-27 conservar estado lido e navegação individual com quebra. Sem limpar avisos em lote. |
+| 096 | `/org/[groupId]/welcome` | — | vista | Pn-23-Boas-vindas | Duas ações de criação junto ao vazio. De Pn-23 manter prévia próxima da edição. Sem substituir as boas-vindas atuais. |
+| 097 | `/org/[groupId]/what-you-see` | vista | — | Onb-E2-O-que-ve | Na lista longa o botão Entendi mantém o acesso no app. De Onb-E2 manter escopos recolhíveis. Sem criar autorização, ok, sem mudança. |
 | 098 | `/plan` | vista | vista | Al-M13-Assinatura | A tela gratuita separa pouco plano atual, recursos e condição para assinar. De Al-M13 aproximar situação e origem do acesso, mantendo as condições reais da loja e da comunidade. Sem abas artificiais de status. |
 | 099 | `/privacy` | — | vista | — | A página mantém navegação legal e seções claras. Sem prancha específica. Ok, sem mudança e sem repetir o aviso nos fluxos. |
 | 100 | `/profile` | destino | destino | Al-V1-Voce | Os dois atalhos de perfil chegam a Você. De Al-V1 usar a mesma lista de conta no destino. Ok, sem mudança do redirecionamento. |
@@ -185,8 +185,8 @@ A tabela distingue captura da rota, destino de redirecionamento e estado condici
 | 114 | `/progress/records` | vista | vista | Al-G5-Recordes | A lista tem carga e exercício, mas filtros apertados e pouca diferença entre nome e detalhe. De Al-G5 separar valores e permitir percorrer os grupos. Não inventar evolução mensal nem trocar o MuscleDiagram por silhueta. |
 | 115 | `/questionnaires/[id]` | vista | vista | Al-S7-Responder-questionario | A escala tem cinco escolhas e o progresso aparece no topo. O rodapé pode disputar espaço com a resposta livre. De Al-S7 manter salvar sozinho, ação e volta. Sem enviar resposta ao revisar. |
 | 116 | `/share` | vista | vista | Al-S6-Compartilhar | A prévia, opções de privacidade e ações já aparecem em sequência. De Al-S6 manter a representação fiel ao cartão e o controle de medidas. Ok, sem mudança. Não abrir aplicativo externo automaticamente. |
-| 117 | `/students` | — | vista | — |  |
-| 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha |  |
+| 117 | `/students` | — | vista | — | Lista simples de pessoas e escopos. Sem prancha própria, manter nome e permissões em linhas separadas. Sem acrescentar administração, ok, sem mudança. |
+| 118 | `/students/[membershipId]` | — | vista | Pn-05-Ficha | A ficha de leitura tem abas e sessões reais. De Pn-05 conservar a ordem por categoria. Sem importar ações exclusivas do painel, ok, sem mudança. |
 | 119 | `/terms` | — | vista | — | A hierarquia entre data, seções e corpo é clara. Sem prancha específica. Ok, sem mudança. Não alterar termos. |
 | 120 | `/week` | vista | vista | Al-S1-Semana | Dias pequenos e ação de criar cartão em posições diferentes. De Al-S1 manter leitura da semana antes da ação e dias em círculo. Não interpretar falta de registro como piora. |
 | 121 | `/workout` | vista | vista | Al-T1-Treino | Em 200% o carrossel comprime Outro plano e o nome do próximo treino. De Al-T1 vêm a semana e os atalhos leves. Colocar as duas opções em linhas próprias quando não couberem, sem trocar o mapa muscular real. |
@@ -315,12 +315,12 @@ Os vídeos da onda ficam em `onda5/app/video` e `onda5/web/video`. A conferênci
 
 ### Login → perguntas iniciais → Hoje
 
-| Passo                                               | Problema observado                                                                                                      | Correção e verificação                                                                                                                                                                      |
-| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Entrar → primeira pergunta                          | Na demonstração, a barra começava na etapa 3 de 9 e o aviso de retomada cobria o indicador.                             | Cadastro e entrada continuam disponíveis, assim como os provedores configurados. Aviso no fluxo da página. A primeira pergunta passou a 1 de 6 na web, de acordo com as etapas desta conta. |
-| Objetivo → corpo → voltar → avançar                 | O foco da web caía no corpo da página. O botão físico do Android não acompanhava a ordem das perguntas.                 | Foco no título de cada etapa na web e título acessível no app. Mesma ordem para a seta e o botão do Android. A escolha se mantém.                                                           |
-| Atividade → metas → lembretes → notificações → Hoje | A última pergunta indicava 8 de 9. Ao refazer somente as metas também apareciam traços de perguntas que nunca chegavam. | Última pergunta 6 de 6 na demonstração web e metas 4 de 4 ao refazer. Fluxo testado com perfil de demonstração, sem criar conta, habilitar notificações ou enviar dados externos.           |
-| Você → Estatura → digitar no teclado decimal        | A faixa de estatura era anunciada antes de terminar a digitação.                                                        | No Android com teclado real e na web, 1 e 17 ficam sem alerta, 175 habilita Salvar e 1750 mostra erro. Descarte restaura 168. Prefixo incompleto ao sair também é sinalizado.               |
+| Passo                                               | Problema observado                                                                                                      | Correção e verificação                                                                                                                                                                                   |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Entrar → primeira pergunta                          | Na demonstração, a barra começava na etapa 3 de 9 e o aviso de retomada cobria o indicador.                             | Cadastro e entrada continuam disponíveis, assim como os provedores configurados. Aviso no fluxo da página. A primeira pergunta passou a 1 de 6 no Android e na web, de acordo com as etapas desta conta. |
+| Objetivo → corpo → voltar → avançar                 | O foco da web caía no corpo da página. O botão físico do Android não acompanhava a ordem das perguntas.                 | Foco no título de cada etapa na web e título acessível no app. Mesma ordem para a seta e o botão do Android. A escolha se mantém.                                                                        |
+| Atividade → metas → lembretes → notificações → Hoje | A última pergunta indicava 8 de 9. Ao refazer somente as metas também apareciam traços de perguntas que nunca chegavam. | Última pergunta 6 de 6 na demonstração nos dois clientes e metas 4 de 4 ao refazer. Fluxo testado com perfil de demonstração, sem criar conta, habilitar notificações ou enviar dados externos.          |
+| Você → Estatura → digitar no teclado decimal        | A faixa de estatura era anunciada antes de terminar a digitação.                                                        | No Android com teclado real e na web, 1 e 17 ficam sem alerta, 175 habilita Salvar e 1750 mostra erro. Descarte restaura 168. Prefixo incompleto ao sair também é sinalizado.                            |
 
 Vídeos locais em `antes/{app,web}/video` e `onda6/{app,web}/video`. O login no Android tem uma pausa para preencher credenciais fora do vídeo. As evidências do mural e da agenda usam apenas a cópia de demonstração.
 
