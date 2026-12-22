@@ -20,26 +20,28 @@ import { RowChevron } from './content-ui';
  */
 
 const ROW =
-  'flex min-h-11 items-center gap-3 rounded-[18px] bg-card p-3 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+  'adaptive-row min-h-11 rounded-card border border-border border-t-border-strong bg-card p-3 transition-colors hover:bg-surface-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
 
 /** Plano na lista: o ícone do tipo, o título e "treino · 4 exercícios · intermediário · Bruno". */
 export function MemberTemplateRow({ template, href }: { template: PlanTemplate; href: string }) {
-  const treino = template.kind === 'WORKOUT';
-  const Icone = treino ? Dumbbell : Apple;
+  const workout = template.kind === 'WORKOUT';
+  const Icon = workout ? Dumbbell : Apple;
   return (
     <Link href={href} className={ROW}>
       <span
         aria-hidden
         className={cn(
           'flex h-11 w-11 shrink-0 items-center justify-center rounded-xl',
-          treino ? 'bg-primary/15 text-primary' : 'bg-warning/15 text-warning',
+          workout ? 'bg-primary/15 text-primary' : 'bg-warning/15 text-warning',
         )}
       >
-        <Icone className="h-5 w-5" />
+        <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{template.title}</span>
-        <span className="block truncate text-xs text-muted-foreground">
+        <span className="block [overflow-wrap:anywhere] text-sm font-semibold">
+          {template.title}
+        </span>
+        <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">
           {memberTemplateLine(template)}
         </span>
       </span>
@@ -91,8 +93,10 @@ export function GuideRow({ guide, href }: { guide: GroupExercise; href: string }
         </span>
       )}
       <span className="min-w-0 flex-1">
-        <span className="block truncate text-sm font-semibold">{guide.name}</span>
-        <span className="block truncate text-xs text-muted-foreground">{guideLine(guide)}</span>
+        <span className="block [overflow-wrap:anywhere] text-sm font-semibold">{guide.name}</span>
+        <span className="block [overflow-wrap:anywhere] text-xs text-muted-foreground">
+          {guideLine(guide)}
+        </span>
       </span>
       <RowChevron />
     </Link>

@@ -94,7 +94,7 @@ export default function NewCommunityPage() {
               aria-checked={on}
               onClick={() => setKind(o.key)}
               className={cn(
-                'flex items-center gap-4 rounded-card bg-card p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                'adaptive-row rounded-card border border-border border-t-border-strong bg-card p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
                 on && 'bg-primary-soft shadow-[inset_0_0_0_2px_hsl(var(--primary))]',
               )}
             >
@@ -104,9 +104,9 @@ export default function NewCommunityPage() {
               >
                 <Icon name={o.icon} size={22} />
               </span>
-              <span className="min-w-0 flex-1">
+              <span className="min-w-0 [overflow-wrap:anywhere]">
                 <b className="block text-base">{o.title}</b>
-                <span className="block text-[13.5px] text-muted-foreground">{o.sub}</span>
+                <span className="block text-sm text-muted-foreground">{o.sub}</span>
               </span>
               <span
                 aria-hidden
