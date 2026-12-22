@@ -51,7 +51,7 @@ type Session = PlanDocumentView['sessions'][number];
 const WEEKDAYS = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
 
 const iconButton =
-  'flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30';
+  'flex size-[44px] shrink-0 items-center justify-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-30';
 
 const sessionIds = (s: Session) =>
   new Set(
@@ -443,7 +443,7 @@ function ColumnHeads() {
         <span className="w-20 text-center">Carga</span>
         <span className="w-20 text-center">Descanso</span>
       </span>
-      <span className="w-36" />
+      <span className="w-[176px] shrink-0" />
     </div>
   );
 }
@@ -504,7 +504,7 @@ function ExerciseRow({
               value={row.targetReps}
               maxLength={20}
               onChange={(e) => onChange({ ...row, targetReps: e.target.value })}
-              className="h-10 w-20"
+              className="min-h-[44px] w-20"
             />
           </span>
         )}
@@ -545,7 +545,7 @@ function ExerciseRow({
             />
           </span>
         )}
-        <span className="flex items-center md:w-36 md:justify-end">
+        <span className="flex items-center md:w-[176px] shrink-0 md:justify-end">
           <MoveButtons name={row.name} index={index} total={total} onMove={onMove} />
           <button
             type="button"
@@ -606,7 +606,7 @@ function CircuitRow({
           aria-hidden
           className="hidden shrink-0 cursor-grab text-faint sm:block"
         />
-        <span className="min-w-0 flex-1">
+        <span className="min-w-0 flex-1 basis-32">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-foreground">
             <Repeat size={14} aria-hidden className="text-primary" />
             {circuitSummary(block)}
@@ -692,7 +692,7 @@ function CircuitExercise({
             value={row.targetReps}
             maxLength={20}
             onChange={(e) => onChange({ ...row, targetReps: e.target.value })}
-            className="h-9 w-20"
+            className="min-h-[44px] w-20"
           />
         </>
       )}
