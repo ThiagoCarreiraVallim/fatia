@@ -1,3 +1,5 @@
+import { surface } from '@fatia/design';
+import { haptic } from '@/theme/haptics';
 import { useState, type ReactNode } from 'react';
 import { Image, Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -22,7 +24,7 @@ const SCOPE_ORDER: ShareScope[] = [
   'GOALS',
 ];
 
-function Bloco({
+function ReadingSection({
   titulo,
   vazio,
   children,
@@ -32,7 +34,7 @@ function Bloco({
   children: ReactNode[];
 }) {
   return (
-    <View className="gap-2 rounded-2xl border border-border bg-card p-4">
+    <View className={cn(surface.card, 'gap-2 p-4')}>
       <Text accessibilityRole="header" className="text-sm font-bold text-foreground">
         {titulo}
       </Text>
@@ -45,13 +47,11 @@ function Bloco({
   );
 }
 
-function Linha({ titulo, detalhe }: { titulo: string; detalhe: string }) {
+function ReadingRow({ titulo, detalhe }: { titulo: string; detalhe: string }) {
   return (
-    <View className="flex-row items-center justify-between rounded-xl bg-muted/40 px-3 py-2">
-      <Text numberOfLines={1} className="flex-1 text-sm text-foreground">
-        {titulo}
-      </Text>
-      <Text className="ml-3 text-xs font-bold text-muted-foreground">{detalhe}</Text>
+    <View className="flex-row flex-wrap items-center justify-between gap-1 rounded-xl bg-muted/40 px-3 py-2">
+      <Text className="grow basis-32 text-sm text-foreground">{titulo}</Text>
+      <Text className="shrink text-xs font-bold text-muted-foreground">{detalhe}</Text>
     </View>
   );
 }
@@ -61,57 +61,57 @@ function ReadingBody({ reading }: { reading: StudentReading }) {
     case 'WORKOUT':
       return (
         <View className="gap-3">
-          <Bloco titulo="Planos" vazio="Nenhum plano montado.">
+          <ReadingSection titulo="Planos" vazio="Nenhum plano montado.">
             {reading.plans.map((p) => (
-              <Linha key={p.id} titulo={p.name} detalhe={`${p.exercises.length} exercícios`} />
+              <ReadingRow key={p.id} titulo={p.name} detalhe={`${p.exercises.length} exercícios`} />
             ))}
-          </Bloco>
-          <Bloco titulo="Sessões mais recentes" vazio="Nenhum treino registrado ainda.">
+          </ReadingSection>
+          <ReadingSection titulo="Sessões mais recentes" vazio="Nenhum treino registrado ainda.">
             {reading.sessions.map((s) => (
-              <Linha
+              <ReadingRow
                 key={s.id}
                 titulo={new Date(s.startedAt).toLocaleDateString('pt-BR')}
                 detalhe={s.completedAt ? 'concluído' : 'em andamento'}
               />
             ))}
-          </Bloco>
+          </ReadingSection>
         </View>
       );
     case 'NUTRITION':
       return (
-        <Bloco titulo="Dias registrados" vazio="Nenhum dia com refeição registrada.">
+        <ReadingSection titulo="Dias registrados" vazio="Nenhum dia com refeição registrada.">
           {reading.history.series.map((d) => (
-            <Linha key={d.date} titulo={d.date} detalhe={`${Math.round(d.kcal)} kcal`} />
+            <ReadingRow key={d.date} titulo={d.date} detalhe={`${Math.round(d.kcal)} kcal`} />
           ))}
-        </Bloco>
+        </ReadingSection>
       );
     case 'BODY':
       return (
-        <Bloco titulo="Peso" vazio="Nenhuma pesagem no período.">
+        <ReadingSection titulo="Peso" vazio="Nenhuma pesagem no período.">
           {reading.weight.points.map((p) => (
-            <Linha key={p.date} titulo={p.date} detalhe={`${p.weightKg} kg`} />
+            <ReadingRow key={p.date} titulo={p.date} detalhe={`${p.weightKg} kg`} />
           ))}
-        </Bloco>
+        </ReadingSection>
       );
     case 'HABITS':
       return (
         <View className="gap-3">
-          <Bloco titulo="Passos" vazio="Sem registro de passos.">
+          <ReadingSection titulo="Passos" vazio="Sem registro de passos.">
             {reading.steps.points.map((p) => (
-              <Linha key={p.date} titulo={p.date} detalhe={String(p.steps)} />
+              <ReadingRow key={p.date} titulo={p.date} detalhe={String(p.steps)} />
             ))}
-          </Bloco>
-          <Bloco titulo="Água" vazio="Sem registro de água.">
+          </ReadingSection>
+          <ReadingSection titulo="Água" vazio="Sem registro de água.">
             {reading.water.points.map((p) => (
-              <Linha key={p.date} titulo={p.date} detalhe={`${p.totalMl} ml`} />
+              <ReadingRow key={p.date} titulo={p.date} detalhe={`${p.totalMl} ml`} />
             ))}
-          </Bloco>
+          </ReadingSection>
         </View>
       );
     case 'MEAL_PHOTOS':
       // Só as fotos: os números ficam em Alimentação (ADR 038). URL assinada e curta.
       return (
-        <View className="gap-2 rounded-2xl border border-border bg-card p-4">
+        <View className={cn(surface.card, 'gap-2 p-4')}>
           <Text accessibilityRole="header" className="text-sm font-bold text-foreground">
             Fotos das refeições
           </Text>
@@ -143,11 +143,11 @@ function ReadingBody({ reading }: { reading: StudentReading }) {
       );
     case 'GOALS':
       return (
-        <Bloco titulo="Metas" vazio="Nenhuma meta cadastrada.">
+        <ReadingSection titulo="Metas" vazio="Nenhuma meta cadastrada.">
           {reading.goals.map((m) => (
-            <Linha key={m.id} titulo={m.title} detalhe={`${m.targetValue} ${m.unit}`} />
+            <ReadingRow key={m.id} titulo={m.title} detalhe={`${m.targetValue} ${m.unit}`} />
           ))}
-        </Bloco>
+        </ReadingSection>
       );
   }
 }
@@ -194,9 +194,12 @@ export function MemberReading({
             key={s}
             accessibilityRole="button"
             accessibilityState={{ selected: s === ativo }}
-            onPress={() => setScope(s)}
+            onPress={() => {
+              if (s !== ativo) haptic('selection');
+              setScope(s);
+            }}
             className={cn(
-              'min-h-[44px] justify-center rounded-xl px-3',
+              'min-h-[44px] justify-center rounded-xl px-3 py-2 active:opacity-80',
               s === ativo ? 'bg-primary' : 'bg-muted',
             )}
           >

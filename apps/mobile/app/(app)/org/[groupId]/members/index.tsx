@@ -1,5 +1,7 @@
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { PageLink } from '@/components/layout/page-focus';
+import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -39,7 +41,7 @@ const FILTROS: { value: MemberFilter; label: string }[] = [
   { value: 'team', label: 'Equipe' },
 ];
 
-function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
+function MemberList({ g, inicial }: { g: MyGroup; inicial?: string }) {
   const router = useRouter();
   const qc = useQueryClient();
   const toast = useToast();
@@ -51,7 +53,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
   const aprova = groupCan(g, 'member.approve');
   const recusa = groupCan(g, 'member.remove');
   const lePessoa = groupCan(g, 'member.file');
-  const gerencia = (m: PanelMember) =>
+  const canManage = (m: PanelMember) =>
     recusa && m.role !== 'OWNER' && !(g.role === 'ADMIN' && m.role === 'ADMIN');
   const [filtro, setFiltro] = useState<MemberFilter>(
     inicial === 'pending' || inicial === 'team' ? inicial : 'all',
@@ -67,7 +69,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
     queryFn: () => seatsApi.get(g.id),
     enabled: fatura,
   });
-  const refrescar = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
+  const refreshMembers = () => void qc.invalidateQueries({ queryKey: orgKeys.all(g.id) });
   const fail = (fallback: string) => (err: unknown) =>
     toast.show({ message: apiMessage(err, fallback) });
 
@@ -75,7 +77,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
     mutationFn: (m: PanelMember) => orgApi.approve(g.id, m.membershipId, 'MEMBER'),
     onSuccess: (_r, m) => {
       toast.show({ message: `${m.name} entrou na comunidade.` });
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para aprovar agora.'),
   });
@@ -84,7 +86,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       orgApi.setRole(g.id, m.membershipId, role),
     onSuccess: (_r, { m, role }) => {
       toast.show({ message: `${m.name} agora é ${teamRoleLabel(role).toLowerCase()}.` });
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para mudar o papel agora.'),
   });
@@ -94,7 +96,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       toast.show({
         message: m.status === 'INVITED' ? 'Pedido recusado.' : `${m.name} saiu da comunidade.`,
       });
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para remover agora.'),
   });
@@ -105,7 +107,7 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
       toast.show({
         message: dar ? `${m.name} ganhou um assento PRO.` : `O assento de ${m.name} foi liberado.`,
       });
-      refrescar();
+      refreshMembers();
     },
     onError: fail('Não deu para mudar o assento agora.'),
   });
@@ -149,13 +151,14 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
 
   return (
     <>
-      <Choice label="" options={FILTROS} value={filtro} onChange={setFiltro} />
       <Input
         value={busca}
         onChangeText={setBusca}
         placeholder="Buscar por nome"
         accessibilityLabel="Buscar por nome"
+        returnKeyType="search"
       />
+      <Choice label="" options={FILTROS} value={filtro} onChange={setFiltro} />
       {membros.isPending ? <LoadingState label="Carregando membros…" /> : null}
       {membros.data && lista.length === 0 ? (
         <EmptyState
@@ -163,52 +166,68 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
         />
       ) : null}
       {lista.length > 0 ? (
-        <View className="overflow-hidden rounded-2xl border border-border bg-card">
+        <View className={cn(surface.card, 'overflow-hidden')}>
           {lista.map((m, i) => {
             const pendente = m.status === 'INVITED';
             const escopos = m.scopesGrantedToMe ?? [];
             const leitura = lePessoa && !pendente && escopos.length > 0;
+            const label = `${m.name}, ${pendente ? 'aguardando aprovação' : teamRoleLabel(m.role)}${m.hasAiSeat ? ', com assento PRO' : ''}`;
+            const person = (
+              <View className="min-w-0 flex-1 gap-0.5">
+                <View className="flex-row items-center gap-2">
+                  <Text className="shrink text-base font-semibold text-foreground">{m.name}</Text>
+                  {m.hasAiSeat ? <Crown size={14} color={colors.primaryText} /> : null}
+                </View>
+                <Text className="text-xs text-muted-foreground">
+                  {pendente ? 'Aguardando aprovação' : teamRoleLabel(m.role)}
+                </Text>
+                {!pendente && m.role !== 'OWNER' && lePessoa ? (
+                  <Text className="text-xs text-muted-foreground">
+                    {escopos.length
+                      ? `Compartilha: ${escopos.map((s) => SHARE_SCOPE_LABEL[s]).join(', ')}`
+                      : 'Não compartilha nada com você'}
+                  </Text>
+                ) : null}
+              </View>
+            );
             return (
               <View
                 key={m.membershipId}
                 className={cn('gap-2 px-4 py-3', i < lista.length - 1 && 'border-b border-border')}
               >
-                <Pressable
-                  accessibilityRole={leitura ? 'link' : undefined}
-                  accessibilityLabel={`${m.name}, ${pendente ? 'aguardando aprovação' : teamRoleLabel(m.role)}${m.hasAiSeat ? ', com assento PRO' : ''}`}
-                  accessibilityHint={
-                    leitura ? 'Abre o que a pessoa compartilha com você' : undefined
-                  }
-                  disabled={!leitura}
-                  onPress={() => router.push(`${panelHref(g.id, 'members')}/${m.membershipId}`)}
-                  className="min-h-[44px] flex-row items-center gap-2 active:opacity-80"
-                >
-                  <View className="flex-1 gap-0.5">
-                    <View className="flex-row items-center gap-2">
-                      <Text className="text-sm font-semibold text-foreground">{m.name}</Text>
-                      {m.hasAiSeat ? <Crown size={14} color={colors.primaryText} /> : null}
-                    </View>
-                    <Text className="text-xs text-muted-foreground">
-                      {pendente ? 'Aguardando aprovação' : teamRoleLabel(m.role)}
-                    </Text>
-                    {!pendente && m.role !== 'OWNER' && lePessoa ? (
-                      <Text className="text-xs text-muted-foreground">
-                        {escopos.length
-                          ? `Compartilha: ${escopos.map((s) => SHARE_SCOPE_LABEL[s]).join(', ')}`
-                          : 'Não compartilha nada com você'}
-                      </Text>
-                    ) : null}
+                {leitura ? (
+                  <PageLink
+                    accessibilityLabel={label}
+                    accessibilityHint="Abre o que a pessoa compartilha com você"
+                    onPress={() => router.push(`${panelHref(g.id, 'members')}/${m.membershipId}`)}
+                    className="min-h-14 flex-row items-center gap-2 active:opacity-80"
+                  >
+                    {person}
+                    <ChevronRight size={18} color={colors.mutedForeground} />
+                  </PageLink>
+                ) : (
+                  <View
+                    accessible
+                    accessibilityLabel={label}
+                    className="min-h-11 flex-row items-center"
+                  >
+                    {person}
                   </View>
-                  {leitura ? <ChevronRight size={18} color={colors.mutedForeground} /> : null}
-                </Pressable>
+                )}
                 {pendente && aprova ? (
-                  <View className="flex-row gap-2">
-                    <Button size="sm" onPress={() => aprovar.mutate(m)}>
+                  <View className="flex-row flex-wrap gap-2">
+                    <Button
+                      size="sm"
+                      className="min-h-11 grow basis-28"
+                      disabled={aprovar.isPending}
+                      onPress={() => aprovar.mutate(m)}
+                    >
                       Aprovar
                     </Button>
                     {recusa ? (
                       <Button
                         size="sm"
+                        className="min-h-11 grow basis-28"
                         variant="outline"
                         onPress={() =>
                           confirm({
@@ -227,8 +246,13 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
                     ) : null}
                   </View>
                 ) : null}
-                {!pendente && gerencia(m) ? (
-                  <Button size="sm" variant="outline" onPress={() => manageMember(m)}>
+                {!pendente && canManage(m) ? (
+                  <Button
+                    size="sm"
+                    className="min-h-11"
+                    variant="outline"
+                    onPress={() => manageMember(m)}
+                  >
                     Gerenciar
                   </Button>
                 ) : null}
@@ -244,5 +268,9 @@ function Membros({ g, inicial }: { g: MyGroup; inicial?: string }) {
 /** Equivalente de `apps/web/src/app/(org)/org/[groupId]/members/page.tsx`. */
 export default function OrgMembersScreen() {
   const { groupId, filtro } = useLocalSearchParams<{ groupId: string; filtro?: string }>();
-  return <OrgPanel groupId={groupId}>{(g) => <Membros g={g} inicial={filtro} />}</OrgPanel>;
+  return (
+    <OrgPanel groupId={groupId}>
+      {(g) => <MemberList key={g.membershipId} g={g} inicial={filtro} />}
+    </OrgPanel>
+  );
 }
