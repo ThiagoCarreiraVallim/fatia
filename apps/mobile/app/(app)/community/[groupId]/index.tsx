@@ -52,6 +52,8 @@ export default function CommunityFeedScreen() {
     queryKey: feedListKey(groupId, filter),
     queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
     initialPageParam: null as string | null,
+    // O cabeçalho e os filtros continuam montados. Só as linhas aguardam o pedido.
+    placeholderData: (previous, query) => (query?.queryKey[2] === groupId ? previous : undefined),
     getNextPageParam: (ultima) => ultima.nextCursor,
     enabled: ativo && !muralEscondido,
   });
@@ -79,11 +81,12 @@ export default function CommunityFeedScreen() {
     },
   });
   useEffect(() => {
-    if (!primeira || !muralVisivel || marcou.current || filter !== 'all') return;
+    if (!primeira || !muralVisivel || feed.isPlaceholderData || marcou.current || filter !== 'all')
+      return;
     marcou.current = true;
     setNovos(primeira.unseen ?? 0);
     visto.mutate();
-  }, [primeira, muralVisivel, filter, visto]);
+  }, [primeira, muralVisivel, filter, visto, feed.isPlaceholderData]);
 
   if (group.isError) {
     const sumiu = group.error instanceof ApiError && group.error.isNotFound;
@@ -223,7 +226,9 @@ export default function CommunityFeedScreen() {
                 {`${novos === 1 ? '1 post novo' : `${novos} posts novos`} desde a sua última visita`}
               </Text>
             ) : null}
-            {posts.length === 0 && filter !== 'all' ? (
+            {feed.isPlaceholderData ? (
+              <LoadingState label="Carregando o mural…" />
+            ) : posts.length === 0 && filter !== 'all' ? (
               <EmptyState title="Nada por aqui" description="Nenhum post deste tipo ainda." />
             ) : posts.length === 0 && pins.length === 0 ? (
               <EmptyState
@@ -237,7 +242,7 @@ export default function CommunityFeedScreen() {
             ) : (
               posts.map((p) => <PostCard key={p.id} groupId={groupId} post={p} />)
             )}
-            {feed.hasNextPage ? (
+            {!feed.isPlaceholderData && feed.hasNextPage ? (
               <Button
                 variant="outline"
                 loading={feed.isFetchingNextPage}

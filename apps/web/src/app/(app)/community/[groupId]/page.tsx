@@ -60,6 +60,8 @@ export default function CommunityFeedPage() {
     queryKey: communityKeys.feedList(groupId, filter),
     queryFn: ({ pageParam }) => feedApi.list(groupId, pageParam, filter),
     initialPageParam: null as string | null,
+    // O cabeçalho e os filtros continuam montados. Só as linhas aguardam o pedido.
+    placeholderData: (previous, query) => (query?.queryKey[2] === groupId ? previous : undefined),
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled: active && !muralEscondido,
   });
@@ -89,11 +91,12 @@ export default function CommunityFeedPage() {
     },
   });
   useEffect(() => {
-    if (!firstPage || !muralVisivel || marcou.current || filter !== 'all') return;
+    if (!firstPage || !muralVisivel || feed.isPlaceholderData || marcou.current || filter !== 'all')
+      return;
     marcou.current = true;
     setNovos(firstPage.unseen ?? 0);
     visto.mutate();
-  }, [firstPage, muralVisivel, filter, visto]);
+  }, [firstPage, muralVisivel, filter, visto, feed.isPlaceholderData]);
 
   if (group.isError) {
     const notFound = group.error instanceof ApiError && group.error.isNotFound;
@@ -242,7 +245,9 @@ export default function CommunityFeedPage() {
             </p>
           )}
 
-          {posts.length === 0 && filter !== 'all' ? (
+          {feed.isPlaceholderData ? (
+            <Skeleton className="h-40 rounded-card bg-card" />
+          ) : posts.length === 0 && filter !== 'all' ? (
             <EmptyState
               icon={MessagesSquare}
               title="Nada por aqui"
@@ -268,7 +273,7 @@ export default function CommunityFeedPage() {
             </ul>
           )}
 
-          {feed.hasNextPage && (
+          {!feed.isPlaceholderData && feed.hasNextPage && (
             <Button
               variant="outline"
               className="w-full"

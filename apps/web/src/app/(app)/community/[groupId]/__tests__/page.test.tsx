@@ -512,6 +512,19 @@ describe('/community/[groupId] (o mural)', () => {
     expect(within(carrossel).getByText('Comunidade')).toBeInTheDocument();
   });
 
+  it('mantém o foco no filtro enquanto vêm os posts novos, sem mostrar os do filtro anterior', async () => {
+    renderPage();
+    await screen.findByRole('article', { name: 'Post de Bia' });
+    vi.mocked(feedApi.list).mockReturnValueOnce(new Promise<FeedPage>(() => {}));
+    const team = screen.getByRole('button', { name: 'Equipe' });
+    await userEvent.click(team);
+    await waitFor(() => expect(feedApi.list).toHaveBeenLastCalledWith('g1', null, 'team'));
+    expect(team).toHaveFocus();
+    expect(team).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.queryByRole('article', { name: 'Post de Bia' })).not.toBeInTheDocument();
+    expect(screen.queryByText('Nada por aqui')).not.toBeInTheDocument();
+  });
+
   it('filtros pedem à API e o vazio do filtro tem texto próprio', async () => {
     const user = userEvent.setup();
     renderPage();
