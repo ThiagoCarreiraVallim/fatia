@@ -25,6 +25,7 @@ import {
   newsCountLabel,
   newsDate,
   objectiveSummary,
+  parseHeightCm,
   stepHeight,
   youHeaderLine,
   needsCommunityName,
@@ -213,5 +214,14 @@ describe('nome provisório na comunidade (ADR 050)', () => {
     expect(communityNameProblem('k3j9x2', me)).toMatch(/nome/);
     expect(communityNameProblem('x'.repeat(121), me)).toMatch(/120/);
     expect(communityNameProblem(' Ana Souza ', me)).toBeNull();
+  });
+});
+
+describe('Estatura digitada em centímetros', () => {
+  it('aceita só centímetros inteiros dentro dos limites inclusivos', () => {
+    for (const value of ['100', '168', '250']) expect(parseHeightCm(value)).toBe(Number(value));
+    for (const value of ['', ' ', '0', '99', '251', '1,68', '170.5', '1e2', '168cm']) {
+      expect(parseHeightCm(value)).toBeNull();
+    }
   });
 });
