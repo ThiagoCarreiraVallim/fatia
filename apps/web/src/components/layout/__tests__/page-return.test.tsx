@@ -130,3 +130,43 @@ it.each([false, true])(
     await waitFor(() => expect(screen.getByRole('link', { name: 'Conversas' })).toHaveFocus());
   },
 );
+
+function PanelPage() {
+  return (
+    <TopBarProvider>
+      <div hidden>
+        <header>
+          <h1>Barra do celular</h1>
+        </header>
+      </div>
+      <main>
+        <div data-page-scroll>
+          {location.pathname === '/org/g/members' ? (
+            <a href="/org/g/members/m" onClick={(e) => e.preventDefault()}>
+              Ficha
+            </a>
+          ) : (
+            <h1>Ficha aberta</h1>
+          )}
+        </div>
+      </main>
+    </TopBarProvider>
+  );
+}
+
+it('no painel largo ignora o título oculto do celular e volta à linha na rolagem interna', async () => {
+  history.replaceState(null, '', '/org/g/members');
+  const view = render(<PanelPage />);
+  const panel = document.querySelector<HTMLElement>('[data-page-scroll]')!;
+  panel.scrollTop = 312;
+  fireEvent.click(screen.getByRole('link', { name: 'Ficha' }));
+  history.pushState(null, '', '/org/g/members/m');
+  view.rerender(<PanelPage />);
+  await waitFor(() => expect(screen.getByText('Ficha aberta')).toHaveFocus());
+  expect(panel.scrollTop).toBe(0);
+  history.replaceState(null, '', '/org/g/members');
+  window.dispatchEvent(new PopStateEvent('popstate'));
+  view.rerender(<PanelPage />);
+  await waitFor(() => expect(screen.getByRole('link', { name: 'Ficha' })).toHaveFocus());
+  expect(panel.scrollTop).toBe(312);
+});

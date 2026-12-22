@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Crown, Lock, Plus } from 'lucide-react';
@@ -16,7 +15,7 @@ import {
   type MemberFile as MemberFileData,
   type ShareScope,
 } from '@fatia/api-client';
-import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { ParentLink, useTopBarTitle } from '@/components/layout/app-top-bar';
 import { usePanelVisit } from '@/components/org/panel-visit';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
@@ -150,13 +149,13 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-start gap-3">
-        <Link
+        <ParentLink
           href={panelHref(groupId, 'members')}
           aria-label="Voltar para Membros"
           className="hidden h-11 w-11 md:flex items-center justify-center rounded-xl hover:bg-muted"
         >
           <ArrowLeft size={18} aria-hidden />
-        </Link>
+        </ParentLink>
         <div
           aria-hidden
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-sm font-bold text-primary"

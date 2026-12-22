@@ -10,6 +10,7 @@ interface Origin {
   href: string;
   occurrence: number;
   scroll: number;
+  panelScroll: number;
   length: number;
 }
 
@@ -57,8 +58,17 @@ function focusPage(origin?: Origin) {
     }
     const target = origin
       ? linksTo(origin.href)[origin.occurrence]
-      : document.querySelector<HTMLElement>('header h1, main h1, main [role="heading"]');
-    if (!target || target.closest('[inert], [aria-hidden="true"]')) return;
+      : Array.from(
+          document.querySelectorAll<HTMLElement>('header h1, main h1, main [role="heading"]'),
+        ).find(
+          (el) =>
+            !el.closest('[inert], [hidden], [aria-hidden="true"]') &&
+            (el.checkVisibility?.() ?? true),
+        );
+    if (!target || target.closest('[inert], [hidden], [aria-hidden="true"]')) return;
+    // No computador quem rola é o conteúdo, com o topo e a lateral fixos.
+    const panel = document.querySelector<HTMLElement>('[data-page-scroll]');
+    if (panel) panel.scrollTop = origin?.panelScroll ?? 0;
     if (origin && window.scrollY !== origin.scroll) {
       window.scrollTo({ top: origin.scroll, behavior: 'instant' });
     }
@@ -148,6 +158,7 @@ export function usePageReturn() {
         href: link.href,
         occurrence: linksTo(link.href).indexOf(link),
         scroll: window.scrollY,
+        panelScroll: document.querySelector<HTMLElement>('[data-page-scroll]')?.scrollTop ?? 0,
         length: history.length,
       };
     }

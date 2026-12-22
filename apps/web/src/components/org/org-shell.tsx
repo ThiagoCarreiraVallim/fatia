@@ -347,7 +347,10 @@ function PanelFrame({ g, children }: { g: MyGroup; children: ReactNode }) {
                 )}
               />
             </header>
-            <div className="min-w-0 flex-1 px-4 pb-16 pt-4 md:overflow-y-auto md:px-6 md:pb-8 md:pt-5">
+            <div
+              data-page-scroll
+              className="min-w-0 flex-1 px-4 pb-16 pt-4 md:overflow-y-auto md:px-6 md:pb-8 md:pt-5"
+            >
               {g.isDemo && <DemoBanner />}
               {children}
             </div>

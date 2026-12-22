@@ -1,6 +1,13 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -50,6 +57,34 @@ export function TopBarProvider({ children }: { children: ReactNode }) {
 
 function useTopBarContext(): TopBarState | null {
   return useContext(TopBarContext);
+}
+
+/** A seta e o link no conteúdo voltam à mesma visita. Um link direto usa o href. */
+export function ParentLink({
+  href,
+  onBack,
+  ...props
+}: Omit<ComponentProps<typeof Link>, 'href' | 'onClick'> & {
+  href: string;
+  onBack?: (() => void) | null;
+}) {
+  const ctx = useTopBarContext();
+  return (
+    <Link
+      {...props}
+      href={href}
+      onClick={(e) => {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
+        const intercept = onBack;
+        if (intercept) {
+          e.preventDefault();
+          intercept();
+        } else if (ctx?.returnToParent(href)) {
+          e.preventDefault();
+        }
+      }}
+    />
+  );
 }
 
 /** O nome real da tela dinâmica. `undefined`/vazio mantém o título do mapa. */
@@ -119,23 +154,14 @@ export function AppTopBar({ wide = false }: { wide?: boolean }) {
         className={`${row} w-full items-center gap-2 px-4 py-1.5 ${wide ? 'max-w-6xl' : 'max-w-3xl'}`}
       >
         {parent !== null && (
-          <Link
+          <ParentLink
             href={parent}
             aria-label={label}
             className={headerButtonClass()}
-            onClick={(e) => {
-              if (e.button !== 0 || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey) return;
-              const intercept = ctx?.back;
-              if (intercept) {
-                e.preventDefault();
-                intercept();
-              } else if (ctx?.returnToParent(parent)) {
-                e.preventDefault();
-              }
-            }}
+            onBack={ctx?.back}
           >
             {info.dismiss ? <X size={22} aria-hidden /> : <ChevronLeft size={22} aria-hidden />}
-          </Link>
+          </ParentLink>
         )}
         <h1
           title={chat ? title : undefined}
