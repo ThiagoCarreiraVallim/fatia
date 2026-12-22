@@ -1,5 +1,6 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -98,7 +99,7 @@ export function FilePlans({
               : 'A ordem é a que ela vê no app. O primeiro ativo é o treino de hoje.'}
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2 [&>button]:min-h-11 [&>button]:whitespace-normal">
           {terminados > 0 && (
             <Button size="sm" variant="text" onClick={() => setMostrarTerminados((v) => !v)}>
               {mostrarTerminados ? 'Esconder terminados' : `Mostrar terminados (${terminados})`}
@@ -112,7 +113,7 @@ export function FilePlans({
         </div>
       </div>
 
-      <section className="rounded-2xl border border-subtle bg-card p-4">
+      <section className={cn(surface.card, 'min-w-0 p-4 [overflow-wrap:anywhere]')}>
         <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
           <Dumbbell size={16} aria-hidden />
           {`Treino · ${file.plans.workout.length} ${file.plans.workout.length === 1 ? 'plano' : 'planos'}`}
@@ -123,25 +124,28 @@ export function FilePlans({
           </p>
         ) : (
           <div className="mt-2 overflow-x-auto">
-            <table aria-label="Treino" className="w-full text-left text-sm">
-              <thead className="text-[11px] text-muted-foreground">
+            <table aria-label="Treino" className="block w-full text-left text-sm lg:table">
+              <thead className="sr-only text-xs lg:not-sr-only text-muted-foreground">
                 <tr>
                   <th className="w-8 py-2 font-semibold">#</th>
                   <th className="py-2 font-semibold">Plano</th>
-                  <th className="hidden py-2 font-semibold md:table-cell">Quando</th>
+                  <th className="hidden py-2 font-semibold lg:table-cell">Quando</th>
                   <th className="py-2 font-semibold">Status</th>
-                  <th className="hidden py-2 font-semibold md:table-cell">Andamento</th>
+                  <th className="hidden py-2 font-semibold lg:table-cell">Andamento</th>
                   <th className="py-2 text-right font-semibold">Ações</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="block lg:table-row-group">
                 {visiveis.map((p, k) => {
                   const st = memberPlanStatus(p.status);
                   const i = ordem.indexOf(p.offerId);
                   return (
                     <tr
                       key={p.offerId}
-                      className={cn('border-t border-subtle', p.status === 'ENDED' && 'opacity-60')}
+                      className={cn(
+                        'grid grid-cols-[auto_minmax(0,1fr)] items-start gap-x-2 border-t border-subtle py-2 lg:table-row',
+                        p.status === 'ENDED' && 'opacity-60',
+                      )}
                     >
                       <td className="py-2 text-xs text-muted-foreground">{k + 1}</td>
                       <td className="py-2">
@@ -155,28 +159,28 @@ export function FilePlans({
                             .join(' · ')}
                         </span>
                         {/* No celular, Quando vai sob o nome. */}
-                        <span className="mt-0.5 block text-xs text-muted-foreground md:hidden">
+                        <span className="mt-0.5 block text-xs text-muted-foreground lg:hidden">
                           {memberPlanWhen(p)}
                         </span>
                       </td>
-                      <td className="hidden py-2 text-xs text-foreground md:table-cell">
+                      <td className="hidden py-2 text-xs text-foreground lg:table-cell">
                         {memberPlanWhen(p)}
                       </td>
-                      <td className="py-2">
+                      <td className="col-start-2 py-2">
                         <span
                           className={cn(
-                            'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                            'rounded-full px-2 py-0.5 text-xs font-semibold',
                             TONE[st.tone],
                           )}
                         >
                           {st.label}
                         </span>
                       </td>
-                      <td className="hidden py-2 text-xs text-muted-foreground md:table-cell">
+                      <td className="col-start-2 py-2 text-xs text-muted-foreground">
                         {memberPlanProgress(p, file.name)}
                       </td>
-                      <td className="py-2">
-                        <span className="flex justify-end gap-1">
+                      <td className="col-start-2 py-2">
+                        <span className="flex flex-wrap justify-start gap-1 lg:justify-end">
                           {file.canManagePlans && (
                             <>
                               <button
@@ -184,7 +188,7 @@ export function FilePlans({
                                 aria-label="Subir"
                                 disabled={i <= 0 || reordenar.isPending}
                                 onClick={() => reordenar.mutate(moveId(ordem, p.offerId, -1))}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30"
                               >
                                 <ArrowUp size={16} aria-hidden />
                               </button>
@@ -193,7 +197,7 @@ export function FilePlans({
                                 aria-label="Descer"
                                 disabled={i >= ordem.length - 1 || reordenar.isPending}
                                 onClick={() => reordenar.mutate(moveId(ordem, p.offerId, 1))}
-                                className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30"
+                                className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted disabled:opacity-30"
                               >
                                 <ArrowDown size={16} aria-hidden />
                               </button>
@@ -204,7 +208,7 @@ export function FilePlans({
                               href={`/org/${file.groupId}/members/${file.membershipId}/plans/${p.offerId}`}
                               aria-label={`Editar a cópia de ${p.title}`}
                               title="Editar a cópia"
-                              className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"
+                              className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted"
                             >
                               <Pencil size={16} aria-hidden />
                             </Link>
@@ -217,7 +221,7 @@ export function FilePlans({
                                 setAvisar(true);
                                 setApagando(p);
                               }}
-                              className="flex h-9 w-9 items-center justify-center rounded-lg text-danger hover:bg-muted"
+                              className="flex size-11 shrink-0 items-center justify-center rounded-lg text-danger hover:bg-muted"
                             >
                               <Trash2 size={16} aria-hidden />
                             </button>
@@ -233,7 +237,7 @@ export function FilePlans({
         )}
       </section>
 
-      <section className="rounded-2xl border border-subtle bg-card p-4">
+      <section className={cn(surface.card, 'min-w-0 p-4 [overflow-wrap:anywhere]')}>
         <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
           <Utensils size={16} aria-hidden />
           {`Alimentação · ${file.plans.nutrition.length} ${file.plans.nutrition.length === 1 ? 'plano' : 'planos'}`}
@@ -253,10 +257,10 @@ export function FilePlans({
                   <b className="block text-sm text-foreground">{n.title}</b>
                   <span className="text-xs text-muted-foreground">{`${n.kcalMin}–${n.kcalMax} kcal`}</span>
                 </span>
-                <span className="flex items-center gap-1">
+                <span className="flex min-w-0 flex-wrap items-center gap-1">
                   <span
                     className={cn(
-                      'rounded-full px-2 py-0.5 text-[11px] font-semibold',
+                      'rounded-full px-2 py-0.5 text-xs font-semibold',
                       n.status === 'ACCEPTED' ? TONE.active : TONE.pending,
                     )}
                   >
@@ -268,7 +272,7 @@ export function FilePlans({
                       href={`/org/${file.groupId}/members/${file.membershipId}/nutrition-plans/${n.id}`}
                       aria-label={`Editar a cópia de ${n.title}`}
                       title="Editar a cópia"
-                      className="flex h-9 w-9 items-center justify-center rounded-lg hover:bg-muted"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-muted"
                     >
                       <Pencil size={16} aria-hidden />
                     </Link>
@@ -278,7 +282,7 @@ export function FilePlans({
             ))}
           </ul>
         )}
-        <p className="mt-2 text-[11px] text-muted-foreground">
+        <p className="mt-2 text-xs text-muted-foreground">
           {`O lápis edita a cópia da ${firstName}. Plano alimentar novo sai da biblioteca, em Enviar para alunos.`}
         </p>
       </section>

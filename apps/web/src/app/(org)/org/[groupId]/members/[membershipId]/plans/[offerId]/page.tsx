@@ -15,7 +15,7 @@ import {
   type PlanCopy,
   type PlanDocumentView,
 } from '@fatia/api-client';
-import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { ParentLink, useTopBarTitle } from '@/components/layout/app-top-bar';
 import { fileKeys } from '@/components/org/member-file/keys';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOrgGroup } from '@/components/org/org-shell';
@@ -52,12 +52,12 @@ export default function MemberPlanCopyPage() {
             : 'Tente de novo em instantes.'
         }
         action={
-          <Link
+          <ParentLink
             href={`/org/${g.id}/members/${membershipId}`}
             className={buttonVariants({ variant: 'outline' })}
           >
             Voltar à ficha
-          </Link>
+          </ParentLink>
         }
       />
     );
@@ -141,7 +141,7 @@ function CopyEditor({
         <div className="flex min-w-0 flex-1 basis-64 gap-3">
           <Info size={18} aria-hidden className="mt-0.5 shrink-0 text-primary" />
           <div className="min-w-0 space-y-1 text-sm">
-            <p className="font-bold text-foreground">{`Editando a cópia da ${first}`}</p>
+            <h1 className="font-bold text-foreground">{`Editando a cópia da ${first}`}</h1>
             <p className="text-muted-foreground">
               {`${data.title} · v${data.version.version}${data.authorName ? ` · enviado por ${data.authorName}` : ''}. `}
               O original na biblioteca não muda.
@@ -158,11 +158,11 @@ function CopyEditor({
             )}
           </div>
         </div>
-        <div className="flex shrink-0 flex-wrap items-start gap-2 sm:ml-auto">
-          <Link href={fileHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        <div className="flex min-w-0 flex-wrap items-start gap-2 sm:ml-auto [&>a]:min-h-11 [&>a]:whitespace-normal">
+          <ParentLink href={fileHref} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
             <ArrowLeft aria-hidden />
             Voltar à ficha
-          </Link>
+          </ParentLink>
           {data.template && (
             <Link
               href={`/org/${groupId}/content/plans/${data.template.id}`}

@@ -166,6 +166,27 @@ function abrir(f: MemberFile = ficha()) {
 describe('painel › ficha da pessoa (Pn-05)', () => {
   afterEach(() => vi.clearAllMocks());
 
+  it('restaura Planos ao voltar do editor da cópia e deixa uma visita nova em Resumo', async () => {
+    const view = abrir();
+    await userEvent.click(await screen.findByRole('button', { name: 'Gerenciar' }));
+    expect(screen.getByRole('tab', { name: /Planos/ })).toHaveFocus();
+    const saved = history.state;
+    view.rerender(<div>Editor</div>);
+    history.replaceState(saved, '');
+    view.rerender(<OrgMemberPage />);
+    expect(await screen.findByRole('tab', { name: /Planos/ })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+    view.rerender(<div>Início</div>);
+    history.replaceState(null, '');
+    view.rerender(<OrgMemberPage />);
+    expect(await screen.findByRole('tab', { name: 'Resumo' })).toHaveAttribute(
+      'aria-selected',
+      'true',
+    );
+  });
+
   it('cabeçalho, abas com cadeado e o cadeado sem número', async () => {
     abrir();
     expect(await screen.findByRole('heading', { name: 'Ana Dias' })).toBeInTheDocument();
@@ -178,6 +199,17 @@ describe('painel › ficha da pessoa (Pn-05)', () => {
     await userEvent.click(corpo);
     expect(screen.getByText('Ana não compartilha Corpo')).toBeInTheDocument();
     expect(screen.queryByText(/kg/)).not.toBeInTheDocument();
+  });
+
+  it('permite consultar as permissões no resumo compacto sem abrir dados de saúde', async () => {
+    abrir();
+    const disclosure = await screen.findByText('O que a Ana compartilha com você');
+    const details = disclosure.closest('details');
+    expect(details).toBeInTheDocument();
+    expect(details).not.toHaveAttribute('open');
+    await userEvent.click(disclosure);
+    expect(details).toHaveAttribute('open');
+    expect(screen.getByRole('tab', { name: 'Resumo' })).toHaveAttribute('aria-selected', 'true');
   });
 
   it('resumo: só o que ela compartilha, próximos dias e anotações que ela vê', async () => {

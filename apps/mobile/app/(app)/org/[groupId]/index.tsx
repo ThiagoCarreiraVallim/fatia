@@ -1,3 +1,4 @@
+import { surface } from '@fatia/design';
 import { useEffect } from 'react';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
@@ -15,9 +16,9 @@ import {
 import { InsightsCard } from '@/components/org/insights-card';
 import { OrgPanel, orgKeys } from '@/components/org/org-panel';
 import { RepeatGuideButton, SetupChecklist, useSetup } from '@/components/org/setup-guide';
-import { LoadingState } from '@/components/ui';
+import { LoadingState, cn } from '@/components/ui';
 
-function Numero({
+function MetricCard({
   titulo,
   valor,
   detalhe,
@@ -34,10 +35,10 @@ function Numero({
       accessibilityLabel={`${titulo}: ${valor}${detalhe ? `, ${detalhe}` : ''}`}
       disabled={!onPress}
       onPress={onPress}
-      className="min-w-[46%] flex-1 gap-0.5 rounded-2xl border border-border bg-card p-4 active:opacity-80"
+      className={cn(surface.card, 'min-w-[46%] flex-1 gap-1 p-3', onPress && 'active:opacity-80')}
     >
       <Text className="text-xs text-muted-foreground">{titulo}</Text>
-      <Text className="text-2xl font-bold text-foreground">{valor}</Text>
+      <Text className="font-display text-2xl text-foreground">{valor}</Text>
       {detalhe ? <Text className="text-xs text-muted-foreground">{detalhe}</Text> : null}
     </Pressable>
   );
@@ -48,7 +49,7 @@ function Numero({
  * Onb-C3), ele toma o lugar dos números; sem a marca salva, volta à Marca
  * (os passos 1 e 2 bloqueiam).
  */
-function Inicio({ g }: { g: MyGroup }) {
+function PanelHome({ g }: { g: MyGroup }) {
   const router = useRouter();
   const setup = useSetup(g);
   // Só com o guia já buscado: o do cache pode ser de antes de salvar a marca.
@@ -60,10 +61,10 @@ function Inicio({ g }: { g: MyGroup }) {
     return <LoadingState label="Carregando…" />;
   }
   if (setup.data?.visible) return <SetupChecklist g={g} setup={setup.data} />;
-  return <VisaoGeral g={g} />;
+  return <Overview g={g} />;
 }
 
-function VisaoGeral({ g }: { g: MyGroup }) {
+function Overview({ g }: { g: MyGroup }) {
   const router = useRouter();
   const dono = g.role === 'OWNER';
   const membros = useQuery({
@@ -88,21 +89,21 @@ function VisaoGeral({ g }: { g: MyGroup }) {
 
   return (
     <>
-      <View className="flex-row flex-wrap gap-3">
-        <Numero
+      <View className="flex-row flex-wrap gap-2">
+        <MetricCard
           titulo="Membros ativos"
           valor={String(ativos)}
           onPress={() => router.replace(panelHref(g.id, 'members'))}
         />
-        <Numero
+        <MetricCard
           titulo="Pedidos aguardando"
           valor={String(pedidos)}
           detalhe={pedidos > 0 && groupCan(g, 'member.approve') ? 'Toque para aprovar' : undefined}
           onPress={() => router.replace(`${panelHref(g.id, 'members')}?filtro=pending`)}
         />
-        <Numero titulo="Compartilham com você" valor={String(compartilhando)} />
+        <MetricCard titulo="Compartilham com você" valor={String(compartilhando)} />
         {dono ? (
-          <Numero
+          <MetricCard
             titulo="Assentos PRO"
             valor={
               assentos.data?.pool ? `${assentos.data.assigned}/${assentos.data.pool.seats}` : '0'
@@ -111,7 +112,7 @@ function VisaoGeral({ g }: { g: MyGroup }) {
             onPress={() => router.replace(panelHref(g.id, 'seats'))}
           />
         ) : (
-          <Numero
+          <MetricCard
             titulo="Convites abertos"
             valor={String(convites.data?.length ?? 0)}
             onPress={() => router.replace(panelHref(g.id, 'invites'))}
@@ -138,7 +139,7 @@ export default function OrgOverviewScreen() {
   const { groupId } = useLocalSearchParams<{ groupId: string }>();
   return (
     <OrgPanel groupId={groupId} title={(g) => g.name}>
-      {(g) => <Inicio g={g} />}
+      {(g) => <PanelHome g={g} />}
     </OrgPanel>
   );
 }

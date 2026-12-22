@@ -49,3 +49,8 @@ export const MOBILE_MISSING_SECTIONS: readonly PanelSection[] = [
 export function mobilePanelSections(role: GroupRole): PanelLink[] {
   return panelSections(role).filter((s) => !MOBILE_MISSING_SECTIONS.includes(s.section));
 }
+
+/** Conservar a lista durante a consulta permite voltar ao nome e à rolagem. */
+export function keepMemberList(groupId: string | undefined, path: string): boolean {
+  return Boolean(groupId && path.startsWith(`/org/${groupId}/members/`));
+}

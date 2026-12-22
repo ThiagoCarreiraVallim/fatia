@@ -205,6 +205,17 @@ describe('painel › visão geral (Pn-01, #398)', () => {
     window.localStorage.clear();
   });
 
+  it('o atalho de pendências traz a fila certa e põe o foco na aba mesmo depois de ver Desafios', async () => {
+    abrir(grupo());
+    const shortcut = await screen.findByRole('button', { name: /Precisa de você.*1/i });
+    await userEvent.click(screen.getByRole('tab', { name: /Desafios/ }));
+    await userEvent.click(shortcut);
+    const target = screen.getByRole('tab', { name: /Precisa de você/ });
+    expect(target).toHaveAttribute('aria-selected', 'true');
+    expect(target).toHaveFocus();
+    expect(screen.getByRole('list', { name: 'Precisa de você' })).toBeInTheDocument();
+  });
+
   it('o dono vê os números, os cartões, o gráfico, os itens e a retenção', async () => {
     abrir(grupo());
     expect(await screen.findByText('Membros ativos')).toBeInTheDocument();

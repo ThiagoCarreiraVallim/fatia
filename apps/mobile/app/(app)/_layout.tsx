@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
 import { Easing, View } from 'react-native';
 import { duration, easing, motionMs } from '@fatia/design';
-import { Tabs, useIsFocused, useRouter } from 'expo-router';
+import { keepMemberList } from '@/components/org/panel-sections';
+import { Tabs, useIsFocused, usePathname, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { keepMountedOnBlur, onboardingPending, usersApi } from '@fatia/api-client';
 import { prefetchTabs } from '@/components/layout/tab-prefetch';
@@ -143,6 +144,12 @@ function sceneShift({ current }: { current: { progress: import('react-native').A
  * Detalhe e tarefa de foco desmontam ao perder o foco (câmera, cronômetro e
  * tela acesa não seguem rodando escondidos); as cinco abas ficam (item 6).
  */
+function MemberListVisit({ groupId, children }: { groupId?: string; children: ReactNode }) {
+  const focused = useIsFocused();
+  const path = usePathname();
+  return focused || keepMemberList(groupId, path) ? <>{children}</> : null;
+}
+
 function KeepTabsMounted({ name, children }: { name: string; children: ReactNode }) {
   const focused = useIsFocused();
   if (!focused && !keepMountedOnBlur(name)) return null;
@@ -180,9 +187,15 @@ function AppTabs() {
           },
         },
       }}
-      screenLayout={({ route, children }) => (
-        <KeepTabsMounted name={route.name}>{children}</KeepTabsMounted>
-      )}
+      screenLayout={({ route, children }) =>
+        route.name === 'org/[groupId]/members/index' ? (
+          <MemberListVisit groupId={(route.params as { groupId?: string } | undefined)?.groupId}>
+            {children}
+          </MemberListVisit>
+        ) : (
+          <KeepTabsMounted name={route.name}>{children}</KeepTabsMounted>
+        )
+      }
     />
   );
 }

@@ -1,5 +1,7 @@
-import type { ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { surface } from '@fatia/design';
+import { haptic } from '@/theme/haptics';
+import { useRef, type ReactNode } from 'react';
+import { Pressable, ScrollView, View, useWindowDimensions } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { usePathname, useRouter } from 'expo-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -69,6 +71,8 @@ export function OrgPanel({
 }) {
   const router = useRouter();
   const pathname = usePathname();
+  const strip = useRef<ScrollView>(null);
+  const { width } = useWindowDimensions();
   const qc = useQueryClient();
   const group = useQuery({
     queryKey: orgKeys.group(groupId),
@@ -123,9 +127,10 @@ export function OrgPanel({
         refreshing={group.isRefetching}
       >
         <ScrollView
+          ref={strip}
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerClassName="gap-2 px-5 pt-3"
+          contentContainerClassName="gap-1.5 px-4 pt-2"
           accessibilityRole="tablist"
         >
           {mobilePanelSections(g.role).map((s) => {
@@ -135,8 +140,18 @@ export function OrgPanel({
                 key={s.section}
                 accessibilityRole="tab"
                 accessibilityState={{ selected: on }}
+                onLayout={
+                  on
+                    ? ({ nativeEvent: { layout } }) => {
+                        const offset = layout.x + layout.width + 16 - width;
+                        if (offset > 0) strip.current?.scrollTo({ x: offset, animated: false });
+                      }
+                    : undefined
+                }
                 onPress={() => {
-                  if (!on) router.replace(panelHref(g.id, s.section));
+                  if (on) return;
+                  haptic('selection');
+                  router.replace(panelHref(g.id, s.section));
                 }}
                 className={cn(
                   'min-h-[44px] justify-center rounded-full px-4 active:opacity-80',
@@ -155,7 +170,7 @@ export function OrgPanel({
             );
           })}
         </ScrollView>
-        <View className="gap-4 px-5 pb-4 pt-4">{children(g)}</View>
+        <View className="gap-4 px-4 pb-4 pt-3">{children(g)}</View>
       </Screen>
       {drawers ? <DrawerLayer>{drawers(g)}</DrawerLayer> : null}
     </>
@@ -189,7 +204,10 @@ export function Choice<T extends string>({
               key={o.value}
               accessibilityRole="radio"
               accessibilityState={{ checked: on }}
-              onPress={() => onChange(o.value)}
+              onPress={() => {
+                if (!on) haptic('selection');
+                onChange(o.value);
+              }}
               className={cn(
                 'min-h-[44px] justify-center rounded-full px-4 active:opacity-80',
                 on ? 'bg-primary' : 'bg-muted',
@@ -214,7 +232,7 @@ export function Choice<T extends string>({
 /** Cartão de seção do painel. */
 export function PanelCard({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <View className="gap-3 rounded-2xl border border-border bg-card p-4">
+    <View className={cn(surface.card, 'gap-3 p-4')}>
       {title ? (
         <Text accessibilityRole="header" className="text-sm font-bold text-foreground">
           {title}

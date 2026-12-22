@@ -1,9 +1,20 @@
 'use client';
 
+import { surface } from '@fatia/design';
 import Link from 'next/link';
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { ArrowUpRight, ChevronRight, Clock, Columns3, Plus, Send, Users } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUpRight,
+  ClipboardCheck,
+  ChevronRight,
+  Clock,
+  Columns3,
+  Plus,
+  Send,
+  Users,
+} from 'lucide-react';
 import {
   groupCan,
   activationLabel,
@@ -48,8 +59,9 @@ import { ErrorState } from '@/components/ui/error-state';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-const cartao =
-  'flex flex-col rounded-2xl bg-card p-4 shadow-[inset_0_0_0_1px_hsl(var(--border))] md:px-5 md:py-[18px]';
+const card = cn(surface.card, 'flex min-w-0 flex-col p-3 [overflow-wrap:anywhere] md:p-4');
+const statsLayout =
+  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,9.25rem),1fr))] gap-2 md:gap-3';
 
 function Kpi({
   titulo,
@@ -68,7 +80,7 @@ function Kpi({
 }) {
   const corpo = (
     <>
-      <span className="flex items-center justify-between gap-2 text-[13px] text-muted-foreground">
+      <span className="flex flex-wrap items-center justify-between gap-1 text-sm text-muted-foreground">
         {titulo}
         {tendencia && (
           <span className="flex items-center gap-0.5 rounded-full px-2 text-xs font-semibold text-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]">
@@ -77,22 +89,22 @@ function Kpi({
           </span>
         )}
       </span>
-      <span className="mt-1 font-display text-[30px] font-semibold tabular-nums">{valor}</span>
-      <span className="mt-auto pt-2 text-[13.5px] font-bold">{linha}</span>
-      {detalhe && <span className="text-[12.5px] text-muted-foreground">{detalhe}</span>}
+      <span className="font-display text-2xl font-bold md:text-3xl tabular-nums">{valor}</span>
+      <span className="mt-auto pt-1 text-sm font-bold">{linha}</span>
+      {detalhe && <span className="text-xs text-muted-foreground">{detalhe}</span>}
     </>
   );
   return href ? (
-    <Link href={href} className={cn(cartao, 'min-h-32 gap-1 hover:bg-muted/40')}>
+    <Link href={href} className={cn(card, 'min-h-32 gap-1 hover:bg-muted/40')}>
       {corpo}
     </Link>
   ) : (
-    <div className={cn(cartao, 'min-h-32 gap-1')}>{corpo}</div>
+    <div className={cn(card, 'min-h-32 gap-1')}>{corpo}</div>
   );
 }
 
-function Faixa({
-  icon: Icone,
+function OverviewLink({
+  icon: Icon,
   titulo,
   texto,
   href,
@@ -108,7 +120,7 @@ function Faixa({
     <Link
       href={href}
       className={cn(
-        cartao,
+        card,
         'flex-row items-center gap-3.5 py-3 hover:bg-muted/40 md:py-3',
         destaque && 'shadow-[inset_0_0_0_1px_hsl(var(--warning)/0.4)]',
       )}
@@ -116,14 +128,14 @@ function Faixa({
       <span
         aria-hidden
         className={cn(
-          'flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] bg-muted',
+          'flex size-10 shrink-0 items-center justify-center rounded-field border border-border-strong bg-muted',
           destaque ? 'text-warning' : 'text-muted-foreground',
         )}
       >
-        <Icone className="h-4 w-4" />
+        <Icon className="h-4 w-4" />
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12.5px] text-muted-foreground">{titulo}</span>
+        <span className="block text-xs text-muted-foreground">{titulo}</span>
         <b className="block text-[14.5px]">{texto}</b>
       </span>
       <ChevronRight aria-hidden className="h-4 w-4 shrink-0 text-muted-foreground" />
@@ -131,12 +143,12 @@ function Faixa({
   );
 }
 
-const fmtDia = (key: string) => {
+const formatDay = (key: string) => {
   const [y, m, d] = key.split('-').map(Number);
   return new Date(y!, m! - 1, d!).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' });
 };
 
-const soma = (cells: OverviewCell[]) => cells.reduce((s, c) => s + (c.value ?? 0), 0);
+const sumCells = (cells: OverviewCell[]) => cells.reduce((s, c) => s + (c.value ?? 0), 0);
 
 type Serie = 'workouts' | 'people';
 const SERIES: { key: Serie; label: string; cor: string }[] = [
@@ -144,7 +156,7 @@ const SERIES: { key: Serie; label: string; cor: string }[] = [
   { key: 'people', label: 'Pessoas que treinaram', cor: 'hsl(var(--muted-foreground))' },
 ];
 
-function Atividade({
+function ActivityChart({
   data,
   days,
   onDays,
@@ -166,10 +178,10 @@ function Atividade({
     (_, i, a) => i % Math.max(1, Math.round(a.length / 6)) === 0 || i === a.length - 1,
   );
   const faixa = PANEL_ACTIVITY_RANGES.find((r) => r.value === days)!.label.toLowerCase();
-  const resumo = `${soma(data.workouts).toLocaleString('pt-BR')} treinos · ${faixa}`;
+  const resumo = `${sumCells(data.workouts).toLocaleString('pt-BR')} treinos · ${faixa}`;
 
   return (
-    <section aria-labelledby="atividade" className={cn(cartao, 'gap-1 pb-3')}>
+    <section aria-labelledby="atividade" className={cn(card, 'gap-1 pb-3')}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 id="atividade" className="text-[15px] font-bold">
@@ -185,7 +197,7 @@ function Atividade({
               aria-pressed={visiveis[s.key]}
               onClick={() => setVisiveis((v) => ({ ...v, [s.key]: !v[s.key] }))}
               className={cn(
-                'flex min-h-9 items-center gap-1.5 rounded-lg px-1.5 text-[12.5px] text-muted-foreground hover:text-foreground',
+                'flex min-h-11 items-center gap-1.5 rounded-lg px-1.5 text-xs text-muted-foreground hover:text-foreground',
                 !visiveis[s.key] && 'line-through opacity-60',
               )}
             >
@@ -197,7 +209,11 @@ function Atividade({
               {s.label}
             </button>
           ))}
-          <div role="radiogroup" aria-label="Período" className="flex rounded-lg bg-muted p-0.5">
+          <div
+            role="radiogroup"
+            aria-label="Período"
+            className="flex flex-wrap rounded-lg bg-muted p-0.5"
+          >
             {PANEL_ACTIVITY_RANGES.map((r) => (
               <button
                 key={r.value}
@@ -206,7 +222,7 @@ function Atividade({
                 aria-checked={days === r.value}
                 onClick={() => onDays(r.value)}
                 className={cn(
-                  'min-h-8 rounded-md px-2.5 text-xs font-semibold',
+                  'min-h-11 rounded-md px-2.5 text-xs font-semibold',
                   days === r.value
                     ? 'bg-background text-foreground shadow-sm'
                     : 'text-muted-foreground',
@@ -260,7 +276,7 @@ function Atividade({
           </svg>
           <div className="flex justify-between pt-0.5 text-[11.5px] text-muted-foreground">
             {rotulos.map((c) => (
-              <span key={c.key}>{fmtDia(c.key)}</span>
+              <span key={c.key}>{formatDay(c.key)}</span>
             ))}
           </div>
           {data.workouts.some((c) => c.suppressed) && (
@@ -286,25 +302,29 @@ function itemHref(groupId: string, it: OverviewItem): string {
   return panelHref(groupId, it.section);
 }
 
-const quando = (iso: string | null) =>
+const formatDate = (iso: string | null) =>
   iso ? new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short' }) : '—';
 
 /** O status do item como etiqueta (Pn-01): inteiro, sem reticências. */
 function StatusTag({ children }: { children: React.ReactNode }) {
   return (
-    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]">
+    <span className="inline-flex max-w-full items-center gap-1.5 rounded-full px-2 py-0.5 text-xs text-muted-foreground shadow-[inset_0_0_0_1px_hsl(var(--border))]">
       <span aria-hidden className="h-1.5 w-1.5 shrink-0 rounded-full bg-primary" />
       {children}
     </span>
   );
 }
 
-function Itens({
+function OverviewItems({
   groupId,
   membershipId,
   items,
   onAnnounce,
+  aba,
+  setAba,
 }: {
+  aba: Aba;
+  setAba: (tab: Aba) => void;
   groupId: string;
   membershipId: string;
   items: PanelOverview['items'];
@@ -312,7 +332,6 @@ function Itens({
 }) {
   // Com o painel lateral aberto a página encolhe: só item, tipo e status (Pn-01b).
   const lateralAberto = Boolean(useOptionalSidePanel()?.content);
-  const [aba, setAba] = useState<Aba>('needsYou');
   const [colunas, setColunas] = useState<OverviewColumn[]>(() => {
     const salvas = readOverviewColumns(membershipId);
     const validas = OVERVIEW_COLUMNS.map((c) => c.key);
@@ -320,7 +339,7 @@ function Itens({
       ? validas.filter((k) => salvas.includes(k))
       : (validas as unknown as OverviewColumn[]);
   });
-  const alterna = (k: OverviewColumn) => {
+  const toggleColumn = (k: OverviewColumn) => {
     const novas = colunas.includes(k) ? colunas.filter((c) => c !== k) : [...colunas, k];
     const ordenadas = OVERVIEW_COLUMNS.map((c) => c.key).filter((c) => novas.includes(c));
     setColunas(ordenadas);
@@ -328,7 +347,7 @@ function Itens({
   };
   const linhas = items[aba];
   const visiveis = lateralAberto ? colunas.filter((k) => k === 'type' || k === 'status') : colunas;
-  const celula = (it: OverviewItem, k: OverviewColumn) =>
+  const renderCell = (it: OverviewItem, k: OverviewColumn) =>
     k === 'type'
       ? overviewItemType(it.type)
       : k === 'status'
@@ -336,7 +355,7 @@ function Itens({
         : k === 'person'
           ? (it.person ?? '—')
           : k === 'at'
-            ? quando(it.at)
+            ? formatDate(it.at)
             : (it.owner ?? '—');
   // No 1024 o menu lateral deixa ~730 px: Quando e Responsável só entram no xl,
   // para o item e o status caberem inteiros (#525).
@@ -352,7 +371,7 @@ function Itens({
   return (
     <section aria-label="Itens" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <div role="tablist" aria-label="Itens" className="flex gap-1 overflow-x-auto">
+        <div role="tablist" aria-label="Itens" className="flex min-w-0 gap-1 overflow-x-auto">
           {ABAS.map((a) => {
             const n = items[a.key].length;
             return (
@@ -360,10 +379,11 @@ function Itens({
                 key={a.key}
                 type="button"
                 role="tab"
+                id={`overview-tab-${a.key}`}
                 aria-selected={aba === a.key}
                 onClick={() => setAba(a.key)}
                 className={cn(
-                  'flex min-h-9 shrink-0 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold',
+                  'flex min-h-11 shrink-0 scroll-mt-52 items-center gap-1.5 rounded-lg px-3 text-sm font-semibold',
                   aba === a.key
                     ? 'bg-muted text-foreground'
                     : 'text-muted-foreground hover:text-foreground',
@@ -379,7 +399,7 @@ function Itens({
             );
           })}
         </div>
-        <div className="flex gap-2">
+        <div className="flex min-w-0 flex-wrap gap-2 [&>button]:min-h-11">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline" size="sm" className="hidden md:inline-flex">
@@ -391,7 +411,7 @@ function Itens({
                 <DropdownMenuCheckboxItem
                   key={c.key}
                   checked={colunas.includes(c.key)}
-                  onCheckedChange={() => alterna(c.key)}
+                  onCheckedChange={() => toggleColumn(c.key)}
                   onSelect={(e) => e.preventDefault()}
                 >
                   {c.label}
@@ -422,17 +442,17 @@ function Itens({
               {linhas.map((it) => (
                 <li
                   key={`${it.type}-${it.id}`}
-                  className="flex min-h-[64px] items-center gap-3 px-4 py-3"
+                  className="flex min-h-[64px] flex-wrap items-center gap-3 px-4 py-3"
                 >
-                  <span className="min-w-0 flex-1 space-y-0.5">
+                  <span className="min-w-0 flex-[1_1_10rem] space-y-0.5">
                     <Link
                       href={itemHref(groupId, it)}
-                      className="block break-words text-[15px] font-semibold hover:underline"
+                      className="flex min-h-11 items-center break-words text-[15px] font-semibold hover:underline"
                     >
                       {it.title}
                     </Link>
                     <span className="block text-xs text-muted-foreground">
-                      {[overviewItemType(it.type), it.person, it.at ? quando(it.at) : null]
+                      {[overviewItemType(it.type), it.person, it.at ? formatDate(it.at) : null]
                         .filter(Boolean)
                         .join(' · ')}
                     </span>
@@ -463,7 +483,10 @@ function Itens({
               {linhas.map((it) => (
                 <tr key={`${it.type}-${it.id}`} className="border-b border-border last:border-0">
                   <td className="break-words px-4 py-3 font-semibold">
-                    <Link href={itemHref(groupId, it)} className="hover:underline">
+                    <Link
+                      href={itemHref(groupId, it)}
+                      className="flex min-h-11 items-center hover:underline"
+                    >
                       {it.title}
                     </Link>
                   </td>
@@ -481,10 +504,10 @@ function Itens({
                       ) : k === 'type' ? (
                         // Tipo e status como etiquetas, como na prancha (Pn-01).
                         <span className="inline-flex items-center whitespace-nowrap rounded-full px-2 py-0.5 text-xs shadow-[inset_0_0_0_1px_hsl(var(--border))]">
-                          {celula(it, k)}
+                          {renderCell(it, k)}
                         </span>
                       ) : (
-                        celula(it, k)
+                        renderCell(it, k)
                       )}
                     </td>
                   ))}
@@ -537,6 +560,7 @@ function RealOverviewPage() {
   const dono = g.role === 'OWNER';
   useTopBarTitle(g.name);
   const painel = useOptionalSidePanel();
+  const [aba, setAba] = useState<Aba>('needsYou');
   const [days, setDays] = useState<OverviewDays>(30);
 
   const visao = useQuery({
@@ -587,7 +611,7 @@ function RealOverviewPage() {
     return (
       <div className="space-y-3">
         {acoes}
-        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+        <div className={statsLayout}>
           {[0, 1, 2, 3].map((i) => (
             <Skeleton key={i} className="h-32 rounded-2xl bg-card" />
           ))}
@@ -616,130 +640,176 @@ function RealOverviewPage() {
       : null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-4 md:space-y-6">
       {acoes}
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Kpi
-          titulo="Membros ativos"
-          valor={v.members.active.toLocaleString('pt-BR')}
-          tendencia={v.members.joinedLast30Days ? `+${v.members.joinedLast30Days}` : null}
-          linha={
-            v.members.joinedLast30Days
-              ? `Entraram ${v.members.joinedLast30Days} nos últimos 30 dias`
-              : 'Ninguém entrou nos últimos 30 dias'
-          }
-          detalhe={
-            v.counts.pendingRequests === null
-              ? undefined
-              : pedidos === 0
-                ? 'Nenhum pedido aguardando'
-                : pedidos === 1
-                  ? '1 pedido aguardando aprovação'
-                  : `${pedidos} pedidos aguardando aprovação`
-          }
-          href={
-            pedidos > 0
-              ? `${panelHref(g.id, 'members')}?filtro=pending`
-              : panelHref(g.id, 'members')
-          }
-        />
-        {ag && (
+      <h1 className="sr-only">Visão geral</h1>
+      <div
+        className={cn('grid gap-3 md:gap-4', ag && 'xl:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]')}
+      >
+        {v.items.needsYou.length > 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              setAba('needsYou');
+              const target = document.getElementById('overview-tab-needsYou');
+              target?.focus({ preventScroll: true });
+              target?.scrollIntoView?.({ block: 'start', inline: 'nearest' });
+            }}
+            aria-controls="overview-tab-needsYou"
+            className={cn(
+              surface.card,
+              'flex min-h-[56px] min-w-0 items-center gap-[10px] border-primary/40 bg-primary-soft px-[14px] py-[12px] text-left hover:bg-muted xl:col-start-1 xl:row-start-2',
+            )}
+          >
+            <ClipboardCheck size={21} className="shrink-0 text-primary" aria-hidden />
+            <span className="min-w-0 flex-1 break-words text-sm font-bold">Precisa de você</span>
+            <span className="rounded-full bg-primary px-[10px] py-0.5 text-sm font-bold tabular-nums text-primary-foreground">
+              {v.items.needsYou.length}
+            </span>
+            <ArrowDown size={18} aria-hidden className="shrink-0" />
+          </button>
+        )}
+        <div className={cn(statsLayout, 'col-span-full xl:row-start-1')}>
           <Kpi
-            titulo="Treinos ontem"
-            valor={hoje?.treinos === null || !hoje ? '—' : hoje.treinos.toLocaleString('pt-BR')}
-            tendencia={variacao === null ? null : `${variacao > 0 ? '+' : ''}${variacao}%`}
+            titulo="Membros ativos"
+            valor={v.members.active.toLocaleString('pt-BR')}
+            tendencia={v.members.joinedLast30Days ? `+${v.members.joinedLast30Days}` : null}
             linha={
-              hoje?.treinos === null || !hoje
-                ? 'Oculto: menos de 5 de cada lado'
-                : variacao === null
-                  ? 'Registrados ontem'
-                  : `${variacao >= 0 ? 'Mais' : 'Menos'} que no mesmo dia da semana passada`
+              v.members.joinedLast30Days
+                ? `Entraram ${v.members.joinedLast30Days} nos últimos 30 dias`
+                : 'Ninguém entrou nos últimos 30 dias'
             }
             detalhe={
-              hoje?.pessoas
-                ? `${hoje.pessoas} pessoas treinaram`
-                : 'de quem compartilha estatísticas'
+              v.counts.pendingRequests === null
+                ? undefined
+                : pedidos === 0
+                  ? 'Nenhum pedido aguardando'
+                  : pedidos === 1
+                    ? '1 pedido aguardando aprovação'
+                    : `${pedidos} pedidos aguardando aprovação`
+            }
+            href={
+              pedidos > 0
+                ? `${panelHref(g.id, 'members')}?filtro=pending`
+                : panelHref(g.id, 'members')
             }
           />
-        )}
+          {ag && (
+            <Kpi
+              titulo="Treinos ontem"
+              valor={hoje?.treinos === null || !hoje ? '—' : hoje.treinos.toLocaleString('pt-BR')}
+              tendencia={variacao === null ? null : `${variacao > 0 ? '+' : ''}${variacao}%`}
+              linha={
+                hoje?.treinos === null || !hoje
+                  ? 'Oculto: menos de 5 de cada lado'
+                  : variacao === null
+                    ? 'Registrados ontem'
+                    : `${variacao >= 0 ? 'Mais' : 'Menos'} que no mesmo dia da semana passada`
+              }
+              detalhe={
+                hoje?.pessoas
+                  ? `${hoje.pessoas} pessoas treinaram`
+                  : 'de quem compartilha estatísticas'
+              }
+            />
+          )}
+          {ag && (
+            <Kpi
+              titulo="Ativos em 7 dias"
+              valor={ag.active7d.value === null ? '—' : ag.active7d.value.toLocaleString('pt-BR')}
+              linha={
+                ag.active7d.value === null
+                  ? 'Oculto: menos de 5 de cada lado'
+                  : 'Registraram treino'
+              }
+              detalhe={
+                ag.active7d.percent === null
+                  ? 'de quem compartilha estatísticas'
+                  : `${ag.active7d.percent}% de quem compartilha estatísticas`
+              }
+            />
+          )}
+          {dono && (
+            <Kpi
+              titulo="Assentos PRO"
+              valor={
+                assentos.data?.pool
+                  ? `${assentos.data.assigned}/${assentos.data.pool.seats}`
+                  : assentos.isPending
+                    ? '…'
+                    : '0'
+              }
+              linha={
+                assentos.data?.pool
+                  ? `${Math.max(0, assentos.data.pool.seats - assentos.data.assigned)} assentos livres`
+                  : 'Sem assentos'
+              }
+              detalhe={assentos.data ? seatSummary(assentos.data) : undefined}
+              href={panelHref(g.id, 'seats')}
+            />
+          )}
+        </div>
+
+        <div
+          className={cn(
+            'grid min-w-0 content-start gap-2 sm:grid-cols-2',
+            ag && 'xl:col-start-1 xl:grid-cols-1',
+          )}
+        >
+          {v.counts.pendingInvites !== null && (
+            <OverviewLink
+              icon={Send}
+              titulo="Ativação pendente"
+              texto={
+                v.counts.pendingInvites
+                  ? activationLabel(v.counts.pendingInvites)
+                  : 'Nenhum convite esperando'
+              }
+              href={panelHref(g.id, 'activation')}
+              destaque={v.counts.pendingInvites > 0}
+            />
+          )}
+          <OverviewLink
+            icon={Users}
+            titulo="Novos esta semana"
+            texto={newThisWeekLabel(v.newThisWeek)}
+            href={panelHref(g.id, 'members')}
+          />
+          {ag?.notLoggedYet != null && (
+            <OverviewLink
+              icon={Clock}
+              titulo="Entraram e ainda não registraram"
+              texto={notLoggedYetLabel(ag.notLoggedYet)}
+              href={panelHref(g.id, 'activation')}
+            />
+          )}
+        </div>
+
         {ag && (
-          <Kpi
-            titulo="Ativos em 7 dias"
-            valor={ag.active7d.value === null ? '—' : ag.active7d.value.toLocaleString('pt-BR')}
-            linha={
-              ag.active7d.value === null ? 'Oculto: menos de 5 de cada lado' : 'Registraram treino'
-            }
-            detalhe={
-              ag.active7d.percent === null
-                ? 'de quem compartilha estatísticas'
-                : `${ag.active7d.percent}% de quem compartilha estatísticas`
-            }
-          />
-        )}
-        {dono && (
-          <Kpi
-            titulo="Assentos PRO"
-            valor={
-              assentos.data?.pool
-                ? `${assentos.data.assigned}/${assentos.data.pool.seats}`
-                : assentos.isPending
-                  ? '…'
-                  : '0'
-            }
-            linha={
-              assentos.data?.pool
-                ? `${Math.max(0, assentos.data.pool.seats - assentos.data.assigned)} assentos livres`
-                : 'Sem assentos'
-            }
-            detalhe={assentos.data ? seatSummary(assentos.data) : undefined}
-            href={panelHref(g.id, 'seats')}
-          />
+          <div className="grid min-w-0 xl:col-start-2 xl:row-span-2 xl:row-start-2">
+            <ActivityChart data={ag.activity} days={days} onDays={setDays} />
+          </div>
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {v.counts.pendingInvites !== null && (
-          <Faixa
-            icon={Send}
-            titulo="Ativação pendente"
-            texto={
-              v.counts.pendingInvites
-                ? activationLabel(v.counts.pendingInvites)
-                : 'Nenhum convite esperando'
-            }
-            href={panelHref(g.id, 'activation')}
-            destaque={v.counts.pendingInvites > 0}
-          />
-        )}
-        <Faixa
-          icon={Users}
-          titulo="Novos esta semana"
-          texto={newThisWeekLabel(v.newThisWeek)}
-          href={panelHref(g.id, 'members')}
-        />
-        {ag?.notLoggedYet != null && (
-          <Faixa
-            icon={Clock}
-            titulo="Entraram e ainda não registraram"
-            texto={notLoggedYetLabel(ag.notLoggedYet)}
-            href={panelHref(g.id, 'activation')}
-          />
-        )}
-      </div>
-
-      {ag && <Atividade data={ag.activity} days={days} onDays={setDays} />}
-
-      <Itens groupId={g.id} membershipId={g.membershipId} items={v.items} onAnnounce={onAnnounce} />
+      <OverviewItems
+        aba={aba}
+        setAba={setAba}
+        groupId={g.id}
+        membershipId={g.membershipId}
+        items={v.items}
+        onAnnounce={onAnnounce}
+      />
 
       {dono ? (
         <section aria-labelledby="relatorio" className="space-y-3 pt-2">
-          <div className="flex items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 id="relatorio" className="text-sm font-semibold">
               Retenção e comportamento
             </h2>
             <Link
               href={panelHref(g.id, 'report')}
-              className="inline-flex min-h-9 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
+              className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground"
             >
               Relatório do mês <ChevronRight size={14} aria-hidden />
             </Link>

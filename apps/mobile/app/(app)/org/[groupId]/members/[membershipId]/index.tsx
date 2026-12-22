@@ -15,7 +15,7 @@ import { OrgPanel, orgKeys } from '@/components/org/org-panel';
 import { MemberReading } from '@/components/sharing/member-reading';
 import { Button, EmptyState, LoadingState } from '@/components/ui';
 
-function Membro({ g, membershipId }: { g: MyGroup; membershipId: string }) {
+function MemberDetail({ g, membershipId }: { g: MyGroup; membershipId: string }) {
   const router = useRouter();
   const membros = useQuery({
     queryKey: orgKeys.members(g.id),
@@ -90,9 +90,9 @@ function BodyAssessments({
           <Text className="text-sm text-foreground">
             {`Última em ${assessmentDay(ultima.takenOn)} · ${authorLine(ultima)}`}
           </Text>
-          <View className="flex-row gap-2">
+          <View className="flex-row flex-wrap gap-2">
             {assessmentHighlights(ultima).map((h) => (
-              <View key={h.key} className="flex-1 rounded-xl bg-secondary px-3 py-2">
+              <View key={h.key} className="grow basis-28 rounded-xl bg-secondary px-3 py-2">
                 <Text className="text-base font-bold text-foreground">{h.value}</Text>
                 <Text className="text-xs text-muted-foreground">{h.label}</Text>
               </View>
@@ -120,7 +120,7 @@ export default function OrgMemberScreen() {
   const nome = membros.data?.find((x) => x.membershipId === membershipId)?.name;
   return (
     <OrgPanel groupId={groupId} title={nome}>
-      {(g) => <Membro g={g} membershipId={membershipId} />}
+      {(g) => <MemberDetail g={g} membershipId={membershipId} />}
     </OrgPanel>
   );
 }

@@ -30,7 +30,6 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('sonner', () => ({ toast: vi.fn() }));
 vi.mock('@/components/org/org-shell', () => ({ useOrgGroup: () => ctx.group }));
-vi.mock('@/components/layout/app-top-bar', () => ({ useTopBarTitle: vi.fn() }));
 vi.mock('@fatia/api-client', async () => {
   const actual = await vi.importActual<typeof import('@fatia/api-client')>('@fatia/api-client');
   return {

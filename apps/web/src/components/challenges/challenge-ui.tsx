@@ -147,9 +147,9 @@ function RankPill({ rank }: { rank: number }) {
 
 function CardHead({ c }: { c: Challenge }) {
   return (
-    <span className="flex items-center gap-3">
+    <span className="adaptive-row">
       <KindIcon kind={c.kind} />
-      <span className="min-w-0 flex-1">
+      <span className="min-w-0 [overflow-wrap:anywhere]">
         <span className="block break-words font-semibold">{c.title}</span>
         <span className="block text-xs text-muted-foreground">
           {[kindShortLabel(c), challengePeriod(c), peopleLabel(c.participants)].join(' · ')}
@@ -206,10 +206,7 @@ export function ChallengeCard({
 }) {
   if (c.status === 'ended') {
     return (
-      <Link
-        href={href}
-        className={`flex items-center gap-3 ${surface.card} p-4 hover:bg-accent/40`}
-      >
+      <Link href={href} className={`adaptive-row ${surface.card} p-4 hover:bg-accent/40`}>
         <span
           aria-hidden
           className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted"

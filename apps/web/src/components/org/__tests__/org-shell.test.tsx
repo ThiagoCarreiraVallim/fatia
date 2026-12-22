@@ -105,6 +105,25 @@ describe('OrgShell', () => {
     nav.pathname = '/org/g1/members';
   });
 
+  it('traz a seção atual para dentro da faixa no celular sem deslocar a página', async () => {
+    vi.mocked(groupsApi.get).mockResolvedValue(grupo());
+    const measure = vi
+      .spyOn(HTMLElement.prototype, 'getBoundingClientRect')
+      .mockImplementation(function (this: HTMLElement) {
+        return this.getAttribute('aria-current') === 'page'
+          ? new DOMRect(370, 0, 95, 44)
+          : new DOMRect(0, 0, 340, 44);
+      });
+    try {
+      abrir();
+      const strips = await screen.findAllByRole('navigation', { name: 'Seções do painel' });
+      const mobile = strips.find((item) => !item.closest('aside'))!;
+      expect(mobile.scrollLeft).toBeGreaterThanOrEqual(125);
+    } finally {
+      measure.mockRestore();
+    }
+  });
+
   it('dono: menu em grupos com contadores, a atual marcada e a migalha no topo', async () => {
     vi.mocked(groupsApi.get).mockResolvedValue(grupo());
     abrir();

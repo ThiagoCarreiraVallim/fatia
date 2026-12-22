@@ -85,6 +85,50 @@ describe('painel › membros (Pn-04)', () => {
     ctx.params = new URLSearchParams();
   });
 
+  it('abre resumo e origem sem apagar a busca e mantém o filtro quando recolhe', async () => {
+    abrir();
+    await screen.findByText('Diego');
+    await userEvent.type(screen.getByLabelText('Buscar por nome'), 'Die');
+    const toggle = screen.getByRole('button', { name: /Filtros e resumo/ });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    await userEvent.selectOptions(screen.getByLabelText('Entrou por'), 'Instagram');
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('Die');
+    expect(screen.getByLabelText('Entrou por')).toHaveValue('Instagram');
+    expect(screen.getByText('Diego')).toBeInTheDocument();
+    expect(screen.queryByText('Carla')).not.toBeInTheDocument();
+    await userEvent.click(
+      screen.getByRole('button', { name: /Limpar filtro de origem, Instagram/ }),
+    );
+    expect(screen.getByLabelText('Entrou por')).toHaveValue('');
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('Die');
+  });
+
+  it('restaura os filtros da visita, sem nome na URL, no histórico ou numa nova visita', async () => {
+    const view = abrir();
+    await screen.findByText('Diego');
+    await userEvent.click(screen.getByRole('button', { name: /Sem acompanhamento/ }));
+    await userEvent.type(screen.getByLabelText('Buscar por nome'), 'Die');
+    const saved = history.state;
+    expect(location.href).not.toContain('Die');
+    expect(JSON.stringify(saved)).not.toContain('Die');
+    view.rerender(<div>Ficha</div>);
+    history.replaceState(saved, '');
+    view.rerender(<OrgMembersPage />);
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('Die');
+    expect(screen.getByRole('button', { name: /Sem acompanhamento/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    view.rerender(<div>Início</div>);
+    history.replaceState(null, '');
+    view.rerender(<OrgMembersPage />);
+    expect(screen.getByLabelText('Buscar por nome')).toHaveValue('');
+  });
+
   it('pede a lista com quem saiu; abas com contagem; "Todos" esconde quem saiu', async () => {
     abrir();
     await screen.findByText('Carla');

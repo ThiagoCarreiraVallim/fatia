@@ -1,3 +1,4 @@
+import { PanelVisitProvider } from '@/components/org/panel-visit';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactElement } from 'react';
@@ -72,5 +73,11 @@ export const assentos = (p: Partial<SeatsOverview> = {}): SeatsOverview => ({
 
 export function renderWithClient(ui: ReactElement) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return render(ui, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <PanelVisitProvider>{children}</PanelVisitProvider>
+      </QueryClientProvider>
+    ),
+  });
 }

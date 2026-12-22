@@ -1,7 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import Link from 'next/link';
+import { useMemo, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { useQuery } from '@tanstack/react-query';
 import { ArrowLeft, Crown, Lock, Plus } from 'lucide-react';
@@ -16,7 +15,8 @@ import {
   type MemberFile as MemberFileData,
   type ShareScope,
 } from '@fatia/api-client';
-import { useTopBarTitle } from '@/components/layout/app-top-bar';
+import { ParentLink, useTopBarTitle } from '@/components/layout/app-top-bar';
+import { usePanelVisit } from '@/components/org/panel-visit';
 import { PanelActions } from '@/components/org/panel-actions';
 import { useOptionalSidePanel } from '@/components/org/side-panel';
 import { ScopeReading } from '@/components/sharing/member-reading';
@@ -93,10 +93,12 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
   // "Ver resultado" da tabela de avaliações (Pn-17, #383) abre direto em Corpo.
   const params = useSearchParams();
   const resposta = params.get('resposta');
-  const [tab, setTab] = useState<FileTabKey>(
+  const [tab, setTab] = usePanelVisit<FileTabKey>(
+    `file:${membershipId}`,
     resposta ? 'plans' : params.get('tab') === 'body' ? 'body' : 'summary',
   );
   const [inlineAdd, setInlineAdd] = useState(false);
+  const tabList = useRef<HTMLDivElement>(null);
   const now = useMemo(() => new Date(), []);
   const q = useQuery({
     queryKey: fileKeys.file(groupId, membershipId),
@@ -146,15 +148,15 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
   };
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-3 md:space-y-4">
       <header className="flex flex-wrap items-start gap-3">
-        <Link
+        <ParentLink
           href={panelHref(groupId, 'members')}
           aria-label="Voltar para Membros"
-          className="hidden h-11 w-11 md:flex items-center justify-center rounded-xl hover:bg-muted"
+          className="hidden size-11 items-center justify-center rounded-full border border-border-strong bg-card hover:bg-muted md:flex"
         >
           <ArrowLeft size={18} aria-hidden />
-        </Link>
+        </ParentLink>
         <div
           aria-hidden
           className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-primary/15 text-sm font-bold text-primary"
@@ -162,7 +164,7 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
           {initials(file.name)}
         </div>
         {/* Largura mínima: no celular o botão desce para a linha de baixo em vez de espremer o nome. */}
-        <div className="min-w-[12rem] flex-1">
+        <div className="min-w-0 flex-[1_1_12rem] [overflow-wrap:anywhere]">
           <div className="flex flex-wrap items-center gap-2">
             <h1 className="font-display text-xl font-bold text-foreground">{file.name}</h1>
             {file.proByGroup && (
@@ -191,16 +193,22 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
       )}
 
       <div className="-mx-4 overflow-x-auto px-4">
-        <div role="tablist" aria-label="Seções da ficha" className="flex min-w-max gap-1">
+        <div
+          ref={tabList}
+          role="tablist"
+          aria-label="Seções da ficha"
+          className="flex min-w-max gap-1"
+        >
           {tabs.map((t) => (
             <button
               key={t.key}
               type="button"
               role="tab"
+              data-section={t.key}
               aria-selected={t.key === current.key}
               onClick={() => setTab(t.key)}
               className={cn(
-                'flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-xs font-bold',
+                'flex min-h-11 scroll-mt-52 items-center gap-1.5 rounded-xl px-3 text-sm font-bold',
                 t.key === current.key
                   ? 'bg-primary text-primary-foreground'
                   : 'bg-muted text-muted-foreground hover:text-foreground',
@@ -228,7 +236,19 @@ export function MemberFile({ groupId, membershipId }: { groupId: string; members
         ) : current.locked ? (
           <Locked name={file.name} label={LOCK_LABEL[current.key] ?? current.label} />
         ) : current.key === 'summary' ? (
-          <FileSummary file={file} firstName={first} now={now} onTab={setTab} />
+          <FileSummary
+            file={file}
+            firstName={first}
+            now={now}
+            onTab={(key) => {
+              setTab(key);
+              const control = tabList.current?.querySelector<HTMLButtonElement>(
+                `[data-section="${key}"]`,
+              );
+              control?.focus({ preventScroll: true });
+              control?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+            }}
+          />
         ) : current.key === 'plans' ? (
           <FilePlans file={file} firstName={first} onAdd={openAdd} openResponseId={resposta} />
         ) : current.key === 'agenda' ? (

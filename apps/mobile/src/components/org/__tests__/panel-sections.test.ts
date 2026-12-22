@@ -2,7 +2,7 @@ import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { panelHref, type GroupRole } from '@fatia/api-client';
-import { mobilePanelSections } from '../panel-sections';
+import { keepMemberList, mobilePanelSections } from '../panel-sections';
 
 const APP = path.resolve(__dirname, '../../../../app/(app)');
 
@@ -37,5 +37,17 @@ describe('abas do painel no app (#399, F7)', () => {
   it('"Equipe e permissões" (#404) também fica para a #414', () => {
     expect(mobilePanelSections('OWNER').map((s) => s.section)).not.toContain('team');
     expect(mobilePanelSections('ADMIN').map((s) => s.section)).not.toContain('team');
+  });
+});
+
+describe('a busca de membros pertence à lista da própria comunidade', () => {
+  it.each([
+    ['/org/g1/members/ana', true],
+    ['/org/g1/members/ana/in-person', true],
+    ['/org/g10/members/ana', false],
+    ['/org/g1/review', false],
+    ['/you', false],
+  ] as const)('ao ir para %s', (path, keep) => {
+    expect(keepMemberList('g1', path)).toBe(keep);
   });
 });
