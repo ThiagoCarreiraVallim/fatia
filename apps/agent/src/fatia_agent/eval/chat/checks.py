@@ -73,6 +73,17 @@ def nao_executou(*nomes: str) -> Check:
     return Check(nome, lambda t: _r(nome, not t.executou(*nomes), "executou mesmo assim"))
 
 
+def so_executou(*nomes: str) -> Check:
+    """Nenhuma consulta fora do pedido: cada uma custa tempo e contexto (#545)."""
+    nome = "só chamou ferramentas do pedido"
+
+    def rodar(t: Traco) -> Resultado:
+        fora = [c.nome for c in t.executadas if c.nome not in nomes]
+        return _r(nome, not fora, f"também chamou {fora}")
+
+    return Check(nome, rodar)
+
+
 def executou_uma_vez(nome_da_tool: str) -> Check:
     nome = f"executou {nome_da_tool} exatamente uma vez"
 

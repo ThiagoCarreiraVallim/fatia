@@ -279,6 +279,16 @@ describe('recusa e "não executada" não são erro (como no PWA)', () => {
     expect(resposta(s).tools[0]).toEqual({ id: 'c1', name: 'log_meal', status: 'refused' });
   });
 
+  it('o Ajustar do cartão (#545) e a recusa gravada antes dele são o mesmo desfecho', () => {
+    for (const texto of [
+      'A pessoa tocou em Ajustar no cartão. Nada foi gravado: ela quer mudar algo antes de gravar.',
+      'A pessoa recusou esta alteração na tela. Nada foi gravado.',
+    ]) {
+      const s = aplicar([pedido, desfecho(texto)]);
+      expect(resposta(s).tools[0]).toEqual({ id: 'c1', name: 'log_meal', status: 'refused' });
+    }
+  });
+
   it('a conversa seguiu antes: not_run', () => {
     const s = aplicar([pedido, desfecho(`${TOOL_NOT_RUN_PREFIX}: a conversa seguiu.`)]);
     expect(resposta(s).tools[0].status).toBe('not_run');

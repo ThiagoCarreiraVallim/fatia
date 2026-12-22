@@ -445,3 +445,88 @@ async def test_a_busca_e_cobrada_uma_vez_so_quando_o_provedor_mede(settings_fact
         search_web=Buscador(ACHOU),
     )
     assert sum(u.get("webSearches", 0) for u in r.data_of("usage")) == 1
+
+
+# ------------------------------------------------------------- teto de buscas (#545)
+
+
+async def test_a_segunda_busca_do_mesmo_pedido_nao_sai(settings_factory):
+    """A pergunta da busca sai sempre da última fala da pessoa: a segunda é a mesma busca.
+
+    Sem teto, o modelo pedia a busca quatro vezes no mesmo pedido — e cada uma é dinheiro, tempo
+    e mais resultado de terceiro empilhado no contexto, para a mesma pergunta.
+    """
+    buscador = Buscador(ACHOU)
+    r = await turno(
+        settings_factory,
+        [
+            _com_tool(web.NAME, id="w1"),
+            _com_tool(web.NAME, id="w2"),
+            [fragmento_de_texto("58 kcal.")],
+        ],
+        mensagem="quantas calorias tem o açaí?",
+        web_search="on",
+        search_web=buscador,
+    )
+
+    assert len(buscador.perguntas) == 1
+    assert sum(u.get("webSearches", 0) for u in r.data_of("usage")) == 1
+    primeira, segunda = r.mensagens_de_tool()
+    assert primeira["status"] == "success"
+    assert segunda["tool_call_id"] == "w2"
+    assert segunda["content"] == web.ALREADY_SEARCHED
+    assert r.text() == "58 kcal."
+
+
+async def test_duas_buscas_na_mesma_volta_saem_uma_vez(settings_factory):
+    buscador = Buscador(ACHOU)
+    r = await turno(
+        settings_factory,
+        [
+            [
+                fragmento_de_tool(0, id="w1", name=web.NAME, arguments="{}"),
+                fragmento_de_tool(1, id="w2", name=web.NAME, arguments="{}"),
+                fim("tool_calls"),
+            ],
+            [fragmento_de_texto("58 kcal.")],
+        ],
+        mensagem="quantas calorias tem o açaí?",
+        web_search="on",
+        search_web=buscador,
+    )
+
+    assert len(buscador.perguntas) == 1
+    contents = {m["tool_call_id"]: m["content"] for m in r.mensagens_de_tool()}
+    assert contents["w2"] == web.ALREADY_SEARCHED
+
+
+async def test_pedido_novo_pode_buscar_de_novo(settings_factory):
+    """O teto é por mensagem da pessoa, não pela conversa inteira."""
+    buscador = Buscador(ACHOU)
+    primeiro = await turno(
+        settings_factory,
+        [_com_tool(web.NAME, id="w1"), [fragmento_de_texto("58 kcal.")]],
+        mensagem="quantas calorias tem o açaí?",
+        web_search="on",
+        search_web=buscador,
+    )
+    await turno(
+        settings_factory,
+        [_com_tool(web.NAME, id="w2"), [fragmento_de_texto("40 kcal.")]],
+        mensagem="e a tapioca?",
+        web_search="on",
+        search_web=buscador,
+        grafo=primeiro.grafo,
+    )
+
+    assert len(buscador.perguntas) == 2
+
+
+def test_o_prompt_manda_olhar_os_alimentos_da_pessoa_antes_da_web():
+    """O alimento que a pessoa cadastrou só aparece no `search_food` (#545)."""
+    from fatia_agent.prompts.chat_pt_br import SISTEMA
+
+    (paragrafo,) = [p for p in SISTEMA.split("\n\n") if "web_search" in p]
+    assert paragrafo.index("search_food") < paragrafo.index("web_search")
+    assert "uma vez" in paragrafo
+    assert "search_food" in web.DEFINITION["function"]["description"]
